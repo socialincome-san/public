@@ -1,0 +1,86 @@
+import {
+	assignPrograms,
+	getPoolOffset,
+	getProgramRow,
+	getSeatOffset,
+	isMiddleColumn,
+	pickWinners,
+	PROGRAM_COLUMNS,
+} from './selection-funnel-layout';
+
+describe('getPoolOffset', () => {
+	it('keeps every point inside the radius, the last one close to the edge', () => {
+		const count = 60;
+		const distances = Array.from({ length: count }, (_, index) => {
+			const { x, y } = getPoolOffset(index, count, 100);
+
+			return Math.hypot(x, y);
+		});
+		expect(Math.max(...distances)).toBeLessThanOrEqual(100);
+		expect(distances[count - 1]).toBeGreaterThan(95);
+		expect(distances[0]).toBeLessThan(10);
+	});
+
+	it('turns each point by the golden angle', () => {
+		const first = getPoolOffset(1, 10, 100);
+		expect(Math.atan2(first.y, first.x)).toBeCloseTo(2.39996);
+	});
+});
+
+describe('getProgramRow', () => {
+	it('spreads 12 circles over the width, with one more cut off beyond each edge', () => {
+		const row = getProgramRow({ width: 1200, height: 675 });
+		expect(row.circles).toHaveLength(PROGRAM_COLUMNS + 2);
+		expect(row.circles[0].x).toBeLessThan(0);
+		expect(row.circles.at(-1)?.x).toBeGreaterThan(1200);
+		expect(row.circles.filter(({ x }) => x > 0 && x < 1200)).toHaveLength(PROGRAM_COLUMNS);
+		expect(row.y).toBeCloseTo(594);
+		expect(row.radius).toBeCloseTo(34);
+	});
+
+	it('keeps the circles low enough on wide, short canvases', () => {
+		expect(getProgramRow({ width: 1200, height: 300 }).radius).toBeCloseTo(22.5);
+	});
+});
+
+describe('pickWinners', () => {
+	it('picks distinct people from the pool', () => {
+		const winners = pickWinners(56, 10, 7);
+		expect(new Set(winners).size).toBe(10);
+		expect(winners.every((index) => index >= 0 && index < 56)).toBe(true);
+	});
+
+	it('picks everyone in a pool smaller than the draw', () => {
+		expect(pickWinners(4, 10, 7).sort()).toEqual([0, 1, 2, 3]);
+	});
+
+	it('picks the same people for the same seed', () => {
+		expect(pickWinners(56, 10, 42)).toEqual(pickWinners(56, 10, 42));
+		expect(pickWinners(56, 10, 42)).not.toEqual(pickWinners(56, 10, 43));
+	});
+});
+
+describe('assignPrograms', () => {
+	it('never sends anyone to the outer, fading circles', () => {
+		for (let seed = 0; seed < 200; seed++) {
+			expect(assignPrograms(10, seed).every(isMiddleColumn)).toBe(true);
+		}
+	});
+
+	it('uses every middle circle over many draws', () => {
+		const used = new Set(Array.from({ length: 50 }, (_, seed) => assignPrograms(10, seed)).flat());
+		expect([...used].sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+	});
+
+	it('is the same for the same seed', () => {
+		expect(assignPrograms(10, 3)).toEqual(assignPrograms(10, 3));
+	});
+});
+
+describe('getSeatOffset', () => {
+	it('puts one person in the middle and several around it', () => {
+		expect(getSeatOffset(0, 1, 30)).toEqual({ x: 0, y: 0 });
+		const seats = [0, 1, 2].map((seat) => getSeatOffset(seat, 3, 30));
+		seats.forEach(({ x, y }) => expect(Math.hypot(x, y)).toBeCloseTo(15));
+	});
+});

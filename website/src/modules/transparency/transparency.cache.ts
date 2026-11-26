@@ -3,6 +3,7 @@ import { cacheResult } from '@/lib/result-cache';
 import { cacheTag } from 'next/cache';
 import * as service from './transparency.service';
 import {
+	type SelectionFunnelStats,
 	type TransparencyCountriesData,
 	type TransparencyFinancialPeriod,
 	type TransparencySummaryData,
@@ -41,4 +42,11 @@ export const getContributionsByCountryData = async (
 	cacheTag(TRANSPARENCY_CACHE_TAG);
 
 	return cacheResult(service.getContributionsByCountryData(limit, financialPeriod));
+};
+
+export const getSelectionFunnelStats = async (): Promise<Result<SelectionFunnelStats>> => {
+	'use cache';
+	cacheTag(TRANSPARENCY_CACHE_TAG);
+
+	return cacheResult(service.getSelectionFunnelStats());
 };

@@ -1,22 +1,27 @@
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { assignFlagColors } from '@/lib/utils/country-flag-color';
 import { getCountryFlagColors } from '@/lib/utils/country-flag-colors';
+import { getCandidateCount } from '@/modules/candidates/candidate.service';
 import {
 	getSucceededContributionsByContributorCountry,
 	getSucceededContributionSourceTotals,
 	getSucceededContributionTotal,
 } from '@/modules/contributions/contribution.service';
+import { getPublicCountryStatsByIsoCodes } from '@/modules/countries/country.service';
+import { countPublicLocalPartners } from '@/modules/local-partners/local-partner.service';
 import { getPaidOrConfirmedPayoutTotal } from '@/modules/payouts/payout.service';
 import { getLatestReserves } from '@/modules/reserves/reserve.service';
 import { startOfMonth, subMonths } from 'date-fns';
 import { DateTime } from 'luxon';
-import type {
-	CountryContributionRow,
-	TransparencyCountriesData,
-	TransparencyCountrySegment,
-	TransparencyCountrySegmentCode,
-	TransparencyFinancialPeriod,
-	TransparencySummaryData,
+import {
+	SELECTION_FUNNEL_COUNTRIES,
+	type CountryContributionRow,
+	type SelectionFunnelStats,
+	type TransparencyCountriesData,
+	type TransparencyCountrySegment,
+	type TransparencyCountrySegmentCode,
+	type TransparencyFinancialPeriod,
+	type TransparencySummaryData,
 } from './transparency.types';
 
 const TOP_CONTRIBUTING_COUNTRIES_LIMIT = 15;
@@ -267,4 +272,25 @@ const buildTransparencyCountriesData = (
 		segments,
 		otherCountries: otherCountries.map(({ countryCode, totalChf }) => ({ countryCode, totalChf })),
 	};
+};
+
+// Live numbers of the selection funnel; a number that fails to load stays null, the others still show
+export const getSelectionFunnelStats = async (): Promise<Result<SelectionFunnelStats>> => {
+	const [localPartnersResult, candidatesResult, countriesResult] = await Promise.all([
+		countPublicLocalPartners(),
+		getCandidateCount(),
+		getPublicCountryStatsByIsoCodes(SELECTION_FUNNEL_COUNTRIES),
+	]);
+	const countries = countriesResult.success
+		? SELECTION_FUNNEL_COUNTRIES.map((code) => countriesResult.data[code]).filter((stats) => stats !== undefined)
+		: [];
+	const sumCountries = (pick: (stats: (typeof countries)[number]) => number) =>
+		countriesResult.success ? countries.reduce((total, stats) => total + pick(stats), 0) : null;
+
+	return resultOk({
+		communityCount: localPartnersResult.success ? localPartnersResult.data : null,
+		poolCount: candidatesResult.success ? candidatesResult.data.count : null,
+		recipientCount: sumCountries((stats) => stats.recipientsCount),
+		programCount: sumCountries((stats) => stats.programsCount),
+	});
 };

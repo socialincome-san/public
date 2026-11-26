@@ -67,6 +67,7 @@ export const ArticleRichText = ({ document, lang, donationForm, serverBloks = {}
 			campaignDonate: () => <div className="my-10">{donationForm}</div>,
 			africaMap: serverBlok,
 			peoplePill: serverBlok,
+			selectionFunnel: serverBlok,
 		},
 	}) as ReactNode;
 };

@@ -38,3 +38,15 @@ export type TransparencySummaryData = {
 	};
 	reserveAccounts: BankAccountLatestReserve[];
 };
+
+// The countries the selection funnel zooms into
+export const SELECTION_FUNNEL_COUNTRIES: CountryCode[] = ['SL', 'LR', 'GH'];
+
+// Each number is null when it could not be loaded
+export type SelectionFunnelStats = {
+	// Local partners nominate communities, so each one counts as a community
+	communityCount: number | null;
+	poolCount: number | null;
+	recipientCount: number | null;
+	programCount: number | null;
+};
