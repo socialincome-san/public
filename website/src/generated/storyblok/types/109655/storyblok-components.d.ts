@@ -822,6 +822,7 @@ export interface Page {
     | TabNavigation
     | AfricaMap
     | LocalPartnerGrid
+    | SelectionFunnel
   )[];
   communityEnabled?: boolean;
   communityContributors?: CommunityContributorGroup[];
@@ -1035,6 +1036,7 @@ export interface ProgramOverview {
     | DonationCalculator
     | Timeline
     | VideoCarousel
+    | SelectionFunnel
   )[];
   programDefaultImage: StoryblokAsset;
   title?: string;
@@ -1106,6 +1108,39 @@ export interface RichtextButtonHeader {
 export interface RunwayMonthGrid {
   title?: string;
   component: "runwayMonthGrid";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
+export interface SelectionFunnel {
+  heading: string;
+  intro?: string;
+  introCaption?: string;
+  steps?: SelectionFunnelStep[];
+  appearance?: "" | "dark" | "light";
+  wide?: boolean;
+  communityCount?: string;
+  poolCount?: string;
+  recipientCount?: string;
+  programCount?: string;
+  marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  component: "selectionFunnel";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
+export interface SelectionFunnelStep {
+  name: string;
+  kind?: string;
+  number?: string;
+  label?: string;
+  caption?: string;
+  text?: string;
+  sourceUrl?: string;
+  component: "selectionFunnelStep";
   _uid: string;
   _editable?: string | undefined;
   [k: string]: unknown;

@@ -55,6 +55,10 @@ export const findLocalPartnerIdBySlug = async (slug: string) =>
 		select: { id: true },
 	});
 
+// Partners that have nominated at least one person
+export const countLocalPartnersWithRecipients = async () =>
+	prisma.localPartner.count({ where: { recipients: { some: {} } } });
+
 export const countAssignedRecipientsByLocalPartnerId = async (localPartnerId: string) =>
 	prisma.recipient.count({
 		where: { localPartnerId, programId: { not: null } },

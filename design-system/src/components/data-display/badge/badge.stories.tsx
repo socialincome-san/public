@@ -161,6 +161,7 @@ const meta = {
 				'frosted',
 				'primary',
 				'primary-outline',
+				'tint',
 				'gradient-outline',
 				'gradient-outline-background',
 			],
@@ -216,6 +217,24 @@ export const OnMedia: Story = {
 		<div className="bg-muted-foreground flex flex-wrap items-center gap-3 rounded-3xl p-8">
 			<Badge variant="video">Video</Badge>
 			<Badge variant="frosted">Frosted</Badge>
+		</div>
+	),
+};
+
+// Takes the text color of its surroundings
+export const Tint: Story = {
+	render: () => (
+		<div className="flex flex-wrap items-center gap-3">
+			<div className="text-foreground rounded-3xl p-8">
+				<Badge variant="tint" size="lg">
+					Step 3/7
+				</Badge>
+			</div>
+			<div className="bg-foreground text-primary-foreground rounded-3xl p-8 scheme-dark">
+				<Badge variant="tint" size="lg">
+					Step 3/7
+				</Badge>
+			</div>
 		</div>
 	),
 };

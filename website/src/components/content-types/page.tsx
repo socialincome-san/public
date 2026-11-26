@@ -35,6 +35,7 @@ import { ProgramGridBlock } from '@/components/content-blocks/program-grid';
 import { ReservesBlock } from '@/components/content-blocks/reserves-block';
 import { RichtextButtonHeaderBlock } from '@/components/content-blocks/richtext-button-header';
 import { RunwayMonthGridBlock } from '@/components/content-blocks/runway-month-grid-block';
+import { SelectionFunnelBlock } from '@/components/content-blocks/selection-funnel';
 import { SpacerBlock } from '@/components/content-blocks/spacer';
 import { TabNavigationBlock } from '@/components/content-blocks/tab-navigation';
 import { TaskCardsBlock } from '@/components/content-blocks/task-cards';
@@ -197,6 +198,8 @@ const renderPageBlock = (
 			return <VideoCarouselBlock blok={block} />;
 		case 'videoText':
 			return <VideoTextBlock blok={block} />;
+		case 'selectionFunnel':
+			return <SelectionFunnelBlock blok={block} lang={lang} />;
 		case 'runwayMonthGrid':
 			return <RunwayMonthGridBlock blok={block} lang={lang} />;
 		default:

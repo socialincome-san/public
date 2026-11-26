@@ -168,6 +168,16 @@ export const getPublicLocalPartnerDashboardStatsBySlug = async (
 	}
 };
 
+export const countPublicLocalPartners = async (): Promise<Result<number>> => {
+	try {
+		return resultOk(await localPartnerRepository.countLocalPartnersWithRecipients());
+	} catch (error) {
+		console.error('Could not count local partners', { error });
+
+		return resultFail('Could not count local partners');
+	}
+};
+
 export const getLocalPartner = async (userId: string, localPartnerId: string): Promise<Result<LocalPartnerPayload>> => {
 	try {
 		const adminResult = await isAdmin(userId);

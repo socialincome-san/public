@@ -14,13 +14,14 @@
 	"scripts": {
 		"storybook": "storybook dev -p 6006 --no-open",
 		"build-storybook": "storybook build",
-		"lint": "node --test eslint-rules/*.test.mjs && eslint src .storybook",
+		"lint": "node --test eslint-rules/*.test.mjs && eslint src .storybook scripts",
 		"lint:fix": "eslint src .storybook --fix",
 		"format:check": "prettier --check . --config prettier.config.cjs",
 		"format:fix": "prettier --write . --config prettier.config.cjs",
 		"typecheck": "tsc --noEmit",
 		"check:unused": "knip --config knip.config.ts",
-		"test:unit": "jest --forceExit"
+		"test:unit": "jest --forceExit",
+		"generate:selection-funnel-dots": "node --experimental-strip-types scripts/generate-selection-funnel-dots.ts"
 	},
 	"peerDependencies": {
 		"next": "16.4.6",

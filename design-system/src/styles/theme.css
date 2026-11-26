@@ -33,6 +33,9 @@
 	--color-banner-yellow: hsl(var(--banner-yellow));
 	--color-backstage: hsl(var(--backstage));
 	--color-highlight: hsl(var(--highlight));
+	--color-cream: hsl(var(--cream));
+	--color-gold: hsl(var(--gold));
+	--color-sand: hsl(var(--sand));
 
 	--text-2xs: 0.625rem;
 	--text-2xs--line-height: 0.875rem;
@@ -130,6 +133,16 @@
 		}
 		to {
 			rotate: 450deg;
+		}
+	}
+	/* A progress bar that fills once; set the duration where it is used */
+	--animate-fill-x: fillX 1s linear both;
+	@keyframes fillX {
+		from {
+			scale: 0 1;
+		}
+		to {
+			scale: 1 1;
 		}
 	}
 	--animate-globe-badge: globeBadge 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
