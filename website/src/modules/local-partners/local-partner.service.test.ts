@@ -241,6 +241,23 @@ describe('local partner provisioning and self-service', () => {
 		expect(mockCreateLocalPartner).not.toHaveBeenCalled();
 	});
 
+	test('does not let a partner without an email set one', async () => {
+		mockFindLocalPartnerForUpdate.mockResolvedValue({
+			id: 'partner-1',
+			name: 'Aurora Foundation',
+			slug: 'aurora-foundation',
+			account: { firebaseAuthUserId: 'firebase-1' },
+			focuses: [],
+			contact: { id: 'contact-1', firstName: 'Ada', lastName: 'Lovelace', email: null, phone: null, address: null },
+		});
+
+		const result = await updateLocalPartner(partnerSession, input);
+
+		expect(result).toEqual({ success: false, error: 'Only an admin can set your email.' });
+		expect(mockUpdateFirebaseUserByUid).not.toHaveBeenCalled();
+		expect(mockUpdateLocalPartner).not.toHaveBeenCalled();
+	});
+
 	test('keeps admin-managed focuses and login email when a partner updates itself', async () => {
 		mockFindLocalPartnerForUpdate.mockResolvedValue({
 			id: 'partner-1',

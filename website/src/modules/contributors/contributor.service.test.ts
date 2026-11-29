@@ -399,16 +399,34 @@ describe('portal contributor management', () => {
 	});
 
 	test('sums contributions only from programs the operator can access', async () => {
-		mockFindContributorTableSource.mockResolvedValue({ contributors: [], totalCount: 0 });
-		mockFindContributorCountryFilterSource.mockResolvedValue([]);
-
-		await getPaginatedContributorTableView('user-1', {
-			page: 1,
-			pageSize: 10,
-			search: '',
-			sortBy: 'totalContributedChf',
+		mockFindContributorTableSource.mockResolvedValue({
+			contributors: [
+				{
+					id: 'contributor-1',
+					contact: { firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.com', address: null },
+					account: { firebaseAuthUserId: 'firebase-1' },
+					createdAt: new Date('2026-01-01T00:00:00.000Z'),
+				},
+			],
+			totalCount: 1,
 		});
+		mockFindContributorCountryFilterSource.mockResolvedValue([]);
+		mockGroupContributionSumsByContributorId.mockResolvedValue([
+			{ contributorId: 'contributor-1', _sum: { amountChf: 120 } },
+		]);
 
-		expect(mockGroupContributionSumsByContributorId).toHaveBeenCalledWith([], ['program-1']);
+		const view = expectSuccess(
+			await getPaginatedContributorTableView('user-1', {
+				page: 1,
+				pageSize: 10,
+				search: '',
+				sortBy: 'totalContributedChf',
+			}),
+		);
+
+		expect(view.tableRows.map(({ id, totalContributedChf }) => ({ id, totalContributedChf }))).toEqual([
+			{ id: 'contributor-1', totalContributedChf: 120 },
+		]);
+		expect(mockGroupContributionSumsByContributorId).toHaveBeenCalledWith(['contributor-1'], ['program-1']);
 	});
 });

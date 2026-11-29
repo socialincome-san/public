@@ -397,14 +397,17 @@ export const updateLocalPartner = async (
 			return resultFail('Local partner not found');
 		}
 		// Admins manage a partner's focuses and login email.
-		const update =
-			session.type === 'local-partner'
-				? {
-						...input,
-						focuses: existing.focuses.map(({ focusId }) => focusId),
-						contact: { ...input.contact, email: existing.contact.email ?? input.contact.email },
-					}
-				: input;
+		let update = input;
+		if (session.type === 'local-partner') {
+			if (!existing.contact.email) {
+				return resultFail('Only an admin can set your email.');
+			}
+			update = {
+				...input,
+				focuses: existing.focuses.map(({ focusId }) => focusId),
+				contact: { ...input.contact, email: existing.contact.email },
+			};
+		}
 		const uniquenessResult = await validateUpdateUniqueness(update, existing);
 		if (!uniquenessResult.success) {
 			return uniquenessResult;
