@@ -159,7 +159,6 @@ const auditEntityTypes: Record<string, AuditEntityType> = {
 			slug: 'Slug',
 			programId: 'Program',
 			contributorId: 'Contributor',
-			campaignPendings: 'Pending claims',
 		},
 	},
 	survey: {

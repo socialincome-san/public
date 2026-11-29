@@ -235,6 +235,16 @@ describe('survey CRUD and access', () => {
 
 		expectFailure(await getSurvey('user-1', 'survey-1'), 'Access denied');
 	});
+
+	test('denies reads with only owner access, since the payload holds the access password', async () => {
+		mockFindSurveyById.mockResolvedValue({ ...surveyPayload, recipient: { program: { id: 'program-1' } } });
+		mockGetAccessiblePrograms.mockResolvedValue({
+			success: true,
+			data: [{ programId: 'program-1', programName: 'Program One', permission: ProgramPermission.owner }],
+		});
+
+		expectFailure(await getSurvey('user-1', 'survey-1'), 'Access denied');
+	});
 });
 
 describe('survey schedules and recipient lookup', () => {

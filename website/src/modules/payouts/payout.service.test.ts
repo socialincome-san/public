@@ -454,7 +454,7 @@ describe('payout writes', () => {
 	});
 
 	test('attributes confirmations from the app to the recipient', async () => {
-		mockFindPayoutForRecipientStatusUpdate.mockResolvedValue({ id: 'payout-1' });
+		mockFindPayoutForRecipientStatusUpdate.mockResolvedValue({ id: 'payout-1', status: PayoutStatus.paid });
 		mockUpdatePayoutStatusByRecipient.mockResolvedValue(payoutPayloadSource);
 
 		await updatePayoutStatusByRecipient('recipient-1', 'payout-1', PayoutStatus.confirmed, null);
@@ -465,6 +465,27 @@ describe('payout writes', () => {
 			PayoutStatus.confirmed,
 			null,
 		);
+	});
+
+	test('lets recipients resolve a contested payout', async () => {
+		mockFindPayoutForRecipientStatusUpdate.mockResolvedValue({ id: 'payout-1', status: PayoutStatus.contested });
+		mockUpdatePayoutStatusByRecipient.mockResolvedValue(payoutPayloadSource);
+
+		expectSuccess(await updatePayoutStatusByRecipient('recipient-1', 'payout-1', PayoutStatus.confirmed, null));
+	});
+
+	test.each([
+		[PayoutStatus.confirmed, PayoutStatus.contested],
+		[PayoutStatus.failed, PayoutStatus.confirmed],
+		[PayoutStatus.contested, PayoutStatus.contested],
+	])('rejects recipient changes from %s to %s', async (from, to) => {
+		mockFindPayoutForRecipientStatusUpdate.mockResolvedValue({ id: 'payout-1', status: from });
+
+		expectFailure(
+			await updatePayoutStatusByRecipient('recipient-1', 'payout-1', to, null),
+			'Payout status cannot be changed',
+		);
+		expect(mockUpdatePayoutStatusByRecipient).not.toHaveBeenCalled();
 	});
 
 	test('marks payouts created by a payout process', async () => {

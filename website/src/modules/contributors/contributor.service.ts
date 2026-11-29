@@ -197,6 +197,7 @@ export const getPaginatedContributorTableView = async (
 		if (shouldSortByTotal) {
 			const sumsByContributorId = await getContributionSumsByContributorId(
 				contributors.map((contributor) => contributor.id),
+				accessibleProgramIds,
 			);
 			const directionMultiplier = query.sortDirection === 'asc' ? 1 : -1;
 			const sorted = [...contributors].sort((left, right) => {
@@ -214,6 +215,7 @@ export const getPaginatedContributorTableView = async (
 
 		const sumsByContributorId = await getContributionSumsByContributorId(
 			pageContributors.map((contributor) => contributor.id),
+			accessibleProgramIds,
 		);
 		const tableRows: ContributorTableViewRow[] = pageContributors.map((contributor) => ({
 			id: contributor.id,
@@ -407,9 +409,15 @@ export const updateContributor = async (
 			return resultFail(uniquenessResult.error);
 		}
 
+		const emailChanged = validatedInput.contact.email !== existing.contact.email;
+		// The email is also the login of a staff or partner account sharing this Firebase user.
+		if (emailChanged && (existing.account.user || existing.account.localPartner)) {
+			return resultFail('This login email can only be changed by an admin.');
+		}
+
 		const newDisplayName = `${validatedInput.contact.firstName} ${validatedInput.contact.lastName}`.trim();
 		const oldDisplayName = `${existing.contact.firstName} ${existing.contact.lastName}`.trim();
-		if (validatedInput.contact.email !== existing.contact.email || newDisplayName !== oldDisplayName) {
+		if (emailChanged || newDisplayName !== oldDisplayName) {
 			const firebaseResult = await updateFirebaseUserByUid(existing.account.firebaseAuthUserId, {
 				email: validatedInput.contact.email,
 				displayName: newDisplayName,
@@ -868,8 +876,11 @@ const mintPaymentReferenceId = async (): Promise<Result<string>> => {
 
 const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 
-const getContributionSumsByContributorId = async (contributorIds: string[]): Promise<Map<string, number>> => {
-	const grouped = await contributorRepository.groupContributionSumsByContributorId(contributorIds);
+const getContributionSumsByContributorId = async (
+	contributorIds: string[],
+	programIds: string[],
+): Promise<Map<string, number>> => {
+	const grouped = await contributorRepository.groupContributionSumsByContributorId(contributorIds, programIds);
 
 	return new Map(grouped.map((row) => [row.contributorId, Number(row._sum.amountChf ?? 0)]));
 };

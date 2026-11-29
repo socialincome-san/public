@@ -7,6 +7,7 @@ import {
 	updateFirebaseUserByUid,
 } from '@/modules/auth/auth.service';
 import type { Session } from '@/modules/auth/auth.types';
+import { isSurveyLoginEmail } from '@/modules/surveys/survey-login.service';
 import { isAdmin } from '@/modules/users/user.service';
 import type { UserSession } from '@/modules/users/user.types';
 import * as localPartnerRepository from './local-partner.repository.read';
@@ -330,6 +331,14 @@ export const createLocalPartner = async (
 		if (!existingFirebaseUserResult.success) {
 			return resultFail(existingFirebaseUserResult.error);
 		}
+		// Whoever created a survey knows its login password, so that login must not gain more access.
+		const surveyLoginResult = await isSurveyLoginEmail(input.contact.email);
+		if (!surveyLoginResult.success) {
+			return resultFail(surveyLoginResult.error);
+		}
+		if (surveyLoginResult.data) {
+			return resultFail('This email is used for a survey login.');
+		}
 		const firebaseUserResult = existingFirebaseUserResult.data
 			? resultOk(existingFirebaseUserResult.data)
 			: await createFirebaseUserByEmail({ email: input.contact.email, displayName });
@@ -387,16 +396,25 @@ export const updateLocalPartner = async (
 		if (!existing) {
 			return resultFail('Local partner not found');
 		}
-		const uniquenessResult = await validateUpdateUniqueness(input, existing);
+		// Admins manage a partner's focuses and login email.
+		const update =
+			session.type === 'local-partner'
+				? {
+						...input,
+						focuses: existing.focuses.map(({ focusId }) => focusId),
+						contact: { ...input.contact, email: existing.contact.email ?? input.contact.email },
+					}
+				: input;
+		const uniquenessResult = await validateUpdateUniqueness(update, existing);
 		if (!uniquenessResult.success) {
 			return uniquenessResult;
 		}
 
-		const newDisplayName = `${input.contact.firstName} ${input.contact.lastName}`.trim();
+		const newDisplayName = `${update.contact.firstName} ${update.contact.lastName}`.trim();
 		const oldDisplayName = `${existing.contact.firstName} ${existing.contact.lastName}`.trim();
-		if (input.contact.email !== existing.contact.email || newDisplayName !== oldDisplayName) {
+		if (update.contact.email !== existing.contact.email || newDisplayName !== oldDisplayName) {
 			const firebaseResult = await updateFirebaseUserByUid(existing.account.firebaseAuthUserId, {
-				email: input.contact.email,
+				email: update.contact.email,
 				displayName: newDisplayName,
 			});
 			if (!firebaseResult.success) {
@@ -404,12 +422,17 @@ export const updateLocalPartner = async (
 			}
 		}
 
-		const updated = await localPartnerWriteRepository.updateLocalPartner(getSessionAuditContext(session), partnerId, input, {
-			contactId: existing.contact.id,
-			phoneId: existing.contact.phone?.id,
-			phoneNumber: existing.contact.phone?.number,
-			addressId: existing.contact.address?.id,
-		});
+		const updated = await localPartnerWriteRepository.updateLocalPartner(
+			getSessionAuditContext(session),
+			partnerId,
+			update,
+			{
+				contactId: existing.contact.id,
+				phoneId: existing.contact.phone?.id,
+				phoneNumber: existing.contact.phone?.number,
+				addressId: existing.contact.address?.id,
+			},
+		);
 
 		return resultOk(toLocalPartnerPayload(updated));
 	} catch (error) {

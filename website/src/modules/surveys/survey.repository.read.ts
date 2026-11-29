@@ -126,6 +126,9 @@ export const findSurveyByRecipientId = async (recipientId: string) =>
 		orderBy: [{ dueAt: 'desc' }, { createdAt: 'desc' }],
 	});
 
+export const countSurveysByAccessEmail = async (email: string) =>
+	prisma.survey.count({ where: { accessEmail: { equals: email, mode: 'insensitive' } } });
+
 export const findSurveyByAccessEmail = async (accessEmail: string) =>
 	prisma.survey.findUnique({
 		where: { accessEmail },

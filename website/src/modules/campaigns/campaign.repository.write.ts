@@ -124,7 +124,6 @@ const campaignAuditSnapshotSelect = {
 	slug: true,
 	programId: true,
 	contributorId: true,
-	campaignPendings: { select: { claimId: true }, orderBy: { claimId: 'asc' } },
 } satisfies Prisma.CampaignSelect;
 
 const campaignEntity = defineAuditedEntity({

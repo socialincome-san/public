@@ -17,7 +17,7 @@ import { QUESTIONS } from '@/modules/surveys/survey-questions.types';
 import type { UserSession } from '@/modules/users/user.types';
 import { addMonths, differenceInDays, endOfMonth, max, min, startOfMonth, subMonths } from 'date-fns';
 import crypto from 'node:crypto';
-import { hasSurveyOperatorAccess, hasSurveyProgramAccess } from './survey.permissions';
+import { hasSurveyOperatorAccess } from './survey.permissions';
 import * as surveyRepository from './survey.repository.read';
 import * as surveyWriteRepository from './survey.repository.write';
 import {
@@ -125,7 +125,7 @@ export const getSurvey = async (userId: string, surveyId: string): Promise<Resul
 		if (!accessResult.success) {
 			return resultFail(accessResult.error);
 		}
-		if (!hasSurveyProgramAccess(accessResult.data, programId)) {
+		if (!hasSurveyOperatorAccess(accessResult.data, programId)) {
 			return resultFail('Access denied');
 		}
 

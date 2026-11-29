@@ -77,6 +77,21 @@ export const isPaymentTransactionIdTaken = async (transactionId: string): Promis
 	}
 };
 
+export const isPaymentTransactionIdUsedByOtherContributor = async (
+	transactionId: string,
+	contributorId: string,
+): Promise<Result<boolean>> => {
+	try {
+		const existing = await contributionRepository.findPaymentEventByTransactionId(transactionId);
+
+		return resultOk(existing !== null && existing.contribution?.contributorId !== contributorId);
+	} catch (error) {
+		console.error('Could not check payment transaction owner', { error });
+
+		return resultFail('Could not check payment transaction id');
+	}
+};
+
 export const getSucceededContributionTotal = async (dateRange?: ContributionDateRange): Promise<Result<number>> => {
 	try {
 		const aggregate = await contributionRepository.findSucceededContributionTotal(dateRange);
@@ -542,6 +557,13 @@ export const updateContribution = async (
 		if (!canWriteContribution(accessResult.data, campaign.programId)) {
 			return resultFail('Permission denied');
 		}
+		const contributorResult = await isEditableContributor(session.id, validatedInput.contributorId);
+		if (!contributorResult.success) {
+			return resultFail(contributorResult.error);
+		}
+		if (!contributorResult.data) {
+			return resultFail('Permission denied');
+		}
 
 		const updatedContribution = await contributionWriteRepository.updateContribution(
 			getSessionAuditContext(session),
@@ -586,6 +608,13 @@ export const createContribution = async (
 			return resultFail('Campaign not found');
 		}
 		if (!canWriteContribution(accessResult.data, campaign.programId)) {
+			return resultFail('Permission denied');
+		}
+		const contributorResult = await isEditableContributor(session.id, validatedInput.contributorId);
+		if (!contributorResult.success) {
+			return resultFail(contributorResult.error);
+		}
+		if (!contributorResult.data) {
 			return resultFail('Permission denied');
 		}
 
@@ -655,6 +684,16 @@ const validateUpdateInput = (input: UpdateContributionInput): Result<UpdateContr
 	const parsedInput = contributionUpdateSchema.safeParse(input);
 
 	return parsedInput.success ? resultOk(parsedInput.data) : resultFail('Invalid input.');
+};
+
+// Linking a contributor to a program grants access to it, so the caller must already be allowed to edit it.
+const isEditableContributor = async (userId: string, contributorId: string): Promise<Result<boolean>> => {
+	const optionsResult = await getEditableContributorOptions(userId);
+	if (!optionsResult.success) {
+		return resultFail(optionsResult.error);
+	}
+
+	return resultOk(optionsResult.data.some(({ id }) => id === contributorId));
 };
 
 const validateReferencesExist = async (input: { contributorId: string; campaignId: string }): Promise<Result<void>> => {

@@ -28,7 +28,7 @@ export const findCommunityContributionCountries = async () =>
 		},
 	});
 
-export const groupContributionSumsByContributorId = async (contributorIds: string[]) => {
+export const groupContributionSumsByContributorId = async (contributorIds: string[], programIds: string[]) => {
 	if (contributorIds.length === 0) {
 		return [];
 	}
@@ -37,6 +37,7 @@ export const groupContributionSumsByContributorId = async (contributorIds: strin
 		by: ['contributorId'],
 		where: {
 			contributorId: { in: contributorIds },
+			campaign: { programId: { in: programIds } },
 		},
 		_sum: {
 			amountChf: true,
@@ -211,7 +212,13 @@ export const findContributorForPortalUpdate = async (contributorId: string) =>
 		where: { id: contributorId },
 		select: {
 			id: true,
-			account: { select: { firebaseAuthUserId: true } },
+			account: {
+				select: {
+					firebaseAuthUserId: true,
+					user: { select: { id: true } },
+					localPartner: { select: { id: true } },
+				},
+			},
 			contact: {
 				select: {
 					id: true,
