@@ -344,6 +344,11 @@ export const resolveStoryblokLink = (
 	if (link.linktype === 'url') {
 		return link.url || '#';
 	}
+	if (link.linktype === 'email') {
+		const email = (link.email || link.url).trim().replace(/^mailto:/, '');
+
+		return email ? `mailto:${email}` : '#';
+	}
 	if (link.linktype !== 'story') {
 		return '#';
 	}

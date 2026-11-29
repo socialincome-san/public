@@ -319,8 +319,19 @@ export const getCountries = async (language: string): Promise<Result<ISbStoryDat
 		isCountryStory,
 		COUNTRY_RELATIONS,
 	);
+	if (!result.success) {
+		return resultOk([]);
+	}
+	if (language === defaultLanguage) {
+		return result;
+	}
 
-	return result.success ? result : resultOk([]);
+	// A translation stays published after its default-language story is unpublished, but the page only exists for
+	// stories published in the default language
+	const defaultLanguageResult = await getCountries(defaultLanguage);
+	const pageUuids = new Set(defaultLanguageResult.success ? defaultLanguageResult.data.map(({ uuid }) => uuid) : []);
+
+	return resultOk(result.data.filter(({ uuid }) => pageUuids.has(uuid)));
 };
 
 export const getPrograms = async (language: string): Promise<Result<ISbStoryData<Program>[]>> => {

@@ -1,8 +1,21 @@
-import { getWebsiteRelativePathFromStoryblokSlug } from '@/lib/storyblok/storyblok-paths';
+import { mainWebsiteLanguages } from '@/lib/i18n/utils';
+import { getWebsitePathTailFromStoryblokSlug } from '@/lib/storyblok/storyblok-paths';
 
-// Not in shared-resolvers.tsx, a client module, so server components such as PersonBio can call it
-export const resolveRichTextHref = (href: string) => {
-	const match = href.match(/^(https?:\/\/[^/]+)?\/?(pages\/.*)$/);
+// A story link holds the Storyblok path, with the language folder in translated content (de/pages/transparency)
+const STORY_LINK = new RegExp(
+	`^(?:https?://(?:www\\.)?socialincome\\.org)?/?((?:(?:${mainWebsiteLanguages.join('|')})/)?pages/.*)$`,
+);
 
-	return match ? `${match[1] ?? ''}${getWebsiteRelativePathFromStoryblokSlug(match[2])}` : href;
+/** The href of a rich text link. Story links get the page's own language and currency, so they need no redirect. */
+export const resolveRichTextHref = (href: string, websiteBasePath: string, linktype?: string) => {
+	if (linktype === 'email') {
+		return href.startsWith('mailto:') ? href : `mailto:${href}`;
+	}
+	const storyblokSlug = STORY_LINK.exec(href)?.[1];
+	if (!storyblokSlug) {
+		return href;
+	}
+	const pathTail = getWebsitePathTailFromStoryblokSlug(storyblokSlug);
+
+	return pathTail ? `${websiteBasePath}/${pathTail}` : websiteBasePath;
 };

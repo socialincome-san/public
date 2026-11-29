@@ -9,6 +9,7 @@ jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({
 	getPublishedPageLinks: jest.fn(),
 	getCampaigns: jest.fn(),
 }));
+jest.mock('next/server', () => ({ connection: () => Promise.resolve() }));
 jest.mock('next-intl/server', () => ({
 	getMessages: () =>
 		Promise.resolve({ 'website-common': { metadata: { title: 'Social Income', description: 'Description' } } }),

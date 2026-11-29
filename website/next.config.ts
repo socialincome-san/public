@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
 	transpilePackages: ['@socialincome/design-system', 'storyblok-rich-text-react-renderer'],
 	reactStrictMode: true,
 	cacheComponents: true,
+	// Streamed metadata lands in <body>, where Google ignores canonical and hreflang, and Googlebot is not in
+	// Next.js' default list of bots that get it blocking in <head>
+	htmlLimitedBots: /.*/,
 	env: {
 		NEXT_PUBLIC_APP_BUILD_TIMESTAMP: new Date().toISOString(),
 	},
