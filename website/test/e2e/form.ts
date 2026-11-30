@@ -6,15 +6,15 @@ export type Form = ReturnType<typeof createForm>;
 export const createForm = (page: Page) => {
 	const field = (name: string) => page.getByTestId(`form-item-${name}`);
 
-	// Nested fields (section.field) are hidden until their accordion section is opened
+	// A dialog of an existing record loads it behind an overlay and then resets the form, so act only afterwards.
+	// Nested fields (section.field) are hidden until their accordion section is opened.
 	const reveal = async (name: string) => {
-		const [section] = name.split('.');
-		if (section === name) {
-			return;
-		}
+		await page.getByTestId('dynamic-form').waitFor();
+		await expect(page.getByLabel('Loading')).toHaveCount(0);
 
+		const [section] = name.split('.');
 		const trigger = page.getByTestId(`form-accordion-trigger-${section}`);
-		if ((await trigger.count()) > 0 && (await trigger.getAttribute('aria-expanded')) !== 'true') {
+		if (section !== name && (await trigger.getAttribute('aria-expanded')) !== 'true') {
 			await trigger.click();
 		}
 	};
