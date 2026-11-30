@@ -13,7 +13,7 @@ npm run test:e2e                    # services up, build, all tests
 npx playwright test portal/admin    # after a build: only matching files, no rebuild
 npm run test:e2e:update             # write screenshots after an intended change
 npm run test:e2e:ui                 # Playwright UI mode
-npm run test:e2e:debug              # headed in a local browser, without screenshots
+npm run test:e2e:debug              # headed in a local browser (npx playwright install chromium), no screenshots
 npx playwright show-report          # HTML report of the last run
 npm run e2e:down                    # stop the Docker services
 ```

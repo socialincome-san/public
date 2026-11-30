@@ -14,7 +14,7 @@ export const test = base.extend<SmokeFixtures>({
 			// Vercel serves its analytics scripts itself; locally the request ends on a page
 			/\/_vercel\/(speed-)?insights\/script\.js/,
 			// dotLottie loads its WASM from jsDelivr or unpkg (csp.ts), which the tests block
-			/WASM|dotlottie-web|Buffered fallback failed/,
+			/(Primary|Backup|Buffered) WASM|load WASM|Retrying WASM|Buffered fallback failed|dotlottie-web/,
 			// Forms log the rejected submissions they show to the user
 			/ Form Error \{error: |^dynamic form validation errors: /,
 		],

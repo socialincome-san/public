@@ -47,8 +47,11 @@ test('survey access shows an error for invalid credentials', async ({ page, smok
 	await page.goto(`${SEEDED_SURVEY_PATH}?email=${encodeURIComponent(SEEDED_SURVEY_EMAIL)}&pw=wrong-password`);
 
 	await expect(page.getByText('Error logging in. Please check your credentials.')).toBeVisible();
-	expect(smoke.issues.map(({ text }) => text).join('\n')).toContain('auth/wrong-password');
-	smoke.issues.length = 0;
+	// The failed sign-in logs the emulator's 400 and the Firebase error; any other issue still fails the test
+	const isSignInFailure = ({ text }: { text: string }) =>
+		text.includes('auth/wrong-password') || text.includes('status of 400 (Bad Request)');
+	expect(smoke.issues.some(isSignInFailure)).toBe(true);
+	smoke.issues.splice(0, smoke.issues.length, ...smoke.issues.filter((issue) => !isSignInFailure(issue)));
 });
 
 test('survey access form opens the survey with valid credentials', async ({ page }) => {

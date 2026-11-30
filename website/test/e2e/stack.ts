@@ -32,7 +32,7 @@ export const databaseUrl = (name: string) => {
 
 /**
  * Locally the browser runs in Docker (docker-compose.yml) so screenshots match CI's Linux. CI runs inside the same
- * Playwright image and needs no remote browser. E2E_LOCAL_BROWSER=1 uses a local one, e.g. for --headed or --ui;
+ * Playwright image and needs no remote browser. E2E_LOCAL_BROWSER=1 uses a local one, e.g. for --headed (test:e2e:debug);
  * screenshots then differ and are not compared.
  */
 export const localBrowser = ci || process.env.E2E_LOCAL_BROWSER === '1';

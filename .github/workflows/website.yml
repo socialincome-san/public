@@ -180,6 +180,11 @@ jobs:
         working-directory: website
         run: npm run e2e:build
 
+      # Otherwise Playwright starts the emulators a second time, which fails on their ports
+      - name: Wait for Firebase emulators
+        shell: bash
+        run: timeout 180 bash -c 'until echo > /dev/tcp/127.0.0.1/4000; do sleep 1; done' 2>/dev/null
+
       - name: Run E2E tests
         working-directory: website
         run: npx playwright test --shard=${{ matrix.shard }}/3 ${{ env.SKIP_SNAPSHOT_UPDATE != 'true' && '--update-snapshots=changed' || '' }}
@@ -268,7 +273,7 @@ jobs:
           path: playwright-report/
 
       - name: Download updated snapshots
-        if: env.SKIP_SNAPSHOT_UPDATE != 'true'
+        if: env.SKIP_SNAPSHOT_UPDATE != 'true' && needs.e2e-shard.result == 'success'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: e2e-snapshots-*
@@ -276,11 +281,11 @@ jobs:
           merge-multiple: true
 
       - name: Mark repo as safe
-        if: env.SKIP_SNAPSHOT_UPDATE != 'true'
+        if: env.SKIP_SNAPSHOT_UPDATE != 'true' && needs.e2e-shard.result == 'success'
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Commit and push updated snapshots
-        if: env.SKIP_SNAPSHOT_UPDATE != 'true'
+        if: env.SKIP_SNAPSHOT_UPDATE != 'true' && needs.e2e-shard.result == 'success'
         uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7
         with:
           commit_message: "chore: update snapshots (CI auto-commit)"
