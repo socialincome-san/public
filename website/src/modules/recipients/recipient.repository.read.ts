@@ -1,7 +1,7 @@
 import type { Prisma } from '@/generated/prisma/client';
-import type { CountryCode } from '@/generated/prisma/enums';
+import { type CountryCode, PayoutStatus } from '@/generated/prisma/enums';
 import { prisma } from '@/lib/database/prisma';
-import type { RecipientTableQuery } from './recipient.types';
+import type { RecipientStatusBreakdownScope, RecipientTableQuery } from './recipient.types';
 
 export const findRecipientMonthlySummarySource = async (from: Date, to: Date) => {
 	const [newRecipientCount, recipients] = await Promise.all([
@@ -13,6 +13,7 @@ export const findRecipientMonthlySummarySource = async (from: Date, to: Date) =>
 				programId: true,
 				startDate: true,
 				suspendedAt: true,
+				interruptedAt: true,
 				program: {
 					select: {
 						programDurationInMonths: true,
@@ -49,6 +50,7 @@ export const findPayoutProcessRecipients = async (programIds: string[], mobileMo
 			id: true,
 			startDate: true,
 			suspendedAt: true,
+			interruptedAt: true,
 			contact: {
 				select: {
 					firstName: true,
@@ -210,6 +212,7 @@ export const findSurveyRecipients = async (programIds: string[], currentDate: Da
 		where: {
 			programId: { in: programIds },
 			suspendedAt: null,
+			interruptedAt: null,
 			startDate: { lte: currentDate },
 		},
 		select: {
@@ -485,6 +488,8 @@ const recipientDetailSelect = {
 	startDate: true,
 	suspendedAt: true,
 	suspensionReason: true,
+	interruptedAt: true,
+	interruptionComment: true,
 	successorName: true,
 	termsAccepted: true,
 	localPartner: {
@@ -527,6 +532,7 @@ const recipientDetailSelect = {
 const recipientUpdateContextSelect = {
 	programId: true,
 	localPartnerId: true,
+	interruptedAt: true,
 	contact: {
 		select: {
 			id: true,
@@ -549,6 +555,7 @@ const recipientTableSelect = {
 	startDate: true,
 	suspendedAt: true,
 	suspensionReason: true,
+	interruptedAt: true,
 	paymentInformation: {
 		select: {
 			code: true,
@@ -602,6 +609,7 @@ const recipientTableSelect = {
 const publicRecipientTableSelect = {
 	startDate: true,
 	suspendedAt: true,
+	interruptedAt: true,
 	contact: {
 		select: {
 			dateOfBirth: true,
@@ -671,6 +679,8 @@ const recipientCsvSelect = {
 	startDate: true,
 	suspendedAt: true,
 	suspensionReason: true,
+	interruptedAt: true,
+	interruptionComment: true,
 	successorName: true,
 	termsAccepted: true,
 	createdAt: true,
@@ -749,6 +759,7 @@ export const recipientWithPaymentInformationSelect = {
 	startDate: true,
 	suspendedAt: true,
 	suspensionReason: true,
+	interruptedAt: true,
 	successorName: true,
 	termsAccepted: true,
 	paymentInformationId: true,
@@ -984,3 +995,25 @@ const normalizeOptionalFilter = (value: string | undefined): string | undefined 
 
 	return normalizedValue;
 };
+
+const paidOrConfirmedPayoutWhere = {
+	status: { in: [PayoutStatus.paid, PayoutStatus.confirmed] },
+} satisfies Prisma.PayoutWhereInput;
+
+export const findRecipientsForStatusBreakdown = async (scope: RecipientStatusBreakdownScope) =>
+	prisma.recipient.findMany({
+		where:
+			'programId' in scope
+				? { programId: scope.programId }
+				: 'countryIsoCode' in scope
+					? { program: { country: { isoCode: scope.countryIsoCode } } }
+					: { localPartner: { slug: scope.localPartnerSlug }, programId: { not: null } },
+		select: {
+			startDate: true,
+			suspendedAt: true,
+			interruptedAt: true,
+			program: { select: { programDurationInMonths: true, payoutInterval: true } },
+			_count: { select: { payouts: { where: paidOrConfirmedPayoutWhere } } },
+			payouts: { where: paidOrConfirmedPayoutWhere, orderBy: { paymentAt: 'asc' }, take: 1, select: { paymentAt: true } },
+		},
+	});

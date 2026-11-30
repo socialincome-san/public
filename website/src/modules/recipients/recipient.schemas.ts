@@ -58,6 +58,8 @@ export const recipientCreateSchema = z.object({
 	startDate: optionalDate,
 	suspendedAt: optionalDate,
 	suspensionReason: nullableTrimmedString,
+	interrupted: z.boolean().optional().default(false),
+	interruptionComment: nullableTrimmedString,
 	successorName: nullableTrimmedString,
 	termsAccepted: z.boolean().optional().default(false),
 	programId: optionalTrimmedString,
@@ -73,6 +75,12 @@ export const recipientUpdateSchema = recipientCreateSchema.extend({
 export const recipientIdSchema = z.string().trim().min(1, 'Recipient id is required.');
 
 export const publicRecipientProgramIdSchema = z.string('Invalid program id').trim().min(1, 'Invalid program id');
+
+export const recipientStatusBreakdownScopeSchema = z.union([
+	z.strictObject({ programId: z.string().trim().min(1) }),
+	z.strictObject({ countryIsoCode: z.nativeEnum(CountryCode) }),
+	z.strictObject({ localPartnerSlug: z.string().trim().min(1) }),
+]);
 
 export const recipientSessionTypeSchema = z.enum(['user', 'local-partner', 'contributor']);
 

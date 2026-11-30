@@ -14,6 +14,8 @@ const mockGetAccessiblePrograms = jest.fn();
 const mockDecodeFirebaseTokenFromRequest = jest.fn();
 const mockIsPhoneNumberOwnedByUid = jest.fn();
 const mockFindRecipientByPaymentPhoneNumber = jest.fn();
+const mockRemoveOutstandingSurveysForInterruptedRecipient = jest.fn();
+const mockFindRecipientsForStatusBreakdown = jest.fn();
 
 jest.mock('./recipient.repository.read', () => ({
 	findPublicRecipientTableSource: mockFindPublicRecipientTableSource,
@@ -22,6 +24,7 @@ jest.mock('./recipient.repository.read', () => ({
 	countCandidatesForLocalPartners: mockCountCandidatesForLocalPartners,
 	findRecipientTableSource: mockFindRecipientTableSource,
 	findRecipientByPaymentPhoneNumber: mockFindRecipientByPaymentPhoneNumber,
+	findRecipientsForStatusBreakdown: mockFindRecipientsForStatusBreakdown,
 }));
 
 jest.mock('@/modules/auth/auth.service', () => ({
@@ -46,6 +49,9 @@ jest.mock('@/modules/program-access/program-access.service', () => ({
 jest.mock('@/modules/programs/program-reference.service', () => ({
 	getProgramNameById: mockGetProgramNameById,
 }));
+jest.mock('@/modules/surveys/survey-interruption.service', () => ({
+	removeOutstandingSurveysForInterruptedRecipient: mockRemoveOutstandingSurveysForInterruptedRecipient,
+}));
 jest.mock('@/lib/utils/now', () => ({
 	now: () => new Date('2025-06-15T12:00:00.000Z'),
 }));
@@ -56,7 +62,9 @@ import {
 	getAuthenticatedRecipientFromRequest,
 	getPaginatedRecipientTableView,
 	getPublicRecipientsTableView,
+	getRecipientStatusBreakdown,
 	getUnassignedRecipientCountries,
+	recipientStatusService,
 } from './recipient.service';
 
 const expectSuccess = <T>(result: Result<T>): T => {
@@ -166,6 +174,33 @@ describe('getPaginatedRecipientTableView local partner filter', () => {
 		expect(data.tableRows.map(({ paymentCode }) => paymentCode)).toEqual(['1', '2']);
 		expect(data.totalCount).toBe(3);
 	});
+
+	test('sorts payout progress before paginating', async () => {
+		const makeRecipient = (id: string, payouts: typeof recipient.payouts) => ({
+			...recipient,
+			id,
+			payouts,
+			contact: { ...recipient.contact, firstName: id, lastName: '' },
+			program: { ...recipient.program, id: 'program-1', name: 'Program 1' },
+		});
+		mockFindRecipientTableSource.mockResolvedValue({
+			recipients: [makeRecipient('one-payout', [{ status: PayoutStatus.paid }]), makeRecipient('no-payouts', [])],
+			totalCount: 2,
+		});
+
+		const data = expectSuccess(
+			await getPaginatedRecipientTableView('user-1', {
+				...query,
+				pageSize: 1,
+				sortBy: 'payoutsProgressPercent',
+				sortDirection: 'asc',
+			}),
+		);
+
+		expect(mockFindRecipientTableSource).toHaveBeenCalledWith(expect.objectContaining({ paginate: false }));
+		expect(data.tableRows.map(({ id }) => id)).toEqual(['no-payouts']);
+		expect(data.totalCount).toBe(2);
+	});
 });
 
 describe('recipient public table view', () => {
@@ -271,5 +306,110 @@ describe('getAuthenticatedRecipientFromRequest', () => {
 		expect(result).toEqual({ success: false, error: 'Phone number no longer belongs to this login', status: 401 });
 		expect(mockIsPhoneNumberOwnedByUid).toHaveBeenCalledWith('+23270000001', 'firebase-old');
 		expect(mockFindRecipientByPaymentPhoneNumber).not.toHaveBeenCalled();
+	});
+});
+
+describe('recipient lifecycle status', () => {
+	test('interruptions take precedence over completed payout counts', () => {
+		const result = recipientStatusService.getRecipientLifecycleStatusFromExpectedIntervals({
+			startDate: new Date('2025-01-01T00:00:00.000Z'),
+			suspendedAt: null,
+			interruptedAt: new Date('2025-06-01T00:00:00.000Z'),
+			paidOrConfirmedCount: 12,
+			expectedIntervals: 12,
+			nowDate: new Date('2025-06-15T12:00:00.000Z'),
+		});
+
+		expect(result).toEqual({ success: true, data: 'interrupted' });
+	});
+
+	test('interrupted recipients are not eligible for payouts', () => {
+		const result = recipientStatusService.isRecipientEligibleForPayout({
+			startDate: new Date('2025-01-01T00:00:00.000Z'),
+			suspendedAt: null,
+			interruptedAt: new Date('2025-06-01T00:00:00.000Z'),
+			paidOrConfirmedCount: 0,
+			programDurationInMonths: 12,
+			payoutInterval: PayoutInterval.monthly,
+			nowDate: new Date('2025-06-15T12:00:00.000Z'),
+		});
+
+		expect(result).toEqual({ success: true, data: false });
+	});
+});
+
+describe('getRecipientStatusBreakdown', () => {
+	const program = { programDurationInMonths: 12, payoutInterval: PayoutInterval.monthly };
+	const recipient = (
+		startDate: string | null,
+		paidPayoutDates: string[],
+		overrides: { suspendedAt?: Date; interruptedAt?: Date; program?: typeof program } = {},
+	) => ({
+		startDate: startDate ? new Date(startDate) : null,
+		suspendedAt: overrides.suspendedAt ?? null,
+		interruptedAt: overrides.interruptedAt ?? null,
+		program: overrides.program ?? program,
+		_count: { payouts: paidPayoutDates.length },
+		payouts: paidPayoutDates.slice(0, 1).map((paymentAt) => ({ paymentAt: new Date(paymentAt) })),
+	});
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+	});
+
+	test('counts each recipient once by lifecycle status and excludes waitlisted and new from the total', async () => {
+		mockFindRecipientsForStatusBreakdown.mockResolvedValue([
+			recipient('2025-01-01T00:00:00.000Z', ['2025-01-05T00:00:00.000Z', '2025-02-05T00:00:00.000Z']),
+			recipient('2025-06-01T00:00:00.000Z', ['2025-06-05T00:00:00.000Z']),
+			recipient('2025-01-01T00:00:00.000Z', ['2025-01-05T00:00:00.000Z', '2025-02-05T00:00:00.000Z'], {
+				program: { programDurationInMonths: 2, payoutInterval: PayoutInterval.monthly },
+			}),
+			recipient('2025-01-01T00:00:00.000Z', ['2025-01-05T00:00:00.000Z'], {
+				suspendedAt: new Date('2025-03-01T00:00:00.000Z'),
+			}),
+			recipient(null, []),
+			recipient('2025-07-01T00:00:00.000Z', []),
+		]);
+
+		const result = expectSuccess(await getRecipientStatusBreakdown({ programId: 'program-1' }));
+
+		expect(mockFindRecipientsForStatusBreakdown).toHaveBeenCalledWith({ programId: 'program-1' });
+		expect(result).toEqual({
+			activeCount: 2,
+			formerCount: 1,
+			suspendedCount: 1,
+			newCount: 1,
+			waitlistedCount: 2,
+			totalCount: 4,
+		});
+	});
+
+	test('counts interrupted recipients as former', async () => {
+		mockFindRecipientsForStatusBreakdown.mockResolvedValue([
+			recipient('2025-01-01T00:00:00.000Z', ['2025-01-05T00:00:00.000Z'], {
+				interruptedAt: new Date('2025-03-01T00:00:00.000Z'),
+			}),
+		]);
+
+		const result = expectSuccess(await getRecipientStatusBreakdown({ programId: 'program-1' }));
+
+		expect(result).toMatchObject({ activeCount: 0, formerCount: 1, totalCount: 1 });
+	});
+
+	test('only a first payout within the last 30 days makes a recipient new', async () => {
+		mockFindRecipientsForStatusBreakdown.mockResolvedValue([
+			recipient('2025-05-01T00:00:00.000Z', ['2025-05-10T00:00:00.000Z', '2025-06-10T00:00:00.000Z']),
+			recipient('2025-05-16T00:00:00.000Z', ['2025-05-17T00:00:00.000Z']),
+			recipient('2025-05-16T00:00:00.000Z', []),
+		]);
+
+		expect(expectSuccess(await getRecipientStatusBreakdown({ localPartnerSlug: 'partner' })).newCount).toBe(1);
+	});
+
+	test('fails with a fixed message when the repository throws', async () => {
+		jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		mockFindRecipientsForStatusBreakdown.mockRejectedValue(new Error('database down'));
+
+		expectFailure(await getRecipientStatusBreakdown({ countryIsoCode: 'SL' }), 'Could not load recipient status breakdown');
 	});
 });

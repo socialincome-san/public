@@ -11,6 +11,18 @@
 		"finances": "Finanzen",
 		"recipients": "Empfänger:\u200binnen"
 	},
+	"recipient-status": {
+		"interrupted": "Unterbrochen",
+		"active": "Aktiv",
+		"former": "Ehemalig",
+		"suspended": "Pausiert",
+		"new": "Neu (30 Tage)",
+		"waitlisted": "Warteliste"
+	},
+	"audit-fields": {
+		"interrupted-at": "Unterbrochen am",
+		"interruption-comment": "Kommentar zur Unterbrechung"
+	},
 	"menu": {
 		"open": "Menü öffnen",
 		"close": "Menü schließen",

@@ -44,6 +44,10 @@ jest.mock('@/modules/programs/program.actions', () => ({
 	resolveProgramFinancesDisplayAmountsAction: jest.fn(),
 }));
 
+jest.mock('@/modules/recipients/recipient.actions', () => ({
+	getRecipientStatusBreakdownAction: jest.fn().mockResolvedValue({ success: false, error: 'unavailable' }),
+}));
+
 jest.mock('@/components/storyblok/shared/hero-header', () => ({
 	HeroHeader: () => <div />,
 }));
@@ -152,6 +156,7 @@ const dashboardStats: ProgramDashboardStats = {
 	futureRecipientsCount: 0,
 	activeRecipientsCount: 24,
 	suspendedRecipientsCount: 0,
+	interruptedRecipientsCount: 0,
 	completedRecipientsCount: 0,
 	programDurationInMonths: 36,
 	recipientsCount: 24,
