@@ -30,7 +30,7 @@ const globalSetup = async (config: FullConfig) => {
 
 	const admin = connect(adminDatabaseUrl);
 	try {
-		// FORCE: a server of an earlier run may still hold connections
+		// FORCE: the servers (started before the global setup) may hold connections
 		await admin.$executeRawUnsafe(`DROP DATABASE IF EXISTS ${templateDatabaseName} WITH (FORCE)`);
 		await admin.$executeRawUnsafe(`CREATE DATABASE ${templateDatabaseName}`);
 		await prepareTemplate();

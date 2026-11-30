@@ -208,16 +208,17 @@ jobs:
         shell: bash
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          mkdir -p "$RUNNER_TEMP/snapshots"
+          mkdir -p e2e-snapshots
           git ls-files --modified --others --exclude-standard -z -- website/test/__screenshots__ \
-            | xargs -0 -r cp --parents -t "$RUNNER_TEMP/snapshots"
+            | xargs -0 -r cp --parents -t e2e-snapshots
 
       - name: Upload updated snapshots
         if: always() && env.SKIP_SNAPSHOT_UPDATE != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: e2e-snapshots-${{ matrix.id }}
-          path: ${{ runner.temp }}/snapshots/
+          # Relative: in a container job, runner.temp is the host's path, not the container's
+          path: e2e-snapshots/
           if-no-files-found: ignore
           retention-days: 1
 

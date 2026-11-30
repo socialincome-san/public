@@ -16,7 +16,7 @@
 		"test:e2e": "npm run e2e:prepare && playwright test",
 		"test:e2e:update": "npm run e2e:prepare && playwright test --update-snapshots=changed",
 		"test:e2e:ui": "npm run e2e:prepare && playwright test --ui",
-		"test:e2e:debug": "npm run e2e:prepare && E2E_LOCAL_BROWSER=1 playwright test --headed --debug",
+		"test:e2e:debug": "docker compose --profile e2e up -d --wait postgres-e2e && npm run e2e:build && E2E_LOCAL_BROWSER=1 playwright test --headed --debug",
 		"e2e:prepare": "npm run e2e:up && npm run e2e:build",
 		"e2e:up": "docker compose --profile e2e up -d --wait postgres-e2e playwright-browser",
 		"e2e:down": "docker compose --profile e2e rm --stop --force postgres-e2e playwright-browser",

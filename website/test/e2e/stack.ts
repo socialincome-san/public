@@ -15,6 +15,9 @@ const ci = !!process.env.CI;
 export const workerCount = Number(
 	process.env.E2E_WORKERS ?? (ci ? 3 : Math.min(4, Math.max(1, availableParallelism() - 2))),
 );
+if (!Number.isInteger(workerCount) || workerCount < 1) {
+	throw new Error(`E2E_WORKERS must be a positive integer, got "${process.env.E2E_WORKERS}".`);
+}
 
 const firstPort = Number(process.env.E2E_PORT ?? 3100);
 
