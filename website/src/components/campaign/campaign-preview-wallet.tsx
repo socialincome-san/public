@@ -51,18 +51,20 @@ export const CampaignPreviewWallet = async ({ campaign, stats, lang, currency }:
 				<h3 className="mt-2 text-4xl font-medium break-words drop-shadow-sm">{campaign.title}</h3>
 				<div className="mt-6 flex items-end justify-between gap-4">
 					<div className="min-w-0">
-						{showProgress ? (
-							<p className="text-sm font-medium drop-shadow-sm">
-								{t('campaigns-page.raised-percentage', {
-									percentage: stats?.percentageCollected ?? 0,
-									currency: campaign.currency,
-								})}
-							</p>
-						) : null}
 						{stats?.amountCollected !== null && stats?.amountCollected !== undefined ? (
-							<p className="text-4xl font-normal drop-shadow-sm lg:text-5xl xl:text-6xl">
-								{formatNumberLocale(stats.amountCollected, locale)}
-							</p>
+							<>
+								<p className="text-sm font-medium drop-shadow-sm">
+									{showProgress
+										? t('campaigns-page.raised-percentage', {
+												percentage: stats.percentageCollected ?? 0,
+												currency: campaign.currency,
+											})
+										: t('campaigns-page.raised-currency', { currency: campaign.currency })}
+								</p>
+								<p className="text-4xl font-normal drop-shadow-sm lg:text-5xl xl:text-6xl">
+									{formatNumberLocale(stats.amountCollected, locale)}
+								</p>
+							</>
 						) : null}
 					</div>
 					{stats ? (

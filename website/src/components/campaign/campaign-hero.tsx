@@ -70,10 +70,11 @@ export const CampaignHero = async ({ campaign, title, creatorName, quote, primar
 			<MediaHeroIntro title={title} kicker={t('campaign.by', { creator: creatorName })} shadow />
 			<MediaHeroStats>
 				<MediaHeroStat
-					label={tCommon('campaigns-page.raised-percentage', {
-						percentage: raisedPercent,
-						currency: campaign.currency,
-					})}
+					label={
+						hasGoal
+							? tCommon('campaigns-page.raised-percentage', { percentage: raisedPercent, currency: campaign.currency })
+							: tCommon('campaigns-page.raised-currency', { currency: campaign.currency })
+					}
 					value={formatNumberLocale(campaign.amountCollected ?? 0, locale)}
 					target={hasGoal ? formatNumberLocale(campaign.goal ?? 0, locale) : undefined}
 					progress={raisedPercent}
