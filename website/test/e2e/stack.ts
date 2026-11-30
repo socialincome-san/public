@@ -1,4 +1,9 @@
+import * as dotenv from 'dotenv';
 import { availableParallelism } from 'node:os';
+
+// Before the settings below read the environment; the first file wins
+dotenv.config({ path: '.env.test', quiet: true });
+dotenv.config({ path: '.env.local', quiet: true });
 
 // Every Playwright worker gets its own database and its own `next start` against it, so tests can reseed and write
 // without seeing each other. The Firebase emulators are shared: tests that create auth users use identities no other

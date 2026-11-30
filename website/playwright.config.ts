@@ -1,5 +1,4 @@
 import { defineConfig, type BrowserContext } from '@playwright/test';
-import * as dotenv from 'dotenv';
 import {
 	browserWsEndpoint,
 	databaseUrl,
@@ -10,8 +9,6 @@ import {
 	workerDatabaseName,
 } from './test/e2e/stack';
 
-dotenv.config({ path: '.env.test', quiet: true });
-dotenv.config({ path: '.env.local', quiet: true });
 // Deterministic Storyblok fixtures for the servers and the tests' own Storyblok reads
 process.env.E2E_STORYBLOK_MOCK = '1';
 

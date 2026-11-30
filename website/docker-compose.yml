@@ -19,7 +19,7 @@ services:
     tmpfs:
       - /var/lib/postgresql
     ports:
-      - "5442:5432"
+      - "127.0.0.1:5442:5432"
     environment:
       POSTGRES_USER: social-income
       POSTGRES_PASSWORD: social-income
@@ -42,7 +42,7 @@ services:
     init: true
     ipc: host
     ports:
-      - "3910:3910"
+      - "127.0.0.1:3910:3910"
     volumes:
       - playwright-npm-cache:/root/.npm
     healthcheck:

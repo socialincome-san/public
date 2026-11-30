@@ -15,6 +15,8 @@ export const test = base.extend<SmokeFixtures>({
 			/\/_vercel\/(speed-)?insights\/script\.js/,
 			// dotLottie loads its WASM from jsDelivr or unpkg (csp.ts), which the tests block
 			/(Primary|Backup|Buffered) WASM|load WASM|Retrying WASM|Buffered fallback failed|dotlottie-web/,
+			// Stripe.js warns about HTTP, unverified Apple Pay domains and origin trials on localhost
+			/js\.stripe\.com\/|^\[Stripe\.js\] /,
 			// Forms log the rejected submissions they show to the user
 			/ Form Error \{error: |^dynamic form validation errors: /,
 		],
