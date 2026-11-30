@@ -13,12 +13,13 @@ const siteOrigin = new URL(process.argv[2] ?? DEFAULT_ORIGIN).origin;
 
 const decodeEntities = (value: string) =>
 	value
-		.replaceAll('&amp;', '&')
 		.replaceAll('&quot;', '"')
 		.replaceAll('&#x27;', "'")
 		.replaceAll('&#39;', "'")
 		.replaceAll('&lt;', '<')
-		.replaceAll('&gt;', '>');
+		.replaceAll('&gt;', '>')
+		// Last, so that an escaped entity such as &amp;lt; is decoded only once
+		.replaceAll('&amp;', '&');
 
 const getAttribute = (tag: string, name: string) =>
 	new RegExp(`\\s${name}=(?:"([^"]*)"|'([^']*)')`, 'i')
