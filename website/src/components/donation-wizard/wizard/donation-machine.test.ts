@@ -1,7 +1,7 @@
 import { getContributorCommunityStatsAction } from '@/modules/contributors/contributor.actions';
 import { createActor, waitFor } from 'xstate';
+import { getInitialDonationContext } from '../utils/donation-amount';
 import { donationWizardMachine } from './donation-machine';
-import { getActiveWizardStep } from './get-active-wizard-step';
 
 jest.mock('@/modules/contributors/contributor.actions', () => ({
 	getContributorCommunityStatsAction: jest.fn().mockResolvedValue({ success: false, error: 'Unavailable.' }),
@@ -58,39 +58,64 @@ describe('donationWizardMachine currency', () => {
 	});
 });
 
-describe('donationWizardMachine while community stats load', () => {
-	const openWithPendingStats = () => {
+describe('donationWizardMachine community stats', () => {
+	const stats = { supporterCount: 1200, countryCount: 40 };
+
+	const holdStatsRequest = () => {
 		let resolveStats: ((value: Awaited<ReturnType<typeof getContributorCommunityStatsAction>>) => void) | undefined;
 		jest
 			.mocked(getContributorCommunityStatsAction)
 			.mockImplementationOnce(() => new Promise((resolve) => (resolveStats = resolve)));
-		const actor = createActor(donationWizardMachine).start();
-		actor.send({ type: 'OPEN', currency: 'CHF' });
-		expect(actor.getSnapshot().matches('loadingCommunityStats')).toBe(true);
 
-		return { actor, finishLoading: () => resolveStats?.({ success: false, error: 'Unavailable.' }) };
+		return () => resolveStats?.({ success: true, data: stats });
 	};
 
-	it('keeps amount step input entered before the stats arrive', async () => {
-		const { actor, finishLoading } = openWithPendingStats();
+	it('shows the amount step at once and adds the stats when they arrive', async () => {
+		const finishLoading = holdStatsRequest();
+		const actor = createActor(donationWizardMachine).start();
+		actor.send({ type: 'OPEN', currency: 'CHF' });
 		actor.send({ type: 'SET_MONTHLY_INCOME', value: 8000 });
-		actor.send({ type: 'SET_CADENCE', value: 'one-time' });
-		finishLoading();
-		await waitFor(actor, (snapshot) => snapshot.matches('stepAmount'));
 
-		expect(actor.getSnapshot().context).toMatchObject({ monthlyIncome: 8000, cadence: 'one-time' });
+		expect(actor.getSnapshot().matches('stepAmount')).toBe(true);
+		expect(actor.getSnapshot().context).toMatchObject({ monthlyIncome: 8000, communityStats: null });
+
+		finishLoading();
+		await waitFor(actor, (snapshot) => snapshot.context.communityStats !== null);
+		expect(actor.getSnapshot().matches('stepAmount')).toBe(true);
+		expect(actor.getSnapshot().context).toMatchObject({ monthlyIncome: 8000, communityStats: stats });
 	});
 
-	it('continues to the plan step when submitted before the stats arrive', async () => {
-		const { actor, finishLoading } = openWithPendingStats();
+	it('lets the donor move on before the stats arrive', () => {
+		holdStatsRequest();
+		const actor = createActor(donationWizardMachine).start();
+		actor.send({ type: 'OPEN', currency: 'CHF' });
 		actor.send({ type: 'SET_PRESET_AMOUNT', value: 50 });
-		expect(getActiveWizardStep(actor.getSnapshot())).toBe('stepAmount');
 		actor.send({ type: 'SUBMIT' });
-		// The modal tracks the amount confirmation when the shown step changes.
-		expect(getActiveWizardStep(actor.getSnapshot())).toBe('stepPlanMonthly');
-		finishLoading();
-		await waitFor(actor, (snapshot) => snapshot.matches('stepPlanMonthly'));
+		actor.send({ type: 'PROCEED_TO_PAYMENT' });
 
-		expect(actor.getSnapshot().context).toMatchObject({ selectedAmount: 50, selectedTier: '1x' });
+		expect(actor.getSnapshot().matches('stepPayment')).toBe(true);
+	});
+
+	it('opens a resumed donation on its step before the stats arrive', () => {
+		holdStatsRequest();
+		const actor = createActor(donationWizardMachine).start();
+		actor.send({
+			type: 'RESUME',
+			context: { ...getInitialDonationContext('CHF'), selectedAmount: 50, paymentMethod: 'online' },
+			step: 'stepStripeCheckout',
+		});
+
+		expect(actor.getSnapshot().matches('stepStripeCheckout')).toBe(true);
+	});
+
+	it('drops stats that arrive after the wizard was closed', async () => {
+		const finishLoading = holdStatsRequest();
+		const actor = createActor(donationWizardMachine).start();
+		actor.send({ type: 'OPEN', currency: 'CHF' });
+		actor.send({ type: 'CLOSE' });
+		finishLoading();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		expect(actor.getSnapshot().context.communityStats).toBeNull();
 	});
 });
