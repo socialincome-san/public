@@ -47,10 +47,14 @@ export const connectFirebaseFunctionsEmulator = (app: FirebaseClientApp, host: s
 	connectFunctionsEmulator(getFunctions(app, 'europe-west6'), host, port);
 };
 
-export const getFirebaseClientAuth = (app: FirebaseClientApp): FirebaseClientAuth => getAuth(app);
+// Connects in the same tick as getAuth: once auth has initialised, connecting to the emulator throws
+export const getFirebaseClientAuth = (app: FirebaseClientApp, emulatorUrl?: string): FirebaseClientAuth => {
+	const auth = getAuth(app);
+	if (emulatorUrl && !auth.emulatorConfig) {
+		connectAuthEmulator(auth, emulatorUrl, { disableWarnings: true });
+	}
 
-export const connectFirebaseAuthEmulator = (auth: FirebaseClientAuth, url: string): void => {
-	connectAuthEmulator(auth, url, { disableWarnings: true });
+	return auth;
 };
 
 export const getFirebaseClientStorage = (app: FirebaseClientApp): FirebaseClientStorage => getStorage(app);

@@ -8,6 +8,7 @@ import {
 	findFirebaseUserByEmail,
 	updateFirebaseUserByUid,
 } from '@/modules/auth/auth.service';
+import { isSurveyLoginEmail } from '@/modules/surveys/survey-login.service';
 import { isAdminRole } from './user.permissions';
 import * as userRepository from './user.repository.read';
 import * as userWriteRepository from './user.repository.write';
@@ -255,6 +256,14 @@ export const createUser = async (session: UserSession, input: CreateUserInput): 
 
 			return resultFail('Could not check existing authentication user');
 		}
+		// Whoever created a survey knows its login password, so that login must not gain more access.
+		const surveyLoginResult = await isSurveyLoginEmail(input.email);
+		if (!surveyLoginResult.success) {
+			return resultFail(surveyLoginResult.error);
+		}
+		if (surveyLoginResult.data) {
+			return resultFail('This email is used for a survey login.');
+		}
 
 		const displayName = `${input.firstName} ${input.lastName}`.trim();
 		const firebaseUserResult = existingFirebaseUserResult.data
@@ -329,6 +338,14 @@ export const createPublicOnboardingUser = async (input: {
 			console.error('Could not check Firebase user for public onboarding', { error: existingFirebaseUserResult.error });
 
 			return resultFail('Could not check existing authentication user');
+		}
+		// Whoever created a survey knows its login password, so that login must not gain more access.
+		const surveyLoginResult = await isSurveyLoginEmail(input.email);
+		if (!surveyLoginResult.success) {
+			return resultFail(surveyLoginResult.error);
+		}
+		if (surveyLoginResult.data) {
+			return resultFail('This email is used for a survey login.');
 		}
 		const displayName = `${input.firstName} ${input.lastName}`.trim();
 		const firebaseUserResult = existingFirebaseUserResult.data

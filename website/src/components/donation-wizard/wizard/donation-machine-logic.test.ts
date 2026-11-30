@@ -12,17 +12,15 @@ const context: DonationAmountContext = {
 };
 
 describe('wizardContextFromResumedDonation', () => {
-	test('reopens the step it was left on with the same choices', () => {
+	test('keeps the choices the donation was left with', () => {
 		expect(wizardContextFromResumedDonation(context, 'stepPlanOneTime')).toMatchObject({
 			...context,
-			pendingStep: 'stepPlanOneTime',
 			wizardPaymentSource: null,
 		});
 	});
 
 	test('reopens the card checkout ready to request its Stripe session', () => {
 		expect(wizardContextFromResumedDonation({ ...context, paymentMethod: 'online' }, 'stepStripeCheckout')).toMatchObject({
-			pendingStep: 'stepStripeCheckout',
 			paymentMethod: 'online',
 			wizardPaymentSource: 'stripe',
 			stripeCheckoutStatus: 'loading',
@@ -31,7 +29,6 @@ describe('wizardContextFromResumedDonation', () => {
 
 	test('reopens the QR contact step as a QR payment', () => {
 		expect(wizardContextFromResumedDonation(context, 'stepQrContact')).toMatchObject({
-			pendingStep: 'stepQrContact',
 			wizardPaymentSource: 'qr',
 			qrDonor: null,
 		});

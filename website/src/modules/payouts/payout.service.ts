@@ -18,7 +18,7 @@ import {
 } from '@/modules/recipients/recipient.service';
 import type { UserSession } from '@/modules/users/user.types';
 import { addMonths, endOfMonth, format, startOfMonth, subMonths } from 'date-fns';
-import { canReadPayout, canWritePayout } from './payout.permissions';
+import { canReadPayout, canRecipientSetPayoutStatus, canWritePayout } from './payout.permissions';
 import * as payoutRepository from './payout.repository.read';
 import * as payoutWriteRepository from './payout.repository.write';
 import { payoutCreateSchema, payoutUpdateSchema, type CreatePayoutInput, type UpdatePayoutInput } from './payout.schemas';
@@ -639,6 +639,15 @@ export const updatePayoutStatusByRecipient = async (
 
 			return resultFail('Payout not found for recipient');
 		}
+		if (payout.status === status) {
+			const current = await payoutRepository.findPayoutByRecipientAndId(recipientId, payoutId);
+			if (current) {
+				return resultOk(toPayoutRecord(current));
+			}
+		}
+		if (!canRecipientSetPayoutStatus(payout.status, status)) {
+			return resultFail('Payout status cannot be changed');
+		}
 
 		const auditResult = await getRecipientAuditContext(recipientId, 'mobile-app');
 		if (!auditResult.success) {
@@ -676,6 +685,7 @@ const buildPayoutForecastTableView = async (
 			const eligibilityResult = recipientStatusService.isRecipientEligibleForPayout({
 				startDate: recipient.startDate,
 				suspendedAt: recipient.suspendedAt,
+				interruptedAt: recipient.interruptedAt,
 				paidOrConfirmedCount: paid,
 				programDurationInMonths: program.programDurationInMonths,
 				payoutInterval: program.payoutInterval,

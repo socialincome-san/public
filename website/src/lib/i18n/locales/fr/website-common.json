@@ -11,6 +11,18 @@
 		"finances": "Finances",
 		"recipients": "Bénéficiaires"
 	},
+	"recipient-status": {
+		"interrupted": "Interrompu",
+		"active": "Actifs",
+		"former": "Anciens",
+		"suspended": "Suspendus",
+		"new": "Nouveaux (30 jours)",
+		"waitlisted": "Liste d’attente"
+	},
+	"audit-fields": {
+		"interrupted-at": "Interrompu le",
+		"interruption-comment": "Commentaire sur l’interruption"
+	},
 	"menu": {
 		"open": "Ouvrir le menu",
 		"close": "Fermer le menu",
@@ -344,6 +356,7 @@
 		"day-left-singular": "jour restant",
 		"day-left-plural": "jours restants",
 		"raised-percentage": "{percentage}% collectés ({currency})",
+		"raised-currency": "{currency} collectés",
 		"about": "À propos de",
 		"create-campaign": "Créer une campagne",
 		"submission": {

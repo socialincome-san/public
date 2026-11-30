@@ -7,6 +7,7 @@ import { WEBSITE_ORIGIN } from '@/lib/utils/metadata-image';
 import { getCampaigns, getPublishedPageLinks } from '@/modules/storyblok-content/storyblok-content.cache';
 import type { StoryblokPublishedLink } from '@/modules/storyblok-content/storyblok-content.types';
 import type { MetadataRoute } from 'next';
+import { connection } from 'next/server';
 
 // Resolved like the head's canonical and hreflang, which Next.js resolves against metadataBase.
 const absoluteUrl = (path: string) => new URL(path, WEBSITE_ORIGIN).href;
@@ -60,6 +61,10 @@ const buildEntries = (links: StoryblokPublishedLink[], pathTail: string): Metada
 };
 
 const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
+	// Prerendered, the sitemap kept listing unpublished pages until the next deployment. Rendered per request,
+	// it reads the Storyblok cache that the publish webhook revalidates.
+	await connection();
+
 	try {
 		const linksResult = await getPublishedPageLinks();
 		if (!linksResult.success) {

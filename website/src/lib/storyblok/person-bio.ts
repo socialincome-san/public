@@ -11,9 +11,13 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 const getLinkHref = (marks: unknown) => {
 	const markList: unknown[] = Array.isArray(marks) ? marks : [];
 	const link = markList.find((mark) => isRecord(mark) && mark.type === 'link');
-	const href: unknown = isRecord(link) && isRecord(link.attrs) ? link.attrs.href : undefined;
+	const attrs = isRecord(link) && isRecord(link.attrs) ? link.attrs : {};
+	const href = typeof attrs.href === 'string' ? attrs.href.trim() : '';
+	if (!href) {
+		return undefined;
+	}
 
-	return typeof href === 'string' && href.trim() ? href.trim() : undefined;
+	return attrs.linktype === 'email' && !/^mailto:/i.test(href) ? `mailto:${href}` : href;
 };
 
 // Text and links are all a bio keeps: anything else an editor pasted in is read as its plain text

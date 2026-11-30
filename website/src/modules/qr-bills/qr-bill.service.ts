@@ -7,6 +7,7 @@ import { getCampaignById, getFallbackCampaign } from '@/modules/campaigns/campai
 import {
 	getContributorContributionSummary,
 	isPaymentTransactionIdTaken,
+	isPaymentTransactionIdUsedByOtherContributor,
 	upsertFromBankTransfer,
 } from '@/modules/contributions/contribution.service';
 import type { BankTransferUpsertInput } from '@/modules/contributions/contribution.types';
@@ -349,6 +350,17 @@ const createPendingContribution = async (
 		const contributorResult = await getOrCreateContributorByReferenceId(qrBillAudit, userData);
 		if (!contributorResult.success) {
 			return resultFail('Could not get or create contributor');
+		}
+
+		const referenceTakenResult = await isPaymentTransactionIdUsedByOtherContributor(
+			payment.referenceId,
+			contributorResult.data.id,
+		);
+		if (!referenceTakenResult.success) {
+			return resultFail(referenceTakenResult.error);
+		}
+		if (referenceTakenResult.data) {
+			return resultFail('Contribution reference is already in use');
 		}
 
 		const campaignIdResult = await resolveCampaignId(payment.campaignId);

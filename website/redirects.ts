@@ -15,6 +15,11 @@ const redirects: Redirects = [
 		destination: '/:lang/:currency/mission',
 		permanent: true,
 	},
+	{
+		source: '/portal/programs/:programId/payout-forecast',
+		destination: '/portal/programs/:programId/finances',
+		permanent: true,
+	},
 	{ source: '/about-us', destination: '/en/usd/mission', permanent: true },
 	{ source: '/:lang(en|de|fr|it)/:currency(chf|eur|usd)/app', destination: '/:lang/:currency/mobile-app', permanent: true },
 	{ source: '/app', destination: '/en/usd/mobile-app', permanent: true },
@@ -193,6 +198,11 @@ const redirects: Redirects = [
 		permanent: true,
 	},
 	{ source: '/what-is-poverty', destination: '/en/usd/journal/what-is-poverty', permanent: true },
+	{
+		source: '/:lang(en|de|fr|it)/:currency(chf|eur|usd)/journal/what-is-poverty-2026',
+		destination: '/:lang/:currency/journal/what-is-poverty-in-2026',
+		permanent: true,
+	},
 	{ source: '/ismatu', destination: '/de/chf/campaigns/ismatu', permanent: true },
 ];
 

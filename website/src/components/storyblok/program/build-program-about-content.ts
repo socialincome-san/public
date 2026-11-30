@@ -40,6 +40,8 @@ type BuildProgramAboutContentInput = {
 	currency: WebsiteCurrency;
 	country?: ProgramAboutDetailValue;
 	financesDisplayAmounts?: ProgramFinancesDisplayAmounts;
+	// Database slugs differ from Storyblok slugs, and partners without a published page are missing
+	localPartnerStorySlugsByPortalSlug?: Record<string, string>;
 };
 
 const formatDuration = (durationMonths: number, t: ProgramAboutTranslator): string => {
@@ -85,6 +87,7 @@ const partyRowsToOrderedArray = (partyRowsByRole: PartyRowsByRole, order: PartyR
 const buildPartyRowsByRole = (
 	programDetails: NonNullable<ProgramDetailData['programDetails']>,
 	localPartnersBasePath: string,
+	localPartnerStorySlugsByPortalSlug: Record<string, string>,
 	t: ProgramAboutTranslator,
 ): PartyRowsByRole => {
 	const partyRowsByRole: PartyRowsByRole = {};
@@ -106,10 +109,11 @@ const buildPartyRowsByRole = (
 	if (programDetails.localPartners.length > 0) {
 		partyRowsByRole.localPartner = {
 			label: t('program-detail-page.local-program-partner'),
-			values: programDetails.localPartners.map(({ name, slug }) => ({
-				text: name,
-				href: `${localPartnersBasePath}/${slug}`,
-			})),
+			values: programDetails.localPartners.map(({ name, slug }) => {
+				const storySlug = localPartnerStorySlugsByPortalSlug[slug];
+
+				return storySlug ? { text: name, href: `${localPartnersBasePath}/${storySlug}` } : { text: name };
+			}),
 		};
 	}
 
@@ -189,6 +193,7 @@ export const buildProgramAboutContent = ({
 	currency,
 	country,
 	financesDisplayAmounts,
+	localPartnerStorySlugsByPortalSlug = {},
 }: BuildProgramAboutContentInput): ProgramAboutContent => {
 	const { description, programDetails, dashboardStats, stats } = programDetailData;
 	const locale = getSafeNumberFormatLocale(lang);
@@ -199,7 +204,12 @@ export const buildProgramAboutContent = ({
 	let cardRows: ProgramAboutDetailRow[] = [];
 
 	if (programDetails) {
-		const partyRowsByRole = buildPartyRowsByRole(programDetails, localPartnersBasePath, t);
+		const partyRowsByRole = buildPartyRowsByRole(
+			programDetails,
+			localPartnersBasePath,
+			localPartnerStorySlugsByPortalSlug,
+			t,
+		);
 		const programDesignRows = buildProgramDesignRows(programDetails, durationMonths, stats?.isConcluded, lang, locale, t);
 
 		overlaySections.push({

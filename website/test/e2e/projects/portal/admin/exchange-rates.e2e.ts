@@ -1,18 +1,13 @@
-import { seedDatabase } from '@/lib/database/seed/run-seed';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../../test';
 import { expectToHaveScreenshot } from '../../../utils';
 
-test.beforeEach(async () => {
-	await seedDatabase();
-});
-
-test('admin exchange rates page matches screenshot', async ({ page }) => {
+test('admin exchange rates: page matches screenshot', async ({ page }) => {
 	await page.goto('/portal/admin/exchange-rates?sortBy=timestamp&sortDirection=desc');
 	await expect(page.getByTestId('data-table')).toBeVisible();
 	await expectToHaveScreenshot(page);
 });
 
-test('exchange rates search sets URL and matches screenshot', async ({ page }) => {
+test('admin exchange rates: search sets the URL and matches screenshot', async ({ page }) => {
 	await page.goto('/portal/admin/exchange-rates?sortBy=timestamp&sortDirection=desc');
 	await expect(page.getByTestId('data-table')).toBeVisible();
 
@@ -22,7 +17,7 @@ test('exchange rates search sets URL and matches screenshot', async ({ page }) =
 	await expectToHaveScreenshot(page);
 });
 
-test('exchange rates filter sets URL and matches screenshot', async ({ page }) => {
+test('admin exchange rates: filter sets the URL and matches screenshot', async ({ page }) => {
 	await page.goto('/portal/admin/exchange-rates?sortBy=timestamp&sortDirection=desc');
 	await expect(page.getByTestId('data-table')).toBeVisible();
 
@@ -34,7 +29,7 @@ test('exchange rates filter sets URL and matches screenshot', async ({ page }) =
 	await expectToHaveScreenshot(page);
 });
 
-test('exchange rates search and filter combination sets URL and matches screenshot', async ({ page }) => {
+test('admin exchange rates: search and filter together set the URL and match screenshot', async ({ page }) => {
 	await page.goto('/portal/admin/exchange-rates?sortBy=timestamp&sortDirection=desc');
 	await expect(page.getByTestId('data-table')).toBeVisible();
 
@@ -48,7 +43,7 @@ test('exchange rates search and filter combination sets URL and matches screensh
 	await expectToHaveScreenshot(page);
 });
 
-test('exchange rates pagination updates URL and matches screenshot', async ({ page }) => {
+test('admin exchange rates: pagination sets the URL and matches screenshot', async ({ page }) => {
 	await page.goto('/portal/admin/exchange-rates?sortBy=timestamp&sortDirection=desc');
 	await expect(page.getByTestId('data-table')).toBeVisible();
 
@@ -67,7 +62,7 @@ test('exchange rates pagination updates URL and matches screenshot', async ({ pa
 	await expect(page.getByTestId('data-table-pagination-range')).toContainText('1-100 of');
 });
 
-test('exchange rates columns can be hidden and matches screenshot', async ({ page }) => {
+test('admin exchange rates: hiding a column matches screenshot', async ({ page }) => {
 	await page.goto('/portal/admin/exchange-rates?sortBy=timestamp&sortDirection=desc');
 	await expect(page.getByTestId('data-table')).toBeVisible();
 	const toolbar = page.getByTestId('data-table-toolbar');
@@ -79,13 +74,16 @@ test('exchange rates columns can be hidden and matches screenshot', async ({ pag
 	await expect(page.getByRole('columnheader', { name: 'Rate' })).toHaveCount(0);
 	await expectToHaveScreenshot(page);
 
+	// The menu stays open after a toggle; clicking the button again would close it
+	await page.keyboard.press('Escape');
+	await expect(page.getByText('Visible columns')).toBeHidden();
 	await toolbar.getByTestId('data-table-columns-button').click();
 	await expect(page.getByText('Visible columns')).toBeVisible();
 	await page.getByTestId('data-table-column-rate-toggle').click({ force: true });
 	await expect(page.getByRole('columnheader', { name: 'Rate' })).toBeVisible();
 });
 
-test('exchange rates no-result search keeps URL and matches screenshot', async ({ page }) => {
+test('admin exchange rates: a search without matches keeps the URL and matches screenshot', async ({ page }) => {
 	await page.goto('/portal/admin/exchange-rates?sortBy=timestamp&sortDirection=desc');
 	await expect(page.getByTestId('data-table')).toBeVisible();
 

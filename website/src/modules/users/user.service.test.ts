@@ -15,6 +15,11 @@ const mockUpdateFirebaseUserByUid = jest.fn();
 const mockDeleteFirebaseUserByUidIfExists = jest.fn();
 
 const mockUpdateOrganizationMembers = jest.fn();
+const mockIsSurveyLoginEmail = jest.fn();
+
+jest.mock('@/modules/surveys/survey-login.service', () => ({
+	isSurveyLoginEmail: mockIsSurveyLoginEmail,
+}));
 
 jest.mock('./user.repository.read', () => ({
 	findUserRole: mockFindUserRole,
@@ -91,6 +96,7 @@ describe('user service', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		mockFindUserRole.mockResolvedValue({ role: UserRole.admin });
+		mockIsSurveyLoginEmail.mockResolvedValue({ success: true, data: false });
 	});
 
 	test('requires an admin role', async () => {
@@ -148,6 +154,23 @@ describe('user service', () => {
 			displayName: 'Ada Lovelace',
 			emailVerified: true,
 		});
+	});
+
+	test('does not grant staff access to a survey login', async () => {
+		mockFindContactByEmail.mockResolvedValue(null);
+		mockFindFirebaseUserByEmail.mockResolvedValue({ success: true, data: { uid: 'survey-uid' } });
+		mockIsSurveyLoginEmail.mockResolvedValue({ success: true, data: true });
+
+		const result = await createUser(admin, {
+			firstName: 'Ada',
+			lastName: 'Lovelace',
+			email: 'survey@example.org',
+			role: UserRole.admin,
+			organizationIds: ['organization-1'],
+		});
+
+		expectFailure(result, 'This email is used for a survey login.');
+		expect(mockCreateUser).not.toHaveBeenCalled();
 	});
 
 	test('prevents self-service email changes', async () => {

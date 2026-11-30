@@ -25,6 +25,14 @@ describe('regex utils', () => {
 	test('EMAIL_REGEX validates emails', () => {
 		expect(EMAIL_REGEX.test('user@example.com')).toBe(true);
 		expect(EMAIL_REGEX.test('invalid-email')).toBe(false);
+		expect(EMAIL_REGEX.test('first.last+tag@sub.example.co.uk')).toBe(true);
+		expect(EMAIL_REGEX.test('user@example..com')).toBe(false);
+	});
+
+	test('EMAIL_REGEX rejects long malformed input in linear time', () => {
+		const start = performance.now();
+		expect(EMAIL_REGEX.test(`a@${'.'.repeat(100_000)}@`)).toBe(false);
+		expect(performance.now() - start).toBeLessThan(500);
 	});
 
 	test('E164_OPTIONAL_PHONE_REGEX validates optional E.164 phone', () => {
