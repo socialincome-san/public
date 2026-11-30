@@ -66,7 +66,9 @@ untouched. Its Firebase emulators are reused if they run.
 
 ## CI
 
-`.github/workflows/website.yml` runs three shards in parallel, each with
-its own Postgres, emulators and servers. The required check "🏗️ Website
-Build & 📸 E2E Tests" merges their reports (artifact
+`.github/workflows/website.yml` runs three shards and a job for the
+`@stripe` tests in parallel, each with its own Postgres, emulators and
+servers. The Stripe tests run real checkouts (~40s each), so in a shard
+they would make it much slower than the others. The required check "🏗️
+Website Build & 📸 E2E Tests" merges their reports (artifact
 `playwright-report-<sha>` on failure) and commits updated screenshots.

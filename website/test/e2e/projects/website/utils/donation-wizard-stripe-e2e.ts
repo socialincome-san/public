@@ -6,7 +6,8 @@ const isDonationWizardStripeE2eConfigured = () => Boolean(process.env.STRIPE_SEC
 
 export const describeDonationWizardStripeE2e: DescribeFn = isDonationWizardStripeE2eConfigured()
 	? (title, callback) =>
-			test.describe(title, () => {
+			// CI runs @stripe in its own job: the real checkouts would make one shard much slower than the others
+			test.describe(title, { tag: '@stripe' }, () => {
 				// The default 30s test timeout would cut off the 90s Stripe checkout waits
 				test.slow();
 				callback();
