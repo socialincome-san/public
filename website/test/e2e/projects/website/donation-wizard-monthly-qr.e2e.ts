@@ -1,6 +1,5 @@
 import { ContributorReferralSource } from '@/generated/prisma/enums';
-import { seedDatabase } from '@/lib/database/seed/run-seed';
-import { test } from '@playwright/test';
+import { test } from '../../test';
 import {
 	deleteDonationWizardTestUser,
 	expectCompleteMonthlyQrDonation,
@@ -25,11 +24,7 @@ import {
 const MONTHLY_INCOME = 7500;
 const MONTHLY_DONATION_AMOUNT = 75;
 
-test.beforeEach(async () => {
-	await seedDatabase();
-});
-
-test('monthly donation via QR creates records at the right steps', async ({ page }) => {
+test('website donation wizard: a monthly QR donation creates records at the right steps', async ({ page }) => {
 	const donor = {
 		firstName: 'Monthly',
 		lastName: 'QrDonor',

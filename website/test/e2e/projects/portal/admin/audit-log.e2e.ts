@@ -1,15 +1,7 @@
 import { prisma } from '@/lib/database/prisma';
-import { seedDatabase } from '@/lib/database/seed/run-seed';
-import { expect, test, type Page } from '@playwright/test';
-import { clickDataTableActionItem, getRecipientIdByName, selectOptionByTestId } from '../../../utils';
-
-test.beforeEach(async () => {
-	await seedDatabase();
-});
-
-// Seeding cannot clear the append-only audit_event table, so each run uses a
-// new recipient to start without earlier audit events.
-const createRecipientName = () => ({ firstName: `Audit-${Date.now()}`, lastName: 'Recipient' });
+import { type Page } from '@playwright/test';
+import { expect, test } from '../../../test';
+import { clickDataTableActionItem } from '../../../utils';
 
 const findAuditEvents = (recipientId: string) =>
 	prisma.auditEvent.findMany({
@@ -23,26 +15,23 @@ const openRecipient = async (page: Page, firstName: string) => {
 	await page.getByRole('cell', { name: firstName }).click();
 };
 
-const saveRecipient = async (page: Page) => {
-	await page.getByRole('button', { name: 'Save' }).click();
-	await page.getByTestId('dynamic-form').waitFor({ state: 'detached' });
-};
-
-test('recipient create, edit and delete in the portal are audited', async ({ page }) => {
-	const { firstName, lastName } = createRecipientName();
+test('admin audit log: creating, editing and deleting a recipient is audited', async ({ page, form }) => {
+	// Seeding cannot clear the append-only audit_event table, so each run uses a
+	// new recipient to start without earlier audit events.
+	const firstName = `Audit-${Date.now()}`;
+	const lastName = 'Recipient';
 
 	await page.goto('/portal/management/recipients');
 	await clickDataTableActionItem(page, 'data-table-action-item-add-new-recipient-manually');
-	await selectOptionByTestId(page, 'program', 'Sierra Leone Unconditional');
-	await selectOptionByTestId(page, 'localPartner', 'Local Partner SL Operations');
-	await page.getByTestId('form-accordion-trigger-contact').click();
-	await page.getByTestId('form-item-contact.firstName').locator('input').fill(firstName);
-	await page.getByTestId('form-item-contact.lastName').locator('input').fill(lastName);
-	await saveRecipient(page);
+	await form.select('program', 'Sierra Leone Unconditional');
+	await form.select('localPartner', 'Local Partner SL Operations');
+	await form.fill({ 'contact.firstName': firstName, 'contact.lastName': lastName });
+	await form.save();
 
-	const recipient = await getRecipientIdByName(firstName, lastName);
-	expect(recipient).toBeTruthy();
-	const recipientId = recipient!.id;
+	const { id: recipientId } = await prisma.recipient.findFirstOrThrow({
+		where: { contact: { firstName, lastName } },
+		select: { id: true },
+	});
 	expect(await findAuditEvents(recipientId)).toMatchObject([
 		{
 			action: 'create',
@@ -53,10 +42,8 @@ test('recipient create, edit and delete in the portal are audited', async ({ pag
 	]);
 
 	await openRecipient(page, firstName);
-	await page.getByTestId('form-item-successorName').locator('input').fill('Grace');
-	await page.getByTestId('form-accordion-trigger-contact').click();
-	await page.getByTestId('form-item-contact.lastName').locator('input').fill('Audited');
-	await saveRecipient(page);
+	await form.fill({ successorName: 'Grace', 'contact.lastName': 'Audited' });
+	await form.save();
 
 	const afterEdit = await findAuditEvents(recipientId);
 	expect(afterEdit).toHaveLength(2);
@@ -80,11 +67,9 @@ test('recipient create, edit and delete in the portal are audited', async ({ pag
 	await expect(updateRow.getByText('Portal')).toBeVisible();
 
 	await openRecipient(page, firstName);
-	await page.getByRole('button', { name: 'Delete' }).click();
-	await page.getByRole('button', { name: 'Delete permanently' }).click();
-	await page.getByTestId('dynamic-form').waitFor({ state: 'detached' });
+	await form.delete();
 
-	expect(await getRecipientIdByName(firstName, 'Audited')).toBeNull();
+	expect(await prisma.recipient.findUnique({ where: { id: recipientId }, select: { id: true } })).toBeNull();
 	const afterDelete = await findAuditEvents(recipientId);
 	expect(afterDelete).toHaveLength(3);
 	expect(afterDelete[2]).toMatchObject({ action: 'delete', actorId: 'user-si-power', snapshot: null });

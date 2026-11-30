@@ -37,8 +37,10 @@ export const makeDonationCertificateColumns = ({
 			header: 'Certificate',
 			cell: (ctx) => (
 				<Button asChild size="sm" variant="outline">
+					{/* A prefetch would download the PDF from Storage for every visible row */}
 					<Link
 						href={`/api/portal/donation-certificates/${encodeURIComponent(ctx.row.original.id)}`}
+						prefetch={false}
 						target="_blank"
 						rel="noopener noreferrer"
 					>

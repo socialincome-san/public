@@ -1,5 +1,8 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import { APIResponse, Browser, expect } from '@playwright/test';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
+import { serverUrl, workerCount } from '../stack';
 
 const ACTORS = {
 	user: {
@@ -7,6 +10,13 @@ const ACTORS = {
 		testId: 'welcome-message-portal',
 		expectedPath: '/portal',
 		state: 'playwright/.auth/user.json',
+	},
+	// A portal user without the admin role, of an organization with access to its own program only
+	member: {
+		email: 'smh2@portal.test',
+		testId: 'welcome-message-portal',
+		expectedPath: '/portal',
+		state: 'playwright/.auth/member.json',
 	},
 	contributor: {
 		email: 'coreh@dashboard.test',
@@ -74,7 +84,8 @@ export const loginAs = async (browser: Browser, actor: Actor): Promise<void> => 
 	await page.goto(latest.oobLink);
 	await page.waitForURL((url) => url.pathname.includes('/auth/confirm-login'));
 
-	const confirmButton = page.getByTestId('confirm-login-button');
+	// A hidden copy of the previous route can still be mounted (cacheComponents)
+	const confirmButton = page.getByTestId('confirm-login-button').filter({ visible: true });
 	await expect(
 		confirmButton,
 		`Expected confirm screen for "${actor}" (${email}) but confirm button was not found.`,
@@ -92,7 +103,19 @@ export const loginAs = async (browser: Browser, actor: Actor): Promise<void> => 
 	).toBeTruthy();
 	await expect(page.getByTestId(testId)).toBeVisible();
 
-	await context.storageState({ path: state, indexedDB: true });
+	// Firebase keeps the signed-in user in IndexedDB, which is per origin including the port: copy it to every
+	// worker's server. The session cookie applies to all of them already.
+	const storageState = await context.storageState({ indexedDB: true });
+	const loginOrigin = new URL(page.url()).origin;
+	const origins = storageState.origins.flatMap((entry) =>
+		entry.origin === loginOrigin
+			? Array.from({ length: workerCount }, (_, index) => ({ ...entry, origin: serverUrl(index) }))
+			: [entry],
+	);
+	await mkdir(dirname(state), { recursive: true });
+	await writeFile(state, JSON.stringify({ ...storageState, origins }));
 
 	await context.close();
 };
+
+export const storageStateOf = (actor: Actor) => ACTORS[actor].state;
