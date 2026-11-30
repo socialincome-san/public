@@ -63,6 +63,9 @@ const toSummary = (story: Record<string, unknown>): StoryblokStorySummary => {
 	if (typeof story.slug !== 'string' || !story.slug.trim()) {
 		throw new Error('Storyblok returned a story without a valid slug.');
 	}
+	if (typeof story.published !== 'boolean' || typeof story.unpublished_changes !== 'boolean') {
+		throw new Error(`Storyblok returned story ${story.id} without boolean published flags.`);
+	}
 
 	return {
 		id: story.id,
@@ -70,8 +73,8 @@ const toSummary = (story: Record<string, unknown>): StoryblokStorySummary => {
 		slug: story.slug,
 		...(typeof story.full_slug === 'string' ? { fullSlug: story.full_slug } : {}),
 		...(typeof story.name === 'string' ? { name: story.name } : {}),
-		isPublished: Boolean(story.published),
-		hasUnpublishedChanges: Boolean(story.unpublished_changes),
+		isPublished: story.published,
+		hasUnpublishedChanges: story.unpublished_changes,
 	};
 };
 
@@ -115,16 +118,19 @@ const createClient = (spaceId: string): StoryblokReadOnlyClient => ({
 			throw new Error(`Storyblok did not return a valid story object for story ${summary.id}.`);
 		}
 		const story = body.story;
+		if (typeof story.id !== 'number' || typeof story.uuid !== 'string') {
+			throw new Error(`Storyblok did not return an id and UUID for story ${summary.id}.`);
+		}
 
 		return {
 			story,
 			metadata: {
-				storyId: typeof story.id === 'number' ? story.id : summary.id,
-				uuid: typeof story.uuid === 'string' ? story.uuid : summary.uuid,
-				slug: typeof story.slug === 'string' ? story.slug : summary.slug,
+				storyId: story.id,
+				uuid: story.uuid,
+				...(typeof story.slug === 'string' ? { slug: story.slug } : {}),
 				...(typeof story.full_slug === 'string' ? { fullSlug: story.full_slug } : {}),
-				isPublished: Boolean(story.published),
-				hasUnpublishedChanges: Boolean(story.unpublished_changes),
+				...(typeof story.published === 'boolean' ? { isPublished: story.published } : {}),
+				...(typeof story.unpublished_changes === 'boolean' ? { hasUnpublishedChanges: story.unpublished_changes } : {}),
 			},
 		};
 	},
