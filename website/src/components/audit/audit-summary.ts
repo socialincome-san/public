@@ -17,6 +17,8 @@ const auditEntityTypes: Record<string, AuditEntityType> = {
 			startDate: 'Start date',
 			suspendedAt: 'Suspended at',
 			suspensionReason: 'Suspension reason',
+			interruptedAt: 'Interrupted at',
+			interruptionComment: 'Interruption comment',
 			successorName: 'Successor',
 			termsAccepted: 'Terms accepted',
 			'contact.firstName': 'First name',
@@ -159,7 +161,6 @@ const auditEntityTypes: Record<string, AuditEntityType> = {
 			slug: 'Slug',
 			programId: 'Program',
 			contributorId: 'Contributor',
-			campaignPendings: 'Pending claims',
 		},
 	},
 	survey: {
@@ -303,10 +304,18 @@ const isoDatePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 const dateFormat = new Intl.DateTimeFormat('de-CH', { dateStyle: 'short' });
 
 /** Field changes for ChangeList; empty for rows that are described by text instead. */
-export const getAuditChangeItems = ({ entityType, action, changes }: AuditTableViewRow): ChangeListItem[] =>
+export const getAuditChangeItems = (
+	{ entityType, action, changes }: AuditTableViewRow,
+	interruptionFieldLabels: { interruptedAt: string; interruptionComment: string },
+): ChangeListItem[] =>
 	action === 'update'
 		? changes.map((change) => ({
-				label: auditEntityTypes[entityType]?.fieldLabels[change.path] ?? change.path,
+				label:
+					entityType === 'recipient' && change.path === 'interruptedAt'
+						? interruptionFieldLabels.interruptedAt
+						: entityType === 'recipient' && change.path === 'interruptionComment'
+							? interruptionFieldLabels.interruptionComment
+							: (auditEntityTypes[entityType]?.fieldLabels[change.path] ?? change.path),
 				previous: formatValue(change.old),
 				next: formatValue(change.new),
 			}))

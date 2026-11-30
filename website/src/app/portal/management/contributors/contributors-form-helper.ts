@@ -11,7 +11,6 @@ export const buildCreateContributorInput = (schema: ContributorFormSchema): Crea
 	return {
 		referral: schema.fields.referral.value,
 		paymentReferenceId: normalizeNullableString(schema.fields.paymentReferenceId.value),
-		stripeCustomerId: normalizeNullableString(schema.fields.stripeCustomerId.value),
 		contact: mapContactFormFields(contactFields, { email: 'required' }),
 	};
 };
@@ -26,7 +25,6 @@ export const buildUpdateContributorsInput = (
 		id: contributor.id,
 		referral: schema.fields.referral.value,
 		paymentReferenceId: normalizeNullableString(schema.fields.paymentReferenceId.value),
-		stripeCustomerId: normalizeNullableString(schema.fields.stripeCustomerId.value),
 		contact: mapContactFormFields(contactFields, { email: 'required' }),
 	};
 };

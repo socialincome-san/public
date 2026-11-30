@@ -18,6 +18,7 @@ import {
 	findContributorById,
 	getContributorFilterOption,
 	getEditableContributorOptions,
+	isEditableContributor,
 } from '@/modules/contributors/contributor.service';
 import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
 import { getCampaigns } from '@/modules/storyblok-content/storyblok-content.cache';
@@ -72,6 +73,21 @@ export const isPaymentTransactionIdTaken = async (transactionId: string): Promis
 		return resultOk(Boolean(existing));
 	} catch (error) {
 		console.error('Could not check payment transaction id', { error });
+
+		return resultFail('Could not check payment transaction id');
+	}
+};
+
+export const isPaymentTransactionIdUsedByOtherContributor = async (
+	transactionId: string,
+	contributorId: string,
+): Promise<Result<boolean>> => {
+	try {
+		const existing = await contributionRepository.findPaymentEventByTransactionId(transactionId);
+
+		return resultOk(existing !== null && existing.contribution?.contributorId !== contributorId);
+	} catch (error) {
+		console.error('Could not check payment transaction owner', { error });
 
 		return resultFail('Could not check payment transaction id');
 	}
@@ -542,6 +558,13 @@ export const updateContribution = async (
 		if (!canWriteContribution(accessResult.data, campaign.programId)) {
 			return resultFail('Permission denied');
 		}
+		const contributorResult = await isEditableContributor(session.id, validatedInput.contributorId);
+		if (!contributorResult.success) {
+			return resultFail(contributorResult.error);
+		}
+		if (!contributorResult.data) {
+			return resultFail('Permission denied');
+		}
 
 		const updatedContribution = await contributionWriteRepository.updateContribution(
 			getSessionAuditContext(session),
@@ -586,6 +609,13 @@ export const createContribution = async (
 			return resultFail('Campaign not found');
 		}
 		if (!canWriteContribution(accessResult.data, campaign.programId)) {
+			return resultFail('Permission denied');
+		}
+		const contributorResult = await isEditableContributor(session.id, validatedInput.contributorId);
+		if (!contributorResult.success) {
+			return resultFail(contributorResult.error);
+		}
+		if (!contributorResult.data) {
 			return resultFail('Permission denied');
 		}
 

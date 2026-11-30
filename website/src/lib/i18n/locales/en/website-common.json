@@ -11,6 +11,18 @@
 		"finances": "Finances",
 		"recipients": "Recipients"
 	},
+	"recipient-status": {
+		"interrupted": "Interrupted",
+		"active": "Active",
+		"former": "Former",
+		"suspended": "Suspended",
+		"new": "New (30 days)",
+		"waitlisted": "Waitlisted"
+	},
+	"audit-fields": {
+		"interrupted-at": "Interrupted at",
+		"interruption-comment": "Interruption comment"
+	},
 	"menu": {
 		"open": "Open menu",
 		"close": "Close menu",

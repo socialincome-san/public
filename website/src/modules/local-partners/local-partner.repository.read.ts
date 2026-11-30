@@ -222,6 +222,7 @@ export const findLocalPartnerForUpdate = async (localPartnerId: string) =>
 			name: true,
 			slug: true,
 			account: { select: { firebaseAuthUserId: true } },
+			focuses: { select: { focusId: true } },
 			contact: {
 				select: {
 					id: true,

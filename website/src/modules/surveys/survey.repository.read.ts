@@ -126,6 +126,9 @@ export const findSurveyByRecipientId = async (recipientId: string) =>
 		orderBy: [{ dueAt: 'desc' }, { createdAt: 'desc' }],
 	});
 
+export const countSurveysByAccessEmail = async (email: string) =>
+	prisma.survey.count({ where: { accessEmail: { equals: email, mode: 'insensitive' } } });
+
 export const findSurveyByAccessEmail = async (accessEmail: string) =>
 	prisma.survey.findUnique({
 		where: { accessEmail },
@@ -193,6 +196,13 @@ export const findExistingSurveyIdentities = async (recipientIds: string[]) =>
 			name: true,
 			accessEmail: true,
 		},
+	});
+
+export const findOutstandingSurveysForRecipient = async (recipientId: string) =>
+	prisma.survey.findMany({
+		// Missed and in-progress surveys keep their history and answers
+		where: { recipientId, status: { in: [SurveyStatus.new, SurveyStatus.scheduled, SurveyStatus.sent] } },
+		select: { id: true, accessEmail: true },
 	});
 
 export const findSurveyIdsByProgramSchedules = async (programId: string) =>

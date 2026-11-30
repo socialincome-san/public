@@ -11,6 +11,18 @@
 		"finances": "Finanze",
 		"recipients": "Beneficiari"
 	},
+	"recipient-status": {
+		"interrupted": "Interrotto",
+		"active": "Attivi",
+		"former": "Ex beneficiari",
+		"suspended": "Sospesi",
+		"new": "Nuovi (30 giorni)",
+		"waitlisted": "Lista d’attesa"
+	},
+	"audit-fields": {
+		"interrupted-at": "Interrotto il",
+		"interruption-comment": "Commento sull’interruzione"
+	},
 	"menu": {
 		"open": "Apri menu",
 		"close": "Chiudi menu",
