@@ -2,7 +2,7 @@ import { type WebsiteCurrency, defaultCurrency } from '@/lib/i18n/utils';
 import { getContributorCommunityStatsAction } from '@/modules/contributors/contributor.actions';
 import type { ContributorCommunityStats } from '@/modules/contributors/contributor.types';
 import type { QrBillDisplay } from '@/modules/qr-bills/qr-bill.types';
-import { and, assign, fromPromise, setup } from 'xstate';
+import { type EventObject, assign, fromCallback, setup, spawnChild, stopChild } from 'xstate';
 import { buildCompletedDonationSummary } from '../steps/step-stripe-checkout/map-wizard-to-stripe-checkout';
 import {
 	type Cadence,
@@ -28,6 +28,8 @@ import {
 	resetQrBillContext,
 	resetStripeCheckoutContext,
 } from './donation-wizard-context';
+
+type CommunityStatsLoadedEvent = { type: 'COMMUNITY_STATS_LOADED'; stats: ContributorCommunityStats };
 
 export const donationWizardMachine = setup({
 	// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- XState uses this empty object to carry machine types.
@@ -79,13 +81,19 @@ export const donationWizardMachine = setup({
 			| { type: 'DONATION_ONBOARDING_PERSONAL_COMPLETE'; email: string }
 			| { type: 'DONATION_ONBOARDING_SKIP_TO_THANK_YOU'; email?: string; isLoggedInDonor?: boolean }
 			| { type: 'DONATION_ONBOARDING_REFERRAL_COMPLETE' }
-			| { type: 'BACK' };
+			| { type: 'BACK' }
+			| CommunityStatsLoadedEvent;
 	},
 	actors: {
-		loadCommunityStats: fromPromise(async (): Promise<ContributorCommunityStats | null> => {
-			const result = await getContributorCommunityStatsAction();
-
-			return result.success ? result.data : null;
+		loadCommunityStats: fromCallback<EventObject, undefined, CommunityStatsLoadedEvent>(({ sendBack }) => {
+			void getContributorCommunityStatsAction()
+				.then((result) => {
+					if (result.success) {
+						sendBack({ type: 'COMMUNITY_STATS_LOADED', stats: result.data });
+					}
+				})
+				// Without the stats the wizard only leaves out the supporters line.
+				.catch(() => undefined);
 		}),
 	},
 	guards: {
@@ -100,90 +108,77 @@ export const donationWizardMachine = setup({
 		isMonthlyContext: ({ context }) => context.cadence === 'monthly',
 		isOnlinePayment: ({ context }) => context.paymentMethod === 'online',
 		returnsToOneTimePlanStep: ({ context }) => context.returnsToOneTimePlanStep,
-		pendingStepIsMonthlyPlan: ({ context }) => context.pendingStep === 'stepPlanMonthly',
-		pendingStepIsOneTimePlan: ({ context }) => context.pendingStep === 'stepPlanOneTime',
-		pendingStepIsPayment: ({ context }) => context.pendingStep === 'stepPayment',
-		pendingStepIsStripeCheckout: ({ context }) => context.pendingStep === 'stepStripeCheckout',
-		pendingStepIsQrContact: ({ context }) => context.pendingStep === 'stepQrContact',
-		pendingStepIsAmount: ({ context }) => context.pendingStep === 'stepAmount',
 	},
 	actions: {
 		resetContext: assign(({ context }) => getInitialWizardContext(context.currency)),
-		assignFailedCommunityStats: assign({
-			communityStats: () => null,
-			pendingStep: () => null,
-		}),
-		assignMonthlyIncome: assign(({ event }) =>
-			event.type === 'SET_MONTHLY_INCOME' ? { monthlyIncome: event.value, selectedAmount: null, customAmount: null } : {},
-		),
-		assignOnePercent: assign({ selectedAmount: () => null, customAmount: () => null }),
-		assignPresetAmount: assign(({ event }) =>
-			event.type === 'SET_PRESET_AMOUNT' ? { selectedAmount: event.value, customAmount: null } : {},
-		),
-		assignCustomAmount: assign(({ event }) =>
-			event.type === 'SET_CUSTOM_AMOUNT' ? { customAmount: event.value, selectedAmount: 'other' as const } : {},
-		),
-		assignCadence: assign(({ event }) => (event.type === 'SET_CADENCE' ? { cadence: event.value } : {})),
-		assignStripeCheckoutReady: assign(({ event }) =>
-			event.type === 'STRIPE_CHECKOUT_READY'
-				? {
-						stripeClientSecret: event.clientSecret,
-						stripeCheckoutSessionId: event.sessionId,
-						stripePublishableKey: event.publishableKey,
-						stripeCheckoutStatus: 'ready' as const,
-						stripeCheckoutError: null,
-					}
-				: {},
-		),
-		assignStripeCheckoutError: assign(({ event }) =>
-			event.type === 'STRIPE_CHECKOUT_ERROR'
-				? {
-						stripeCheckoutStatus: 'error' as const,
-						stripeCheckoutError: event.message,
-						stripeClientSecret: null,
-						stripePublishableKey: null,
-					}
-				: {},
+		assignResumedDonation: assign(({ event }) =>
+			event.type === 'RESUME' ? wizardContextFromResumedDonation(event.context, event.step) : {},
 		),
 	},
 }).createMachine({
 	id: 'donationWizard',
 	initial: 'closed',
 	context: getInitialWizardContext(defaultCurrency),
+	on: {
+		COMMUNITY_STATS_LOADED: {
+			actions: assign({ communityStats: ({ event }) => event.stats }),
+		},
+	},
 	states: {
 		closed: {
+			entry: stopChild('communityStats'),
+			// The steps never wait for the stats: they only add the supporters line once they arrive.
+			exit: spawnChild('loadCommunityStats', { id: 'communityStats' }),
 			on: {
 				OPEN: {
-					target: 'loadingCommunityStats',
-					actions: assign(({ event }) => ({
-						...getInitialWizardContext(event.currency),
-						pendingStep: 'stepAmount' as const,
-					})),
+					target: 'stepAmount',
+					actions: assign(({ event }) => getInitialWizardContext(event.currency)),
 				},
 				OPEN_FROM_FORM: [
 					{
 						guard: 'fromFormMonthly',
-						target: 'loadingCommunityStats',
+						target: 'stepPlanMonthly',
 						actions: assign(({ event }) => ({
 							...wizardContextFromFormAmount(event.context),
 							...monthlyPlanStepDefaults,
-							pendingStep: 'stepPlanMonthly' as const,
 						})),
 					},
 					{
 						guard: 'fromFormOneTime',
-						target: 'loadingCommunityStats',
+						target: 'stepPlanOneTime',
 						actions: assign(({ event }) => ({
 							...wizardContextFromFormAmount(event.context),
 							...oneTimePlanStepDefaults,
-							pendingStep: 'stepPlanOneTime' as const,
 						})),
 					},
 				],
-				RESUME: {
-					target: 'loadingCommunityStats',
-					actions: assign(({ event }) => wizardContextFromResumedDonation(event.context, event.step)),
-				},
+				RESUME: [
+					{
+						guard: ({ event }) => event.step === 'stepPlanMonthly',
+						target: 'stepPlanMonthly',
+						actions: 'assignResumedDonation',
+					},
+					{
+						guard: ({ event }) => event.step === 'stepPlanOneTime',
+						target: 'stepPlanOneTime',
+						actions: 'assignResumedDonation',
+					},
+					{
+						guard: ({ event }) => event.step === 'stepPayment',
+						target: 'stepPayment',
+						actions: 'assignResumedDonation',
+					},
+					{
+						guard: ({ event }) => event.step === 'stepStripeCheckout',
+						target: 'stepStripeCheckout',
+						actions: 'assignResumedDonation',
+					},
+					{
+						guard: ({ event }) => event.step === 'stepQrContact',
+						target: 'stepQrContact',
+						actions: 'assignResumedDonation',
+					},
+				],
 				OPEN_FROM_STRIPE_RETURN: {
 					target: 'stepOnboardingPersonal',
 					actions: assign(({ event }) => ({
@@ -197,120 +192,6 @@ export const donationWizardMachine = setup({
 				},
 			},
 		},
-		loadingCommunityStats: {
-			invoke: {
-				src: 'loadCommunityStats',
-				onDone: [
-					{
-						guard: 'pendingStepIsMonthlyPlan',
-						target: 'stepPlanMonthly',
-						actions: assign({
-							communityStats: ({ event }) => event.output,
-							pendingStep: () => null,
-						}),
-					},
-					{
-						guard: 'pendingStepIsOneTimePlan',
-						target: 'stepPlanOneTime',
-						actions: assign({
-							communityStats: ({ event }) => event.output,
-							pendingStep: () => null,
-						}),
-					},
-					{
-						guard: 'pendingStepIsPayment',
-						target: 'stepPayment',
-						actions: assign({
-							communityStats: ({ event }) => event.output,
-							pendingStep: () => null,
-						}),
-					},
-					{
-						guard: 'pendingStepIsStripeCheckout',
-						target: 'stepStripeCheckout',
-						actions: assign({
-							communityStats: ({ event }) => event.output,
-							pendingStep: () => null,
-						}),
-					},
-					{
-						guard: 'pendingStepIsQrContact',
-						target: 'stepQrContact',
-						actions: assign({
-							communityStats: ({ event }) => event.output,
-							pendingStep: () => null,
-						}),
-					},
-					{
-						target: 'stepAmount',
-						actions: assign({
-							communityStats: ({ event }) => event.output,
-							pendingStep: () => null,
-						}),
-					},
-				],
-				onError: [
-					{
-						guard: 'pendingStepIsMonthlyPlan',
-						target: 'stepPlanMonthly',
-						actions: 'assignFailedCommunityStats',
-					},
-					{
-						guard: 'pendingStepIsOneTimePlan',
-						target: 'stepPlanOneTime',
-						actions: 'assignFailedCommunityStats',
-					},
-					{
-						guard: 'pendingStepIsPayment',
-						target: 'stepPayment',
-						actions: 'assignFailedCommunityStats',
-					},
-					{
-						guard: 'pendingStepIsStripeCheckout',
-						target: 'stepStripeCheckout',
-						actions: 'assignFailedCommunityStats',
-					},
-					{
-						guard: 'pendingStepIsQrContact',
-						target: 'stepQrContact',
-						actions: 'assignFailedCommunityStats',
-					},
-					{
-						target: 'stepAmount',
-						actions: 'assignFailedCommunityStats',
-					},
-				],
-			},
-			on: {
-				// A donation resumed on the card checkout step requests its Stripe session while the stats still load.
-				STRIPE_CHECKOUT_READY: { actions: 'assignStripeCheckoutReady' },
-				STRIPE_CHECKOUT_ERROR: { actions: 'assignStripeCheckoutError' },
-				// The amount step is already shown while the stats load, so keep what the donor enters there.
-				SET_MONTHLY_INCOME: { guard: 'pendingStepIsAmount', actions: 'assignMonthlyIncome' },
-				SELECT_ONE_PERCENT: { guard: 'pendingStepIsAmount', actions: 'assignOnePercent' },
-				SET_PRESET_AMOUNT: { guard: 'pendingStepIsAmount', actions: 'assignPresetAmount' },
-				SET_CUSTOM_AMOUNT: { guard: 'pendingStepIsAmount', actions: 'assignCustomAmount' },
-				SET_CADENCE: { guard: 'pendingStepIsAmount', actions: 'assignCadence' },
-				SUBMIT: [
-					{
-						guard: and(['pendingStepIsAmount', 'canSubmitMonthly']),
-						actions: assign({
-							pendingStep: () => 'stepPlanMonthly' as const,
-							selectedTier: () => '1x' as const,
-							...monthlyPlanStepDefaults,
-						}),
-					},
-					{
-						guard: and(['pendingStepIsAmount', 'canSubmitOneTime']),
-						actions: assign({ pendingStep: () => 'stepPlanOneTime' as const, ...oneTimePlanStepDefaults }),
-					},
-				],
-				CLOSE: {
-					target: 'closed',
-					actions: 'resetContext',
-				},
-			},
-		},
 		stepAmount: {
 			tags: 'currencyEditable',
 			on: {
@@ -319,11 +200,36 @@ export const donationWizardMachine = setup({
 						currency: ({ event }) => event.value,
 					}),
 				},
-				SET_MONTHLY_INCOME: { actions: 'assignMonthlyIncome' },
-				SELECT_ONE_PERCENT: { actions: 'assignOnePercent' },
-				SET_PRESET_AMOUNT: { actions: 'assignPresetAmount' },
-				SET_CUSTOM_AMOUNT: { actions: 'assignCustomAmount' },
-				SET_CADENCE: { actions: 'assignCadence' },
+				SET_MONTHLY_INCOME: {
+					actions: assign({
+						monthlyIncome: ({ event }) => event.value,
+						selectedAmount: () => null,
+						customAmount: () => null,
+					}),
+				},
+				SELECT_ONE_PERCENT: {
+					actions: assign({
+						selectedAmount: () => null,
+						customAmount: () => null,
+					}),
+				},
+				SET_PRESET_AMOUNT: {
+					actions: assign({
+						selectedAmount: ({ event }) => event.value,
+						customAmount: () => null,
+					}),
+				},
+				SET_CUSTOM_AMOUNT: {
+					actions: assign({
+						customAmount: ({ event }) => event.value,
+						selectedAmount: () => 'other' as const,
+					}),
+				},
+				SET_CADENCE: {
+					actions: assign({
+						cadence: ({ event }) => event.value,
+					}),
+				},
 				SUBMIT: [
 					{
 						guard: 'canSubmitMonthly',
@@ -542,8 +448,23 @@ export const donationWizardMachine = setup({
 		},
 		stepStripeCheckout: {
 			on: {
-				STRIPE_CHECKOUT_READY: { actions: 'assignStripeCheckoutReady' },
-				STRIPE_CHECKOUT_ERROR: { actions: 'assignStripeCheckoutError' },
+				STRIPE_CHECKOUT_READY: {
+					actions: assign({
+						stripeClientSecret: ({ event }) => event.clientSecret,
+						stripeCheckoutSessionId: ({ event }) => event.sessionId,
+						stripePublishableKey: ({ event }) => event.publishableKey,
+						stripeCheckoutStatus: () => 'ready' as const,
+						stripeCheckoutError: () => null,
+					}),
+				},
+				STRIPE_CHECKOUT_ERROR: {
+					actions: assign({
+						stripeCheckoutStatus: () => 'error' as const,
+						stripeCheckoutError: ({ event }) => event.message,
+						stripeClientSecret: () => null,
+						stripePublishableKey: () => null,
+					}),
+				},
 				STRIPE_CHECKOUT_RETRY: {
 					actions: assign({
 						stripeCheckoutStatus: () => 'loading' as const,
