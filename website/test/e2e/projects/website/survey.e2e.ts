@@ -49,13 +49,13 @@ test('survey access shows an error for invalid credentials', async ({ page, smok
 	await expect(page.getByText('Error logging in. Please check your credentials.')).toBeVisible();
 	// The failed sign-in logs the emulator's 400 and the Firebase error; any other issue still fails the test
 	const isWrongPassword = ({ text }: { text: string }) => text.includes('auth/wrong-password');
-	const isSignInRequest = ({ location }: { location?: string }) =>
-		location?.includes('/accounts:signInWithPassword') ?? false;
+	const isSignInRejection = ({ text, location }: { text: string; location?: string }) =>
+		text.includes('status of 400 (Bad Request)') && (location?.includes('/accounts:signInWithPassword') ?? false);
 	expect(smoke.issues.some(isWrongPassword)).toBe(true);
 	smoke.issues.splice(
 		0,
 		smoke.issues.length,
-		...smoke.issues.filter((issue) => !isWrongPassword(issue) && !isSignInRequest(issue)),
+		...smoke.issues.filter((issue) => !isWrongPassword(issue) && !isSignInRejection(issue)),
 	);
 });
 
