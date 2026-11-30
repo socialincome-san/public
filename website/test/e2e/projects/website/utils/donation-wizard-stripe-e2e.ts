@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { test } from '../../../test';
 
 type DescribeFn = (title: string, callback: () => void) => void;
 

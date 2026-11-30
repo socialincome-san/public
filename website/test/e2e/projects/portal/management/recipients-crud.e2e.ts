@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/database/prisma';
 import { seedDatabase } from '@/lib/database/seed/run-seed';
-import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { expect, test } from '../../../test';
 import {
 	assertContactExistsByEmail,
 	clickDataTableActionItem,
@@ -636,7 +636,7 @@ const expectedCsvExport = {
 	snapshotFile: 'recipients-export.csv',
 };
 
-test('CSV Export', async ({ page }) => {
+test('CSV Export', async ({ page }, testInfo) => {
 	await page.goto('/portal/management/recipients');
 
 	const downloadPromise = page.waitForEvent('download');
@@ -645,8 +645,9 @@ test('CSV Export', async ({ page }) => {
 
 	expect(download.suggestedFilename()).toMatch(/^recipients-export-\d{4}-\d{2}-\d{2}\.csv$/);
 
-	const downloadPath = await download.path();
-	expect(downloadPath).toBeTruthy();
+	// The browser may run in Docker, where the download has no local path
+	const downloadPath = testInfo.outputPath(download.suggestedFilename());
+	await download.saveAs(downloadPath);
 
 	const csvContent = await readFile(downloadPath, 'utf8');
 	expect(csvContent).toMatchSnapshot(expectedCsvExport.snapshotFile);

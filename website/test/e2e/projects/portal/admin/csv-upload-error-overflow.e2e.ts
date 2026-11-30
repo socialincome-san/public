@@ -1,5 +1,5 @@
 import { seedDatabase } from '@/lib/database/seed/run-seed';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../../test';
 import { clickDataTableActionItem } from '../../../utils';
 
 const makeLongMultilineError = (rows = 40) =>

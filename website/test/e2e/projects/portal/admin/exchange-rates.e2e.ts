@@ -1,5 +1,5 @@
 import { seedDatabase } from '@/lib/database/seed/run-seed';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../../test';
 import { expectToHaveScreenshot } from '../../../utils';
 
 test.beforeEach(async () => {
@@ -79,6 +79,9 @@ test('exchange rates columns can be hidden and matches screenshot', async ({ pag
 	await expect(page.getByRole('columnheader', { name: 'Rate' })).toHaveCount(0);
 	await expectToHaveScreenshot(page);
 
+	// The menu stays open after a toggle; clicking the button again would close it
+	await page.keyboard.press('Escape');
+	await expect(page.getByText('Visible columns')).toBeHidden();
 	await toolbar.getByTestId('data-table-columns-button').click();
 	await expect(page.getByText('Visible columns')).toBeVisible();
 	await page.getByTestId('data-table-column-rate-toggle').click({ force: true });

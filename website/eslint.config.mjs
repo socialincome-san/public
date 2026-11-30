@@ -155,6 +155,24 @@ export default [
 		...tseslint.configs.disableTypeChecked,
 	},
 	{
+		files: ['test/e2e/**/*.ts'],
+		ignores: ['test/e2e/test.ts'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					paths: [
+						{
+							name: '@playwright/test',
+							importNames: ['test'],
+							message: "Import test from test/e2e/test.ts: it uses the worker's server and checks for browser errors.",
+						},
+					],
+				},
+			],
+		},
+	},
+	{
 		files: ['src/modules/**/*.{ts,tsx}', 'src/integrations/**/*.{ts,tsx}'],
 		ignores: ['src/modules/**/*.test.{ts,tsx}', 'src/integrations/**/*.test.{ts,tsx}'],
 		rules: {

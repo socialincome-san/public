@@ -1,7 +1,7 @@
 import { ContributorReferralSource } from '@/generated/prisma/enums';
 import { seedDatabase } from '@/lib/database/seed/run-seed';
-import { expect, test } from '@playwright/test';
 import Stripe from 'stripe';
+import { expect, test } from '../../test';
 import {
 	deleteDonationWizardTestUser,
 	expectContributorOnboardingCompleted,

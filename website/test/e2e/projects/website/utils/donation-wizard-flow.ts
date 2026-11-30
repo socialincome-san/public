@@ -27,6 +27,8 @@ export const openDonationWizardFromDonatePage = async (page: Page) => {
 	await page.getByRole('main').getByTestId('donation-wizard-trigger').filter({ visible: true }).click();
 	await expect(wizard(page)).toBeVisible();
 	await waitForWizardStep(wizard(page), 'donation-wizard-step-amount');
+	// The amount step shows while the community stats load, but drops input until they are there
+	await expect(wizard(page).getByText(/supporters from/)).toBeVisible({ timeout: STEP_TIMEOUT_MS });
 };
 
 const completeHeroAmountFields = async (scope: Locator, monthlyIncome: number, cadence: 'monthly' | 'one-time') => {

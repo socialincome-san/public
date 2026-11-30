@@ -1,8 +1,9 @@
 import { seedDatabase } from '@/lib/database/seed/run-seed';
 import { subscriptionAmount } from '@/modules/subscriptions/subscription-amount.service';
 import { COVER_TRANSACTION_COSTS_METADATA_KEY } from '@/modules/subscriptions/subscription.types';
-import { expect, test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
 import Stripe from 'stripe';
+import { expect, test } from '../../test';
 import {
 	deleteDonationWizardTestUser,
 	expectContributorOnboardingCompleted,

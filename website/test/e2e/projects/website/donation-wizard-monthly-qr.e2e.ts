@@ -1,6 +1,6 @@
 import { ContributorReferralSource } from '@/generated/prisma/enums';
 import { seedDatabase } from '@/lib/database/seed/run-seed';
-import { test } from '@playwright/test';
+import { test } from '../../test';
 import {
 	deleteDonationWizardTestUser,
 	expectCompleteMonthlyQrDonation,

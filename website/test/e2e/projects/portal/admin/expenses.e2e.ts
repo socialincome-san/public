@@ -1,7 +1,7 @@
 import { ExpenseType } from '@/generated/prisma/enums';
 import { prisma } from '@/lib/database/prisma';
 import { seedDatabase } from '@/lib/database/seed/run-seed';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../../test';
 import { clickDataTableActionItem, expectToHaveScreenshot, selectOptionByTestId } from '../../../utils';
 
 test.beforeEach(async () => {

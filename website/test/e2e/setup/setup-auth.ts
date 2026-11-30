@@ -1,11 +1,8 @@
-import { seedDatabase } from '@/lib/database/seed/run-seed';
-import { test } from '@playwright/test';
+import { test } from '../test';
 import { assertContactExistsByEmail } from '../utils';
 import { loginAs } from './utils';
 
-test('seed and login default auth actors', async ({ browser }) => {
-	await seedDatabase();
-
+test('login default auth actors', async ({ browser }) => {
 	await assertContactExistsByEmail('power@portal.test');
 	await loginAs(browser, 'user');
 

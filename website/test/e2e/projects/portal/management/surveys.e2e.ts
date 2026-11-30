@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/database/prisma';
 import { seedDatabase } from '@/lib/database/seed/run-seed';
-import { expect, Page, test } from '@playwright/test';
+import { Page } from '@playwright/test';
+import { expect, test } from '../../../test';
 import { selectOptionByTestId } from '../../../utils';
 
 const getEditableSurveys = async () => {

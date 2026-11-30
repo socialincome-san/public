@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../test';
 
 const SECURITY_HEADER_NAMES = [
 	'content-security-policy',

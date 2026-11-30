@@ -1,7 +1,8 @@
 import { SurveyStatus } from '@/generated/prisma/enums';
 import { prisma } from '@/lib/database/prisma';
 import { seedDatabase } from '@/lib/database/seed/run-seed';
-import { expect, type Page, test } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from '../../test';
 import { expectToHaveScreenshot } from '../../utils';
 
 const SEEDED_SURVEY_PATH = '/en/usd/survey/candidate-sl-1/survey-recipient-candidate-sl-1-intake';
@@ -42,10 +43,12 @@ test('seeded survey link opens the welcome page', async ({ page }) => {
 	await expectSurveyWelcomePage(page);
 });
 
-test('survey access shows an error for invalid credentials', async ({ page }) => {
+test('survey access shows an error for invalid credentials', async ({ page, smoke }) => {
 	await page.goto(`${SEEDED_SURVEY_PATH}?email=${encodeURIComponent(SEEDED_SURVEY_EMAIL)}&pw=wrong-password`);
 
 	await expect(page.getByText('Error logging in. Please check your credentials.')).toBeVisible();
+	expect(smoke.issues.map(({ text }) => text).join('\n')).toContain('auth/wrong-password');
+	smoke.issues.length = 0;
 });
 
 test('survey access form opens the survey with valid credentials', async ({ page }) => {

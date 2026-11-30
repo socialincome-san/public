@@ -1,5 +1,8 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import { APIResponse, Browser, expect } from '@playwright/test';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
+import { serverUrl, workerCount } from '../stack';
 
 const ACTORS = {
 	user: {
@@ -92,7 +95,17 @@ export const loginAs = async (browser: Browser, actor: Actor): Promise<void> => 
 	).toBeTruthy();
 	await expect(page.getByTestId(testId)).toBeVisible();
 
-	await context.storageState({ path: state, indexedDB: true });
+	// Firebase keeps the signed-in user in IndexedDB, which is per origin including the port: copy it to every
+	// worker's server. The session cookie applies to all of them already.
+	const storageState = await context.storageState({ indexedDB: true });
+	const loginOrigin = new URL(page.url()).origin;
+	const origins = storageState.origins.flatMap((entry) =>
+		entry.origin === loginOrigin
+			? Array.from({ length: workerCount }, (_, index) => ({ ...entry, origin: serverUrl(index) }))
+			: [entry],
+	);
+	await mkdir(dirname(state), { recursive: true });
+	await writeFile(state, JSON.stringify({ ...storageState, origins }));
 
 	await context.close();
 };

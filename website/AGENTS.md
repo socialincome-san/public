@@ -128,7 +128,9 @@ add new keys to every language that has the namespace.
 - `mise dev`: Postgres, Firebase emulators, Next.js on :3000
 - `npm run lint` (architecture rule tests, then ESLint), `typecheck`,
   `test:unit`, `format:check`, `check:unused`
-- `npm run test:e2e`: Playwright, needs the local environment
+- `npm run test:e2e`: Playwright in Docker, see `test/e2e/README.md`.
+  After a build, `npx playwright test <file>` runs single files without
+  rebuilding. E2E tests import `test` from `test/e2e/test.ts`.
 - `npm run check:links [-- <origin>]`: crawls every sitemap page of
   production (or the given deployment) and fails on internal links that
   do not end on a page. Run it before a release.

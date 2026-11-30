@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/database/prisma';
 import { seedDatabase } from '@/lib/database/seed/run-seed';
-import { expect, test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from '../../../test';
 import { clickDataTableActionItem, getRecipientIdByName, selectOptionByTestId } from '../../../utils';
 
 test.beforeEach(async () => {

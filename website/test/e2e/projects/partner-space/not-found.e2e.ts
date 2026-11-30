@@ -1,5 +1,5 @@
 import { seedDatabase } from '@/lib/database/seed/run-seed';
-import { test } from '@playwright/test';
+import { test } from '../../test';
 import { expectToHaveScreenshot } from '../../utils';
 
 test.beforeEach(async () => {
