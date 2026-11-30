@@ -44,6 +44,10 @@ jest.mock('@/modules/programs/program.actions', () => ({
 	resolveProgramFinancesDisplayAmountsAction: jest.fn(),
 }));
 
+jest.mock('@/modules/recipients/recipient.actions', () => ({
+	getRecipientStatusBreakdownAction: jest.fn().mockResolvedValue({ success: false, error: 'unavailable' }),
+}));
+
 jest.mock('@/components/storyblok/shared/hero-header', () => ({
 	HeroHeader: () => <div />,
 }));

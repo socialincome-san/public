@@ -12,7 +12,12 @@
 		"recipients": "Bénéficiaires"
 	},
 	"recipient-status": {
-		"interrupted": "Interrompu"
+		"interrupted": "Interrompu",
+		"active": "Actifs",
+		"former": "Anciens",
+		"suspended": "Suspendus",
+		"new": "Nouveaux (30 jours)",
+		"waitlisted": "Liste d’attente"
 	},
 	"audit-fields": {
 		"interrupted-at": "Interrompu le",
