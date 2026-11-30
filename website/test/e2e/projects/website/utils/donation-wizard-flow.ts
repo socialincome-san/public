@@ -9,11 +9,6 @@ const waitForWizardStep = async (scope: Locator, stepTestId: string) => {
 	await expect(scope.getByTestId(stepTestId)).toBeVisible({ timeout: STEP_TIMEOUT_MS });
 };
 
-// The wizard shows its first step while the community stats load, but drops input until they are there
-const waitForCommunityStats = async (scope: Locator) => {
-	await expect(scope.getByText(/supporters from/)).toBeVisible({ timeout: STEP_TIMEOUT_MS });
-};
-
 const fillFormInput = async (scope: Locator, fieldName: string, value: string) => {
 	const input = scope.getByTestId(`form-item-${fieldName}`).locator('input');
 	await input.fill(value);
@@ -32,7 +27,8 @@ export const openDonationWizardFromDonatePage = async (page: Page) => {
 	await page.getByRole('main').getByTestId('donation-wizard-trigger').filter({ visible: true }).click();
 	await expect(wizard(page)).toBeVisible();
 	await waitForWizardStep(wizard(page), 'donation-wizard-step-amount');
-	await waitForCommunityStats(wizard(page));
+	// The amount step shows while the community stats load, but drops input until they are there
+	await expect(wizard(page).getByText(/supporters from/)).toBeVisible({ timeout: STEP_TIMEOUT_MS });
 };
 
 const completeHeroAmountFields = async (scope: Locator, monthlyIncome: number, cadence: 'monthly' | 'one-time') => {
@@ -68,7 +64,6 @@ export const openDonationWizardFromHero = async (
 		wizard(page),
 		cadence === 'monthly' ? 'donation-wizard-step-monthly-plan' : 'donation-wizard-step-one-time-plan',
 	);
-	await waitForCommunityStats(wizard(page));
 };
 
 export const completeAmountStep = async (page: Page, monthlyIncome: number) => {
