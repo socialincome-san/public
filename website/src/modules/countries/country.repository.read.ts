@@ -208,6 +208,7 @@ const buildCountryOrderBy = (query: CountryTableQuery): Prisma.CountryOrderByWit
 	const sortBy = toSortKey(query.sortBy, [
 		'id',
 		'isoCode',
+		'flag',
 		'isActive',
 		'microfinanceIndex',
 		'populationCoverage',
@@ -220,6 +221,7 @@ const buildCountryOrderBy = (query: CountryTableQuery): Prisma.CountryOrderByWit
 		case 'id':
 			return [{ id: direction }];
 		case 'isoCode':
+		case 'flag':
 			return [{ isoCode: direction }];
 		case 'isActive':
 			return [{ isActive: direction }];
