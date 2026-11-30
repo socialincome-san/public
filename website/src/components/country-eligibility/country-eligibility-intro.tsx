@@ -1,3 +1,4 @@
+import type { CountryEligibilityContact } from '@/components/country-eligibility/country-eligibility-contact';
 import { COUNTRY_CONDITION_KEYS, meetsAllConditions } from '@/components/create-program-wizard/step-1/country-conditions';
 import { CountryCondition, type CountryEligibilityRow } from '@/modules/countries/country.types';
 import { BreakdownList, BreakdownRow } from '@socialincome/design-system/data-display/breakdown-list/breakdown-list';
@@ -16,7 +17,7 @@ const CONDITION_TEXT_KEYS = {
 type Props = {
 	rows: CountryEligibilityRow[];
 	// The person who maintains the data
-	contact?: { name: string; href: string; imageSrc?: string };
+	contact?: CountryEligibilityContact;
 };
 
 export const CountryEligibilityIntro = async ({ rows, contact }: Props) => {
