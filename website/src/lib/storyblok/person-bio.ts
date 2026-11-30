@@ -17,7 +17,7 @@ const getLinkHref = (marks: unknown) => {
 		return undefined;
 	}
 
-	return attrs.linktype === 'email' && !href.startsWith('mailto:') ? `mailto:${href}` : href;
+	return attrs.linktype === 'email' && !/^mailto:/i.test(href) ? `mailto:${href}` : href;
 };
 
 // Text and links are all a bio keeps: anything else an editor pasted in is read as its plain text

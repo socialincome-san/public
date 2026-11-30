@@ -9,7 +9,7 @@ const STORY_LINK = new RegExp(
 /** The href of a rich text link. Story links get the page's own language and currency, so they need no redirect. */
 export const resolveRichTextHref = (href: string, websiteBasePath: string, linktype?: string) => {
 	if (linktype === 'email') {
-		return href.startsWith('mailto:') ? href : `mailto:${href}`;
+		return /^mailto:/i.test(href) ? href : `mailto:${href}`;
 	}
 	const storyblokSlug = STORY_LINK.exec(href)?.[1];
 	if (!storyblokSlug) {

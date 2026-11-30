@@ -215,4 +215,16 @@ describe('getCountries', () => {
 
 		expect(result.success && result.data.map(({ uuid }) => uuid)).toEqual(['ghana']);
 	});
+
+	test('fails when the default-language stories cannot be fetched', async () => {
+		mockFetchStoryblokStories.mockImplementation(({ language }: { language: string }) =>
+			Promise.resolve(
+				language === 'de' ? { success: true, data: [country('ghana')] } : { success: false, error: 'Failed.' },
+			),
+		);
+
+		const result = await getCountries('de');
+
+		expect(result.success).toBe(false);
+	});
 });

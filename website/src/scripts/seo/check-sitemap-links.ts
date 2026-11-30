@@ -39,8 +39,14 @@ const getSitemapUrls = async () => {
 		throw new Error(`sitemap.xml answered ${response.status}`);
 	}
 	const xml = await response.text();
+	const urls = [
+		...new Set([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => toCheckedUrl(decodeEntities(loc.trim())))),
+	];
+	if (urls.length === 0) {
+		throw new Error('sitemap.xml lists no URLs');
+	}
 
-	return [...new Set([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => toCheckedUrl(decodeEntities(loc.trim()))))];
+	return urls;
 };
 
 const toInternalUrl = (href: string, pageUrl: string) => {
@@ -79,6 +85,7 @@ type Check = {
 	status: number;
 	location?: string;
 	finalStatus: number;
+	finalUrl: string;
 	html?: string;
 };
 
@@ -99,16 +106,16 @@ const fetchCheck = async (url: string, readHtml: boolean): Promise<Check> => {
 			nextUrl = new URL(target, nextUrl).href;
 			response = await fetch(nextUrl, { redirect: 'manual' });
 		}
-		const html = readHtml && status === 200 ? await response.text() : undefined;
+		const html = readHtml && response.status === 200 ? await response.text() : undefined;
 		if (html === undefined) {
 			await response.body?.cancel();
 		}
 
-		return { status, location, finalStatus: response.status, html };
+		return { status, location, finalStatus: response.status, finalUrl: nextUrl, html };
 	} catch (error) {
 		console.error(`Could not fetch ${url}`, error);
 
-		return { status: 0, finalStatus: 0 };
+		return { status: 0, finalStatus: 0, finalUrl: url };
 	}
 };
 
@@ -142,7 +149,7 @@ const main = async () => {
 		const check = await fetchCheck(pageUrl, true);
 		checkByUrl.set(pageUrl, check);
 		addSource(pageUrl, 'sitemap.xml');
-		for (const target of check.html ? getInternalLinks(check.html, pageUrl) : []) {
+		for (const target of check.html ? getInternalLinks(check.html, check.finalUrl) : []) {
 			addSource(target, pageUrl);
 		}
 	});

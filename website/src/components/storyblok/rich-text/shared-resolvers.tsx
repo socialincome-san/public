@@ -43,7 +43,7 @@ export const getRichTextAlignmentClassName = ({ textAlign, align, alignment }: R
 
 export const storyblokRichTextMarkResolvers = {
 	[MARK_LINK]: (children: ReactNode, props: RichTextLinkProps) => (
-		<RichTextLink {...props} variant="content">
+		<RichTextLink {...props} variant="strong">
 			{children}
 		</RichTextLink>
 	),

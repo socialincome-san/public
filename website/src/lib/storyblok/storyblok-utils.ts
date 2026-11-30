@@ -345,7 +345,7 @@ export const resolveStoryblokLink = (
 		return link.url || '#';
 	}
 	if (link.linktype === 'email') {
-		const email = (link.email || link.url).trim().replace(/^mailto:/, '');
+		const email = (link.email?.trim() || link.url.trim()).replace(/^mailto:/, '');
 
 		return email ? `mailto:${email}` : '#';
 	}

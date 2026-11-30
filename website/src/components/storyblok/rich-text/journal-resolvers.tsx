@@ -43,17 +43,17 @@ const createLinkResolver =
 
 export const journalRichTextMarkResolvers = {
 	[MARK_BOLD]: (children: ReactNode) => <strong className="font-medium text-inherit!">{children}</strong>,
-	[MARK_LINK]: createLinkResolver('journal'),
+	[MARK_LINK]: createLinkResolver('primary'),
 };
 
 export const footnoteRichTextMarkResolvers = {
 	...journalRichTextMarkResolvers,
-	[MARK_LINK]: createLinkResolver('inheritColor'),
+	[MARK_LINK]: createLinkResolver('inherit'),
 };
 
 export const bannerRichTextMarkResolvers = {
 	...journalRichTextMarkResolvers,
-	[MARK_LINK]: createLinkResolver('inheritColor'),
+	[MARK_LINK]: createLinkResolver('inherit'),
 };
 
 export const journalRichTextNodeResolvers = {
