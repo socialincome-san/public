@@ -21,7 +21,7 @@ jest.mock('@/modules/mobile-money-providers/mobile-money-provider.service', () =
 jest.mock('@/modules/organizations/organization.service', () => ({ getOrganization: jest.fn() }));
 jest.mock('@/modules/payouts/payout.service', () => ({ getPayout: jest.fn() }));
 jest.mock('@/modules/programs/program.service', () => ({ getProgramSettings: jest.fn() }));
-jest.mock('@/modules/surveys/survey.service', () => ({ getSurvey: jest.fn() }));
+jest.mock('@/modules/surveys/survey.service', () => ({ canReadSurveyAudit: jest.fn() }));
 jest.mock('./audit.repository', () => ({
 	findAuditEventPage: mockFindAuditEventPage,
 	findAuditEventHistory: mockFindAuditEventHistory,

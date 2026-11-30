@@ -66,6 +66,7 @@ jest.mock('@/lib/utils/now', () => ({
 }));
 
 import {
+	canReadSurveyAudit,
 	createSurvey,
 	generateSurveys,
 	getPaginatedSurveyTableView,
@@ -250,6 +251,26 @@ describe('survey CRUD and access', () => {
 		});
 
 		expectFailure(await getSurvey('user-1', 'survey-1'), 'Access denied');
+	});
+
+	test('lets owner-level users read the audit history without the payload', async () => {
+		mockFindSurveyById.mockResolvedValue({ ...surveyPayload, recipient: { program: { id: 'program-1' } } });
+		mockGetAccessiblePrograms.mockResolvedValue({
+			success: true,
+			data: [{ programId: 'program-1', programName: 'Program One', permission: ProgramPermission.owner }],
+		});
+
+		expect(expectSuccess(await canReadSurveyAudit('user-1', 'survey-1'))).toBe(true);
+	});
+
+	test('denies the audit history without access to the survey program', async () => {
+		mockFindSurveyById.mockResolvedValue({ ...surveyPayload, recipient: { program: { id: 'program-2' } } });
+		mockGetAccessiblePrograms.mockResolvedValue({
+			success: true,
+			data: [{ programId: 'program-1', programName: 'Program One', permission: ProgramPermission.owner }],
+		});
+
+		expectFailure(await canReadSurveyAudit('user-1', 'survey-1'), 'Access denied');
 	});
 });
 

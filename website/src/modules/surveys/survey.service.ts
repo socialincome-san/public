@@ -21,7 +21,7 @@ import { QUESTIONS } from '@/modules/surveys/survey-questions.types';
 import type { UserSession } from '@/modules/users/user.types';
 import { addMonths, differenceInDays, endOfMonth, max, min, startOfMonth, subMonths } from 'date-fns';
 import crypto from 'node:crypto';
-import { hasSurveyOperatorAccess } from './survey.permissions';
+import { hasSurveyOperatorAccess, hasSurveyProgramAccess } from './survey.permissions';
 import * as surveyRepository from './survey.repository.read';
 import * as surveyWriteRepository from './survey.repository.write';
 import {
@@ -110,6 +110,35 @@ export const getPaginatedUpcomingSurveyTableView = async (
 		console.error('Could not fetch upcoming surveys', { userId, error });
 
 		return resultFail('Could not fetch upcoming surveys');
+	}
+};
+
+// Everyone with access to the program may read a survey's audit history; the payload holds the access password and stays operator-only.
+export const canReadSurveyAudit = async (userId: string, surveyId: string): Promise<Result<true>> => {
+	try {
+		const survey = await surveyRepository.findSurveyById(surveyId);
+		if (!survey) {
+			return resultFail('Survey not found');
+		}
+
+		const programId = survey.recipient.program?.id;
+		if (!programId) {
+			return resultFail('Access denied');
+		}
+
+		const accessResult = await getAccessiblePrograms(userId);
+		if (!accessResult.success) {
+			return resultFail(accessResult.error);
+		}
+		if (!hasSurveyProgramAccess(accessResult.data, programId)) {
+			return resultFail('Access denied');
+		}
+
+		return resultOk(true);
+	} catch (error) {
+		console.error('Failed to check survey audit access', { userId, surveyId, error });
+
+		return resultFail('Failed to get survey');
 	}
 };
 
