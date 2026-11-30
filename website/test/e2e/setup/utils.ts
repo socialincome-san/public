@@ -84,7 +84,8 @@ export const loginAs = async (browser: Browser, actor: Actor): Promise<void> => 
 	await page.goto(latest.oobLink);
 	await page.waitForURL((url) => url.pathname.includes('/auth/confirm-login'));
 
-	const confirmButton = page.getByTestId('confirm-login-button');
+	// A hidden copy of the previous route can still be mounted (cacheComponents)
+	const confirmButton = page.getByTestId('confirm-login-button').filter({ visible: true });
 	await expect(
 		confirmButton,
 		`Expected confirm screen for "${actor}" (${email}) but confirm button was not found.`,

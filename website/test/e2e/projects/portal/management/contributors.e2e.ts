@@ -16,11 +16,6 @@ const addContributor = async (page: Page, form: Form, { firstName, lastName, ema
 	}
 };
 
-const openContributor = async (page: Page, search: string) => {
-	await page.goto(`/portal/management/contributors?page=1&pageSize=10&search=${encodeURIComponent(search)}`);
-	await page.getByRole('cell', { name: search }).click();
-};
-
 test('management contributors: adding a contributor saves it', async ({ page, form, firebase }) => {
 	const email = `contributors.e2e.${Date.now()}@example.com`;
 	await firebase.claim({ email });
@@ -110,7 +105,8 @@ test('management contributors: adding and editing a contributor syncs the Fireba
 	await form.save();
 	expect((await firebase.user({ email: initialEmail }))?.displayName).toBe('Firebase Contributor');
 
-	await openContributor(page, initialEmail);
+	await page.goto(`/portal/management/contributors?page=1&pageSize=10&search=${encodeURIComponent(initialEmail)}`);
+	await page.getByRole('cell', { name: initialEmail }).click();
 	await form.fill({ 'contact.firstName': 'Updated', 'contact.lastName': 'Contributor', 'contact.email': updatedEmail });
 	await form.save();
 

@@ -22,23 +22,6 @@ const addExpense = async (page: Page, form: Form, expense: ExpenseValues) => {
 	await fillExpense(form, expense);
 };
 
-const openExpenseByYear = async (page: Page, year: number) => {
-	await page.goto(`/portal/admin/expenses?page=1&pageSize=10&search=${year}`);
-	const row = page
-		.getByTestId('data-table')
-		.getByRole('row')
-		.filter({ has: page.getByRole('cell', { name: `${year}` }) })
-		.first();
-	// The dialog opens once the URL update commits, so wait for it; click again only if a click got lost
-	const form = page.getByTestId('dynamic-form');
-	await expect(async () => {
-		if (!(await form.isVisible())) {
-			await row.click();
-		}
-		await expect(form).toBeVisible({ timeout: 2_000 });
-	}).toPass();
-};
-
 const findExpense = async (where: { id: string } | (Omit<ExpenseValues, 'organization'> & { organizationId: string })) => {
 	const expense = await prisma.expense.findFirstOrThrow({
 		where,
@@ -94,7 +77,20 @@ test('admin expenses: editing an expense saves it', async ({ page, form }) => {
 	});
 	const updated = { type: ExpenseType.administrative, year: 2097, amountChf: Number(`3${unique}`) };
 
-	await openExpenseByYear(page, 2098);
+	await page.goto('/portal/admin/expenses?page=1&pageSize=10&search=2098');
+	const row = page
+		.getByTestId('data-table')
+		.getByRole('row')
+		.filter({ has: page.getByRole('cell', { name: '2098' }) })
+		.first();
+	// The dialog opens once the URL update commits, so wait for it; click again only if a click got lost
+	const dialogForm = page.getByTestId('dynamic-form');
+	await expect(async () => {
+		if (!(await dialogForm.isVisible())) {
+			await row.click();
+		}
+		await expect(dialogForm).toBeVisible({ timeout: 2_000 });
+	}).toPass();
 	await fillExpense(form, { ...updated, organization: updatedOrganization.name });
 	await form.save();
 

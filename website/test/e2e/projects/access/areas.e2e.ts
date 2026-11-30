@@ -1,8 +1,5 @@
-import type { Browser } from '@playwright/test';
 import { storageStateOf, type Actor } from '../../setup/utils';
 import { expect, test } from '../../test';
-
-test.use({ seed: false });
 
 type Visitor = Actor | 'anonymous';
 type Outcome = 'page' | 'login' | 'not found';
@@ -41,19 +38,13 @@ const AREAS: { path: string; outcomes: Record<Visitor, Outcome> }[] = [
 	},
 ];
 
-const openAs = async (browser: Browser, visitor: Visitor, path: string) => {
-	const context = await browser.newContext(visitor === 'anonymous' ? {} : { storageState: storageStateOf(visitor) });
-	const page = await context.newPage();
-	const response = await page.goto(path);
-
-	return { page, response, close: () => context.close() };
-};
-
 for (const { path, outcomes } of AREAS) {
 	for (const visitor of VISITORS) {
 		const outcome = outcomes[visitor];
 		test(`access areas: ${visitor} on ${path} gets ${outcome}`, async ({ browser }) => {
-			const { page, response, close } = await openAs(browser, visitor, path);
+			const context = await browser.newContext(visitor === 'anonymous' ? {} : { storageState: storageStateOf(visitor) });
+			const page = await context.newPage();
+			const response = await page.goto(path);
 
 			if (outcome === 'login') {
 				await expect(page).toHaveURL(/\/login(\?|$)/);
@@ -61,11 +52,13 @@ for (const { path, outcomes } of AREAS) {
 				await expect(page.getByText('Page not found')).toBeVisible();
 			} else {
 				expect(response?.status()).toBeLessThan(400);
+				// The pages are prerendered shells: a redirect of the session check arrives later in the stream
+				await page.waitForLoadState('networkidle');
 				expect(new URL(page.url()).pathname).toBe(path);
 				await expect(page.getByText('Page not found')).toBeHidden();
 			}
 
-			await close();
+			await context.close();
 		});
 	}
 }

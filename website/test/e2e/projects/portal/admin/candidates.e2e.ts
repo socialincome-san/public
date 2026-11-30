@@ -6,6 +6,7 @@ import { clickDataTableActionItem, getCandidateByName } from '../../../utils';
 
 const LOCAL_PARTNER_NAME = 'Local Partner SL Operations';
 
+// Generated phone numbers start with +23279, which no other file uses: the Firebase emulators are shared by all workers
 const PAYMENT_PHONE_ONE = '+23277000111';
 const PAYMENT_PHONE_TWO = '+23277000112';
 const CSV_CANDIDATES = [
@@ -99,7 +100,7 @@ test('admin candidates: adding a candidate with a payment phone creates the Fire
 	const unique = Date.now();
 	const firstName = `Candidate-${unique}`;
 	const lastName = 'Firebase';
-	const phone = `+23277${String(unique).slice(-6)}`;
+	const phone = `+23279${String(unique).slice(-6)}`;
 	await firebase.claim({ phone });
 
 	await addCandidate(page, form, {
@@ -117,7 +118,7 @@ test('admin candidates: deleting a candidate removes the Firebase user', async (
 	const unique = Date.now();
 	const firstName = `Delete-${unique}`;
 	const lastName = 'Candidate';
-	const phone = `+23277${String(unique).slice(-6)}`;
+	const phone = `+23279${String(unique).slice(-6)}`;
 
 	await firebase.createUser({ phone });
 

@@ -49,17 +49,19 @@ skipped.
   server and database (workers load the config with their index).
 - `test.ts`: the `test` every file imports, with these fixtures:
   - reseeds the worker's database before each test;
-    `test.use({ seed: false })` turns it off in files that read no data.
+    `test.use({ seed: false })` turns it off in files whose tests do not
+    depend on the data (they see what the worker's last test left).
   - `form` (`form.ts`): the portal's record dialog. `fill`, `clear`,
     `select`, `selectMany` by field name (`contact.email` opens its
     section), `save`, `saveExpectingError`, `delete`.
   - `firebase` (`firebase.ts`): `user({ email } | { phone })` reads an
     auth user, `claim(...)` removes the identities a test creates before
     and after it.
-  - `smoke` (`smokeFixtures` of `@smartive/utils`): fails a test on
-    browser errors and warnings, uncaught exceptions and first-party
-    responses >= 400, and blocks requests to other hosts. A test that
-    expects such an issue asserts on `smoke.issues` and empties it.
+  - `smoke` (`smokeFixtures` of `@smartive/utils`): fails a test on its
+    `page`'s browser errors and warnings, uncaught exceptions and
+    first-party responses >= 400, and blocks requests to other hosts. A
+    test that expects such an issue asserts on `smoke.issues` and
+    empties it.
 - `projects/website/pages.e2e.ts`: opens every page of the sitemap.
 - `projects/access/`: who may do what. `areas.e2e.ts` is a matrix of
   areas and actors (anonymous, `contributor`, `partner`, `member` =

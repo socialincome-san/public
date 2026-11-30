@@ -14,16 +14,6 @@ const pageAs = async (browser: Browser, actor: Actor) => {
 	return { page: await context.newPage(), close: () => context.close() };
 };
 
-const foreignRecipientName = async () => {
-	const { contact } = await prisma.recipient.findFirstOrThrow({
-		where: { programId: FOREIGN_PROGRAM_ID },
-		orderBy: { id: 'asc' },
-		select: { contact: { select: { firstName: true, lastName: true } } },
-	});
-
-	return contact;
-};
-
 test('access organizations: a program of another organization does not open', async ({ browser }) => {
 	const { page, close } = await pageAs(browser, 'member');
 
@@ -34,7 +24,13 @@ test('access organizations: a program of another organization does not open', as
 });
 
 test('access organizations: recipients of other organizations stay hidden', async ({ browser }) => {
-	const { firstName, lastName } = await foreignRecipientName();
+	const {
+		contact: { firstName, lastName },
+	} = await prisma.recipient.findFirstOrThrow({
+		where: { programId: FOREIGN_PROGRAM_ID },
+		orderBy: { id: 'asc' },
+		select: { contact: { select: { firstName: true, lastName: true } } },
+	});
 	const search = `/portal/management/recipients?page=1&pageSize=10&search=${encodeURIComponent(firstName)}`;
 
 	const admin = await pageAs(browser, 'user');
@@ -54,10 +50,10 @@ test('access organizations: donation certificates of other organizations do not 
 
 	// The emulator's Storage holds no PDFs: the admin passes the access check and then fails on the download
 	const admin = await pageAs(browser, 'user');
-	expect((await admin.page.request.get(url)).status()).not.toBe(404);
+	expect((await admin.page.request.get(url, { maxRedirects: 0 })).status()).toBe(500);
 	await admin.close();
 
 	const member = await pageAs(browser, 'member');
-	expect((await member.page.request.get(url)).status()).toBe(404);
+	expect((await member.page.request.get(url, { maxRedirects: 0 })).status()).toBe(404);
 	await member.close();
 });

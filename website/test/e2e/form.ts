@@ -6,11 +6,15 @@ export type Form = ReturnType<typeof createForm>;
 export const createForm = (page: Page) => {
 	const field = (name: string) => page.getByTestId(`form-item-${name}`);
 
-	// A dialog of an existing record loads it behind an overlay and then resets the form, so act only afterwards.
+	// A dialog of an existing record starts loading it in a mount effect, shows an overlay meanwhile and then resets
+	// the form, so act only afterwards. Two frames let the effect run before the overlay is checked.
 	// Nested fields (section.field) are hidden until their accordion section is opened.
 	const reveal = async (name: string) => {
 		await page.getByTestId('dynamic-form').waitFor();
-		await expect(page.getByLabel('Loading')).toHaveCount(0);
+		await page.evaluate(
+			() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(null)))),
+		);
+		await expect(page.getByLabel('Loading', { exact: true })).toHaveCount(0);
 
 		const [section] = name.split('.');
 		const trigger = page.getByTestId(`form-accordion-trigger-${section}`);
@@ -20,6 +24,17 @@ export const createForm = (page: Page) => {
 	};
 
 	const saveButton = page.getByRole('button', { name: 'Save' });
+
+	// Every dialog words its error differently ("Error saving recipient", "Error updating user", …)
+	const closeOrFail = async () => {
+		const failure = page.getByRole('alert').filter({ hasText: /^Error/ });
+		await Promise.race([
+			page.getByTestId('dynamic-form').waitFor({ state: 'detached' }),
+			failure.waitFor().then(async () => {
+				throw new Error(await failure.innerText());
+			}),
+		]);
+	};
 
 	return {
 		field,
@@ -50,7 +65,9 @@ export const createForm = (page: Page) => {
 		selectMany: async (name: string, labels: string[]) => {
 			await reveal(name);
 			await field(name).locator('button[role="combobox"]').click();
+			await page.getByRole('option').first().waitFor();
 
+			// Options are named "<label>, selected" or "<label>, not selected"
 			const selected = page.locator('[role="option"][aria-label$=", selected"]');
 			for (const label of await selected.evaluateAll((options) =>
 				options.map((option) => option.getAttribute('aria-label')?.replace(/, selected$/, '') ?? ''),
@@ -61,12 +78,10 @@ export const createForm = (page: Page) => {
 			}
 			for (const label of labels) {
 				const unselected = page.getByRole('option', { name: `${label}, not selected`, exact: true });
-				const isSelected = page.getByRole('option', { name: `${label}, selected`, exact: true });
 				if ((await unselected.count()) > 0) {
 					await unselected.first().click();
-				} else if ((await isSelected.count()) === 0) {
-					await page.getByRole('option', { name: label, exact: true }).first().click();
 				}
+				await expect(page.getByRole('option', { name: `${label}, selected`, exact: true })).toHaveCount(1);
 			}
 
 			await page.keyboard.press('Escape');
@@ -75,23 +90,16 @@ export const createForm = (page: Page) => {
 		/** Saves and waits until the dialog has closed, so the server action is done. Fails with the dialog's error. */
 		save: async () => {
 			await saveButton.click();
-			const failure = page.getByRole('alert').filter({ hasText: 'Error saving' });
-			await Promise.race([
-				page.getByTestId('dynamic-form').waitFor({ state: 'detached' }),
-				failure.waitFor().then(async () => {
-					throw new Error(await failure.innerText());
-				}),
-			]);
+			await closeOrFail();
 		},
 
-		/** Deletes the record and waits until the dialog has closed. */
+		/** Fails with the dialog's error like `save`. */
 		delete: async () => {
 			await page.getByRole('button', { name: 'Delete' }).click();
 			await page.getByRole('button', { name: 'Delete permanently' }).click();
-			await page.getByTestId('dynamic-form').waitFor({ state: 'detached' });
+			await closeOrFail();
 		},
 
-		/** Saves and expects the form to stay open with this message. */
 		saveExpectingError: async (message: string | RegExp) => {
 			await saveButton.click();
 			await expect(page.getByText(message)).toBeVisible();

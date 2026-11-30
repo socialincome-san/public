@@ -7,7 +7,7 @@ import { createForm, type Form } from './form';
 export { expect } from '@playwright/test';
 
 type Fixtures = SmokeFixtures & {
-	/** Reseed the worker's database before each test. Turn off with `test.use({ seed: false })` where nothing reads it. */
+	/** Reseed the worker's database before each test. Turn off with `test.use({ seed: false })` where no test depends on the data. */
 	seed: boolean;
 	resetDatabase: void;
 	form: Form;

@@ -2,10 +2,10 @@ import { test } from '../test';
 import { assertContactExistsByEmail } from '../utils';
 import { loginAs } from './utils';
 
-// The worker's database is a fresh copy of the seeded template
-test.use({ seed: false });
+test('setup auth: logs in the default actors', async ({ browser }) => {
+	// Four email-link logins, each polling the emulator for its link
+	test.slow();
 
-test('login default auth actors', async ({ browser }) => {
 	await assertContactExistsByEmail('power@portal.test');
 	await loginAs(browser, 'user');
 

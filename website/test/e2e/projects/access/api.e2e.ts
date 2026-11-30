@@ -7,11 +7,18 @@ test.use({ seed: false });
 // guard fails here until it gets one or is added to this list.
 const PUBLIC_ROUTES = new Set(['GET /api/exit-preview', 'GET /api/geolocation', 'GET /api/mapbox-static']);
 
+// Their credential is a signature of the request, so a request without one is a bad request
+const SIGNED_ROUTES = new Set(['POST /api/v1/stripe/webhook']);
+
 const API_DIR = 'src/app/api';
 
 const routes = globSync(`${API_DIR}/**/route.ts`).flatMap((file) => {
 	const path = file.slice('src/app'.length, -'/route.ts'.length).replace(/\[[^\]]+\]/g, 'e2e-unknown');
-	const methods = [...readFileSync(file, 'utf8').matchAll(/export (?:const|async function) (GET|POST|PUT|PATCH|DELETE)\b/g)];
+	const methods = [
+		...readFileSync(file, 'utf8').matchAll(
+			/export\s+(?:async\s+)?(?:const|function)\s+(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b/g,
+		),
+	];
 
 	return methods.map(([, method]) => ({ method, path }));
 });
@@ -28,7 +35,7 @@ for (const { method, path } of routes.filter(({ method, path }) => !PUBLIC_ROUTE
 		if (status >= 300 && status < 400) {
 			expect(response.headers().location).toMatch(/\/login(\?|$)/);
 		} else {
-			expect([400, 401, 403]).toContain(status);
+			expect(SIGNED_ROUTES.has(`${method} ${path}`) ? [400] : [401, 403]).toContain(status);
 		}
 	});
 }

@@ -15,24 +15,6 @@ const campaignTitleOf = async (slug: string | null) => {
 	return getCampaignTitleForSlug(slug);
 };
 
-const anyContribution = async () => {
-	const { contributorId, campaignId, contributor, campaign } = await prisma.contribution.findFirstOrThrow({
-		select: {
-			contributorId: true,
-			campaignId: true,
-			contributor: { select: { contact: { select: { firstName: true, lastName: true } } } },
-			campaign: { select: { slug: true } },
-		},
-	});
-
-	return {
-		contributorId,
-		campaignId,
-		contributorName: `${contributor.contact.firstName} ${contributor.contact.lastName}`,
-		campaignTitle: await campaignTitleOf(campaign.slug),
-	};
-};
-
 const searchContributionsOf = async (page: Page, contributionId: string) => {
 	const { contributor, campaign } = await prisma.contribution.findUniqueOrThrow({
 		where: { id: contributionId },
@@ -48,7 +30,16 @@ const searchContributionsOf = async (page: Page, contributionId: string) => {
 };
 
 const addContribution = async (page: Page, form: Form, amounts: Amounts) => {
-	const { contributorName, campaignTitle, ...ids } = await anyContribution();
+	const { contributorId, campaignId, contributor, campaign } = await prisma.contribution.findFirstOrThrow({
+		select: {
+			contributorId: true,
+			campaignId: true,
+			contributor: { select: { contact: { select: { firstName: true, lastName: true } } } },
+			campaign: { select: { slug: true } },
+		},
+	});
+	const contributorName = `${contributor.contact.firstName} ${contributor.contact.lastName}`;
+	const campaignTitle = await campaignTitleOf(campaign.slug);
 
 	await page.goto('/portal/management/contributions');
 	await clickDataTableActionItem(page, 'data-table-action-item-add-contribution');
@@ -59,7 +50,7 @@ const addContribution = async (page: Page, form: Form, amounts: Amounts) => {
 	await form.fill({ amountChf: amounts.amountChf, feesChf: amounts.feesChf });
 	await form.select('status', 'succeeded');
 
-	return ids;
+	return { contributorId, campaignId };
 };
 
 test('management contributions: adding a contribution saves it', async ({ page, form }) => {

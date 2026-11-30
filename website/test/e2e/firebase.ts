@@ -1,3 +1,4 @@
+import { getFirebaseAdminAuth } from '@/integrations/firebase/firebase-admin.integration';
 import {
 	createFirebaseUserByPhoneNumber,
 	deleteFirebaseUserByPhoneNumberIfExists,
@@ -27,9 +28,10 @@ const findUser = async (identity: FirebaseIdentity) =>
 			: await findFirebaseUserByPhoneNumber(identity.phone),
 	);
 
-const ensurePhoneUser = async (phone: string) => {
+// With its seeded uid again, as after an emulator restart
+const restoreSeededUser = async ({ uid, phone }: { uid: string; phone: string }) => {
 	if (!(await findUser({ phone }))) {
-		unwrap(await createFirebaseUserByPhoneNumber(phone));
+		await getFirebaseAdminAuth().createUser({ uid, phoneNumber: phone });
 	}
 };
 
@@ -48,10 +50,9 @@ const remove = async (identity: FirebaseIdentity) => {
 
 export const createFirebase = () => {
 	const claimed: FirebaseIdentity[] = [];
-	const seeded: string[] = [];
+	const seeded: { uid: string; phone: string }[] = [];
 
 	return {
-		/** The auth user with this email or phone number, or null. */
 		user: findUser,
 
 		/**
@@ -73,17 +74,27 @@ export const createFirebase = () => {
 		},
 
 		/** A seeded auth user the test changes or deletes: ensures it exists now and recreates it after the test. */
-		keepSeeded: async (identity: { phone: string }) => {
-			seeded.push(identity.phone);
-			await ensurePhoneUser(identity.phone);
+		keepSeeded: async ({ phone }: { phone: string }) => {
+			const user = (await findUser({ phone })) ?? unwrap(await createFirebaseUserByPhoneNumber(phone));
+			seeded.push({ uid: user.uid, phone });
 		},
 
+		// Runs every step, so one failure leaves no other identity behind in the shared emulators
 		cleanUp: async () => {
-			for (const identity of claimed) {
-				await remove(identity);
+			const steps = [
+				...claimed.map((identity) => () => remove(identity)),
+				...seeded.map((user) => () => restoreSeededUser(user)),
+			];
+			const failures: unknown[] = [];
+			for (const step of steps) {
+				try {
+					await step();
+				} catch (error) {
+					failures.push(error);
+				}
 			}
-			for (const phone of seeded) {
-				await ensurePhoneUser(phone);
+			if (failures.length > 0) {
+				throw new AggregateError(failures, 'Firebase clean-up failed');
 			}
 		},
 	};

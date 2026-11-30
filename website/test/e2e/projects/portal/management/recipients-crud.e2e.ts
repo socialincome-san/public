@@ -84,7 +84,8 @@ const buildUnusedPaymentPhoneNumbers = async () => {
 
 	while (phones.length < 2) {
 		counter += 1;
-		const nextPhone = `+23277${String(counter).padStart(6, '0')}`;
+		// Its own prefix: the Firebase emulators are shared with other files' tests
+		const nextPhone = `+23278${String(counter).padStart(6, '0')}`;
 		const existing = await prisma.phone.findUnique({ where: { number: nextPhone }, select: { id: true } });
 		if (!existing) {
 			phones.push(nextPhone);

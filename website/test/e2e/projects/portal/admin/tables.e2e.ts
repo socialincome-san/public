@@ -1,8 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../../test';
 
-test.use({ seed: false });
-
 // The admin tables share one data table: search and sorting come from the URL. Checked by content instead of a
 // screenshot per table, so a broken search or sort fails even where CI would just rewrite the screenshot.
 const TABLES: { path: string; search: string; sort?: { by: string; column: string } }[] = [
@@ -12,7 +10,12 @@ const TABLES: { path: string; search: string; sort?: { by: string; column: strin
 	{ path: '/portal/admin/countries', search: 'Liberia', sort: { by: 'name', column: 'Name' } },
 	{ path: '/portal/admin/focuses', search: 'poverty', sort: { by: 'name', column: 'Name' } },
 	{ path: '/portal/admin/mobile-money-providers', search: 'Orange', sort: { by: 'name', column: 'Name' } },
+	{ path: '/portal/admin/expenses', search: 'Somaha', sort: { by: 'amountChf', column: 'Amount' } },
 ];
+
+// Amounts sort by number ("CHF 900.00" before "CHF 1'400.00")
+const collator = new Intl.Collator('en', { numeric: true });
+const sortKey = (value: string) => value.replace(/(\d)['’,](?=\d{3})/g, '$1');
 
 const rows = (page: Page) => page.getByTestId('data-table').filter({ visible: true }).locator('tbody tr');
 
@@ -51,6 +54,7 @@ for (const { path, search, sort } of TABLES) {
 			const descending = await columnValues(page, path, `sortBy=${sort.by}&sortDirection=desc`, sort.column);
 
 			expect(ascending.length).toBeGreaterThan(1);
+			expect(ascending).toEqual(ascending.toSorted((a, b) => collator.compare(sortKey(a), sortKey(b))));
 			expect(descending).toEqual([...ascending].reverse());
 		});
 	}
