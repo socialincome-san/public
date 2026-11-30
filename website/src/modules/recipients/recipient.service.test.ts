@@ -311,10 +311,11 @@ describe('getRecipientStatusBreakdown', () => {
 	const recipient = (
 		startDate: string | null,
 		paidPayoutDates: string[],
-		overrides: { suspendedAt?: Date; program?: typeof program } = {},
+		overrides: { suspendedAt?: Date; interruptedAt?: Date; program?: typeof program } = {},
 	) => ({
 		startDate: startDate ? new Date(startDate) : null,
 		suspendedAt: overrides.suspendedAt ?? null,
+		interruptedAt: overrides.interruptedAt ?? null,
 		program: overrides.program ?? program,
 		_count: { payouts: paidPayoutDates.length },
 		payouts: paidPayoutDates.slice(0, 1).map((paymentAt) => ({ paymentAt: new Date(paymentAt) })),
@@ -349,6 +350,18 @@ describe('getRecipientStatusBreakdown', () => {
 			waitlistedCount: 2,
 			totalCount: 4,
 		});
+	});
+
+	test('counts interrupted recipients as former', async () => {
+		mockFindRecipientsForStatusBreakdown.mockResolvedValue([
+			recipient('2025-01-01T00:00:00.000Z', ['2025-01-05T00:00:00.000Z'], {
+				interruptedAt: new Date('2025-03-01T00:00:00.000Z'),
+			}),
+		]);
+
+		const result = expectSuccess(await getRecipientStatusBreakdown({ programId: 'program-1' }));
+
+		expect(result).toMatchObject({ activeCount: 0, formerCount: 1, totalCount: 1 });
 	});
 
 	test('only a first payout within the last 30 days makes a recipient new', async () => {

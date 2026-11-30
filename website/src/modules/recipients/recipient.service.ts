@@ -1219,6 +1219,7 @@ export const getRecipientStatusBreakdown = async (
 			const statusResult = getRecipientLifecycleStatus({
 				startDate: recipient.startDate,
 				suspendedAt: recipient.suspendedAt,
+				interruptedAt: recipient.interruptedAt,
 				paidOrConfirmedCount: recipient._count.payouts,
 				programDurationInMonths: recipient.program.programDurationInMonths,
 				payoutInterval: recipient.program.payoutInterval,
@@ -1230,7 +1231,7 @@ export const getRecipientStatusBreakdown = async (
 
 			if (statusResult.data === 'active') {
 				breakdown.activeCount++;
-			} else if (statusResult.data === 'completed') {
+			} else if (statusResult.data === 'completed' || statusResult.data === 'interrupted') {
 				breakdown.formerCount++;
 			} else if (statusResult.data === 'suspended') {
 				breakdown.suspendedCount++;

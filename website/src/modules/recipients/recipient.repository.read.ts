@@ -1008,6 +1008,7 @@ export const findRecipientsForStatusBreakdown = async (scope: RecipientStatusBre
 		select: {
 			startDate: true,
 			suspendedAt: true,
+			interruptedAt: true,
 			program: { select: { programDurationInMonths: true, payoutInterval: true } },
 			_count: { select: { payouts: { where: paidOrConfirmedPayoutWhere } } },
 			payouts: { where: paidOrConfirmedPayoutWhere, orderBy: { paymentAt: 'asc' }, take: 1, select: { paymentAt: true } },

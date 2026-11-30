@@ -12,7 +12,12 @@
 		"recipients": "Recipients"
 	},
 	"recipient-status": {
-		"interrupted": "Interrupted"
+		"interrupted": "Interrupted",
+		"active": "Active",
+		"former": "Former",
+		"suspended": "Suspended",
+		"new": "New (30 days)",
+		"waitlisted": "Waitlisted"
 	},
 	"audit-fields": {
 		"interrupted-at": "Interrupted at",
@@ -509,13 +514,6 @@
 		"all": "All statuses ({count})",
 		"active": "Active",
 		"concluded": "Concluded"
-	},
-	"recipient-status": {
-		"active": "Active",
-		"former": "Former",
-		"suspended": "Suspended",
-		"new": "New (30 days)",
-		"waitlisted": "Waitlisted"
 	},
 	"breadcrumb": {
 		"home": "Home"

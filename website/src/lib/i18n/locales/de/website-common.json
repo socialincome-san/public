@@ -12,7 +12,12 @@
 		"recipients": "Empfänger:\u200binnen"
 	},
 	"recipient-status": {
-		"interrupted": "Unterbrochen"
+		"interrupted": "Unterbrochen",
+		"active": "Aktiv",
+		"former": "Ehemalig",
+		"suspended": "Pausiert",
+		"new": "Neu (30 Tage)",
+		"waitlisted": "Warteliste"
 	},
 	"audit-fields": {
 		"interrupted-at": "Unterbrochen am",
@@ -509,13 +514,6 @@
 		"all": "Alle Status ({count})",
 		"active": "Aktiv",
 		"concluded": "Abgeschlossen"
-	},
-	"recipient-status": {
-		"active": "Aktiv",
-		"former": "Ehemalig",
-		"suspended": "Pausiert",
-		"new": "Neu (30 Tage)",
-		"waitlisted": "Warteliste"
 	},
 	"breadcrumb": {
 		"home": "Startseite"
