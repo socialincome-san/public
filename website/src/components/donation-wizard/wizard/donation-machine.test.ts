@@ -1,6 +1,7 @@
 import { getContributorCommunityStatsAction } from '@/modules/contributors/contributor.actions';
 import { createActor, waitFor } from 'xstate';
 import { donationWizardMachine } from './donation-machine';
+import { getActiveWizardStep } from './get-active-wizard-step';
 
 jest.mock('@/modules/contributors/contributor.actions', () => ({
 	getContributorCommunityStatsAction: jest.fn().mockResolvedValue({ success: false, error: 'Unavailable.' }),
@@ -83,8 +84,10 @@ describe('donationWizardMachine while community stats load', () => {
 	it('continues to the plan step when submitted before the stats arrive', async () => {
 		const { actor, finishLoading } = openWithPendingStats();
 		actor.send({ type: 'SET_PRESET_AMOUNT', value: 50 });
+		expect(getActiveWizardStep(actor.getSnapshot())).toBe('stepAmount');
 		actor.send({ type: 'SUBMIT' });
-		expect(actor.getSnapshot().context.pendingStep).toBe('stepPlanMonthly');
+		// The modal tracks the amount confirmation when the shown step changes.
+		expect(getActiveWizardStep(actor.getSnapshot())).toBe('stepPlanMonthly');
 		finishLoading();
 		await waitFor(actor, (snapshot) => snapshot.matches('stepPlanMonthly'));
 
