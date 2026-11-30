@@ -35,6 +35,12 @@ describe('findPathTails', () => {
 	it('lists only the published translations of the home page', () => {
 		expect([...findPathTails([homeLink], '').keys()]).toEqual(['en', 'de']);
 	});
+
+	it('lists every language of a page whose story only makes it linkable', () => {
+		const link = { ...homeLink, uuid: 'eligibility', slug: 'pages/open-research/country-eligibility', alternates: [] };
+
+		expect([...findPathTails([link], 'open-research/country-eligibility').keys()]).toEqual(['en', 'de', 'fr', 'it']);
+	});
 });
 
 describe('getPageMetadata', () => {
