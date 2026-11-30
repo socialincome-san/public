@@ -152,6 +152,7 @@ const dashboardStats: ProgramDashboardStats = {
 	futureRecipientsCount: 0,
 	activeRecipientsCount: 24,
 	suspendedRecipientsCount: 0,
+	interruptedRecipientsCount: 0,
 	completedRecipientsCount: 0,
 	programDurationInMonths: 36,
 	recipientsCount: 24,
