@@ -448,8 +448,9 @@ export const generateSurveys = async (session: UserSession): Promise<Result<Surv
 						error: cleanupResult.error,
 					});
 				}
+				console.error('Failed to generate surveys', { userId: session.id, error });
 
-				throw error;
+				return resultFail('Failed to generate surveys');
 			}
 			if (!survey) {
 				const cleanupResult = await deleteFirebaseUserByEmailIfExists(surveyInput.accessEmail);
