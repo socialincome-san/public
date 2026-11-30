@@ -129,6 +129,9 @@ add new keys to every language that has the namespace.
 - `npm run lint` (architecture rule tests, then ESLint), `typecheck`,
   `test:unit`, `format:check`, `check:unused`
 - `npm run test:e2e`: Playwright, needs the local environment
+- `npm run check:links [-- <origin>]`: crawls every sitemap page of
+  production (or the given deployment) and fails on internal links that
+  do not end on a page. Run it before a release.
 - `npm run db:seed`, `db:migrate:create`, `db:studio`,
   `storyblok:generate` (maintainer credentials)
 

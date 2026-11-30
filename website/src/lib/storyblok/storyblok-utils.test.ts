@@ -31,6 +31,19 @@ describe('Storyblok presentation utilities', () => {
 		expect(resolveStoryblokLink(link, 'en', 'USD')).toBe('#');
 	});
 
+	it('resolves email links to mailto', () => {
+		const link: StoryblokMultilink = {
+			id: '',
+			url: '',
+			linktype: 'email',
+			email: 'hello@socialincome.org',
+			fieldtype: 'multilink',
+			cached_url: '',
+		};
+
+		expect(resolveStoryblokLink(link, 'en', 'USD')).toBe('mailto:hello@socialincome.org');
+	});
+
 	it('annotates image URLs with crop and ratio metadata', () => {
 		const imageUrl = 'https://a.storyblok.com/f/123456/1200x800/program.jpg';
 		const focused = new URL(formatStoryblokUrl(imageUrl, 760, 400, '100x120:300x320'));

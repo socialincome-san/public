@@ -1,11 +1,13 @@
 const mockFetchStoryblokStoriesPage = jest.fn();
 const mockFetchStoryblokLinks = jest.fn();
 const mockFetchStoryblokStory = jest.fn();
+const mockFetchStoryblokStories = jest.fn();
 
 jest.mock('@/integrations/storyblok/storyblok-content.integration', () => ({
 	fetchStoryblokStoriesPage: mockFetchStoryblokStoriesPage,
 	fetchStoryblokLinks: mockFetchStoryblokLinks,
 	fetchStoryblokStory: mockFetchStoryblokStory,
+	fetchStoryblokStories: mockFetchStoryblokStories,
 }));
 jest.mock('@/integrations/storyblok/storyblok-campaign.integration', () => ({}));
 jest.mock('@/integrations/storyblok/storyblok-program.integration', () => ({}));
@@ -15,6 +17,7 @@ jest.mock('next/headers', () => ({
 }));
 
 import {
+	getCountries,
 	getLatestArticlesByArticleType,
 	getLatestArticlesByTag,
 	getPagelessFolderName,
@@ -190,5 +193,38 @@ describe('getPublishedPageLinks', () => {
 			['pages/contact', undefined],
 			['pages/team', undefined],
 		]);
+	});
+});
+
+describe('getCountries', () => {
+	const country = (uuid: string) => ({ uuid, content: { component: 'Country' } });
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+	});
+
+	test('drops translations whose default-language story is unpublished', async () => {
+		mockFetchStoryblokStories.mockImplementation(({ language }: { language: string }) =>
+			Promise.resolve({
+				success: true,
+				data: language === 'de' ? [country('ghana'), country('kenya')] : [country('ghana')],
+			}),
+		);
+
+		const result = await getCountries('de');
+
+		expect(result.success && result.data.map(({ uuid }) => uuid)).toEqual(['ghana']);
+	});
+
+	test('fails when the default-language stories cannot be fetched', async () => {
+		mockFetchStoryblokStories.mockImplementation(({ language }: { language: string }) =>
+			Promise.resolve(
+				language === 'de' ? { success: true, data: [country('ghana')] } : { success: false, error: 'Failed.' },
+			),
+		);
+
+		const result = await getCountries('de');
+
+		expect(result.success).toBe(false);
 	});
 });

@@ -1,17 +1,19 @@
 'use client';
 
-import { resolveRichTextHref } from '@/components/storyblok/rich-text/resolve-rich-text-href';
-import type { RichTextAlignmentProps, RichTextHeadingProps } from '@/components/storyblok/rich-text/rich-text.types';
+import { RichTextLink } from '@/components/storyblok/rich-text/rich-text-link';
+import type {
+	RichTextAlignmentProps,
+	RichTextHeadingProps,
+	RichTextLinkProps,
+} from '@/components/storyblok/rich-text/rich-text.types';
 import {
-	buildLinkRel,
 	getRichTextAlignmentClassName,
 	storyblokRichTextNodeResolvers,
 } from '@/components/storyblok/rich-text/shared-resolvers';
 import { cn } from '@socialincome/design-system/cn';
 import { Table, TableBody } from '@socialincome/design-system/data-display/table/table';
 import type { HeadingSize } from '@socialincome/design-system/layout/section-heading/heading-styles';
-import NextLink from 'next/link';
-import { createElement, ReactNode } from 'react';
+import { createElement, type ComponentProps, type ReactNode } from 'react';
 import {
 	MARK_BOLD,
 	MARK_LINK,
@@ -32,42 +34,26 @@ const journalHeadingStyles: Record<HeadingSize, string> = {
 	6: 'text-sm md:text-base',
 };
 
-const journalLinkClassName = 'text-primary underline underline-offset-4';
-const inheritColorLinkClassName = 'text-inherit underline underline-offset-4';
-
 const createLinkResolver =
-	(className: string) => (children: ReactNode, props: { href?: string; target?: string; rel?: string }) => {
-		const href = props.href?.trim();
-
-		if (!href) {
-			return <span className={className}>{children}</span>;
-		}
-
-		return (
-			<NextLink
-				href={resolveRichTextHref(href)}
-				className={cn(className, 'hover:underline')}
-				target={props.target}
-				rel={buildLinkRel(props.target, props.rel)}
-			>
-				{children}
-			</NextLink>
-		);
-	};
+	(variant: ComponentProps<typeof RichTextLink>['variant']) => (children: ReactNode, props: RichTextLinkProps) => (
+		<RichTextLink {...props} variant={variant}>
+			{children}
+		</RichTextLink>
+	);
 
 export const journalRichTextMarkResolvers = {
 	[MARK_BOLD]: (children: ReactNode) => <strong className="font-medium text-inherit!">{children}</strong>,
-	[MARK_LINK]: createLinkResolver(journalLinkClassName),
+	[MARK_LINK]: createLinkResolver('primary'),
 };
 
 export const footnoteRichTextMarkResolvers = {
 	...journalRichTextMarkResolvers,
-	[MARK_LINK]: createLinkResolver(inheritColorLinkClassName),
+	[MARK_LINK]: createLinkResolver('inherit'),
 };
 
 export const bannerRichTextMarkResolvers = {
 	...journalRichTextMarkResolvers,
-	[MARK_LINK]: createLinkResolver(inheritColorLinkClassName),
+	[MARK_LINK]: createLinkResolver('inherit'),
 };
 
 export const journalRichTextNodeResolvers = {
