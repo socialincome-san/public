@@ -160,7 +160,7 @@ describe('buildProgramAboutContent', () => {
 		]);
 	});
 
-	test('lists every local partner with its own link', () => {
+	test('links local partners to their Storyblok page, and names partners without one', () => {
 		const content = buildProgramAboutContent({
 			programDetailData: {
 				...baseProgramDetailData,
@@ -176,11 +176,12 @@ describe('buildProgramAboutContent', () => {
 			lang: 'en',
 			currency: 'CHF',
 			country: { text: 'Sierra Leone', href: '/en/chf/countries/sierra-leone' },
+			localPartnerStorySlugsByPortalSlug: { 'jamil-foundation': 'jamil-nyanga-jaward-foundation' },
 		});
 
 		const expectedValues = [
-			{ text: 'Jamil Foundation', href: '/en/chf/local-partners/jamil-foundation' },
-			{ text: 'Reachout Salone', href: '/en/chf/local-partners/reachout-salone' },
+			{ text: 'Jamil Foundation', href: '/en/chf/local-partners/jamil-nyanga-jaward-foundation' },
+			{ text: 'Reachout Salone' },
 		];
 		const localPartnerLabel = 'Local Program Partner';
 

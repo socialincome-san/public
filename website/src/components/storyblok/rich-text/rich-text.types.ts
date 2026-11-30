@@ -2,6 +2,7 @@ import type { HeadingSize } from '@socialincome/design-system/layout/section-hea
 
 export type RichTextLinkProps = {
 	href?: string;
+	linktype?: string;
 	target?: string;
 	rel?: string;
 };

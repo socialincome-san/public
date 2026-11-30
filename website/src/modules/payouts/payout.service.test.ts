@@ -17,6 +17,7 @@ const mockUpdatePayout = jest.fn();
 const mockUpdatePayoutStatus = jest.fn();
 const mockDeletePayout = jest.fn();
 const mockFindPayoutForRecipientStatusUpdate = jest.fn();
+const mockFindPayoutByRecipientAndId = jest.fn();
 const mockUpdatePayoutStatusByRecipient = jest.fn();
 const mockCreatePayoutProcessPayouts = jest.fn();
 const mockFindPaidOrConfirmedPayoutTotal = jest.fn();
@@ -39,6 +40,7 @@ jest.mock('./payout.repository.read', () => ({
 	findPayoutForUpdate: mockFindPayoutForUpdate,
 	findPayoutForDeletion: mockFindPayoutForDeletion,
 	findPayoutForRecipientStatusUpdate: mockFindPayoutForRecipientStatusUpdate,
+	findPayoutByRecipientAndId: mockFindPayoutByRecipientAndId,
 	findPayoutProcessRecipientPrograms: () => Promise.resolve([{ id: 'recipient-1', programId: 'program-1' }]),
 	findExistingPayoutProcessRecipientIds: () => Promise.resolve([]),
 	findPaidOrConfirmedPayoutTotal: mockFindPaidOrConfirmedPayoutTotal,
@@ -454,7 +456,7 @@ describe('payout writes', () => {
 	});
 
 	test('attributes confirmations from the app to the recipient', async () => {
-		mockFindPayoutForRecipientStatusUpdate.mockResolvedValue({ id: 'payout-1' });
+		mockFindPayoutForRecipientStatusUpdate.mockResolvedValue({ id: 'payout-1', status: PayoutStatus.paid });
 		mockUpdatePayoutStatusByRecipient.mockResolvedValue(payoutPayloadSource);
 
 		await updatePayoutStatusByRecipient('recipient-1', 'payout-1', PayoutStatus.confirmed, null);
@@ -465,6 +467,34 @@ describe('payout writes', () => {
 			PayoutStatus.confirmed,
 			null,
 		);
+	});
+
+	test('lets recipients resolve a contested payout', async () => {
+		mockFindPayoutForRecipientStatusUpdate.mockResolvedValue({ id: 'payout-1', status: PayoutStatus.contested });
+		mockUpdatePayoutStatusByRecipient.mockResolvedValue(payoutPayloadSource);
+
+		expectSuccess(await updatePayoutStatusByRecipient('recipient-1', 'payout-1', PayoutStatus.confirmed, null));
+	});
+
+	test.each([
+		[PayoutStatus.confirmed, PayoutStatus.contested],
+		[PayoutStatus.failed, PayoutStatus.confirmed],
+	])('rejects recipient changes from %s to %s', async (from, to) => {
+		mockFindPayoutForRecipientStatusUpdate.mockResolvedValue({ id: 'payout-1', status: from });
+
+		expectFailure(
+			await updatePayoutStatusByRecipient('recipient-1', 'payout-1', to, null),
+			'Payout status cannot be changed',
+		);
+		expect(mockUpdatePayoutStatusByRecipient).not.toHaveBeenCalled();
+	});
+
+	test('treats a repeated recipient status as a no-op success', async () => {
+		mockFindPayoutForRecipientStatusUpdate.mockResolvedValue({ id: 'payout-1', status: PayoutStatus.confirmed });
+		mockFindPayoutByRecipientAndId.mockResolvedValue({ ...payoutPayloadSource, status: PayoutStatus.confirmed });
+
+		expectSuccess(await updatePayoutStatusByRecipient('recipient-1', 'payout-1', PayoutStatus.confirmed, null));
+		expect(mockUpdatePayoutStatusByRecipient).not.toHaveBeenCalled();
 	});
 
 	test('marks payouts created by a payout process', async () => {

@@ -302,8 +302,11 @@ npm run typecheck
 npm run test:unit
 ```
 
-In CI, the E2E job reads Stripe test keys and tokens from the `E2E_*`
-repository secrets (see `.github/workflows/website.yml`).
+`npm run test:e2e` needs Docker and runs the Playwright tests in parallel,
+each worker with its own database and server, with the browser in Docker so
+screenshots match CI. See `website/test/e2e/README.md`. In CI, the E2E job
+reads Stripe test keys and tokens from the `E2E_*` repository secrets (see
+`.github/workflows/website.yml`).
 
 For many small UI or content changes, `lint` and `typecheck` are a good
 minimum before opening a PR. Run the broader test suite when touching shared
@@ -468,7 +471,8 @@ PostgreSQL data. Run `mise dev` and `npm run db:seed` again afterwards.
 The Playwright CI job updates changed screenshots and commits them back into
 the PR as the `socialincome-ci` GitHub App, which runs the checks again.
 Pull the branch before you push again. For Renovate, Dependabot and fork PRs
-the job only compares screenshots and fails if they changed.
+the job only compares screenshots and fails if they changed. Locally,
+`npm run test:e2e:update` in `website/` writes the same screenshots.
 
 ## Useful Commands
 

@@ -1,7 +1,6 @@
-import { resolveRichTextHref } from '@/components/storyblok/rich-text/resolve-rich-text-href';
+import { RichTextLink } from '@/components/storyblok/rich-text/rich-text-link';
 import { getBioSegments, splitFirstSentence, type BioSegment } from '@/lib/storyblok/person-bio';
 import { LeadSection } from '@socialincome/design-system/layout/lead-section/lead-section';
-import NextLink from 'next/link';
 
 type Props = {
 	label: string;
@@ -21,9 +20,9 @@ const renderSegments = (segments: BioSegment[]) =>
 		)
 		.map(({ segment, start }) =>
 			segment.href ? (
-				<NextLink key={start} href={resolveRichTextHref(segment.href)}>
+				<RichTextLink key={start} href={segment.href} variant="plain">
 					{segment.text}
-				</NextLink>
+				</RichTextLink>
 			) : (
 				segment.text
 			),

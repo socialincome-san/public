@@ -123,6 +123,15 @@ export const decodeFirebaseTokenFromRequest = async (request: Request): Promise<
 export const getPhoneNumberFromFirebaseToken = (decodedToken: AuthToken): Result<string | null> =>
 	resultOk(decodedToken.phoneNumber);
 
+export const isPhoneNumberOwnedByUid = async (phoneNumber: string, uid: string): Promise<Result<boolean>> => {
+	const userResult = await findFirebaseUserByPhoneNumber(phoneNumber);
+	if (!userResult.success) {
+		return resultFail(userResult.error);
+	}
+
+	return resultOk(userResult.data?.uid === uid);
+};
+
 export const createSessionCookie = async (idToken: string): Promise<Result<SessionCookie>> => {
 	if (!idToken) {
 		return resultFail('missing-id-token');

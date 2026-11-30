@@ -7,29 +7,10 @@ export const findFirebaseUserByEmail = async (email: string) => {
 	return findUser(email);
 };
 
-export const createFirebaseUserByPhoneNumber = async (phoneNumber: string) => {
-	const { createFirebaseUserByPhoneNumber: createUser } = await import('@/modules/auth/auth.service');
-
-	return createUser(phoneNumber);
-};
-
-export const deleteFirebaseUserByPhoneNumberIfExists = async (phoneNumber: string) => {
-	const { deleteFirebaseUserByPhoneNumberIfExists: deleteUser } = await import('@/modules/auth/auth.service');
-
-	return deleteUser(phoneNumber);
-};
-
 export const deleteFirebaseEmailsIfExist = async (...emails: string[]) => {
 	const { deleteFirebaseUserByEmailIfExists } = await import('@/modules/auth/auth.service');
 	for (const email of emails) {
 		await deleteFirebaseUserByEmailIfExists(email);
-	}
-};
-
-export const deleteFirebasePhonesIfExist = async (...phoneNumbers: string[]) => {
-	const { deleteFirebaseUserByPhoneNumberIfExists } = await import('@/modules/auth/auth.service');
-	for (const phoneNumber of phoneNumbers) {
-		await deleteFirebaseUserByPhoneNumberIfExists(phoneNumber);
 	}
 };
 
@@ -92,33 +73,6 @@ export const assertContactExistsByEmail = async (email: string) => {
 	});
 };
 
-// Nested fields (section.field) are hidden until their accordion section is opened
-export const expandFormSectionOf = async (page: Page, fieldName: string) => {
-	const sectionName = fieldName.includes('.') ? fieldName.split('.')[0] : null;
-	if (!sectionName) {
-		return;
-	}
-
-	const accordionTrigger = page.getByTestId(`form-accordion-trigger-${sectionName}`);
-	if ((await accordionTrigger.count()) > 0 && (await accordionTrigger.getAttribute('aria-expanded')) !== 'true') {
-		await accordionTrigger.click();
-	}
-};
-
-export const selectOptionByTestId = async (page: Page, fieldName: string, optionName?: string) => {
-	await expandFormSectionOf(page, fieldName);
-
-	const trigger = page.getByTestId(`form-item-${fieldName}`).locator('button').first();
-	await page.getByTestId(`form-item-${fieldName}`).waitFor({ state: 'visible' });
-	await trigger.click();
-	if (optionName) {
-		await page.getByRole('option', { name: optionName, exact: true }).click();
-
-		return;
-	}
-	await page.getByRole('option').first().click();
-};
-
 export const clickDataTableActionItem = async (page: Page, actionItemTestId: string) => {
 	// Some pages render the table twice (one copy hidden), so only visible matches count
 	const actionButton = page.getByTestId('data-table-actions-button').filter({ visible: true });
@@ -142,44 +96,6 @@ export const clickDataTableActionItem = async (page: Page, actionItemTestId: str
 		await actionButton.click({ force: true });
 		await actionItem.click();
 	}
-};
-
-export const selectMultiOptionsByTestId = async (page: Page, fieldName: string, optionLabels: string[]) => {
-	const field = page.getByTestId(`form-item-${fieldName}`);
-	await field.waitFor({ state: 'visible' });
-	await field.locator('button[role="combobox"]').click();
-
-	const desiredLabels = new Set(optionLabels);
-	for (const optionLabel of optionLabels) {
-		const unselectedOption = page.getByRole('option', { name: `${optionLabel}, not selected`, exact: true });
-		if ((await unselectedOption.count()) > 0) {
-			await unselectedOption.first().click();
-			continue;
-		}
-
-		const selectedOption = page.getByRole('option', { name: `${optionLabel}, selected`, exact: true });
-		if ((await selectedOption.count()) > 0) {
-			continue;
-		}
-
-		await page.getByRole('option', { name: optionLabel, exact: true }).first().click();
-	}
-
-	const selectedLabels = await page.locator('[role="option"][aria-label$=", selected"]').evaluateAll((elements) =>
-		elements
-			.map((element) => element.getAttribute('aria-label'))
-			.filter((value): value is string => Boolean(value))
-			.map((value) => value.replace(/, selected$/, '')),
-	);
-
-	for (const selectedLabel of selectedLabels) {
-		if (desiredLabels.has(selectedLabel)) {
-			continue;
-		}
-		await page.getByRole('option', { name: `${selectedLabel}, selected`, exact: true }).click();
-	}
-
-	await page.keyboard.press('Escape');
 };
 
 const scrollToBottomAndTop = async (page: Page) => {
