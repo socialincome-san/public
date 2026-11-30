@@ -69,10 +69,10 @@ export const DonationModalProvider = ({ children }: Props) => {
 				}
 			}
 
-			const previousStep = previous.value;
 			actorRef.send(event);
 			const next = actorRef.getSnapshot();
-			const changedStep = next.value !== previousStep;
+			// Compares the shown step, so a submit while the impact numbers load still counts as moving on.
+			const changedStep = getActiveWizardStep(next) !== getActiveWizardStep(previous);
 
 			if (changedStep && completionEvents.has(event.type)) {
 				clearResumableDonation();
