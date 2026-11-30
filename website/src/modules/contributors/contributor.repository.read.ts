@@ -77,6 +77,12 @@ export const findEditableContributorOptions = async (accessibleProgramIds: strin
 		orderBy: { contact: { firstName: 'asc' } },
 	});
 
+export const findEditableContributorId = async (accessibleProgramIds: string[], contributorId: string) =>
+	prisma.contributor.findFirst({
+		where: { id: contributorId, OR: contributorAccessOr(accessibleProgramIds) },
+		select: { id: true },
+	});
+
 export const findContributorCountryFilterSource = async (accessibleProgramIds: string[]) =>
 	prisma.contributor.findMany({
 		where: {

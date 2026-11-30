@@ -639,6 +639,12 @@ export const updatePayoutStatusByRecipient = async (
 
 			return resultFail('Payout not found for recipient');
 		}
+		if (payout.status === status) {
+			const current = await payoutRepository.findPayoutByRecipientAndId(recipientId, payoutId);
+			if (current) {
+				return resultOk(toPayoutRecord(current));
+			}
+		}
 		if (!canRecipientSetPayoutStatus(payout.status, status)) {
 			return resultFail('Payout status cannot be changed');
 		}

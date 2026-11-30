@@ -7,6 +7,7 @@ import { toSortKey } from '@/lib/utils/to-sort-key';
 import { createFirebaseUserByEmail, findFirebaseUserByEmail, updateFirebaseUserByUid } from '@/modules/auth/auth.service';
 import { subscribeToNewsletter, toNewsletterLanguage } from '@/modules/newsletter/newsletter.service';
 import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
+import { isAdmin } from '@/modules/users/user.service';
 import type { UserSession } from '@/modules/users/user.types';
 import {
 	canCreateContributor,
@@ -116,6 +117,30 @@ export const getContributorFilterOption = async (
 		console.error('Could not fetch contributor filter option', { contributorId, error });
 
 		return resultFail('Could not fetch contributor filter option');
+	}
+};
+
+export const isEditableContributor = async (userId: string, contributorId: string): Promise<Result<boolean>> => {
+	try {
+		const accessResult = await getAccessiblePrograms(userId);
+		if (!accessResult.success) {
+			return resultFail(accessResult.error);
+		}
+
+		const accessibleProgramIds = uniqueProgramIds(
+			accessResult.data
+				.filter((program) => program.permission === ProgramPermission.operator)
+				.map((program) => program.programId),
+		);
+		if (accessibleProgramIds.length === 0) {
+			return resultOk(false);
+		}
+
+		return resultOk(Boolean(await contributorRepository.findEditableContributorId(accessibleProgramIds, contributorId)));
+	} catch (error) {
+		console.error(error);
+
+		return resultFail('Could not check contributor access');
 	}
 };
 
@@ -412,7 +437,10 @@ export const updateContributor = async (
 		const emailChanged = validatedInput.contact.email !== existing.contact.email;
 		// The email is also the login of a staff or partner account sharing this Firebase user.
 		if (emailChanged && (existing.account.user || existing.account.localPartner)) {
-			return resultFail('This login email can only be changed by an admin.');
+			const adminResult = await isAdmin(session.id);
+			if (!adminResult.success) {
+				return resultFail('This login email can only be changed by an admin.');
+			}
 		}
 
 		const newDisplayName = `${validatedInput.contact.firstName} ${validatedInput.contact.lastName}`.trim();

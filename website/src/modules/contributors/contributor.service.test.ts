@@ -50,6 +50,10 @@ jest.mock('@/modules/auth/auth.service', () => ({
 	updateFirebaseUserByUid: mockUpdateFirebaseUserByUid,
 }));
 
+const mockIsAdmin = jest.fn();
+jest.mock('@/modules/users/user.service', () => ({
+	isAdmin: mockIsAdmin,
+}));
 jest.mock('@/modules/newsletter/newsletter.service', () => ({
 	subscribeToNewsletter: jest.fn().mockResolvedValue({ success: true, data: undefined }),
 	toNewsletterLanguage: (language: string) => language,
@@ -371,6 +375,7 @@ describe('portal contributor management', () => {
 	});
 
 	test('does not change the login email of an account shared with a staff user', async () => {
+		mockIsAdmin.mockResolvedValue({ success: false, error: 'Permission denied' });
 		mockFindContributorForPortalUpdate.mockResolvedValue(
 			existingContributor({ user: { id: 'user-2' }, localPartner: null }),
 		);
@@ -382,6 +387,19 @@ describe('portal contributor management', () => {
 		expect(result).toEqual({ success: false, error: 'This login email can only be changed by an admin.' });
 		expect(mockUpdateFirebaseUserByUid).not.toHaveBeenCalled();
 		expect(mockUpdateContributor).not.toHaveBeenCalled();
+	});
+
+	test('lets an admin change the login email of an account shared with a staff user', async () => {
+		mockIsAdmin.mockResolvedValue({ success: true, data: true });
+		mockFindContributorForPortalUpdate.mockResolvedValue(
+			existingContributor({ user: { id: 'user-2' }, localPartner: null }),
+		);
+		mockFindContributorProgramIds.mockResolvedValue([]);
+		mockFindContactByEmail.mockResolvedValue(null);
+		mockUpdateFirebaseUserByUid.mockResolvedValue({ success: true, data: {} });
+		mockUpdateContributor.mockResolvedValue({ id: 'contributor-1' });
+
+		expectSuccess(await updateContributor(operator, updateInput('ada.new@example.com')));
 	});
 
 	test('changes the login email of a contributor-only account', async () => {

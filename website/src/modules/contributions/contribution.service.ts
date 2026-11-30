@@ -18,6 +18,7 @@ import {
 	findContributorById,
 	getContributorFilterOption,
 	getEditableContributorOptions,
+	isEditableContributor,
 } from '@/modules/contributors/contributor.service';
 import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
 import { getCampaigns } from '@/modules/storyblok-content/storyblok-content.cache';
@@ -684,16 +685,6 @@ const validateUpdateInput = (input: UpdateContributionInput): Result<UpdateContr
 	const parsedInput = contributionUpdateSchema.safeParse(input);
 
 	return parsedInput.success ? resultOk(parsedInput.data) : resultFail('Invalid input.');
-};
-
-// Linking a contributor to a program grants access to it, so the caller must already be allowed to edit it.
-const isEditableContributor = async (userId: string, contributorId: string): Promise<Result<boolean>> => {
-	const optionsResult = await getEditableContributorOptions(userId);
-	if (!optionsResult.success) {
-		return resultFail(optionsResult.error);
-	}
-
-	return resultOk(optionsResult.data.some(({ id }) => id === contributorId));
 };
 
 const validateReferencesExist = async (input: { contributorId: string; campaignId: string }): Promise<Result<void>> => {

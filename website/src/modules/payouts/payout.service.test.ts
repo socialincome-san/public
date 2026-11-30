@@ -17,6 +17,7 @@ const mockUpdatePayout = jest.fn();
 const mockUpdatePayoutStatus = jest.fn();
 const mockDeletePayout = jest.fn();
 const mockFindPayoutForRecipientStatusUpdate = jest.fn();
+const mockFindPayoutByRecipientAndId = jest.fn();
 const mockUpdatePayoutStatusByRecipient = jest.fn();
 const mockCreatePayoutProcessPayouts = jest.fn();
 const mockFindPaidOrConfirmedPayoutTotal = jest.fn();
@@ -39,6 +40,7 @@ jest.mock('./payout.repository.read', () => ({
 	findPayoutForUpdate: mockFindPayoutForUpdate,
 	findPayoutForDeletion: mockFindPayoutForDeletion,
 	findPayoutForRecipientStatusUpdate: mockFindPayoutForRecipientStatusUpdate,
+	findPayoutByRecipientAndId: mockFindPayoutByRecipientAndId,
 	findPayoutProcessRecipientPrograms: () => Promise.resolve([{ id: 'recipient-1', programId: 'program-1' }]),
 	findExistingPayoutProcessRecipientIds: () => Promise.resolve([]),
 	findPaidOrConfirmedPayoutTotal: mockFindPaidOrConfirmedPayoutTotal,
@@ -477,7 +479,6 @@ describe('payout writes', () => {
 	test.each([
 		[PayoutStatus.confirmed, PayoutStatus.contested],
 		[PayoutStatus.failed, PayoutStatus.confirmed],
-		[PayoutStatus.contested, PayoutStatus.contested],
 	])('rejects recipient changes from %s to %s', async (from, to) => {
 		mockFindPayoutForRecipientStatusUpdate.mockResolvedValue({ id: 'payout-1', status: from });
 
@@ -485,6 +486,14 @@ describe('payout writes', () => {
 			await updatePayoutStatusByRecipient('recipient-1', 'payout-1', to, null),
 			'Payout status cannot be changed',
 		);
+		expect(mockUpdatePayoutStatusByRecipient).not.toHaveBeenCalled();
+	});
+
+	test('treats a repeated recipient status as a no-op success', async () => {
+		mockFindPayoutForRecipientStatusUpdate.mockResolvedValue({ id: 'payout-1', status: PayoutStatus.confirmed });
+		mockFindPayoutByRecipientAndId.mockResolvedValue({ ...payoutPayloadSource, status: PayoutStatus.confirmed });
+
+		expectSuccess(await updatePayoutStatusByRecipient('recipient-1', 'payout-1', PayoutStatus.confirmed, null));
 		expect(mockUpdatePayoutStatusByRecipient).not.toHaveBeenCalled();
 	});
 

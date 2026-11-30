@@ -34,6 +34,9 @@ jest.mock('@/modules/auth/auth.service', () => ({
 	createFirebaseUserByEmail: jest.fn(),
 	updateFirebaseUserByUid: jest.fn(),
 }));
+jest.mock('@/modules/users/user.service', () => ({
+	isAdmin: jest.fn().mockResolvedValue({ success: false, error: 'Permission denied' }),
+}));
 jest.mock('@/modules/newsletter/newsletter.service', () => ({}));
 jest.mock('@/modules/program-access/program-access.service', () => ({
 	getAccessiblePrograms: () =>
