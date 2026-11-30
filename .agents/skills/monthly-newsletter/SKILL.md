@@ -57,9 +57,10 @@ page read like "12 active programs 646 recipients 784 candidates":
 
 ```bash
 for c in sierra-leone liberia ghana; do
-  curl -sL -A 'Mozilla/5.0' "https://www.socialincome.org/en/int/countries/$c" \
+  stats=$(curl -sL -A 'Mozilla/5.0' "https://www.socialincome.org/en/int/countries/$c" \
     | sed 's/<[^>]*>/ /g' | tr -s ' \n' ' ' \
-    | grep -oE '[0-9,]+ active programs [0-9,]+ recipients [0-9,]+ candidates' | head -1
+    | grep -oE '[0-9,]+ active programs [0-9,]+ recipients [0-9,]+ candidates' | head -1)
+  echo "$c: ${stats:-FAILED}"
 done
 ```
 
