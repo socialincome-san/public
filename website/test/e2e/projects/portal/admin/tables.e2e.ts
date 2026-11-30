@@ -5,12 +5,11 @@ test.use({ seed: false });
 
 // The admin tables share one data table: search and sorting come from the URL. Checked by content instead of a
 // screenshot per table, so a broken search or sort fails even where CI would just rewrite the screenshot.
-// Countries are left out of the sorting: their names are translated from the ISO code, and sortBy=name has no effect
 const TABLES: { path: string; search: string; sort?: { by: string; column: string } }[] = [
 	{ path: '/portal/admin/users', search: 'power@portal.test', sort: { by: 'email', column: 'Email' } },
 	{ path: '/portal/admin/organizations', search: 'Somaha', sort: { by: 'name', column: 'Name' } },
 	{ path: '/portal/admin/local-partners', search: 'SL Operations', sort: { by: 'name', column: 'Name' } },
-	{ path: '/portal/admin/countries', search: 'Liberia' },
+	{ path: '/portal/admin/countries', search: 'Liberia', sort: { by: 'name', column: 'Name' } },
 	{ path: '/portal/admin/focuses', search: 'poverty', sort: { by: 'name', column: 'Name' } },
 	{ path: '/portal/admin/mobile-money-providers', search: 'Orange', sort: { by: 'name', column: 'Name' } },
 ];
