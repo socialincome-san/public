@@ -1,12 +1,7 @@
 import { prisma } from '@/lib/database/prisma';
-import { seedDatabase } from '@/lib/database/seed/run-seed';
 import { expect, test } from '../../test';
 
-test.beforeEach(async () => {
-	await seedDatabase();
-});
-
-test('create new program', async ({ page }) => {
+test('portal home: the wizard creates a program', async ({ page }) => {
 	await page.goto('/portal');
 
 	await page.getByTestId('create-program-modal-trigger').click();
@@ -42,7 +37,7 @@ test('create new program', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Almost there' })).not.toBeVisible();
 });
 
-test('targeted approach assigns recipients only from the selected local partner', async ({ page }) => {
+test('portal home: the targeted approach assigns recipients of the selected local partner only', async ({ page }) => {
 	await prisma.recipient.update({
 		where: { id: 'candidate-sl-7' },
 		data: { localPartnerId: 'local-partner-gh-1' },

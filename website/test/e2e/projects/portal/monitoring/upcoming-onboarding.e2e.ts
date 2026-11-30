@@ -1,12 +1,7 @@
-import { seedDatabase } from '@/lib/database/seed/run-seed';
 import { expect, test } from '../../../test';
 import { expectToHaveScreenshot } from '../../../utils';
 
-test.beforeEach(async () => {
-	await seedDatabase();
-});
-
-test('monitoring upcoming onboarding page renders table and tab', async ({ page }) => {
+test('monitoring upcoming onboarding: page shows the table and tab', async ({ page }) => {
 	await page.goto('/portal/monitoring/upcoming-onboarding');
 
 	await expect(page.getByRole('link', { name: 'Upcoming Onboarding' })).toBeVisible();

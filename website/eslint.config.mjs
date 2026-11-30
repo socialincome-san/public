@@ -156,6 +156,29 @@ export default [
 	},
 	{
 		files: ['test/e2e/**/*.ts'],
+		rules: {
+			// Playwright fixtures that depend on no other fixture take `{}` as their first parameter
+			'no-empty-pattern': ['error', { allowObjectPatternsAsParameters: true }],
+		},
+	},
+	{
+		files: ['test/e2e/projects/**/*.ts'],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector: "CallExpression[callee.property.name='waitForTimeout']",
+					message: 'Wait for a state with expect() or a locator instead of a fixed time.',
+				},
+				{
+					selector: 'Literal[value=/(localhost|127\\.0\\.0\\.1):4000/]',
+					message: 'Check auth users with the firebase fixture of test/e2e/test.ts, not in the emulator UI.',
+				},
+			],
+		},
+	},
+	{
+		files: ['test/e2e/**/*.ts'],
 		ignores: ['test/e2e/test.ts'],
 		rules: {
 			'no-restricted-imports': [

@@ -1,4 +1,3 @@
-import { seedDatabase } from '@/lib/database/seed/run-seed';
 import { subscriptionAmount } from '@/modules/subscriptions/subscription-amount.service';
 import { COVER_TRANSACTION_COSTS_METADATA_KEY } from '@/modules/subscriptions/subscription.types';
 import { type Page } from '@playwright/test';
@@ -84,11 +83,7 @@ const completeMonthlyStripeDonation = async (
 };
 
 describeDonationWizardStripeE2e('donation wizard monthly stripe', () => {
-	test.beforeEach(async () => {
-		await seedDatabase();
-	});
-
-	test('monthly donation via Stripe creates a subscription with cover transaction costs enabled', async ({ page }) => {
+	test('website donation wizard: a monthly Stripe donation with covered costs creates a subscription', async ({ page }) => {
 		const donor = {
 			firstName: 'Monthly',
 			lastName: 'StripeDonor',
@@ -112,7 +107,9 @@ describeDonationWizardStripeE2e('donation wizard monthly stripe', () => {
 		}
 	});
 
-	test('monthly donation via Stripe without cover costs creates a subscription at the base amount', async ({ page }) => {
+	test('website donation wizard: a monthly Stripe donation without covered costs creates a subscription at the base amount', async ({
+		page,
+	}) => {
 		const donor = {
 			firstName: 'Monthly',
 			lastName: 'StripeNoCover',

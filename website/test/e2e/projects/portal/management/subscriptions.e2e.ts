@@ -1,10 +1,5 @@
 import { prisma } from '@/lib/database/prisma';
-import { seedDatabase } from '@/lib/database/seed/run-seed';
 import { expect, test } from '../../../test';
-
-test.beforeEach(async () => {
-	await seedDatabase();
-});
 
 const loadSubscriptionContact = async (id: string) => {
 	const subscription = await prisma.subscription.findUnique({
@@ -28,7 +23,7 @@ const loadSubscriptionContact = async (id: string) => {
 	return { email, stripeSubscriptionId: subscription.stripeSubscriptionId };
 };
 
-test('shows operator subscription rows under management', async ({ page }) => {
+test('management subscriptions: shows subscriptions the organization operates', async ({ page }) => {
 	const { email, stripeSubscriptionId } = await loadSubscriptionContact('subscription-core-high-stripe');
 	if (!stripeSubscriptionId) {
 		throw new Error('Expected operator subscription to have a Stripe ID');
@@ -40,7 +35,7 @@ test('shows operator subscription rows under management', async ({ page }) => {
 	await expect(page.getByText(stripeSubscriptionId, { exact: true })).toBeVisible();
 });
 
-test('does not show owner-only subscription rows under management', async ({ page }) => {
+test('management subscriptions: hides subscriptions the organization only owns', async ({ page }) => {
 	const { email, stripeSubscriptionId } = await loadSubscriptionContact('subscription-lr-high-stripe');
 	if (!stripeSubscriptionId) {
 		throw new Error('Expected owner-only subscription to have a Stripe ID');
@@ -51,7 +46,7 @@ test('does not show owner-only subscription rows under management', async ({ pag
 	await expect(page.getByText(stripeSubscriptionId, { exact: true })).toBeHidden();
 });
 
-test('subscription search sets the URL and shows matching rows', async ({ page }) => {
+test('management subscriptions: search sets the URL and filters the rows', async ({ page }) => {
 	const { email } = await loadSubscriptionContact('subscription-core-high-stripe');
 
 	await page.goto('/portal/management/subscriptions');
@@ -62,7 +57,7 @@ test('subscription search sets the URL and shows matching rows', async ({ page }
 	await expect(page.getByRole('row').filter({ hasText: email })).toHaveCount(2);
 });
 
-test('subscriptions table is read-only', async ({ page }) => {
+test('management subscriptions: the table is read-only', async ({ page }) => {
 	const { email } = await loadSubscriptionContact('subscription-core-high-stripe');
 
 	await page.goto(`/portal/management/subscriptions?page=1&pageSize=10&search=${encodeURIComponent(email)}`);
@@ -76,7 +71,7 @@ test('subscriptions table is read-only', async ({ page }) => {
 	await expect(page.getByTestId('dynamic-form')).toHaveCount(0);
 });
 
-test('empty subscription search shows no results', async ({ page }) => {
+test('management subscriptions: a search without matches shows no rows', async ({ page }) => {
 	await page.goto('/portal/management/subscriptions?page=1&pageSize=10&search=no-such-subscription');
 	await expect(page.getByText('No subscriptions found')).toBeVisible();
 });

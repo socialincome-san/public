@@ -1,6 +1,8 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from '../../test';
 
+test.use({ seed: false });
+
 const openHeroCustomAmount = async (page: Page) => {
 	await page.goto('/en/chf');
 	const heroForm = page.getByTestId('donation-wizard-hero-form').first();
@@ -10,7 +12,7 @@ const openHeroCustomAmount = async (page: Page) => {
 	return heroForm;
 };
 
-test('a custom amount chip fills the custom amount', async ({ page }) => {
+test('website donation wizard: an amount chip fills the custom amount', async ({ page }) => {
 	const heroForm = await openHeroCustomAmount(page);
 
 	await heroForm.getByRole('button', { name: 'CHF 60', exact: true }).click();
@@ -19,7 +21,7 @@ test('a custom amount chip fills the custom amount', async ({ page }) => {
 	await expect(heroForm.getByTestId('donation-wizard-amount-continue')).toHaveText('Donate CHF 60 monthly');
 });
 
-test('custom amount chips are reachable with the keyboard', async ({ page }) => {
+test('website donation wizard: amount chips are reachable with the keyboard', async ({ page }) => {
 	const heroForm = await openHeroCustomAmount(page);
 	const chip = heroForm.getByRole('button', { name: 'CHF 40', exact: true });
 

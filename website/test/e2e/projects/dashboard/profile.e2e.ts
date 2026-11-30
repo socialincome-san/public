@@ -1,18 +1,13 @@
 import { prisma } from '@/lib/database/prisma';
-import { seedDatabase } from '@/lib/database/seed/run-seed';
 import { expect, test } from '../../test';
 import { expectToHaveScreenshot } from '../../utils';
 
-test.beforeEach(async () => {
-	await seedDatabase();
-});
-
-test('dashboard profile-page matches screenshot', async ({ page }) => {
+test('dashboard profile: page matches screenshot', async ({ page }) => {
 	await page.goto('/en/usd/dashboard/profile');
 	await expectToHaveScreenshot(page);
 });
 
-test('dashboard profile updates contributor personal info', async ({ page }) => {
+test('dashboard profile: saving updates the contributor', async ({ page }) => {
 	const updatedFirstName = `Contributor-${Date.now()}`;
 
 	await page.goto('/en/usd/dashboard/profile');

@@ -1,21 +1,10 @@
 import { prisma } from '@/lib/database/prisma';
-import { seedDatabase } from '@/lib/database/seed/run-seed';
 import type { Page } from '@playwright/test';
+import type { Form } from '../../../form';
 import { expect, test } from '../../../test';
-import {
-	clickDataTableActionItem,
-	createFirebaseUserByPhoneNumber,
-	deleteFirebasePhonesIfExist,
-	deleteFirebaseUserByPhoneNumberIfExists,
-	getCandidateByName,
-	selectOptionByTestId,
-} from '../../../utils';
+import { clickDataTableActionItem, getCandidateByName } from '../../../utils';
 
-const ADD_CANDIDATE = {
-	firstName: 'Clark',
-	lastName: 'Kent',
-	localPartnerName: 'Local Partner SL Operations',
-};
+const LOCAL_PARTNER_NAME = 'Local Partner SL Operations';
 
 const PAYMENT_PHONE_ONE = '+23277000111';
 const PAYMENT_PHONE_TWO = '+23277000112';
@@ -42,361 +31,201 @@ const CSV_CANDIDATES = [
 	},
 ];
 
-const openCandidateByName = async (page: Page, firstName: string, lastName: string) => {
-	const fullName = `${firstName} ${lastName}`;
-	await page.goto(`/portal/admin/candidates?page=1&pageSize=10&search=${encodeURIComponent(firstName)}`);
-	await page.getByRole('cell', { name: fullName }).click();
-};
-
-test.beforeEach(async () => {
-	await seedDatabase();
-});
-
-test('add new candidate', async ({ page }) => {
+const addCandidate = async (page: Page, form: Form, values: Record<string, string>) => {
 	await page.goto('/portal/admin/candidates');
 	await clickDataTableActionItem(page, 'data-table-action-item-add-new-candidate');
-	await selectOptionByTestId(page, 'localPartner', ADD_CANDIDATE.localPartnerName);
-	await page.getByTestId('form-accordion-trigger-contact').click();
-	await page.getByTestId('form-item-contact.firstName').locator('input').fill(ADD_CANDIDATE.firstName);
-	await page.getByTestId('form-item-contact.lastName').locator('input').fill(ADD_CANDIDATE.lastName);
-	await page.getByRole('button', { name: 'Save' }).click();
-	await page.getByTestId('dynamic-form').waitFor({ state: 'detached' });
+	await form.select('localPartner', LOCAL_PARTNER_NAME);
+	await form.fill(values);
+};
 
-	const created = await getCandidateByName(ADD_CANDIDATE.firstName, ADD_CANDIDATE.lastName);
-	expect(created).toBeDefined();
-	expect(created?.localPartner?.name).toBe(ADD_CANDIDATE.localPartnerName);
+const openCandidate = async (page: Page, firstName: string, lastName: string) => {
+	await page.goto(`/portal/admin/candidates?page=1&pageSize=10&search=${encodeURIComponent(firstName)}`);
+	await page.getByRole('cell', { name: `${firstName} ${lastName}` }).click();
+};
+
+const uploadCsv = async (page: Page, file: string) => {
+	await page.goto('/portal/admin/candidates');
+	await clickDataTableActionItem(page, 'data-table-action-item-upload-csv');
+	await page.getByTestId('csv-dropzone-input').setInputFiles(`./test/e2e/projects/portal/admin/${file}`);
+	await page.getByTestId('import-button').click();
+};
+
+test('admin candidates: adding a candidate saves the local partner', async ({ page, form }) => {
+	await addCandidate(page, form, { 'contact.firstName': 'Clark', 'contact.lastName': 'Kent' });
+	await form.save();
+
+	expect((await getCandidateByName('Clark', 'Kent'))?.localPartner).toEqual({ name: LOCAL_PARTNER_NAME });
 });
 
-test('shows uniqueness error when candidate email already exists', async ({ page }) => {
-	const existingContact = await prisma.contact.findFirst({
+test('admin candidates: an email in use is rejected', async ({ page, form }) => {
+	const { email } = await prisma.contact.findFirstOrThrow({
 		where: { email: { not: null } },
 		select: { email: true },
 	});
-	expect(existingContact?.email).toBeTruthy();
 
-	await page.goto('/portal/admin/candidates');
-	await clickDataTableActionItem(page, 'data-table-action-item-add-new-candidate');
-	await selectOptionByTestId(page, 'localPartner', ADD_CANDIDATE.localPartnerName);
-	await page.getByTestId('form-accordion-trigger-contact').click();
-	await page.getByTestId('form-item-contact.firstName').locator('input').fill('Duplicate');
-	await page.getByTestId('form-item-contact.lastName').locator('input').fill('Email');
-	await page.getByTestId('form-item-contact.email').locator('input').fill(existingContact!.email!);
-	await page.getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByText('A contact with this email already exists.')).toBeVisible();
+	await addCandidate(page, form, {
+		'contact.firstName': 'Duplicate',
+		'contact.lastName': 'Email',
+		'contact.email': email ?? '',
+	});
+
+	await form.saveExpectingError('A contact with this email already exists.');
 });
 
-test('candidate payment phone stays aligned in Firebase after phone changes', async ({ page }) => {
-	await deleteFirebasePhonesIfExist(PAYMENT_PHONE_ONE, PAYMENT_PHONE_TWO);
+test('admin candidates: changing the payment phone moves the Firebase user', async ({ page, form, firebase }) => {
+	await firebase.claim({ phone: PAYMENT_PHONE_ONE }, { phone: PAYMENT_PHONE_TWO });
+	const { contact } = await prisma.recipient.findFirstOrThrow({
+		where: { programId: null },
+		select: { contact: { select: { firstName: true, lastName: true } } },
+	});
 
-	try {
-		const candidate = await prisma.recipient.findFirst({
-			where: { programId: null },
-			select: {
-				contact: {
-					select: {
-						firstName: true,
-						lastName: true,
-					},
-				},
-			},
-		});
-		expect(candidate).toBeTruthy();
+	await openCandidate(page, contact.firstName, contact.lastName);
+	await form.fill({ 'paymentInformation.phone': PAYMENT_PHONE_ONE });
+	await form.save();
+	expect(await firebase.user({ phone: PAYMENT_PHONE_ONE })).not.toBeNull();
 
-		await openCandidateByName(page, candidate!.contact.firstName, candidate!.contact.lastName);
-		await page.getByTestId('form-accordion-trigger-paymentInformation').click();
-		await page.getByTestId('form-item-paymentInformation.phone').locator('input').fill(PAYMENT_PHONE_ONE);
-		await page.getByRole('button', { name: 'Save' }).click();
-		await page.getByTestId('dynamic-form').waitFor({ state: 'detached' });
-
-		await page.goto('http://localhost:4000/auth');
-		await page.getByPlaceholder('Search by user UID, email address, phone number, or display name').fill(PAYMENT_PHONE_ONE);
-		await expect(page.getByRole('cell', { name: PAYMENT_PHONE_ONE })).toBeVisible();
-
-		await openCandidateByName(page, candidate!.contact.firstName, candidate!.contact.lastName);
-		await page.getByTestId('form-accordion-trigger-paymentInformation').click();
-		await page.getByTestId('form-item-paymentInformation.phone').locator('input').fill(PAYMENT_PHONE_TWO);
-		await page.getByRole('button', { name: 'Save' }).click();
-		await page.getByTestId('dynamic-form').waitFor({ state: 'detached' });
-
-		await page.goto('http://localhost:4000/auth');
-		await page.getByPlaceholder('Search by user UID, email address, phone number, or display name').fill(PAYMENT_PHONE_TWO);
-		await expect(page.getByRole('cell', { name: PAYMENT_PHONE_TWO })).toBeVisible();
-		await page.getByPlaceholder('Search by user UID, email address, phone number, or display name').fill(PAYMENT_PHONE_ONE);
-		await expect(page.getByRole('cell', { name: PAYMENT_PHONE_ONE })).toHaveCount(0);
-	} finally {
-		await deleteFirebasePhonesIfExist(PAYMENT_PHONE_ONE, PAYMENT_PHONE_TWO);
-	}
+	await openCandidate(page, contact.firstName, contact.lastName);
+	await form.fill({ 'paymentInformation.phone': PAYMENT_PHONE_TWO });
+	await form.save();
+	expect(await firebase.user({ phone: PAYMENT_PHONE_TWO })).not.toBeNull();
+	expect(await firebase.user({ phone: PAYMENT_PHONE_ONE })).toBeNull();
 });
 
-test('add candidate with payment phone keeps Firebase user in sync', async ({ page }) => {
+test('admin candidates: adding a candidate with a payment phone creates the Firebase user', async ({
+	page,
+	form,
+	firebase,
+}) => {
 	const unique = Date.now();
 	const firstName = `Candidate-${unique}`;
 	const lastName = 'Firebase';
-	const paymentPhone = `+23277${String(unique).slice(-6)}`;
+	const phone = `+23277${String(unique).slice(-6)}`;
+	await firebase.claim({ phone });
 
-	await deleteFirebasePhonesIfExist(paymentPhone);
+	await addCandidate(page, form, {
+		'contact.firstName': firstName,
+		'contact.lastName': lastName,
+		'paymentInformation.phone': phone,
+	});
+	await form.save();
 
-	try {
-		await page.goto('/portal/admin/candidates');
-		await clickDataTableActionItem(page, 'data-table-action-item-add-new-candidate');
-		await selectOptionByTestId(page, 'localPartner', ADD_CANDIDATE.localPartnerName);
-		await page.getByTestId('form-accordion-trigger-contact').click();
-		await page.getByTestId('form-item-contact.firstName').locator('input').fill(firstName);
-		await page.getByTestId('form-item-contact.lastName').locator('input').fill(lastName);
-		await page.getByTestId('form-accordion-trigger-paymentInformation').click();
-		await page.getByTestId('form-item-paymentInformation.phone').locator('input').fill(paymentPhone);
-		await page.getByRole('button', { name: 'Save' }).click();
-		await page.getByTestId('dynamic-form').waitFor({ state: 'detached' });
-
-		await page.goto('http://localhost:4000/auth');
-		await page.getByPlaceholder('Search by user UID, email address, phone number, or display name').fill(paymentPhone);
-		await expect(page.getByRole('cell', { name: paymentPhone })).toBeVisible();
-
-		const created = await getCandidateByName(firstName, lastName);
-		expect(created).toBeDefined();
-		expect(created?.paymentInformation?.phone?.number).toBe(paymentPhone);
-	} finally {
-		await deleteFirebasePhonesIfExist(paymentPhone);
-	}
+	expect(await firebase.user({ phone })).not.toBeNull();
+	expect((await getCandidateByName(firstName, lastName))?.paymentInformation?.phone).toEqual({ number: phone });
 });
 
-test('delete candidate removes Firebase user for payment phone', async ({ page }) => {
+test('admin candidates: deleting a candidate removes the Firebase user', async ({ page, form, firebase }) => {
 	const unique = Date.now();
 	const firstName = `Delete-${unique}`;
 	const lastName = 'Candidate';
-	const paymentPhone = `+23277${String(unique).slice(-6)}`;
+	const phone = `+23277${String(unique).slice(-6)}`;
 
-	await deleteFirebaseUserByPhoneNumberIfExists(paymentPhone);
+	await firebase.createUser({ phone });
 
-	try {
-		await createFirebaseUserByPhoneNumber(paymentPhone);
+	const { id: localPartnerId } = await prisma.localPartner.findFirstOrThrow({ select: { id: true } });
+	await prisma.recipient.create({
+		data: {
+			localPartner: { connect: { id: localPartnerId } },
+			contact: { create: { firstName, lastName, email: `candidate.delete.${unique}@example.com` } },
+			paymentInformation: { create: { phone: { create: { number: phone, hasWhatsApp: false } } } },
+		},
+	});
+	expect(await firebase.user({ phone })).not.toBeNull();
 
-		const localPartner = await prisma.localPartner.findFirst({
-			select: { id: true },
-		});
-		expect(localPartner?.id).toBeTruthy();
+	await openCandidate(page, firstName, lastName);
+	await form.delete();
 
-		await prisma.recipient.create({
-			data: {
-				localPartner: {
-					connect: {
-						id: localPartner!.id,
-					},
-				},
-				contact: {
-					create: {
-						firstName,
-						lastName,
-						email: `candidate.delete.${unique}@example.com`,
-					},
-				},
-				paymentInformation: {
-					create: {
-						phone: {
-							create: {
-								number: paymentPhone,
-								hasWhatsApp: false,
-							},
-						},
-					},
-				},
-			},
-		});
-
-		await page.goto('http://localhost:4000/auth');
-		await page.getByPlaceholder('Search by user UID, email address, phone number, or display name').fill(paymentPhone);
-		await expect(page.getByRole('cell', { name: paymentPhone })).toBeVisible();
-
-		await openCandidateByName(page, firstName, lastName);
-		await page.getByRole('button', { name: 'Delete' }).click();
-		await page.getByRole('button', { name: 'Delete permanently' }).click();
-		await page.getByTestId('dynamic-form').waitFor({ state: 'detached' });
-
-		const deletedCandidate = await getCandidateByName(firstName, lastName);
-		expect(deletedCandidate).toBeNull();
-
-		await page.goto('http://localhost:4000/auth');
-		await page.getByPlaceholder('Search by user UID, email address, phone number, or display name').fill(paymentPhone);
-		await expect(page.getByRole('cell', { name: paymentPhone })).toHaveCount(0);
-	} finally {
-		await deleteFirebaseUserByPhoneNumberIfExists(paymentPhone);
-	}
+	expect(await getCandidateByName(firstName, lastName)).toBeNull();
+	expect(await firebase.user({ phone })).toBeNull();
 });
 
-test('edit candidate and remove contact phone and address', async ({ page }) => {
+test('admin candidates: clearing the contact phone and address deletes them', async ({ page, form }) => {
 	const unique = Date.now();
 	const firstName = `Edge-${unique}`;
-	const lastName = 'Candidate';
-	const contactPhone = `+23277${String(unique).slice(-6)}`;
-
-	const localPartner = await prisma.localPartner.findFirst({
+	const { id: localPartnerId } = await prisma.localPartner.findFirstOrThrow({ select: { id: true } });
+	const phone = await prisma.phone.create({
+		data: { number: `+23277${String(unique).slice(-6)}`, hasWhatsApp: false },
 		select: { id: true },
 	});
-	expect(localPartner?.id).toBeTruthy();
-
-	const created = await prisma.recipient.create({
+	const address = await prisma.address.create({
+		data: { street: 'Edge Street', number: '12', city: 'Freetown', zip: '1000' },
+		select: { id: true },
+	});
+	const { id } = await prisma.recipient.create({
 		data: {
-			localPartner: {
-				connect: {
-					id: localPartner!.id,
-				},
-			},
+			localPartner: { connect: { id: localPartnerId } },
 			contact: {
 				create: {
 					firstName,
-					lastName,
+					lastName: 'Candidate',
 					email: `edge.candidate.${unique}@example.com`,
-					phone: {
-						create: {
-							number: contactPhone,
-							hasWhatsApp: false,
-						},
-					},
-					address: {
-						create: {
-							street: 'Edge Street',
-							number: '12',
-							city: 'Freetown',
-							zip: '1000',
-						},
-					},
+					phone: { connect: { id: phone.id } },
+					address: { connect: { id: address.id } },
 				},
 			},
 		},
-		select: {
-			id: true,
-			contact: {
-				select: {
-					phoneId: true,
-					addressId: true,
-				},
-			},
-		},
+		select: { id: true },
 	});
-	expect(created.contact.phoneId).toBeTruthy();
-	expect(created.contact.addressId).toBeTruthy();
 
 	await page.goto(`/portal/admin/candidates?page=1&pageSize=10&search=${encodeURIComponent(firstName)}`);
 	await page.getByRole('cell', { name: firstName }).click();
-	await page.getByTestId('form-accordion-trigger-contact').click();
-	await page.getByTestId('form-item-contact.phone').locator('input').clear();
-	await page.getByTestId('form-item-contact.street').locator('input').clear();
-	await page.getByTestId('form-item-contact.number').locator('input').clear();
-	await page.getByTestId('form-item-contact.city').locator('input').clear();
-	await page.getByTestId('form-item-contact.zip').locator('input').clear();
-	await selectOptionByTestId(page, 'contact.language', 'en');
-	await page.getByRole('button', { name: 'Save' }).click();
-	await page.getByTestId('dynamic-form').waitFor({ state: 'detached' });
+	await form.clear('contact.phone', 'contact.street', 'contact.number', 'contact.city', 'contact.zip');
+	await form.select('contact.language', 'en');
+	await form.save();
 
 	const updated = await prisma.recipient.findUniqueOrThrow({
-		where: { id: created.id },
-		select: {
-			contact: {
-				select: {
-					phoneId: true,
-					addressId: true,
-				},
-			},
-		},
+		where: { id },
+		select: { contact: { select: { phoneId: true, addressId: true } } },
 	});
-	expect(updated.contact.phoneId).toBeNull();
-	expect(updated.contact.addressId).toBeNull();
-
-	const deletedPhone = await prisma.phone.findUnique({
-		where: { id: created.contact.phoneId! },
-		select: { id: true },
-	});
-	const deletedAddress = await prisma.address.findUnique({
-		where: { id: created.contact.addressId! },
-		select: { id: true },
-	});
-	expect(deletedPhone).toBeNull();
-	expect(deletedAddress).toBeNull();
+	expect(updated.contact).toEqual({ phoneId: null, addressId: null });
+	expect(await prisma.phone.findUnique({ where: { id: phone.id }, select: { id: true } })).toBeNull();
+	expect(await prisma.address.findUnique({ where: { id: address.id }, select: { id: true } })).toBeNull();
 });
 
-test('CSV Upload', async ({ page }) => {
-	await deleteFirebasePhonesIfExist(...CSV_CANDIDATES.flatMap(({ paymentPhone }) => (paymentPhone ? [paymentPhone] : [])));
+test('admin candidates: CSV upload imports all rows', async ({ page, firebase }) => {
+	await firebase.claim(...CSV_CANDIDATES.flatMap(({ paymentPhone }) => (paymentPhone ? [{ phone: paymentPhone }] : [])));
 
-	try {
-		await page.goto('/portal/admin/candidates');
-		await clickDataTableActionItem(page, 'data-table-action-item-upload-csv');
-		await page.getByTestId('csv-dropzone-input').setInputFiles('./test/e2e/projects/portal/admin/upload-example.csv');
-		await page.getByTestId('import-button').click();
-		await expect(page.getByText('Successfully imported 2 items.')).toBeVisible();
+	await uploadCsv(page, 'upload-example.csv');
+	await expect(page.getByText('Successfully imported 2 items.')).toBeVisible();
 
-		for (const expected of CSV_CANDIDATES) {
-			const row = await prisma.recipient.findFirst({
-				where: {
-					programId: null,
-					contact: {
-						firstName: expected.firstName,
-						lastName: expected.lastName,
-					},
-				},
-				select: {
-					localPartner: { select: { name: true } },
-					contact: {
-						select: {
-							phone: { select: { number: true } },
-							dateOfBirth: true,
-							gender: true,
-						},
-					},
-					paymentInformation: {
-						select: {
-							code: true,
-							phone: { select: { number: true } },
-						},
-					},
-				},
-			});
-
-			expect(row).toBeDefined();
-			expect(row?.localPartner?.name).toBe(expected.localPartnerName);
-			expect(row?.contact?.phone?.number ?? '').toBe(expected.contactPhone);
-			expect(row?.paymentInformation?.phone?.number ?? '').toBe(expected.paymentPhone);
-			expect(row?.paymentInformation?.code ?? '').toBe(expected.paymentInformationCode);
-			expect(row?.contact?.gender ?? '').toBe(expected.gender);
-			expect(row?.contact?.dateOfBirth?.toISOString().slice(0, 10) ?? '').toBe(expected.dateOfBirth);
-		}
-	} finally {
-		await deleteFirebasePhonesIfExist(...CSV_CANDIDATES.flatMap(({ paymentPhone }) => (paymentPhone ? [paymentPhone] : [])));
+	for (const expected of CSV_CANDIDATES) {
+		const { localPartner, contact, paymentInformation } = await prisma.recipient.findFirstOrThrow({
+			where: { programId: null, contact: { firstName: expected.firstName, lastName: expected.lastName } },
+			select: {
+				localPartner: { select: { name: true } },
+				contact: { select: { phone: { select: { number: true } }, dateOfBirth: true, gender: true } },
+				paymentInformation: { select: { code: true, phone: { select: { number: true } } } },
+			},
+		});
+		expect({
+			firstName: expected.firstName,
+			lastName: expected.lastName,
+			localPartnerName: localPartner.name,
+			contactPhone: contact.phone?.number ?? '',
+			paymentPhone: paymentInformation?.phone?.number ?? '',
+			dateOfBirth: contact.dateOfBirth?.toISOString().slice(0, 10) ?? '',
+			gender: contact.gender ?? '',
+			paymentInformationCode: paymentInformation?.code ?? '',
+		}).toEqual(expected);
 	}
 });
 
-test('CSV Upload fails for invalid gender', async ({ page }) => {
-	await page.goto('/portal/admin/candidates');
-	await clickDataTableActionItem(page, 'data-table-action-item-upload-csv');
-	await page.getByTestId('csv-dropzone-input').setInputFiles('./test/e2e/projects/portal/admin/upload-invalid-gender.csv');
-	await page.getByTestId('import-button').click();
+test('admin candidates: CSV upload with an invalid gender is rejected', async ({ page }) => {
+	await uploadCsv(page, 'upload-invalid-gender.csv');
 	await expect(page.getByText('CSV contains invalid candidate data')).toBeVisible();
 
-	const created = await getCandidateByName('Hal', 'Jordan');
-	expect(created).toBeNull();
+	expect(await getCandidateByName('Hal', 'Jordan')).toBeNull();
 });
 
-test('CSV Upload fails for missing localPartnerId', async ({ page }) => {
-	await page.goto('/portal/admin/candidates');
-	await clickDataTableActionItem(page, 'data-table-action-item-upload-csv');
-	await page
-		.getByTestId('csv-dropzone-input')
-		.setInputFiles('./test/e2e/projects/portal/admin/upload-missing-local-partner-id.csv');
-	await page.getByTestId('import-button').click();
+test('admin candidates: CSV upload without a local partner is rejected', async ({ page }) => {
+	await uploadCsv(page, 'upload-missing-local-partner-id.csv');
 	await expect(page.getByText('CSV contains invalid candidate data')).toBeVisible();
 
-	const created = await getCandidateByName('Arthur', 'Curry');
-	expect(created).toBeNull();
+	expect(await getCandidateByName('Arthur', 'Curry')).toBeNull();
 });
 
-test('CSV Upload fails for duplicate contact phone', async ({ page }) => {
-	await page.goto('/portal/admin/candidates');
-	await clickDataTableActionItem(page, 'data-table-action-item-upload-csv');
-	await page
-		.getByTestId('csv-dropzone-input')
-		.setInputFiles('./test/e2e/projects/portal/admin/upload-duplicate-contact-phone.csv');
-	await page.getByTestId('import-button').click();
+test('admin candidates: CSV upload with a contact phone in use is rejected', async ({ page }) => {
+	await uploadCsv(page, 'upload-duplicate-contact-phone.csv');
 	await expect(page.getByText('CSV contains invalid candidate data')).toBeVisible();
 
-	const created = await getCandidateByName('Victor', 'Stone');
-	expect(created).toBeNull();
+	expect(await getCandidateByName('Victor', 'Stone')).toBeNull();
 });

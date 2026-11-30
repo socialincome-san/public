@@ -1,5 +1,7 @@
 import { expect, test } from '../../test';
 
+test.use({ seed: false });
+
 const SECURITY_HEADER_NAMES = [
 	'content-security-policy',
 	'x-content-type-options',
@@ -7,7 +9,7 @@ const SECURITY_HEADER_NAMES = [
 	'permissions-policy',
 ] as const;
 
-test('security headers match snapshot', async ({ page }) => {
+test('website security headers: match snapshot', async ({ page }) => {
 	const response = await page.goto('/en/chf');
 
 	if (!response) {

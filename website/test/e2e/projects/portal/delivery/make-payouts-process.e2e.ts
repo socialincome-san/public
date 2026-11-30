@@ -1,9 +1,4 @@
-import { seedDatabase } from '@/lib/database/seed/run-seed';
 import { expect, test } from '../../../test';
-
-test.beforeEach(async () => {
-	await seedDatabase();
-});
 
 const expected = {
 	orangeStep1Header: 'MobileNumber*,UniqueCode*,UserType*',
@@ -19,7 +14,7 @@ const selectPayoutMonth = async (page: import('@playwright/test').Page) => {
 	await page.getByRole('button', { name: 'Wednesday, March 12th,' }).click();
 };
 
-test('Payout process overview shows providers and recipient counts', async ({ page }) => {
+test('delivery payout process: overview shows providers and recipient counts', async ({ page }) => {
 	await page.goto('/portal/delivery/overview');
 
 	await expect(page.getByTestId('payout-overview-month-picker')).toBeVisible();
@@ -40,7 +35,7 @@ test('Payout process overview shows providers and recipient counts', async ({ pa
 	await expect(telecelCount).toContainText(/recipient(s)? would receive a payout/);
 });
 
-test('Orange Money payout process', async ({ page }) => {
+test('delivery payout process: Orange Money run', async ({ page }) => {
 	await page.goto('/portal/delivery/overview');
 	await selectPayoutMonth(page);
 
@@ -99,7 +94,7 @@ test('Orange Money payout process', async ({ page }) => {
 		});
 });
 
-test('Telecel CSV payout process', async ({ page }) => {
+test('delivery payout process: Telecel CSV run', async ({ page }) => {
 	await page.goto('/portal/delivery/overview');
 	await selectPayoutMonth(page);
 

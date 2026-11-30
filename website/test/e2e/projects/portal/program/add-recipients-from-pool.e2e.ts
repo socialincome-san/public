@@ -1,13 +1,8 @@
 import { prisma } from '@/lib/database/prisma';
-import { seedDatabase } from '@/lib/database/seed/run-seed';
 import { expect, test } from '../../../test';
 import { clickDataTableActionItem } from '../../../utils';
 
-test.beforeEach(async () => {
-	await seedDatabase();
-});
-
-test('assigns recipients from the program pool', async ({ page }) => {
+test('program recipients: recipients are assigned from the program pool', async ({ page }) => {
 	await page.goto('/portal/programs/program-si-core-sl/recipients');
 	await clickDataTableActionItem(page, 'data-table-action-item-add-recipients-from-pool');
 

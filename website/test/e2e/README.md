@@ -31,10 +31,10 @@ skipped.
 - `stack.ts`: ports, databases and worker count.
 - Every Playwright worker has its own database (`e2e_worker_<n>`) and
   its own `next start` (port 3100 + n). Test files run in parallel, the
-  tests of a file in order. Tests may reseed (`seedDatabase()`) and
-  write freely: no other worker sees it. `E2E_WORKERS` sets the count
-  (default: 3 in CI, up to 4 locally); use it instead of `--workers`,
-  which cannot start more servers.
+  tests of a file in order. Every test starts on a freshly seeded
+  database and may write freely: no other worker sees it. `E2E_WORKERS`
+  sets the count (default: 3 in CI, up to 4 locally); use it instead of
+  `--workers`, which cannot start more servers.
 - `global-setup.ts`: creates `e2e_template` (migrated and seeded),
   clones it per worker and reads the sitemap for
   `projects/website/pages.e2e.ts`.
@@ -47,12 +47,34 @@ skipped.
   sessions in `playwright/.auth/`.
 - `playwright.config.ts` points each worker's browser and Prisma at its
   server and database (workers load the config with their index).
-- `test.ts`: the `test` every file imports. It fails a test on browser
-  errors and warnings, uncaught exceptions and first-party responses >=
-  400 (`smokeFixtures` of `@smartive/utils`). Requests to other hosts
-  are blocked. A test that expects such an issue asserts on
-  `smoke.issues` and empties it.
+- `test.ts`: the `test` every file imports, with these fixtures:
+  - reseeds the worker's database before each test;
+    `test.use({ seed: false })` turns it off in files that read no data.
+  - `form` (`form.ts`): the portal's record dialog. `fill`, `clear`,
+    `select`, `selectMany` by field name (`contact.email` opens its
+    section), `save`, `saveExpectingError`, `delete`.
+  - `firebase` (`firebase.ts`): `user({ email } | { phone })` reads an
+    auth user, `claim(...)` removes the identities a test creates before
+    and after it.
+  - `smoke` (`smokeFixtures` of `@smartive/utils`): fails a test on
+    browser errors and warnings, uncaught exceptions and first-party
+    responses >= 400, and blocks requests to other hosts. A test that
+    expects such an issue asserts on `smoke.issues` and empties it.
 - `projects/website/pages.e2e.ts`: opens every page of the sitemap.
+
+## Writing tests
+
+- A file per page under `projects/<project>/`, on the path of its route
+  (`portal/admin/users.e2e.ts` for `/portal/admin/users`).
+- Test titles: `<area> <entity>: <behavior>`, e.g.
+  `admin users: adding a user creates the Firebase user`. Screenshot
+  files are named after them.
+- Assert the outcome where it lands: the database through `prisma`, auth
+  users through `firebase`. A screenshot alone proves little, because CI
+  rewrites changed screenshots instead of failing.
+- Repeated steps of a file go into a local helper
+  (`addUser(page, form, …)`); `projects/portal/admin/users.e2e.ts` is a
+  compact example.
 
 Screenshots always come from the Linux Chromium of the Playwright image:
 locally it runs in Docker (`playwright-browser` in

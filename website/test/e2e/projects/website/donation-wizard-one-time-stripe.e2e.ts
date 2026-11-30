@@ -1,5 +1,4 @@
 import { ContributorReferralSource } from '@/generated/prisma/enums';
-import { seedDatabase } from '@/lib/database/seed/run-seed';
 import Stripe from 'stripe';
 import { expect, test } from '../../test';
 import {
@@ -43,11 +42,9 @@ const waitForStripeCharge = async (stripeCustomerId: string) => {
 };
 
 describeDonationWizardStripeE2e('donation wizard one-time stripe', () => {
-	test.beforeEach(async () => {
-		await seedDatabase();
-	});
-
-	test('one-time donation via hero form and Stripe creates records at the right steps', async ({ page }) => {
+	test('website donation wizard: a one-time Stripe donation from the hero form creates records at the right steps', async ({
+		page,
+	}) => {
 		const donor = {
 			firstName: 'OneTime',
 			lastName: 'StripeDonor',

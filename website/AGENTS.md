@@ -130,7 +130,9 @@ add new keys to every language that has the namespace.
   `test:unit`, `format:check`, `check:unused`
 - `npm run test:e2e`: Playwright in Docker, see `test/e2e/README.md`.
   After a build, `npx playwright test <file>` runs single files without
-  rebuilding. E2E tests import `test` from `test/e2e/test.ts`.
+  rebuilding. E2E tests import `test` from `test/e2e/test.ts` (fresh
+  seed per test, `form` and `firebase` fixtures); conventions in
+  `test/e2e/README.md` under "Writing tests".
 - `npm run check:links [-- <origin>]`: crawls every sitemap page of
   production (or the given deployment) and fails on internal links that
   do not end on a page. Run it before a release.

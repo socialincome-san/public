@@ -1,12 +1,7 @@
-import { seedDatabase } from '@/lib/database/seed/run-seed';
 import { expect, test } from '../../test';
 import { expectToHaveScreenshot } from '../../utils';
 
-test.beforeEach(async () => {
-	await seedDatabase();
-});
-
-test('dashboard subscriptions-page matches screenshot', async ({ page }) => {
+test('dashboard subscriptions: page matches screenshot', async ({ page }) => {
 	await page.goto('/en/usd/dashboard/subscriptions');
 	const main = page.getByRole('main');
 	await expect(main.getByTestId('subscriptions-dashboard')).toBeVisible();
@@ -14,7 +9,7 @@ test('dashboard subscriptions-page matches screenshot', async ({ page }) => {
 	await expectToHaveScreenshot(page);
 });
 
-test('dashboard wire subscription can view QR bill details', async ({ page }) => {
+test('dashboard subscriptions: a wire subscription shows its QR bill', async ({ page }) => {
 	await page.goto('/en/usd/dashboard/subscriptions');
 	const main = page.getByRole('main');
 	await expect(main.getByTestId('subscriptions-dashboard')).toBeVisible();
@@ -29,7 +24,7 @@ test('dashboard wire subscription can view QR bill details', async ({ page }) =>
 	await expect(page.getByRole('button', { name: 'Download PDF' })).toBeVisible();
 });
 
-test('dashboard wire subscription can update amount', async ({ page }) => {
+test('dashboard subscriptions: a wire subscription amount can be changed', async ({ page }) => {
 	await page.goto('/en/usd/dashboard/subscriptions');
 	const main = page.getByRole('main');
 	await expect(main.getByTestId('subscriptions-dashboard')).toBeVisible();
@@ -44,7 +39,7 @@ test('dashboard wire subscription can update amount', async ({ page }) => {
 	await expect(main.getByTestId('wire-subscription-row').first()).toContainText('CHF 75');
 });
 
-test('dashboard wire subscription can cancel through retention and reason', async ({ page }) => {
+test('dashboard subscriptions: a wire subscription is cancelled after retention and reason', async ({ page }) => {
 	await page.goto('/en/usd/dashboard/subscriptions');
 	const main = page.getByRole('main');
 	await expect(main.getByTestId('subscriptions-dashboard')).toBeVisible();

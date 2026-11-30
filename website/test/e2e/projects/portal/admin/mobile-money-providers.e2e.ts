@@ -1,19 +1,20 @@
 import { prisma } from '@/lib/database/prisma';
-import { seedDatabase } from '@/lib/database/seed/run-seed';
+import type { Page } from '@playwright/test';
 import { expect, test } from '../../../test';
-import { clickDataTableActionItem, expectToHaveScreenshot, selectOptionByTestId } from '../../../utils';
+import { clickDataTableActionItem, expectToHaveScreenshot } from '../../../utils';
 
-test.beforeEach(async () => {
-	await seedDatabase();
-});
+const addProvider = async (page: Page) => {
+	await page.goto('/portal/admin/mobile-money-providers');
+	await clickDataTableActionItem(page, 'data-table-action-item-add-provider');
+};
 
-test('admin mobile money providers page matches screenshot', async ({ page }) => {
+test('admin mobile money providers: page matches screenshot', async ({ page }) => {
 	await page.goto('/portal/admin/mobile-money-providers?sortBy=name&sortDirection=asc');
 	await expect(page.getByTestId('data-table')).toBeVisible();
 	await expectToHaveScreenshot(page);
 });
 
-test('admin mobile money providers with direct URL search matches screenshot', async ({ page }) => {
+test('admin mobile money providers: search from the URL matches screenshot', async ({ page }) => {
 	await page.goto(
 		'/portal/admin/mobile-money-providers?page=1&pageSize=10&sortBy=name&sortDirection=asc&search=mobile-money-provider-id-1',
 	);
@@ -21,63 +22,44 @@ test('admin mobile money providers with direct URL search matches screenshot', a
 	await expectToHaveScreenshot(page);
 });
 
-test('admin mobile money providers with direct URL sorting matches screenshot', async ({ page }) => {
+test('admin mobile money providers: sorting from the URL matches screenshot', async ({ page }) => {
 	await page.goto('/portal/admin/mobile-money-providers?page=1&pageSize=10&sortBy=name&sortDirection=asc');
 	await expect(page.getByTestId('data-table')).toBeVisible();
 	await expectToHaveScreenshot(page);
 });
 
-test('add new mobile money provider', async ({ page }) => {
-	const unique = Date.now();
-	const name = `e2e-mobile-money-provider-${unique}`;
+test('admin mobile money providers: adding a provider saves it', async ({ page, form }) => {
+	const name = `e2e-mobile-money-provider-${Date.now()}`;
 
-	await page.goto('/portal/admin/mobile-money-providers');
-	await clickDataTableActionItem(page, 'data-table-action-item-add-provider');
-	await page.getByTestId('form-item-name').locator('input').fill(name);
-	await selectOptionByTestId(page, 'payoutProcess', 'Orange Money CSV upload');
-	await page.getByRole('button', { name: 'Save' }).click();
-	await page.getByTestId('dynamic-form').waitFor({ state: 'detached' });
+	await addProvider(page);
+	await form.fill({ name });
+	await form.select('payoutProcess', 'Orange Money CSV upload');
+	await form.save();
 
-	const created = await prisma.mobileMoneyProvider.findUnique({
+	const created = await prisma.mobileMoneyProvider.findUniqueOrThrow({
 		where: { name },
-		select: { id: true, name: true, payoutProcess: true },
+		select: { name: true, payoutProcess: true },
 	});
-	expect(created).toBeDefined();
-	expect(created?.name).toBe(name);
-	expect(created?.payoutProcess).toBe('orange_money_csv');
+	expect(created).toEqual({ name, payoutProcess: 'orange_money_csv' });
 });
 
-test('shows uniqueness error when provider name already exists', async ({ page }) => {
-	const existing = await prisma.mobileMoneyProvider.findFirst({
+test('admin mobile money providers: a name in use is rejected', async ({ page, form }) => {
+	const existing = await prisma.mobileMoneyProvider.findFirstOrThrow({
 		orderBy: { name: 'asc' },
 		select: { name: true },
 	});
-	expect(existing).toBeTruthy();
-	if (!existing) {
-		throw new Error('No existing mobile money provider found for uniqueness test');
-	}
 
-	await page.goto('/portal/admin/mobile-money-providers');
-	await clickDataTableActionItem(page, 'data-table-action-item-add-provider');
-	await page.getByTestId('form-item-name').locator('input').fill(existing.name);
-	await page.getByRole('button', { name: 'Save' }).click();
+	await addProvider(page);
+	await form.fill({ name: existing.name });
 
-	await expect(page.getByText('A mobile money provider with this name already exists.')).toBeVisible();
-	await expect(page.getByTestId('dynamic-form')).toBeVisible();
+	await form.saveExpectingError('A mobile money provider with this name already exists.');
 });
 
-test('update mobile money provider', async ({ page }) => {
+test('admin mobile money providers: editing a provider saves it', async ({ page, form }) => {
 	const unique = Date.now();
 	const initialName = `e2e-mobile-money-provider-initial-${unique}`;
 	const updatedName = `e2e-mobile-money-provider-updated-${unique}`;
-
-	const created = await prisma.mobileMoneyProvider.create({
-		data: {
-			name: initialName,
-		},
-		select: { id: true },
-	});
-	expect(created.id).toBeTruthy();
+	const created = await prisma.mobileMoneyProvider.create({ data: { name: initialName }, select: { id: true } });
 
 	await page.goto(`/portal/admin/mobile-money-providers?page=1&pageSize=10&search=${encodeURIComponent(initialName)}`);
 	const row = page
@@ -89,16 +71,13 @@ test('update mobile money provider', async ({ page }) => {
 	await row.click();
 	await expect(page.getByTestId('dynamic-form')).toBeVisible();
 
-	await page.getByTestId('form-item-name').locator('input').fill(updatedName);
-	await selectOptionByTestId(page, 'payoutProcess', 'Orange Money CSV upload');
-	await page.getByRole('button', { name: 'Save' }).click();
-	await page.getByTestId('dynamic-form').waitFor({ state: 'detached' });
+	await form.fill({ name: updatedName });
+	await form.select('payoutProcess', 'Orange Money CSV upload');
+	await form.save();
 
-	const updated = await prisma.mobileMoneyProvider.findUnique({
+	const updated = await prisma.mobileMoneyProvider.findUniqueOrThrow({
 		where: { id: created.id },
 		select: { name: true, payoutProcess: true },
 	});
-	expect(updated).toBeDefined();
-	expect(updated?.name).toBe(updatedName);
-	expect(updated?.payoutProcess).toBe('orange_money_csv');
+	expect(updated).toEqual({ name: updatedName, payoutProcess: 'orange_money_csv' });
 });

@@ -1,252 +1,119 @@
 import { prisma } from '@/lib/database/prisma';
-import { seedDatabase } from '@/lib/database/seed/run-seed';
+import type { Page } from '@playwright/test';
+import type { Form } from '../../../form';
 import { expect, test } from '../../../test';
-import { clickDataTableActionItem, deleteFirebaseEmailsIfExist, findFirebaseUserByEmail } from '../../../utils';
+import { clickDataTableActionItem } from '../../../utils';
 
-test.beforeEach(async () => {
-	await seedDatabase();
-});
+type NewContributor = { firstName: string; lastName: string; email: string; phone?: string };
 
-test('add new contributor', async ({ page }) => {
-	const unique = Date.now();
-	const firstName = 'Bruce';
-	const lastName = 'Wayne';
-	const email = `contributors.e2e.${unique}@example.com`;
-
-	await deleteFirebaseEmailsIfExist(email);
-
-	try {
-		await page.goto('/portal/management/contributors');
-		await clickDataTableActionItem(page, 'data-table-action-item-add-new-contributor');
-		await page.getByTestId('form-item-referral').locator('button').click();
-		await page.getByRole('option', { name: 'other' }).click();
-		await page.getByTestId('form-accordion-trigger-contact').click();
-		await page.getByTestId('form-item-contact.firstName').locator('input').fill(firstName);
-		await page.getByTestId('form-item-contact.lastName').locator('input').fill(lastName);
-		await page.getByTestId('form-item-contact.email').locator('input').fill(email);
-		await page.getByRole('button', { name: 'Save' }).click();
-		await page.getByTestId('dynamic-form').waitFor({ state: 'detached' });
-
-		const created = await prisma.contributor.findFirst({
-			where: {
-				contact: {
-					email,
-				},
-			},
-			select: {
-				id: true,
-				referral: true,
-				contact: {
-					select: {
-						firstName: true,
-						lastName: true,
-						email: true,
-					},
-				},
-			},
-		});
-		expect(created).toBeDefined();
-		expect(created?.contact.firstName).toBe(firstName);
-		expect(created?.contact.lastName).toBe(lastName);
-		expect(created?.contact.email).toBe(email);
-		expect(created?.referral).toBe('other');
-	} finally {
-		await deleteFirebaseEmailsIfExist(email);
-	}
-});
-
-test('shows uniqueness error when contributor email already exists', async ({ page }) => {
-	const existingContact = await prisma.contact.findFirst({
-		where: { email: { not: null } },
-		select: { email: true },
-	});
-	expect(existingContact?.email).toBeTruthy();
-
+const addContributor = async (page: Page, form: Form, { firstName, lastName, email, phone }: NewContributor) => {
 	await page.goto('/portal/management/contributors');
 	await clickDataTableActionItem(page, 'data-table-action-item-add-new-contributor');
-	await page.getByTestId('form-item-referral').locator('button').click();
-	await page.getByRole('option', { name: 'other' }).click();
-	await page.getByTestId('form-accordion-trigger-contact').click();
-	await page.getByTestId('form-item-contact.firstName').locator('input').fill('Duplicate');
-	await page.getByTestId('form-item-contact.lastName').locator('input').fill('Email');
-	await page.getByTestId('form-item-contact.email').locator('input').fill(existingContact!.email!);
-	await page.getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByText('Error saving contributor: A contact with this email already exists.')).toBeVisible();
+	await form.select('referral', 'other');
+	await form.fill({ 'contact.firstName': firstName, 'contact.lastName': lastName, 'contact.email': email });
+	if (phone) {
+		await form.fill({ 'contact.phone': phone });
+	}
+};
+
+const openContributor = async (page: Page, search: string) => {
+	await page.goto(`/portal/management/contributors?page=1&pageSize=10&search=${encodeURIComponent(search)}`);
+	await page.getByRole('cell', { name: search }).click();
+};
+
+test('management contributors: adding a contributor saves it', async ({ page, form, firebase }) => {
+	const email = `contributors.e2e.${Date.now()}@example.com`;
+	await firebase.claim({ email });
+
+	await addContributor(page, form, { firstName: 'Bruce', lastName: 'Wayne', email });
+	await form.save();
+
+	const created = await prisma.contributor.findFirstOrThrow({
+		where: { contact: { email } },
+		select: { referral: true, contact: { select: { firstName: true, lastName: true, email: true } } },
+	});
+	expect(created).toEqual({ referral: 'other', contact: { firstName: 'Bruce', lastName: 'Wayne', email } });
 });
 
-test('shows uniqueness error when contributor phone already exists', async ({ page }) => {
-	const existingPhone = await prisma.phone.findFirst({
-		where: {
-			contacts: {
-				some: {},
-			},
-		},
+test('management contributors: an email in use is rejected', async ({ page, form }) => {
+	await addContributor(page, form, { firstName: 'Duplicate', lastName: 'Email', email: 'power@portal.test' });
+
+	await form.saveExpectingError('Error saving contributor: A contact with this email already exists.');
+});
+
+test('management contributors: a phone number in use is rejected', async ({ page, form }) => {
+	const existingPhone = await prisma.phone.findFirstOrThrow({
+		where: { contacts: { some: {} } },
 		select: { number: true },
 	});
-	expect(existingPhone?.number).toBeTruthy();
 
-	await page.goto('/portal/management/contributors');
-	await clickDataTableActionItem(page, 'data-table-action-item-add-new-contributor');
-	await page.getByTestId('form-item-referral').locator('button').click();
-	await page.getByRole('option', { name: 'other' }).click();
-	await page.getByTestId('form-accordion-trigger-contact').click();
-	await page.getByTestId('form-item-contact.firstName').locator('input').fill('Duplicate');
-	await page.getByTestId('form-item-contact.lastName').locator('input').fill('Phone');
-	await page.getByTestId('form-item-contact.email').locator('input').fill(`dup.phone.${Date.now()}@example.com`);
-	await page.getByTestId('form-item-contact.phone').locator('input').fill(existingPhone!.number);
-	await page.getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByText('Error saving contributor: A contact with this phone number already exists.')).toBeVisible();
+	await addContributor(page, form, {
+		firstName: 'Duplicate',
+		lastName: 'Phone',
+		email: `dup.phone.${Date.now()}@example.com`,
+		phone: existingPhone.number,
+	});
+
+	await form.saveExpectingError('Error saving contributor: A contact with this phone number already exists.');
 });
 
-test('edit contributor and remove phone and address', async ({ page }) => {
+test('management contributors: clearing phone and address removes them', async ({ page, form }) => {
 	const unique = Date.now();
 	const firstName = `Edge-${unique}`;
-	const lastName = 'Contributor';
-	const email = `edge.contrib.${unique}@example.com`;
 	const phone = `+4179${String(unique).slice(-7)}`;
+	const addressId = `e2e-contributor-address-${unique}`;
 
 	const created = await prisma.contributor.create({
 		data: {
 			referral: 'other',
-			account: {
-				create: {
-					firebaseAuthUserId: `e2e-contributor-uid-${unique}`,
-				},
-			},
+			account: { create: { firebaseAuthUserId: `e2e-contributor-uid-${unique}` } },
 			contact: {
 				create: {
 					firstName,
-					lastName,
-					email,
-					phone: {
-						create: {
-							number: phone,
-							hasWhatsApp: true,
-						},
-					},
-					address: {
-						create: {
-							street: 'Address Street',
-							number: '10',
-							city: 'Bern',
-							zip: '3000',
-						},
-					},
+					lastName: 'Contributor',
+					email: `edge.contrib.${unique}@example.com`,
+					phone: { create: { number: phone, hasWhatsApp: true } },
+					address: { create: { id: addressId, street: 'Address Street', number: '10', city: 'Bern', zip: '3000' } },
 				},
 			},
 		},
-		select: {
-			id: true,
-			contact: {
-				select: {
-					phoneId: true,
-					addressId: true,
-				},
-			},
-		},
+		select: { id: true },
 	});
-
-	expect(created.contact.phoneId).toBeTruthy();
-	expect(created.contact.addressId).toBeTruthy();
 
 	await page.goto(`/portal/management/contributors?page=1&pageSize=10&search=${encodeURIComponent(firstName)}`);
 	const editableRow = page.getByRole('row').filter({ hasText: firstName }).first();
 	await expect(editableRow.getByTestId('action-cell-icon')).toBeVisible();
 	await editableRow.getByRole('cell', { name: firstName }).click();
-	await page.getByTestId('form-accordion-trigger-contact').click();
-	await page.getByTestId('form-item-contact.phone').locator('input').clear();
-	await page.getByTestId('form-item-contact.street').locator('input').clear();
-	await page.getByTestId('form-item-contact.number').locator('input').clear();
-	await page.getByTestId('form-item-contact.city').locator('input').clear();
-	await page.getByTestId('form-item-contact.zip').locator('input').clear();
-	await page.getByRole('button', { name: 'Save' }).click();
-	await page.getByTestId('dynamic-form').waitFor({ state: 'detached' });
+	await form.clear('contact.phone', 'contact.street', 'contact.number', 'contact.city', 'contact.zip');
+	await form.save();
 
 	const updated = await prisma.contributor.findUniqueOrThrow({
 		where: { id: created.id },
-		select: {
-			contact: {
-				select: {
-					phoneId: true,
-					addressId: true,
-				},
-			},
-		},
+		select: { contact: { select: { phoneId: true, addressId: true } } },
 	});
-	expect(updated.contact.phoneId).toBeNull();
-	expect(updated.contact.addressId).toBeNull();
-
-	const deletedPhone = await prisma.phone.findUnique({
-		where: { id: created.contact.phoneId! },
-		select: { id: true },
-	});
-	const deletedAddress = await prisma.address.findUnique({
-		where: { id: created.contact.addressId! },
-		select: { id: true },
-	});
-	expect(deletedPhone).toBeNull();
-	expect(deletedAddress).toBeNull();
+	expect(updated.contact).toEqual({ phoneId: null, addressId: null });
+	expect(await prisma.phone.findUnique({ where: { number: phone }, select: { id: true } })).toBeNull();
+	expect(await prisma.address.findUnique({ where: { id: addressId }, select: { id: true } })).toBeNull();
 });
 
-test('contributor create and update keeps Firebase user in sync', async ({ page }) => {
+test('management contributors: adding and editing a contributor syncs the Firebase user', async ({
+	page,
+	form,
+	firebase,
+}) => {
 	const unique = Date.now();
-	const initialFirstName = 'Firebase';
-	const initialLastName = 'Contributor';
 	const initialEmail = `e2e.contributor.firebase.initial.${unique}@example.com`;
-	const updatedFirstName = 'Updated';
-	const updatedLastName = 'Contributor';
 	const updatedEmail = `e2e.contributor.firebase.updated.${unique}@example.com`;
+	await firebase.claim({ email: initialEmail }, { email: updatedEmail });
 
-	const openContributorByEmail = async (email: string) => {
-		await page.goto(`/portal/management/contributors?page=1&pageSize=10&search=${encodeURIComponent(email)}`);
-		await page.getByRole('cell', { name: email }).click();
-	};
+	await addContributor(page, form, { firstName: 'Firebase', lastName: 'Contributor', email: initialEmail });
+	await form.save();
+	expect((await firebase.user({ email: initialEmail }))?.displayName).toBe('Firebase Contributor');
 
-	await deleteFirebaseEmailsIfExist(initialEmail, updatedEmail);
+	await openContributor(page, initialEmail);
+	await form.fill({ 'contact.firstName': 'Updated', 'contact.lastName': 'Contributor', 'contact.email': updatedEmail });
+	await form.save();
 
-	try {
-		await page.goto('/portal/management/contributors');
-		await clickDataTableActionItem(page, 'data-table-action-item-add-new-contributor');
-		await page.getByTestId('form-item-referral').locator('button').click();
-		await page.getByRole('option', { name: 'other' }).click();
-		await page.getByTestId('form-accordion-trigger-contact').click();
-		await page.getByTestId('form-item-contact.firstName').locator('input').fill(initialFirstName);
-		await page.getByTestId('form-item-contact.lastName').locator('input').fill(initialLastName);
-		await page.getByTestId('form-item-contact.email').locator('input').fill(initialEmail);
-		await page.getByRole('button', { name: 'Save' }).click();
-		await page.getByTestId('dynamic-form').waitFor({ state: 'detached' });
-
-		const firebaseCreatedResult = await findFirebaseUserByEmail(initialEmail);
-		expect(firebaseCreatedResult.success).toBeTruthy();
-		if (!firebaseCreatedResult.success) {
-			throw new Error(firebaseCreatedResult.error);
-		}
-		expect(firebaseCreatedResult.data).toBeTruthy();
-		expect(firebaseCreatedResult.data?.displayName).toBe(`${initialFirstName} ${initialLastName}`);
-
-		await openContributorByEmail(initialEmail);
-		await page.getByTestId('form-accordion-trigger-contact').click();
-		await page.getByTestId('form-item-contact.firstName').locator('input').fill(updatedFirstName);
-		await page.getByTestId('form-item-contact.lastName').locator('input').fill(updatedLastName);
-		await page.getByTestId('form-item-contact.email').locator('input').fill(updatedEmail);
-		await page.getByRole('button', { name: 'Save' }).click();
-		await page.getByTestId('dynamic-form').waitFor({ state: 'detached' });
-
-		const firebaseOldEmailResult = await findFirebaseUserByEmail(initialEmail);
-		expect(firebaseOldEmailResult.success).toBeTruthy();
-		if (!firebaseOldEmailResult.success) {
-			throw new Error(firebaseOldEmailResult.error);
-		}
-		expect(firebaseOldEmailResult.data).toBeNull();
-
-		const firebaseUpdatedResult = await findFirebaseUserByEmail(updatedEmail);
-		expect(firebaseUpdatedResult.success).toBeTruthy();
-		if (!firebaseUpdatedResult.success) {
-			throw new Error(firebaseUpdatedResult.error);
-		}
-		expect(firebaseUpdatedResult.data).toBeTruthy();
-		expect(firebaseUpdatedResult.data?.displayName).toBe(`${updatedFirstName} ${updatedLastName}`);
-	} finally {
-		await deleteFirebaseEmailsIfExist(initialEmail, updatedEmail);
-	}
+	expect(await firebase.user({ email: initialEmail })).toBeNull();
+	expect((await firebase.user({ email: updatedEmail }))?.displayName).toBe('Updated Contributor');
 });

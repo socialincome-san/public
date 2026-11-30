@@ -1,12 +1,7 @@
-import { seedDatabase } from '@/lib/database/seed/run-seed';
 import { expect, test } from '../../../test';
 import { expectToHaveScreenshot } from '../../../utils';
 
-test.beforeEach(async () => {
-	await seedDatabase();
-});
-
-test('monitoring upcoming surveys page matches screenshot', async ({ page }) => {
+test('monitoring upcoming surveys: page matches screenshot', async ({ page }) => {
 	await page.goto('/portal/monitoring/upcoming-surveys?sortBy=dueAt&sortDirection=asc');
 	await expect(page.getByTestId('data-table')).toBeVisible();
 	await expectToHaveScreenshot(page);

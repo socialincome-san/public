@@ -1,6 +1,5 @@
 import { SurveyStatus } from '@/generated/prisma/enums';
 import { prisma } from '@/lib/database/prisma';
-import { seedDatabase } from '@/lib/database/seed/run-seed';
 import { type Page } from '@playwright/test';
 import { type SmokeIssue } from '@smartive/utils/testing/playwright';
 import { expect, test } from '../../test';
@@ -34,17 +33,13 @@ const advanceSeededSurveyToSecondStep = async (page: Page) => {
 	await expect(page.getByText('Where do you live?')).toBeVisible();
 };
 
-test.beforeEach(async () => {
-	await seedDatabase();
-});
-
-test('seeded survey link opens the welcome page', async ({ page }) => {
+test('website survey: the survey link opens the welcome page', async ({ page }) => {
 	await page.goto(SEEDED_SURVEY_URL);
 
 	await expectSurveyWelcomePage(page);
 });
 
-test('survey access shows an error for invalid credentials', async ({ page, smoke }) => {
+test('website survey: wrong credentials show an error', async ({ page, smoke }) => {
 	await page.goto(`${SEEDED_SURVEY_PATH}?email=${encodeURIComponent(SEEDED_SURVEY_EMAIL)}&pw=wrong-password`);
 
 	await expect(page.getByText('Error logging in. Please check your credentials.')).toBeVisible();
@@ -62,7 +57,7 @@ test('survey access shows an error for invalid credentials', async ({ page, smok
 	);
 });
 
-test('survey access form opens the survey with valid credentials', async ({ page }) => {
+test('website survey: valid credentials open the survey', async ({ page }) => {
 	await page.goto(SEEDED_SURVEY_PATH);
 
 	await expect(page.getByRole('heading', { name: 'Open your survey' })).toBeVisible();
@@ -73,7 +68,7 @@ test('survey access form opens the survey with valid credentials', async ({ page
 	await expectSurveyWelcomePage(page);
 });
 
-test('survey saves progress when advancing to the next step', async ({ page }) => {
+test('website survey: advancing a step saves the progress', async ({ page }) => {
 	await advanceSeededSurveyToSecondStep(page);
 
 	await expect
@@ -93,7 +88,7 @@ test('survey saves progress when advancing to the next step', async ({ page }) =
 		});
 });
 
-test('survey second step matches screenshot', async ({ page }) => {
+test('website survey: second step matches screenshot', async ({ page }) => {
 	await advanceSeededSurveyToSecondStep(page);
 	await expectToHaveScreenshot(page);
 });
