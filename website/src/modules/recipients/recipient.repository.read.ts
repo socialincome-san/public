@@ -300,20 +300,20 @@ export const findRecipientTableSource = async ({
 	programIds,
 	localPartnerId,
 	query,
-	canSearchRecipientNames,
+	canSearchPrivateFields,
 	paginate,
 }: {
 	programIds: string[];
 	localPartnerId: string | undefined;
 	query: RecipientTableQuery;
-	canSearchRecipientNames: boolean;
+	canSearchPrivateFields: boolean;
 	paginate: boolean;
 }) => {
 	const selectedProgramId = normalizeOptionalFilter(query.programId);
 	const filteredProgramIds = selectedProgramId
 		? programIds.filter((programId) => programId === selectedProgramId)
 		: programIds;
-	const where = buildRecipientTableWhere(filteredProgramIds, localPartnerId, query.search, canSearchRecipientNames);
+	const where = buildRecipientTableWhere(filteredProgramIds, localPartnerId, query.search, canSearchPrivateFields);
 	if (paginate) {
 		const [recipients, totalCount] = await Promise.all([
 			prisma.recipient.findMany({
@@ -825,7 +825,7 @@ const buildRecipientTableWhere = (
 	programIds: string[],
 	localPartnerId: string | undefined,
 	searchInput: string,
-	canSearchRecipientNames: boolean,
+	canSearchPrivateFields: boolean,
 ): Prisma.RecipientWhereInput => {
 	const search = searchInput.trim();
 	const baseWhere: Prisma.RecipientWhereInput = {
@@ -837,12 +837,15 @@ const buildRecipientTableWhere = (
 		return baseWhere;
 	}
 
-	const phoneSearch = /^[+\d\s().-]+$/.test(search) ? search.replace(/\D/g, '') : '';
-	const nameFilters: Prisma.RecipientWhereInput[] = canSearchRecipientNames
+	const phoneSearch = canSearchPrivateFields && /^[+\d\s().-]+$/.test(search) ? search.replace(/\D/g, '') : '';
+	const nameFilters: Prisma.RecipientWhereInput[] = canSearchPrivateFields
 		? [
 				{ contact: { is: { firstName: { contains: search, mode: 'insensitive' } } } },
 				{ contact: { is: { lastName: { contains: search, mode: 'insensitive' } } } },
 			]
+		: [];
+	const paymentCodeFilters: Prisma.RecipientWhereInput[] = canSearchPrivateFields
+		? [{ paymentInformation: { is: { code: { contains: search, mode: 'insensitive' } } } }]
 		: [];
 	const phoneFilters: Prisma.RecipientWhereInput[] = phoneSearch
 		? [
@@ -858,7 +861,7 @@ const buildRecipientTableWhere = (
 				OR: [
 					{ id: { contains: search, mode: 'insensitive' } },
 					...nameFilters,
-					{ paymentInformation: { is: { code: { contains: search, mode: 'insensitive' } } } },
+					...paymentCodeFilters,
 					{ localPartner: { is: { name: { contains: search, mode: 'insensitive' } } } },
 					{ program: { is: { name: { contains: search, mode: 'insensitive' } } } },
 					...phoneFilters,

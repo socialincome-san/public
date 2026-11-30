@@ -58,6 +58,7 @@ jest.mock('@/modules/contributors/contributor.service', () => ({
 	findContributorById: jest.fn(),
 	getContributorFilterOption: mockGetContributorFilterOption,
 	getEditableContributorOptions: jest.fn(),
+	isEditableContributor: jest.fn(),
 }));
 
 jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({

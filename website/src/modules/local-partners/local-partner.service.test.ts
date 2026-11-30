@@ -1,4 +1,6 @@
+import { UserRole } from '@/generated/prisma/enums';
 import type { Result } from '@/lib/result';
+import type { UserSession } from '@/modules/users/user.types';
 
 const mockFindPublicLocalPartnersByProgramId = jest.fn();
 const mockIsAdmin = jest.fn();
@@ -8,10 +10,29 @@ const mockFindLocalPartnerOptions = jest.fn();
 const mockFindLocalPartnerIds = jest.fn();
 const mockGroupRecipientCountsByLocalPartner = jest.fn();
 const mockFindLocalPartnerIdsInRunningPrograms = jest.fn();
+const mockFindLocalPartnerForUpdate = jest.fn();
+const mockFindNoConflict = jest.fn().mockResolvedValue(null);
+const mockFindFirebaseUserByEmail = jest.fn();
+const mockCreateFirebaseUserByEmail = jest.fn();
+const mockUpdateFirebaseUserByUid = jest.fn();
+const mockCreateLocalPartner = jest.fn();
+const mockUpdateLocalPartner = jest.fn();
+const mockIsSurveyLoginEmail = jest.fn();
 
-jest.mock('@/modules/auth/auth.service', () => ({}));
+jest.mock('@/modules/surveys/survey-login.service', () => ({
+	isSurveyLoginEmail: mockIsSurveyLoginEmail,
+}));
 
-jest.mock('./local-partner.repository.write', () => ({}));
+jest.mock('@/modules/auth/auth.service', () => ({
+	findFirebaseUserByEmail: mockFindFirebaseUserByEmail,
+	createFirebaseUserByEmail: mockCreateFirebaseUserByEmail,
+	updateFirebaseUserByUid: mockUpdateFirebaseUserByUid,
+}));
+
+jest.mock('./local-partner.repository.write', () => ({
+	createLocalPartner: mockCreateLocalPartner,
+	updateLocalPartner: mockUpdateLocalPartner,
+}));
 
 jest.mock('./local-partner.repository.read', () => ({
 	findPublicLocalPartnersByProgramId: mockFindPublicLocalPartnersByProgramId,
@@ -21,6 +42,11 @@ jest.mock('./local-partner.repository.read', () => ({
 	findLocalPartnerIds: mockFindLocalPartnerIds,
 	groupRecipientCountsByLocalPartner: mockGroupRecipientCountsByLocalPartner,
 	findLocalPartnerIdsInRunningPrograms: mockFindLocalPartnerIdsInRunningPrograms,
+	findLocalPartnerForUpdate: mockFindLocalPartnerForUpdate,
+	findLocalPartnerByName: mockFindNoConflict,
+	findLocalPartnerBySlug: mockFindNoConflict,
+	findContactByEmail: mockFindNoConflict,
+	findPhoneByNumber: mockFindNoConflict,
 }));
 
 jest.mock('@/modules/users/user.service', () => ({
@@ -28,11 +54,13 @@ jest.mock('@/modules/users/user.service', () => ({
 }));
 
 import {
+	createLocalPartner,
 	getCandidatesByLocalPartnerSlug,
 	getPaginatedLocalPartnerTableView,
 	getPublicLocalPartnersByProgramId,
+	updateLocalPartner,
 } from './local-partner.service';
-import type { PublicProgramLocalPartner } from './local-partner.types';
+import type { LocalPartnerSession, PublicProgramLocalPartner } from './local-partner.types';
 
 const expectSuccess = <T>(result: Result<T>): T => {
 	expect(result.success).toBe(true);
@@ -130,5 +158,132 @@ describe('local partner service', () => {
 
 			await expect(getCandidatesByLocalPartnerSlug('aurora')).resolves.toMatchObject({ success: false });
 		});
+	});
+});
+
+describe('local partner provisioning and self-service', () => {
+	const admin: UserSession = {
+		type: 'user',
+		id: 'admin-1',
+		gender: null,
+		email: null,
+		firstName: 'Max',
+		lastName: 'Admin',
+		language: null,
+		street: null,
+		number: null,
+		city: null,
+		zip: null,
+		country: null,
+		role: UserRole.admin,
+		activeOrganization: null,
+		organizations: [],
+		programs: [],
+		hasAnyOperatorProgramAccess: false,
+	};
+	const partnerSession: LocalPartnerSession = {
+		type: 'local-partner',
+		id: 'partner-1',
+		name: 'Aurora Foundation',
+		focuses: ['focus-1'],
+		gender: null,
+		email: 'partner@example.org',
+		firstName: 'Ada',
+		lastName: 'Lovelace',
+		language: null,
+		street: null,
+		number: null,
+		city: null,
+		zip: null,
+		country: null,
+	};
+	const input = {
+		name: 'Aurora Foundation',
+		slug: 'aurora-foundation',
+		focuses: ['focus-1', 'focus-2'],
+		contact: {
+			firstName: 'Ada',
+			lastName: 'Lovelace',
+			callingName: null,
+			email: 'other@example.org',
+			gender: null,
+			language: null,
+			dateOfBirth: null,
+			profession: null,
+			hasWhatsApp: false,
+			street: null,
+			number: null,
+			city: null,
+			zip: null,
+			country: null,
+		},
+	};
+	const partnerRecord = {
+		id: 'partner-1',
+		name: 'Aurora Foundation',
+		slug: 'aurora-foundation',
+		focuses: [],
+		contact: null,
+	};
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		mockIsAdmin.mockResolvedValue({ success: true, data: true });
+	});
+
+	test('does not grant partner access to a survey login', async () => {
+		mockFindFirebaseUserByEmail.mockResolvedValue({ success: true, data: { uid: 'survey-uid' } });
+		mockIsSurveyLoginEmail.mockResolvedValue({ success: true, data: true });
+
+		const result = await createLocalPartner(admin, input);
+
+		expect(result).toEqual({ success: false, error: 'This email is used for a survey login.' });
+		expect(mockCreateLocalPartner).not.toHaveBeenCalled();
+	});
+
+	test('does not let a partner without an email set one', async () => {
+		mockFindLocalPartnerForUpdate.mockResolvedValue({
+			id: 'partner-1',
+			name: 'Aurora Foundation',
+			slug: 'aurora-foundation',
+			account: { firebaseAuthUserId: 'firebase-1' },
+			focuses: [],
+			contact: { id: 'contact-1', firstName: 'Ada', lastName: 'Lovelace', email: null, phone: null, address: null },
+		});
+
+		const result = await updateLocalPartner(partnerSession, input);
+
+		expect(result).toEqual({ success: false, error: 'Only an admin can set your email.' });
+		expect(mockUpdateFirebaseUserByUid).not.toHaveBeenCalled();
+		expect(mockUpdateLocalPartner).not.toHaveBeenCalled();
+	});
+
+	test('keeps admin-managed focuses and login email when a partner updates itself', async () => {
+		mockFindLocalPartnerForUpdate.mockResolvedValue({
+			id: 'partner-1',
+			name: 'Aurora Foundation',
+			slug: 'aurora-foundation',
+			account: { firebaseAuthUserId: 'firebase-1' },
+			focuses: [{ focusId: 'focus-1' }],
+			contact: {
+				id: 'contact-1',
+				firstName: 'Ada',
+				lastName: 'Lovelace',
+				email: 'partner@example.org',
+				phone: null,
+				address: null,
+			},
+		});
+		mockUpdateLocalPartner.mockResolvedValue(partnerRecord);
+
+		expectSuccess(await updateLocalPartner(partnerSession, input));
+
+		expect(mockUpdateFirebaseUserByUid).not.toHaveBeenCalled();
+		expect(mockUpdateLocalPartner).toHaveBeenCalledWith(
+			expect.anything(),
+			'partner-1',
+			{ ...input, focuses: ['focus-1'], contact: { ...input.contact, email: 'partner@example.org' } },
+			expect.anything(),
+		);
 	});
 });

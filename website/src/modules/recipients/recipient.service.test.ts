@@ -11,6 +11,9 @@ const mockFindRecipientTableSource = jest.fn();
 const mockGetLocalPartnerOptions = jest.fn();
 const mockGetLocalPartnerFilterOption = jest.fn();
 const mockGetAccessiblePrograms = jest.fn();
+const mockDecodeFirebaseTokenFromRequest = jest.fn();
+const mockIsPhoneNumberOwnedByUid = jest.fn();
+const mockFindRecipientByPaymentPhoneNumber = jest.fn();
 const mockRemoveOutstandingSurveysForInterruptedRecipient = jest.fn();
 const mockFindRecipientsForStatusBreakdown = jest.fn();
 
@@ -20,10 +23,18 @@ jest.mock('./recipient.repository.read', () => ({
 	countRecipientsForProgramsAndLocalPartners: mockCountRecipientsForProgramsAndLocalPartners,
 	countCandidatesForLocalPartners: mockCountCandidatesForLocalPartners,
 	findRecipientTableSource: mockFindRecipientTableSource,
+	findRecipientByPaymentPhoneNumber: mockFindRecipientByPaymentPhoneNumber,
 	findRecipientsForStatusBreakdown: mockFindRecipientsForStatusBreakdown,
 }));
 
-jest.mock('@/modules/auth/auth.service', () => ({}));
+jest.mock('@/modules/auth/auth.service', () => ({
+	decodeFirebaseTokenFromRequest: mockDecodeFirebaseTokenFromRequest,
+	getPhoneNumberFromFirebaseToken: (token: { phoneNumber: string | null }) => ({
+		success: true,
+		data: token.phoneNumber,
+	}),
+	isPhoneNumberOwnedByUid: mockIsPhoneNumberOwnedByUid,
+}));
 jest.mock('./recipient.repository.write', () => ({}));
 jest.mock('@/modules/users/user.service', () => ({
 	isAdmin: jest.fn(),
@@ -48,6 +59,7 @@ jest.mock('@/lib/utils/now', () => ({
 import {
 	countCandidatesForLocalPartners,
 	countRecipientsForProgramsAndLocalPartners,
+	getAuthenticatedRecipientFromRequest,
 	getPaginatedRecipientTableView,
 	getPublicRecipientsTableView,
 	getRecipientStatusBreakdown,
@@ -274,6 +286,26 @@ describe('recipient statistics', () => {
 
 		expect(expectSuccess(await countRecipientsForProgramsAndLocalPartners(['program-1'], ['partner-1']))).toBe(7);
 		expect(expectSuccess(await countCandidatesForLocalPartners(['partner-1']))).toBe(3);
+	});
+});
+
+describe('getAuthenticatedRecipientFromRequest', () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+		mockDecodeFirebaseTokenFromRequest.mockResolvedValue({
+			success: true,
+			data: { uid: 'firebase-old', email: null, phoneNumber: '+23270000001' },
+		});
+	});
+
+	test('rejects a token whose phone number now belongs to another login', async () => {
+		mockIsPhoneNumberOwnedByUid.mockResolvedValue({ success: true, data: false });
+
+		const result = await getAuthenticatedRecipientFromRequest(new Request('https://example.org'));
+
+		expect(result).toEqual({ success: false, error: 'Phone number no longer belongs to this login', status: 401 });
+		expect(mockIsPhoneNumberOwnedByUid).toHaveBeenCalledWith('+23270000001', 'firebase-old');
+		expect(mockFindRecipientByPaymentPhoneNumber).not.toHaveBeenCalled();
 	});
 });
 

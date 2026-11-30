@@ -16,6 +16,7 @@ import {
 	decodeFirebaseTokenFromRequest,
 	deleteFirebaseUserByPhoneNumberIfExists,
 	getPhoneNumberFromFirebaseToken,
+	isPhoneNumberOwnedByUid,
 	updateFirebaseUserByPhoneNumber,
 } from '@/modules/auth/auth.service';
 import type { Session } from '@/modules/auth/auth.types';
@@ -746,6 +747,15 @@ export const getAuthenticatedRecipientFromRequest = async (request: Request): Pr
 			return resultOk(createAppReviewRecipient(phone));
 		}
 
+		// A token keeps its phone claim until it expires, even after the number moved to another recipient.
+		const ownerResult = await isPhoneNumberOwnedByUid(phone, tokenResult.data.uid);
+		if (!ownerResult.success) {
+			return resultFail(ownerResult.error, 500);
+		}
+		if (!ownerResult.data) {
+			return resultFail('Phone number no longer belongs to this login', 401);
+		}
+
 		const recipientResult = await getRecipientByPaymentPhoneNumber(phone);
 		if (!recipientResult.success) {
 			return resultFail(recipientResult.error, 500);
@@ -1368,7 +1378,7 @@ const getPaginatedTableViewForPrograms = async (
 		programIds,
 		localPartnerId: localPartnerOption?.id,
 		query,
-		canSearchRecipientNames: permission === ProgramPermission.operator,
+		canSearchPrivateFields: permission === ProgramPermission.operator,
 		paginate: !shouldProcessRows,
 	});
 

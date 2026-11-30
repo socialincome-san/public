@@ -16,6 +16,7 @@ const mockWriteRepository = {
 	updateContributionFromBankTransfer: jest.fn(),
 };
 const mockFindPaymentEventByTransactionId = jest.fn();
+const mockIsEditableContributor = jest.fn();
 
 jest.mock('./contribution.repository.write', () => mockWriteRepository);
 jest.mock('./contribution.repository.read', () => ({
@@ -25,6 +26,7 @@ jest.mock('./contribution.repository.read', () => ({
 }));
 jest.mock('@/modules/contributors/contributor.service', () => ({
 	findContributorById: () => Promise.resolve({ success: true, data: { id: 'contributor-1' } }),
+	isEditableContributor: mockIsEditableContributor,
 }));
 jest.mock('@/modules/program-access/program-access.service', () => ({
 	getAccessiblePrograms: () =>
@@ -91,6 +93,9 @@ describe('contribution write attribution', () => {
 		jest.clearAllMocks();
 		Object.values(mockWriteRepository).forEach((write) => write.mockResolvedValue(record));
 		mockFindPaymentEventByTransactionId.mockResolvedValue(null);
+		mockIsEditableContributor.mockImplementation((_userId: string, contributorId: string) =>
+			Promise.resolve({ success: true, data: contributorId === 'contributor-1' }),
+		);
 	});
 
 	test('attributes portal writes to the session', async () => {
@@ -102,6 +107,18 @@ describe('contribution write attribution', () => {
 			...contribution,
 			id: 'contribution-1',
 		});
+	});
+
+	test('rejects portal writes for a contributor the operator cannot edit', async () => {
+		const otherContributor = { ...contribution, contributorId: 'contributor-2' };
+
+		expect(await createContribution(operator, otherContributor)).toEqual({ success: false, error: 'Permission denied' });
+		expect(await updateContribution(operator, { ...otherContributor, id: 'contribution-1' })).toEqual({
+			success: false,
+			error: 'Permission denied',
+		});
+		expect(mockWriteRepository.createContribution).not.toHaveBeenCalled();
+		expect(mockWriteRepository.updateContribution).not.toHaveBeenCalled();
 	});
 
 	test('creates or updates the contribution of a Stripe payment event', async () => {

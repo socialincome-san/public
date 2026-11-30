@@ -110,10 +110,17 @@ const loadContributorByStripeCustomerId = async (): Promise<Map<string, string>>
 	});
 
 	const map = new Map<string, string>();
+	const duplicates = new Set<string>();
 	for (const contributor of contributors) {
 		if (contributor.stripeCustomerId) {
+			if (map.has(contributor.stripeCustomerId)) {
+				duplicates.add(contributor.stripeCustomerId);
+			}
 			map.set(contributor.stripeCustomerId, contributor.id);
 		}
+	}
+	if (duplicates.size > 0) {
+		throw new Error(`Stripe customer IDs shared by several contributors: ${[...duplicates].join(', ')}`);
 	}
 
 	return map;

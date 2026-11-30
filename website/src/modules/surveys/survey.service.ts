@@ -113,7 +113,8 @@ export const getPaginatedUpcomingSurveyTableView = async (
 	}
 };
 
-export const getSurvey = async (userId: string, surveyId: string): Promise<Result<SurveyPayload>> => {
+// Everyone with access to the program may read a survey's audit history; the payload holds the access password and stays operator-only.
+export const canReadSurveyAudit = async (userId: string, surveyId: string): Promise<Result<true>> => {
 	try {
 		const survey = await surveyRepository.findSurveyById(surveyId);
 		if (!survey) {
@@ -130,6 +131,34 @@ export const getSurvey = async (userId: string, surveyId: string): Promise<Resul
 			return resultFail(accessResult.error);
 		}
 		if (!hasSurveyProgramAccess(accessResult.data, programId)) {
+			return resultFail('Access denied');
+		}
+
+		return resultOk(true);
+	} catch (error) {
+		console.error('Failed to check survey audit access', { userId, surveyId, error });
+
+		return resultFail('Failed to get survey');
+	}
+};
+
+export const getSurvey = async (userId: string, surveyId: string): Promise<Result<SurveyPayload>> => {
+	try {
+		const survey = await surveyRepository.findSurveyById(surveyId);
+		if (!survey) {
+			return resultFail('Survey not found');
+		}
+
+		const programId = survey.recipient.program?.id;
+		if (!programId) {
+			return resultFail('Access denied');
+		}
+
+		const accessResult = await getAccessiblePrograms(userId);
+		if (!accessResult.success) {
+			return resultFail(accessResult.error);
+		}
+		if (!hasSurveyOperatorAccess(accessResult.data, programId)) {
 			return resultFail('Access denied');
 		}
 

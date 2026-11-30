@@ -43,12 +43,12 @@ describe('recipient table phone search', () => {
 		mockCount.mockResolvedValue(0);
 	});
 
-	const search = async (searchInput: string) => {
+	const search = async (searchInput: string, canSearchPrivateFields = true) => {
 		await findRecipientTableSource({
 			programIds: ['program-1'],
 			localPartnerId: undefined,
 			query: { page: 1, pageSize: 10, search: searchInput },
-			canSearchRecipientNames: true,
+			canSearchPrivateFields,
 			paginate: true,
 		});
 
@@ -65,6 +65,23 @@ describe('recipient table phone search', () => {
 		const where = await search('8428');
 
 		expect(where).toEqual(expectedWhere('8428', '8428'));
+	});
+
+	test('does not search names, payment codes or phone numbers without operator access', async () => {
+		const where = await search('8428', false);
+
+		expect(where).toEqual({
+			AND: [
+				{ programId: { in: ['program-1'] } },
+				{
+					OR: [
+						{ id: { contains: '8428', mode: 'insensitive' } },
+						{ localPartner: { is: { name: { contains: '8428', mode: 'insensitive' } } } },
+						{ program: { is: { name: { contains: '8428', mode: 'insensitive' } } } },
+					],
+				},
+			],
+		});
 	});
 
 	test('does not interpret ordinary text as a phone number', async () => {
