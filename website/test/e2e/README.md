@@ -61,6 +61,15 @@ skipped.
     responses >= 400, and blocks requests to other hosts. A test that
     expects such an issue asserts on `smoke.issues` and empties it.
 - `projects/website/pages.e2e.ts`: opens every page of the sitemap.
+- `projects/access/`: who may do what. `areas.e2e.ts` is a matrix of
+  areas and actors (anonymous, `contributor`, `partner`, `member` =
+  portal user without admin role, `user` = admin); a new area or role
+  gets a row. `organizations.e2e.ts` checks that an organization sees no
+  data of others. `api.e2e.ts` finds every route under `src/app/api` and
+  expects it to turn away a request without credentials, unless it is
+  listed as public there. The recipient app's routes need a Firebase App
+  Check token, which the emulators cannot issue, so only their rejection
+  is tested here.
 
 ## Writing tests
 
@@ -72,6 +81,9 @@ skipped.
 - Assert the outcome where it lands: the database through `prisma`, auth
   users through `firebase`. A screenshot alone proves little, because CI
   rewrites changed screenshots instead of failing.
+- Generic table behaviour (search, sorting) is covered once in
+  `projects/portal/admin/tables.e2e.ts`; a table needs no screenshot per
+  URL parameter.
 - Repeated steps of a file go into a local helper
   (`addUser(page, form, …)`); `projects/portal/admin/users.e2e.ts` is a
   compact example.

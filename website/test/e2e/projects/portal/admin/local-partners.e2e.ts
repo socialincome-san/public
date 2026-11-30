@@ -49,18 +49,6 @@ test('admin local partners: page matches screenshot', async ({ page }) => {
 	await expectToHaveScreenshot(page);
 });
 
-test('admin local partners: search from the URL matches screenshot', async ({ page }) => {
-	await page.goto('/portal/admin/local-partners?page=1&pageSize=10&sortBy=name&sortDirection=asc&search=Local%20Partner');
-	await expect(page.getByTestId('data-table')).toBeVisible();
-	await expectToHaveScreenshot(page);
-});
-
-test('admin local partners: sorting from the URL matches screenshot', async ({ page }) => {
-	await page.goto('/portal/admin/local-partners?page=1&pageSize=10&sortBy=name&sortDirection=asc');
-	await expect(page.getByTestId('data-table')).toBeVisible();
-	await expectToHaveScreenshot(page);
-});
-
 test('admin local partners: adding a local partner saves it', async ({ page, form, firebase }) => {
 	const unique = Date.now();
 	const name = `e2e-local-partner-${unique}`;

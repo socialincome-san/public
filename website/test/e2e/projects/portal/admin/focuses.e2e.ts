@@ -14,18 +14,6 @@ test('admin focuses: page matches screenshot', async ({ page }) => {
 	await expectToHaveScreenshot(page);
 });
 
-test('admin focuses: search from the URL matches screenshot', async ({ page }) => {
-	await page.goto('/portal/admin/focuses?page=1&pageSize=10&sortBy=name&sortDirection=asc&search=poverty');
-	await expect(page.getByTestId('data-table')).toBeVisible();
-	await expectToHaveScreenshot(page);
-});
-
-test('admin focuses: sorting from the URL matches screenshot', async ({ page }) => {
-	await page.goto('/portal/admin/focuses?page=1&pageSize=10&sortBy=name&sortDirection=asc');
-	await expect(page.getByTestId('data-table')).toBeVisible();
-	await expectToHaveScreenshot(page);
-});
-
 test('admin focuses: adding a focus saves it', async ({ page, form }) => {
 	const name = `e2e-focus-${Date.now()}`;
 

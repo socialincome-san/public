@@ -34,18 +34,6 @@ test('admin users: page matches screenshot', async ({ page }) => {
 	await expectToHaveScreenshot(page);
 });
 
-test('admin users: search from the URL matches screenshot', async ({ page }) => {
-	await page.goto('/portal/admin/users?page=1&pageSize=10&sortBy=email&sortDirection=asc&search=power%40portal.test');
-	await expect(page.getByTestId('data-table')).toBeVisible();
-	await expectToHaveScreenshot(page);
-});
-
-test('admin users: sorting from the URL matches screenshot', async ({ page }) => {
-	await page.goto('/portal/admin/users?page=1&pageSize=10&sortBy=role&sortDirection=desc');
-	await expect(page.getByTestId('data-table')).toBeVisible();
-	await expectToHaveScreenshot(page);
-});
-
 test('admin users: shows and searches the Firebase auth user ID', async ({ page }) => {
 	const email = 'power@portal.test';
 	const { account } = await prisma.user.findFirstOrThrow({

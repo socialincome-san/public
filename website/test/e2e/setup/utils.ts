@@ -11,6 +11,13 @@ const ACTORS = {
 		expectedPath: '/portal',
 		state: 'playwright/.auth/user.json',
 	},
+	// A portal user without the admin role, of an organization with access to its own program only
+	member: {
+		email: 'smh2@portal.test',
+		testId: 'welcome-message-portal',
+		expectedPath: '/portal',
+		state: 'playwright/.auth/member.json',
+	},
 	contributor: {
 		email: 'coreh@dashboard.test',
 		testId: 'welcome-message-dashboard',
@@ -109,3 +116,5 @@ export const loginAs = async (browser: Browser, actor: Actor): Promise<void> => 
 
 	await context.close();
 };
+
+export const storageStateOf = (actor: Actor) => ACTORS[actor].state;

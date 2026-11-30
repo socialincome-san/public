@@ -40,18 +40,6 @@ test('admin countries: page matches screenshot', async ({ page }) => {
 	await expectToHaveScreenshot(page);
 });
 
-test('admin countries: search from the URL matches screenshot', async ({ page }) => {
-	await page.goto('/portal/admin/countries?page=1&pageSize=10&sortBy=isoCode&sortDirection=asc&search=country-liberia');
-	await expect(page.getByTestId('data-table')).toBeVisible();
-	await expectToHaveScreenshot(page);
-});
-
-test('admin countries: sorting from the URL matches screenshot', async ({ page }) => {
-	await page.goto('/portal/admin/countries?page=1&pageSize=10&sortBy=isoCode&sortDirection=asc');
-	await expect(page.getByTestId('data-table')).toBeVisible();
-	await expectToHaveScreenshot(page);
-});
-
 test('admin countries: adding a country saves it', async ({ page, form }) => {
 	const country = await pickUnusedCountryOption();
 

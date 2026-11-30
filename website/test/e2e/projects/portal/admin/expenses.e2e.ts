@@ -54,18 +54,6 @@ test('admin expenses: page matches screenshot', async ({ page }) => {
 	await expectToHaveScreenshot(page);
 });
 
-test('admin expenses: search from the URL matches screenshot', async ({ page }) => {
-	await page.goto('/portal/admin/expenses?page=1&pageSize=10&sortBy=id&sortDirection=asc&search=expense-2');
-	await expect(page.getByTestId('data-table')).toBeVisible();
-	await expectToHaveScreenshot(page);
-});
-
-test('admin expenses: sorting from the URL matches screenshot', async ({ page }) => {
-	await page.goto('/portal/admin/expenses?page=1&pageSize=10&sortBy=amountChf&sortDirection=asc');
-	await expect(page.getByTestId('data-table')).toBeVisible();
-	await expectToHaveScreenshot(page);
-});
-
 test('admin expenses: adding an expense saves it', async ({ page, form }) => {
 	const [organization] = await firstOrganizations(1);
 	const values = { type: ExpenseType.staff, year: 2099, amountChf: Number(`1${String(Date.now()).slice(-5)}`) };

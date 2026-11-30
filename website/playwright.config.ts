@@ -91,6 +91,13 @@ export default defineConfig({
 			dependencies: ['setup-auth'],
 		},
 		{
+			// Signs in as each actor itself (playwright/.auth/<actor>.json)
+			name: 'access',
+			testMatch: /projects\/access\/.*\.e2e\.ts/,
+			use: { storageState: anonymous },
+			dependencies: ['setup-auth'],
+		},
+		{
 			name: 'mobile-app-api',
 			testMatch: /projects\/mobile-app-api\/.*\.e2e\.ts/,
 			use: { storageState: anonymous },

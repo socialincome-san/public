@@ -45,18 +45,6 @@ test('admin organizations: page matches screenshot', async ({ page }) => {
 	await expectToHaveScreenshot(page);
 });
 
-test('admin organizations: search from the URL matches screenshot', async ({ page }) => {
-	await page.goto('/portal/admin/organizations?page=1&pageSize=10&sortBy=name&sortDirection=asc&search=Social%20Income');
-	await expect(page.getByTestId('data-table')).toBeVisible();
-	await expectToHaveScreenshot(page);
-});
-
-test('admin organizations: sorting from the URL matches screenshot', async ({ page }) => {
-	await page.goto('/portal/admin/organizations?page=1&pageSize=10&sortBy=name&sortDirection=asc');
-	await expect(page.getByTestId('data-table')).toBeVisible();
-	await expectToHaveScreenshot(page);
-});
-
 test('admin organizations: adding an organization saves its users and program permissions', async ({ page, form }) => {
 	const name = `E2E Organization ${Date.now()}`;
 
