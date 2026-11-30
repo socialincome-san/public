@@ -2,7 +2,7 @@ import { type WebsiteCurrency, defaultCurrency } from '@/lib/i18n/utils';
 import { getContributorCommunityStatsAction } from '@/modules/contributors/contributor.actions';
 import type { ContributorCommunityStats } from '@/modules/contributors/contributor.types';
 import type { QrBillDisplay } from '@/modules/qr-bills/qr-bill.types';
-import { assign, fromPromise, setup } from 'xstate';
+import { and, assign, fromPromise, setup } from 'xstate';
 import { buildCompletedDonationSummary } from '../steps/step-stripe-checkout/map-wizard-to-stripe-checkout';
 import {
 	type Cadence,
@@ -105,6 +105,7 @@ export const donationWizardMachine = setup({
 		pendingStepIsPayment: ({ context }) => context.pendingStep === 'stepPayment',
 		pendingStepIsStripeCheckout: ({ context }) => context.pendingStep === 'stepStripeCheckout',
 		pendingStepIsQrContact: ({ context }) => context.pendingStep === 'stepQrContact',
+		pendingStepIsAmount: ({ context }) => context.pendingStep === 'stepAmount',
 	},
 	actions: {
 		resetContext: assign(({ context }) => getInitialWizardContext(context.currency)),
@@ -112,6 +113,17 @@ export const donationWizardMachine = setup({
 			communityStats: () => null,
 			pendingStep: () => null,
 		}),
+		assignMonthlyIncome: assign(({ event }) =>
+			event.type === 'SET_MONTHLY_INCOME' ? { monthlyIncome: event.value, selectedAmount: null, customAmount: null } : {},
+		),
+		assignOnePercent: assign({ selectedAmount: () => null, customAmount: () => null }),
+		assignPresetAmount: assign(({ event }) =>
+			event.type === 'SET_PRESET_AMOUNT' ? { selectedAmount: event.value, customAmount: null } : {},
+		),
+		assignCustomAmount: assign(({ event }) =>
+			event.type === 'SET_CUSTOM_AMOUNT' ? { customAmount: event.value, selectedAmount: 'other' as const } : {},
+		),
+		assignCadence: assign(({ event }) => (event.type === 'SET_CADENCE' ? { cadence: event.value } : {})),
 		assignStripeCheckoutReady: assign(({ event }) =>
 			event.type === 'STRIPE_CHECKOUT_READY'
 				? {
@@ -273,6 +285,26 @@ export const donationWizardMachine = setup({
 				// A donation resumed on the card checkout step requests its Stripe session while the stats still load.
 				STRIPE_CHECKOUT_READY: { actions: 'assignStripeCheckoutReady' },
 				STRIPE_CHECKOUT_ERROR: { actions: 'assignStripeCheckoutError' },
+				// The amount step is already shown while the stats load, so keep what the donor enters there.
+				SET_MONTHLY_INCOME: { guard: 'pendingStepIsAmount', actions: 'assignMonthlyIncome' },
+				SELECT_ONE_PERCENT: { guard: 'pendingStepIsAmount', actions: 'assignOnePercent' },
+				SET_PRESET_AMOUNT: { guard: 'pendingStepIsAmount', actions: 'assignPresetAmount' },
+				SET_CUSTOM_AMOUNT: { guard: 'pendingStepIsAmount', actions: 'assignCustomAmount' },
+				SET_CADENCE: { guard: 'pendingStepIsAmount', actions: 'assignCadence' },
+				SUBMIT: [
+					{
+						guard: and(['pendingStepIsAmount', 'canSubmitMonthly']),
+						actions: assign({
+							pendingStep: () => 'stepPlanMonthly' as const,
+							selectedTier: () => '1x' as const,
+							...monthlyPlanStepDefaults,
+						}),
+					},
+					{
+						guard: and(['pendingStepIsAmount', 'canSubmitOneTime']),
+						actions: assign({ pendingStep: () => 'stepPlanOneTime' as const, ...oneTimePlanStepDefaults }),
+					},
+				],
 				CLOSE: {
 					target: 'closed',
 					actions: 'resetContext',
@@ -287,36 +319,11 @@ export const donationWizardMachine = setup({
 						currency: ({ event }) => event.value,
 					}),
 				},
-				SET_MONTHLY_INCOME: {
-					actions: assign({
-						monthlyIncome: ({ event }) => event.value,
-						selectedAmount: () => null,
-						customAmount: () => null,
-					}),
-				},
-				SELECT_ONE_PERCENT: {
-					actions: assign({
-						selectedAmount: () => null,
-						customAmount: () => null,
-					}),
-				},
-				SET_PRESET_AMOUNT: {
-					actions: assign({
-						selectedAmount: ({ event }) => event.value,
-						customAmount: () => null,
-					}),
-				},
-				SET_CUSTOM_AMOUNT: {
-					actions: assign({
-						customAmount: ({ event }) => event.value,
-						selectedAmount: () => 'other' as const,
-					}),
-				},
-				SET_CADENCE: {
-					actions: assign({
-						cadence: ({ event }) => event.value,
-					}),
-				},
+				SET_MONTHLY_INCOME: { actions: 'assignMonthlyIncome' },
+				SELECT_ONE_PERCENT: { actions: 'assignOnePercent' },
+				SET_PRESET_AMOUNT: { actions: 'assignPresetAmount' },
+				SET_CUSTOM_AMOUNT: { actions: 'assignCustomAmount' },
+				SET_CADENCE: { actions: 'assignCadence' },
 				SUBMIT: [
 					{
 						guard: 'canSubmitMonthly',
