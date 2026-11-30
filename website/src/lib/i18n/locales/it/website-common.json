@@ -344,6 +344,7 @@
 		"day-left-singular": "giorno rimanente",
 		"day-left-plural": "giorni rimanenti",
 		"raised-percentage": "{percentage}% raccolti ({currency})",
+		"raised-currency": "{currency} raccolti",
 		"about": "Informazioni su",
 		"create-campaign": "Crea campagna",
 		"submission": {
