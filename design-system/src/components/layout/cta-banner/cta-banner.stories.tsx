@@ -31,6 +31,13 @@ export const WithImage: Story = {
 	},
 };
 
+export const WithImagePosition: Story = {
+	args: {
+		imageSrc: '/assets/storybook/market-sierra-leone.jpg',
+		imagePosition: '60% 78%',
+	},
+};
+
 export const WithoutImage: Story = {};
 
 export const TitleOnly: Story = {
