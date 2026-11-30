@@ -78,7 +78,8 @@ export const publicRecipientProgramIdSchema = z.string('Invalid program id').tri
 
 export const recipientStatusBreakdownScopeSchema = z.union([
 	z.strictObject({ programId: z.string().trim().min(1) }),
-	z.strictObject({ countryIsoCode: z.nativeEnum(CountryCode) }),
+	// Storyblok stores the country code in lowercase
+	z.strictObject({ countryIsoCode: z.string().trim().toUpperCase().pipe(z.nativeEnum(CountryCode)) }),
 	z.strictObject({ localPartnerSlug: z.string().trim().min(1) }),
 ]);
 
