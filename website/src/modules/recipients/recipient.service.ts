@@ -933,7 +933,11 @@ export const getPaginatedRecipientTableViewByLocalPartnerId = async (
 ): Promise<Result<RecipientPaginatedTableView>> => {
 	try {
 		const selectedStatus = parseRecipientStatusFilter(query.recipientStatus);
-		const shouldProcessRows = query.sortBy === 'status' || query.sortBy === 'paymentCode' || Boolean(selectedStatus);
+		const shouldProcessRows =
+			query.sortBy === 'status' ||
+			query.sortBy === 'paymentCode' ||
+			query.sortBy === 'payoutsProgressPercent' ||
+			Boolean(selectedStatus);
 		const [{ recipients, totalCount }, filterSource] = await Promise.all([
 			recipientRepository.findLocalPartnerRecipientTableSource({
 				localPartnerId,
@@ -1270,7 +1274,11 @@ const getPaginatedTableViewForPrograms = async (
 	}
 
 	const selectedStatus = parseRecipientStatusFilter(query.recipientStatus);
-	const shouldProcessRows = query.sortBy === 'status' || query.sortBy === 'paymentCode' || Boolean(selectedStatus);
+	const shouldProcessRows =
+		query.sortBy === 'status' ||
+		query.sortBy === 'paymentCode' ||
+		query.sortBy === 'payoutsProgressPercent' ||
+		Boolean(selectedStatus);
 	const { recipients, totalCount } = await recipientRepository.findRecipientTableSource({
 		programIds,
 		localPartnerId: localPartnerOption?.id,
@@ -1389,6 +1397,10 @@ const processRecipientRows = (
 
 			return firstNameDifference !== 0 ? firstNameDifference : left.lastName.localeCompare(right.lastName) * direction;
 		});
+	}
+
+	if (query.sortBy === 'payoutsProgressPercent') {
+		return [...filteredRows].sort((left, right) => (left.payoutsProgressPercent - right.payoutsProgressPercent) * direction);
 	}
 
 	if (query.sortBy === 'paymentCode') {
