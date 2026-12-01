@@ -1,6 +1,7 @@
-import { ProgramPermission } from '@/generated/prisma/enums';
+import { ContributionStatus, Currency, PaymentEventType, ProgramPermission } from '@/generated/prisma/enums';
 import type { Result } from '@/lib/result';
 import type * as ContributionRepository from './contribution.repository.read';
+import type * as ContributionService from './contribution.service';
 import type {
 	ContributionPaginatedTableView,
 	ContributionSourceTotals,
@@ -49,6 +50,8 @@ const mockGetContributorFilterOption = jest.fn();
 const mockFindCampaignsByProgramIds = jest.fn();
 const mockFindContributionTableSource = jest.fn();
 const mockGroupSucceededContributionTotalsBySource = jest.fn();
+const mockFindPaymentEventByTransactionId = jest.fn();
+const mockUpdateContributionFromStripe = jest.fn();
 
 jest.mock('@/modules/program-access/program-access.service', () => ({
 	getAccessiblePrograms: mockGetAccessiblePrograms,
@@ -65,12 +68,15 @@ jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({
 	getCampaigns: jest.fn().mockResolvedValue({ success: true, data: [] }),
 }));
 
-jest.mock('./contribution.repository.write', () => ({}));
+jest.mock('./contribution.repository.write', () => ({
+	updateContributionFromStripe: mockUpdateContributionFromStripe,
+}));
 
 jest.mock('./contribution.repository.read', () => ({
 	...jest.requireActual<typeof ContributionRepository>('./contribution.repository.read'),
 	findCampaignsByProgramIds: mockFindCampaignsByProgramIds,
 	findContributionTableSource: mockFindContributionTableSource,
+	findPaymentEventByTransactionId: mockFindPaymentEventByTransactionId,
 	groupSucceededContributionTotalsBySource: mockGroupSucceededContributionTotalsBySource,
 }));
 
@@ -113,6 +119,7 @@ let getPaginatedTableView: (
 ) => Promise<Result<ContributionPaginatedTableView>>;
 let hasSucceededContributionsBefore: (contributorId: string, before: Date) => Promise<Result<boolean>>;
 let getSucceededContributionYears: (contributorId: string) => Promise<Result<number[]>>;
+let upsertFromStripeEvent: typeof ContributionService.upsertFromStripeEvent;
 
 beforeAll(async () => {
 	({
@@ -121,6 +128,7 @@ beforeAll(async () => {
 		getPaginatedTableView,
 		hasSucceededContributionsBefore,
 		getSucceededContributionYears,
+		upsertFromStripeEvent,
 	} = await import('./contribution.service'));
 });
 
@@ -392,5 +400,71 @@ describe('getPaginatedTableView contributor filter', () => {
 		expect(data.tableRows).toEqual([]);
 		expect(mockGetContributorFilterOption).not.toHaveBeenCalled();
 		expect(mockFindContributionTableSource).not.toHaveBeenCalled();
+	});
+});
+
+describe('upsertFromStripeEvent checkout session id', () => {
+	const audit = { actor: { type: 'system' as const, id: 'stripe-webhook' }, source: 'system' as const };
+	const contributionData = {
+		contributorId: 'contributor-1',
+		amount: 50,
+		currency: Currency.CHF,
+		amountChf: 50,
+		feesChf: 1,
+		status: ContributionStatus.succeeded,
+		campaignId: 'campaign-1',
+		createdAt: new Date('2026-10-01T00:00:00.000Z'),
+	};
+	const chargeMetadata = { chargeId: 'ch_1', customerId: 'cus_1', paymentIntentId: 'pi_1', balanceTransactionId: 'txn_1' };
+	const paymentEvent = (metadata: Record<string, unknown>) => ({
+		type: PaymentEventType.stripe,
+		transactionId: 'ch_1',
+		metadata,
+	});
+	const storePaymentEvent = (metadata: unknown) =>
+		mockFindPaymentEventByTransactionId.mockResolvedValue({
+			id: 'event-1',
+			metadata,
+			contribution: { id: 'contribution-1' },
+		});
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		mockUpdateContributionFromStripe.mockResolvedValue({ ...contributionData, id: 'contribution-1' });
+	});
+
+	it('keeps the stored id when a later charge event has none', async () => {
+		storePaymentEvent({ chargeId: 'ch_1', checkoutSessionId: 'cs_stored' });
+
+		expectSuccess(await upsertFromStripeEvent(audit, contributionData, paymentEvent(chargeMetadata)));
+
+		expect(mockUpdateContributionFromStripe).toHaveBeenCalledWith(
+			audit,
+			'contribution-1',
+			contributionData,
+			paymentEvent({ ...chargeMetadata, checkoutSessionId: 'cs_stored' }),
+		);
+	});
+
+	it('writes the id of the new charge event over the stored one', async () => {
+		storePaymentEvent({ chargeId: 'ch_1', checkoutSessionId: 'cs_stored' });
+		const withNewId = paymentEvent({ ...chargeMetadata, checkoutSessionId: 'cs_new' });
+
+		expectSuccess(await upsertFromStripeEvent(audit, contributionData, withNewId));
+
+		expect(mockUpdateContributionFromStripe).toHaveBeenCalledWith(audit, 'contribution-1', contributionData, withNewId);
+	});
+
+	it('adds no id when none is stored', async () => {
+		storePaymentEvent(null);
+
+		expectSuccess(await upsertFromStripeEvent(audit, contributionData, paymentEvent(chargeMetadata)));
+
+		expect(mockUpdateContributionFromStripe.mock.calls[0]).toStrictEqual([
+			audit,
+			'contribution-1',
+			contributionData,
+			paymentEvent(chargeMetadata),
+		]);
 	});
 });

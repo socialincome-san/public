@@ -20,6 +20,7 @@ import {
 	mapStripeSubscriptionFields,
 	mapStripeSubscriptionLifecycle,
 	mapStripeSubscriptionPriceFields,
+	resolveStripeCheckoutSessionIdForCharge,
 	resolveStripeResourceId,
 	resolveStripeSubscriptionCanceledAt,
 	retrieveStripeCharge,
@@ -829,6 +830,14 @@ const processChargeEvent = async (charge: StripeApiCharge): Promise<Result<Strip
 			campaignId,
 			createdAt: new Date(fullCharge.created * 1000),
 		};
+		const checkoutSessionResult = await resolveStripeCheckoutSessionIdForCharge(fullCharge, stripeSubscription?.id ?? null);
+		if (!checkoutSessionResult.success) {
+			console.warn('Could not resolve checkout session for charge; continuing with contribution write', {
+				chargeId: fullCharge.id,
+				error: checkoutSessionResult.error,
+			});
+		}
+		const checkoutSessionId = checkoutSessionResult.success ? checkoutSessionResult.data : null;
 		const balanceTransaction = getStripeBalanceTransaction(fullCharge.balance_transaction);
 		const paymentEventData: PaymentEventCreateData = {
 			type: PaymentEventType.stripe,
@@ -838,6 +847,7 @@ const processChargeEvent = async (charge: StripeApiCharge): Promise<Result<Strip
 				customerId: fullCharge.customer,
 				paymentIntentId: fullCharge.payment_intent,
 				balanceTransactionId: balanceTransaction?.id,
+				...(checkoutSessionId ? { checkoutSessionId } : {}),
 			},
 		};
 		const contributionResult = await upsertFromStripeEvent(stripeWebhookAudit, contributionData, paymentEventData);

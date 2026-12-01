@@ -365,6 +365,56 @@ export const listStripeCheckoutSessionsByPaymentIntent = async (
 	}
 };
 
+const listStripeCheckoutSessionsBySubscription = async (
+	subscriptionId: string,
+): Promise<Result<StripeApiCheckoutSession[]>> => {
+	const clientResult = getStripeClient();
+	if (!clientResult.success) {
+		return clientResult;
+	}
+
+	try {
+		const sessions = await clientResult.data.checkout.sessions.list({ subscription: subscriptionId });
+
+		return resultOk(sessions.data);
+	} catch (error) {
+		console.error('Could not list Stripe checkout sessions', { error });
+
+		return resultFail('Could not list Stripe checkout sessions');
+	}
+};
+
+export const resolveStripeCheckoutSessionIdForCharge = async (
+	charge: StripeApiCharge,
+	subscriptionId: string | null,
+): Promise<Result<string | null>> => {
+	const paymentIntentId = resolveStripeResourceId(charge.payment_intent);
+	if (paymentIntentId) {
+		const sessionsResult = await listStripeCheckoutSessionsByPaymentIntent(paymentIntentId);
+		if (!sessionsResult.success) {
+			return sessionsResult;
+		}
+
+		const sessionId = pickCheckoutSessionId(sessionsResult.data);
+		if (sessionId) {
+			return resultOk(sessionId);
+		}
+	}
+
+	if (!subscriptionId) {
+		return resultOk(null);
+	}
+
+	// A subscription charge has its own payment intent, which no session knows. Only the subscription leads back to
+	// the session that created it, for the first payment and for every renewal.
+	const sessionsResult = await listStripeCheckoutSessionsBySubscription(subscriptionId);
+	if (!sessionsResult.success) {
+		return sessionsResult;
+	}
+
+	return resultOk(pickCheckoutSessionId(sessionsResult.data));
+};
+
 export const createStripeCustomer = async (email: string, name?: string): Promise<Result<string>> => {
 	const clientResult = getStripeClient();
 	if (!clientResult.success) {
@@ -776,6 +826,12 @@ const toCheckoutSessionCreateParams = (input: StripeCheckoutCreateInput): Stripe
 			? { subscription_data: { metadata: subscriptionMetadata } }
 			: {}),
 	};
+};
+
+const pickCheckoutSessionId = (sessions: StripeApiCheckoutSession[]): string | null => {
+	const session = sessions.find(({ status }) => status === 'complete') ?? sessions[0];
+
+	return session?.id ?? null;
 };
 
 const toBillingPortalLocale = (locale: string | null): BillingPortalLocale => {
