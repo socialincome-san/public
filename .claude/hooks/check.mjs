@@ -2,7 +2,7 @@
 // workspaces this branch changed. Failures go back to Claude (exit 2) so it fixes them first.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const root = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
@@ -22,7 +22,9 @@ const changed = [
 		...git('diff', '--name-only', base).split('\n'),
 		...git('ls-files', '--others', '--exclude-standard').split('\n'),
 	]),
-].filter((file) => file && existsSync(path.join(root, file)));
+]
+	// Untracked nested repos (e.g. git worktrees) are listed as directories
+	.filter((file) => file && statSync(path.join(root, file), { throwIfNoEntry: false })?.isFile());
 
 const byWorkspace = workspaces
 	.map((name) => ({ name, files: changed.filter((file) => file.startsWith(`${name}/`)) }))
@@ -56,6 +58,13 @@ for (const { name, files } of byWorkspace) {
 	}
 }
 
+// A failure Claude can't fix (broken main, missing env) would otherwise block every stop forever
+const { stop_hook_active: retried } = JSON.parse(readFileSync(0, 'utf8'));
+if (failures.length > 0 && retried) {
+	const failed = failures.map((failure) => failure.split('\n')[0].replace('## ', '')).join(', ');
+	console.log(JSON.stringify({ systemMessage: `Checks still fail after a fix attempt: ${failed}` }));
+	process.exit(0);
+}
 if (failures.length > 0) {
 	console.error(
 		`Checks failed for your changes. Fix the code (never loosen a rule or add a suppression), then finish.\n\n${failures.join('\n\n')}`,

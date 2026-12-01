@@ -21,6 +21,7 @@ recipients_app/*.md verena@socialincome.org mikolaj@socialincome.org sandino@soc
 
 # Guardrails: the rules, checks and agent instructions every contribution is held to.
 # Last match wins, so these lines stay at the end.
+/CODEOWNERS raphael@socialincome.org manuel@socialincome.org nando@socialincome.org kevin@socialincome.org fabrice@socialincome.org marco@socialincome.org levi@smartive.ch michael@socialincome.org
 /AGENTS.md raphael@socialincome.org manuel@socialincome.org nando@socialincome.org kevin@socialincome.org fabrice@socialincome.org marco@socialincome.org levi@smartive.ch michael@socialincome.org
 /CLAUDE.md raphael@socialincome.org manuel@socialincome.org nando@socialincome.org kevin@socialincome.org fabrice@socialincome.org marco@socialincome.org levi@smartive.ch michael@socialincome.org
 /website/AGENTS.md raphael@socialincome.org manuel@socialincome.org nando@socialincome.org kevin@socialincome.org fabrice@socialincome.org marco@socialincome.org levi@smartive.ch michael@socialincome.org
