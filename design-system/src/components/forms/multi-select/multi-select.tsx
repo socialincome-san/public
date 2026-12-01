@@ -940,13 +940,11 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
 						aria-multiselectable="true"
 						aria-label="Available options"
 						variant="picker"
-						style={{
-							animationDuration: `${animationConfig?.duration ?? animation}s`,
-							animationDelay: `${animationConfig?.delay ?? 0}s`,
-							maxWidth: `min(${widthConstraints.maxWidth}, 85vw)`,
-							maxHeight: screenSize === 'mobile' ? '70vh' : '60vh',
-							touchAction: 'manipulation',
-						}}
+						animationDuration={animationConfig?.duration ?? animation}
+						animationDelay={animationConfig?.delay ?? 0}
+						maxWidth={`min(${widthConstraints.maxWidth}, 85vw)`}
+						maxHeight={screenSize === 'mobile' ? '70vh' : '60vh'}
+						touchAction="manipulation"
 						align={popoverAlign}
 						onEscapeKeyDown={() => setIsPopoverOpen(false)}
 					>
