@@ -3,30 +3,16 @@ import type { FullConfig } from '@playwright/test';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { smokeGlobalSetup } from '@smartive/utils/testing/playwright';
 import { execFileSync } from 'node:child_process';
-import { readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { BUILD_SOURCES_FILE, listBuildSources } from './build-sources';
 import { adminDatabaseUrl, databaseUrl, serverUrl, templateDatabaseName, workerCount, workerDatabaseName } from './stack';
-
-// Sources of the build; tests, stories and docs next to them are not part of it
-const BUILD_SOURCES = ['src', '../design-system/src'];
-const NOT_BUILT = /\.(test|stories)\.tsx?$|\.md$|\/tests\/|__screenshots__/;
-
-// A directory's own time changes when a file in it is added or deleted
-const newestSourceChange = (directory: string): number =>
-	readdirSync(directory, { withFileTypes: true }).reduce((newest, entry) => {
-		const path = join(directory, entry.name);
-		if (NOT_BUILT.test(path)) {
-			return newest;
-		}
-
-		return Math.max(newest, entry.isDirectory() ? newestSourceChange(path) : statSync(path).mtimeMs);
-	}, statSync(directory).mtimeMs);
 
 // `npx playwright test` runs against the last build: without this, a change to src/ that was not rebuilt passes
 const assertBuildIsCurrent = () => {
 	const builtAt = statSync('.next/BUILD_ID').mtimeMs;
-	const changedAt = Math.max(...BUILD_SOURCES.map(newestSourceChange));
-	if (changedAt > builtAt) {
+	const built = existsSync(BUILD_SOURCES_FILE) ? readFileSync(BUILD_SOURCES_FILE, 'utf8') : undefined;
+	const sources = listBuildSources();
+	if (built !== sources.join('\n') || sources.some((file) => statSync(file).mtimeMs > builtAt)) {
 		throw new Error('The build is older than the code in src/: run `npm run e2e:build` (or `npm run test:e2e`).');
 	}
 };

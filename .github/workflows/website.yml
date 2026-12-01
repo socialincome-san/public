@@ -247,6 +247,8 @@ jobs:
     outputs:
       flaky: ${{ steps.flaky.outputs.tests }}
       flaky-listed: ${{ steps.flaky.outcome == 'success' }}
+      # A failed shard may have left no report, so its flaky tests can be missing
+      flaky-complete: ${{ steps.flaky.outcome == 'success' && needs.e2e-shard.result == 'success' }}
     if: ${{ !cancelled() }}
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-jammy@sha256:b0ee5ce5e14ac42c394c0564a0a30adbda052153c611561bb2d31263593d6dd8
@@ -373,6 +375,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           FLAKY: ${{ needs.e2e.outputs.flaky }}
           FLAKY_LISTED: ${{ needs.e2e.outputs.flaky-listed }}
+          FLAKY_COMPLETE: ${{ needs.e2e.outputs.flaky-complete }}
           RUN_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           marker='<!-- e2e-report -->'
@@ -415,10 +418,15 @@ jobs:
           if [ "$FLAKY_LISTED" != true ]; then
             text+="### ❔ Flaky tests unknown"$'\n\n'
             text+="The merged report of the latest run could not be read, see the run's logs."$'\n'
-          elif [ -n "$FLAKY" ]; then
+          elif [ -n "$FLAKY" ] || [ "$FLAKY_COMPLETE" != true ]; then
             text+="### 🔁 Flaky tests in the latest run"$'\n\n'
-            text+="They failed first and passed on the retry:"$'\n\n'
-            while read -r test; do text+="- $test"$'\n'; done <<<"$FLAKY"
+            if [ "$FLAKY_COMPLETE" != true ]; then
+              text+="A shard failed, so its flaky tests may be missing here."$'\n\n'
+            fi
+            if [ -n "$FLAKY" ]; then
+              text+="They failed first and passed on the retry:"$'\n\n'
+              while read -r test; do text+="- $test"$'\n'; done <<<"$FLAKY"
+            fi
           fi
 
           # The first one of each page: no `| head`, which kills gh with SIGPIPE under pipefail
