@@ -12,6 +12,7 @@ const meta = {
 	},
 	args: {
 		homeHref: '/portal',
+		homeLabel: 'Portal home',
 		links: [
 			{ href: '/portal/monitoring/payout-confirmation', label: 'Monitoring', active: true },
 			{ href: '/portal/management/recipients', label: 'Management', active: false },

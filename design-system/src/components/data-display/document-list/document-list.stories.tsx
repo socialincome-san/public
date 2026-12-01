@@ -21,12 +21,16 @@ const meta = {
 			},
 		],
 	},
+	// The rows need the list of a group; the Group and Empty stories render their own
 	decorators: [
-		(Story) => (
-			<DocumentListGroup title="2025">
+		(Story, { parameters }) =>
+			parameters.standalone ? (
 				<Story />
-			</DocumentListGroup>
-		),
+			) : (
+				<DocumentListGroup title="2025">
+					<Story />
+				</DocumentListGroup>
+			),
 	],
 	parameters: {
 		docs: {
@@ -84,7 +88,7 @@ export const WithoutAuthors: Story = {
 };
 
 export const Group: Story = {
-	decorators: [],
+	parameters: { standalone: true },
 	render: () => (
 		<DocumentListGroup
 			title="2025"
@@ -131,6 +135,6 @@ export const Group: Story = {
 };
 
 export const Empty: Story = {
-	decorators: [],
+	parameters: { standalone: true },
 	render: () => <DocumentListEmpty message="No documents match your search." />,
 };

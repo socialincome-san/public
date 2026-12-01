@@ -80,17 +80,17 @@ export const openStory = async (page: Page, storyId: string) => {
 	});
 };
 
-type A11yOptions = {
-	/** Elements we do not control, e.g. a Radix focus proxy. */
-	exclude?: string;
-	/** axe rules a component still breaks. Each entry is a bug to fix, not a setting. */
-	knownIssues?: string[];
-};
-
-/** Runs axe on the page as it is now, e.g. after opening a menu or dialog in a test. */
-export const expectNoA11yViolations = async (page: Page, { exclude, knownIssues = [] }: A11yOptions = {}) => {
+/**
+ * Runs axe on the page as it is now, e.g. after opening a menu or dialog in a test.
+ * `exclude` skips elements we do not control, e.g. a Radix focus proxy.
+ */
+export const expectNoA11yViolations = async (page: Page, { exclude }: { exclude?: string } = {}) => {
 	// document-title: next/image with `preload` empties the title of Storybook's iframe; pages get theirs from the website.
-	const builder = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).disableRules(['document-title', ...knownIssues]);
+	// An open Radix overlay hides the rest of the page (`data-aria-hidden`) and keeps focus inside, out of reach.
+	const builder = new AxeBuilder({ page })
+		.withTags(['wcag2a', 'wcag2aa'])
+		.disableRules(['document-title'])
+		.exclude('[data-aria-hidden="true"]');
 	const { violations } = await (exclude ? builder.exclude(exclude) : builder).analyze();
 
 	expect(violations, `Accessibility issues found in: ${page.url()}\n${JSON.stringify(violations, null, 2)}`).toEqual([]);
@@ -100,11 +100,11 @@ export const expectNoA11yViolations = async (page: Page, { exclude, knownIssues 
  * One test per story of the file: no axe violations, and the story looks as in its screenshot
  * (`tests/__screenshots__/<story id>.png`).
  */
-export const storyTestsFor = (fileName: string, { knownA11yIssues }: { knownA11yIssues?: string[] } = {}): void => {
+export const storyTestsFor = (fileName: string): void => {
 	for (const story of loadStories(fileName)) {
 		test(story.name, async ({ page }) => {
 			await openStory(page, story.id);
-			await expectNoA11yViolations(page, { knownIssues: knownA11yIssues });
+			await expectNoA11yViolations(page);
 			// The whole id, as some folders hold several story files (Foundations).
 			const name = `${story.id}.png`;
 			const root = page.locator('#storybook-root');

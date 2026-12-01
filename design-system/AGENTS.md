@@ -55,9 +55,6 @@ fails when a story file has no spec. Interactions go in further tests of
 the same spec, using `openStory` and `expectNoA11yViolations`. Do not
 add a second UI test runner.
 
-- `knownA11yIssues` lists the axe rules a component still breaks. Each
-  entry is a bug: fix the component and remove it, never add one to get
-  a new story through.
 - The browser emulates `prefers-reduced-motion` and blocks requests to
   other hosts, so screenshots are stable.
 

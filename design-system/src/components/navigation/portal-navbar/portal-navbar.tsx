@@ -18,14 +18,16 @@ export type PortalNavbarLink = {
 
 export type PortalNavbarProps = {
 	homeHref: string;
+	// Names the logo link, which has no text
+	homeLabel: string;
 	links: PortalNavbarLink[];
 	programMenu: Omit<PortalProgramMenuProps, 'variant'>;
 	userMenu: Omit<PortalUserMenuProps, 'variant' | 'align' | 'onNavigate'>;
 };
 
-const PortalNavbarDesktop = ({ homeHref, links, programMenu, userMenu }: PortalNavbarProps) => (
+const PortalNavbarDesktop = ({ homeHref, homeLabel, links, programMenu, userMenu }: PortalNavbarProps) => (
 	<nav className="w-site-width max-w-content mx-auto flex h-20 items-center justify-between">
-		<Link href={homeHref}>
+		<Link href={homeHref} aria-label={homeLabel}>
 			<SILogo />
 		</Link>
 

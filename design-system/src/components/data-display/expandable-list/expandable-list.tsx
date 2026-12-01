@@ -84,12 +84,16 @@ export const ExpandableListItem = ({
 				className={cn('mt-4 gap-4 @2xl:grid @2xl:auto-cols-fr @2xl:grid-flow-col', open ? 'grid' : 'hidden')}
 			>
 				{fields.map((field) => (
-					<div key={field.label} className="min-w-0 border-t pt-4 @2xl:border-t-0 @2xl:pt-0">
-						<div className="flex items-center justify-between gap-3 @2xl:flex-col @2xl:items-start @2xl:gap-1">
-							<dt className="text-muted-foreground text-xs">{field.label}</dt>
-							<dd className="flex">{field.value}</dd>
-						</div>
-						{open && field.detail !== undefined && <dd className="mt-2 text-sm break-words">{field.detail}</dd>}
+					// dt and dd directly in the div: a dl allows one wrapper per group, not two
+					<div
+						key={field.label}
+						className="grid min-w-0 grid-cols-[1fr_auto] items-center gap-x-3 border-t pt-4 @2xl:grid-cols-1 @2xl:gap-y-1 @2xl:border-t-0 @2xl:pt-0"
+					>
+						<dt className="text-muted-foreground text-xs">{field.label}</dt>
+						<dd className="flex">{field.value}</dd>
+						{open && field.detail !== undefined && (
+							<dd className="col-span-full mt-2 text-sm break-words @2xl:mt-1">{field.detail}</dd>
+						)}
 					</div>
 				))}
 			</dl>

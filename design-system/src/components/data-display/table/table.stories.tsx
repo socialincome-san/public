@@ -64,7 +64,7 @@ export const Sizes: Story = {
 
 export const StickyHeader: Story = {
 	render: () => (
-		<div className="h-64 overflow-y-auto">
+		<TableFrame maxHeight="sm">
 			<Table stickyHeader>
 				<TableHeader sticky>
 					<TableRow>
@@ -81,7 +81,7 @@ export const StickyHeader: Story = {
 					))}
 				</TableBody>
 			</Table>
-		</div>
+		</TableFrame>
 	),
 };
 

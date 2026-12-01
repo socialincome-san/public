@@ -65,7 +65,14 @@ type TableFrameProps = {
 
 /** A card-like panel around a table; wide tables scroll sideways inside it, and it is the scroll container a sticky header sticks to */
 const TableFrame = ({ children, maxHeight = 'none' }: TableFrameProps) => (
-	<div className={`bg-card overflow-x-auto rounded-xl border ${maxHeight === 'sm' ? 'max-h-96 overflow-y-auto' : ''}`}>
+	// Focusable, so keyboard users can scroll it
+	<div
+		tabIndex={0}
+		className={cn(
+			'bg-card focus-visible:ring-ring overflow-x-auto rounded-xl border focus-visible:ring-2 focus-visible:outline-none',
+			maxHeight === 'sm' && 'max-h-96 overflow-y-auto',
+		)}
+	>
 		{children}
 	</div>
 );
