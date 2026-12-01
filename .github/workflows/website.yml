@@ -394,7 +394,7 @@ jobs:
 
           image() { echo "<img src=\"https://github.com/$REPO/raw/$1/$2\" width=\"300\">"; }
 
-          text="$marker"$'\n'
+          text="$marker"$'\n'"<!-- e2e-run: $RUN_SHA -->"$'\n'
           if [ -n "$screenshots" ]; then
             count=$(wc -l <<<"$screenshots" | tr -d ' ')
             text+="### ⚠️ This PR changes $count screenshot(s)"$'\n\n'
@@ -425,7 +425,15 @@ jobs:
           comment=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
             --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | contains(\"$marker\"))) | .id] | first // empty")
           comment=${comment%%$'\n'*}
-          if [ "$text" = "$marker"$'\n' ]; then
+          # The snapshot commit's own run may have reported already: an older run must not replace that
+          if [ -n "$comment" ] && [ "$head_sha" != "$RUN_SHA" ]; then
+            body=$(gh api "repos/$REPO/issues/comments/$comment" --jq .body)
+            if [[ "$body" == *"<!-- e2e-run: $head_sha -->"* ]]; then
+              echo "The run of $head_sha has reported already."
+              exit 0
+            fi
+          fi
+          if [ "$text" = "$marker"$'\n'"<!-- e2e-run: $RUN_SHA -->"$'\n' ]; then
             # Nothing to report: only clear an earlier warning
             [ -z "$comment" ] && exit 0
             text+="✅ No screenshot changes and no flaky tests."
