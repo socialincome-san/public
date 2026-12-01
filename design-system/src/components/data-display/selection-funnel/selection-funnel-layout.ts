@@ -1,7 +1,7 @@
 import { type Point, type Viewport } from './selection-funnel-projection';
 
 const GOLDEN_ANGLE = 2.39996;
-// Program circles visible across the width; one more is cut off beyond each edge
+// Program wallets visible across the width; one more is cut off beyond each edge
 export const PROGRAM_COLUMNS = 12;
 export const WINNER_COUNT = 10;
 
@@ -29,21 +29,26 @@ export const getPoolOffset = (index: number, count: number, radius: number): Poi
 
 export const getPoolRadius = ({ width, height }: Viewport) => Math.min(width, height) * 0.2;
 
-type ProgramCircle = { x: number; column: number };
+// Height of a wallet for its width, as in the Wallet component without images
+const WALLET_ASPECT = 0.65;
 
-export type ProgramRow = { y: number; radius: number; circles: ProgramCircle[] };
+type ProgramWallet = { x: number; column: number };
+
+// `y` is the middle of the wallets
+export type ProgramRow = { y: number; width: number; height: number; wallets: ProgramWallet[] };
 
 export const getProgramRow = ({ width, height }: Viewport): ProgramRow => {
 	const spacing = width / PROGRAM_COLUMNS;
-	const circles: ProgramCircle[] = [];
+	const wallets: ProgramWallet[] = [];
 	for (let column = -1; column <= PROGRAM_COLUMNS; column++) {
-		circles.push({ column, x: (column + 0.5) * spacing });
+		wallets.push({ column, x: (column + 0.5) * spacing });
 	}
+	const walletWidth = Math.min(spacing * 0.8, height * 0.2);
 
-	return { y: height * 0.88, radius: Math.min(spacing * 0.34, height * 0.075), circles };
+	return { y: height * 0.87, width: walletWidth, height: walletWidth * WALLET_ASPECT, wallets };
 };
 
-// The middle columns only: the outer ones fade out and only hint that the row goes on
+// The middle columns only: the outer wallets fade out and only hint that the row goes on
 export const isMiddleColumn = (column: number) => column >= 1 && column <= PROGRAM_COLUMNS - 2;
 
 // Distinct pool indices, in the order they are drawn
@@ -66,12 +71,17 @@ export const assignPrograms = (winnerCount: number, seed: number) => {
 	return Array.from({ length: winnerCount }, () => 1 + Math.floor(random() * middleCount));
 };
 
-// Where the k-th of n people sits in a program circle
-export const getSeatOffset = (seat: number, seats: number, radius: number): Point => {
-	if (seats <= 1) {
-		return { x: 0, y: 0 };
-	}
-	const angle = (seat / seats) * Math.PI * 2 - Math.PI / 2;
+const SEATS_PER_LINE = 4;
 
-	return { x: Math.cos(angle) * radius * 0.5, y: Math.sin(angle) * radius * 0.5 };
+// Where the k-th of n people sits on the front pocket of a wallet, from the wallet's middle: side by side, four to a line
+export const getSeatOffset = (seat: number, seats: number, walletWidth: number): Point => {
+	const line = Math.floor(seat / SEATS_PER_LINE);
+	const lines = Math.ceil(seats / SEATS_PER_LINE);
+	const inLine = Math.min(SEATS_PER_LINE, seats - line * SEATS_PER_LINE);
+	const gap = walletWidth * 0.2;
+
+	return {
+		x: (seat - line * SEATS_PER_LINE - (inLine - 1) / 2) * gap,
+		y: walletWidth * 0.1 + (line - (lines - 1) / 2) * gap,
+	};
 };

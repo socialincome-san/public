@@ -288,7 +288,7 @@ export const getSelectionFunnelStats = async (): Promise<Result<SelectionFunnelS
 		countriesResult.success ? countries.reduce((total, stats) => total + pick(stats), 0) : null;
 
 	return resultOk({
-		communityCount: localPartnersResult.success ? localPartnersResult.data : null,
+		partnerCount: localPartnersResult.success ? localPartnersResult.data : null,
 		poolCount: candidatesResult.success ? candidatesResult.data.count : null,
 		recipientCount: sumCountries((stats) => stats.recipientsCount),
 		programCount: sumCountries((stats) => stats.programsCount),

@@ -574,12 +574,10 @@
 		"circle-more": "{circle} und {count, plural, one {# weiterer Kreis} other {# weitere Kreise}}"
 	},
 	"selection-funnel": {
-		"position": "Schritt {step}/{total}",
 		"previous": "Vorheriger Schritt",
 		"next-step": "Nächster Schritt",
 		"next": "Weiter: {name}",
 		"start-over": "Von vorne",
-		"source": "Quelle",
 		"programs": "Unsere Programme"
 	}
 }

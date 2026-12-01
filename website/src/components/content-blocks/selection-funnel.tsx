@@ -17,15 +17,24 @@ type Props = {
 	placement?: 'page' | 'article';
 };
 
-type CountKey = keyof SelectionFunnelStats;
-
 // The map shows seven stages; further steps would have no picture
 const MAX_STEPS = 7;
 
-const PLACEHOLDER_REGEX = /\{(communityCount|poolCount|recipientCount|programCount)\}/g;
+// The map's countries, in the order of the title; the fourth step shows them as flags after its name
+const COUNTRY_CODES = ['SL', 'GH', 'LR'];
+const COUNTRIES_STEP = 3;
+
+// Nothing records communities, so editors type that number in
+type CountKey = keyof SelectionFunnelStats | 'communityCount';
+
+const PLACEHOLDER_REGEX = /\{(partnerCount|communityCount|poolCount|recipientCount|programCount)\}/g;
 
 const isCountKey = (key: string): key is CountKey =>
-	key === 'communityCount' || key === 'poolCount' || key === 'recipientCount' || key === 'programCount';
+	key === 'partnerCount' ||
+	key === 'communityCount' ||
+	key === 'poolCount' ||
+	key === 'recipientCount' ||
+	key === 'programCount';
 
 // A live number of 0 means the data is missing rather than that nobody is there, so the editor's number stands in
 const pickCount = (live: number | null | undefined, fallback: string | undefined) => {
@@ -48,12 +57,20 @@ export const SelectionFunnelBlock = async ({ blok, lang, placement = 'page' }: P
 	const [statsResult, t] = await Promise.all([getSelectionFunnelStatsAction(), getTranslations('website-common')]);
 	const stats = statsResult.success ? statsResult.data : null;
 	const counts: Record<CountKey, number | null> = {
-		communityCount: pickCount(stats?.communityCount, blok.communityCount),
+		partnerCount: pickCount(stats?.partnerCount, blok.partnerCount),
+		communityCount: pickCount(null, blok.communityCount),
 		poolCount: pickCount(stats?.poolCount, blok.poolCount),
 		recipientCount: pickCount(stats?.recipientCount, blok.recipientCount),
 		programCount: pickCount(stats?.programCount, blok.programCount),
 	};
 	const format = new Intl.NumberFormat(lang);
+	const regionNames = new Intl.DisplayNames(lang, { type: 'region' });
+	const countries = COUNTRY_CODES.map((code) => ({ code: code.toLowerCase(), name: regionNames.of(code) ?? code }));
+	// The flags stand for the country names on screen; the next button reads them out
+	const spokenName = (index: number) =>
+		index === COUNTRIES_STEP
+			? `${steps[index].name} ${new Intl.ListFormat(lang).format(countries.map(({ name }) => name))}`
+			: steps[index].name;
 	// Editors write {poolCount} and the like into the texts; a number nobody knows keeps its placeholder, so they see it
 	const fill = (text = '') =>
 		text.replace(PLACEHOLDER_REGEX, (placeholder, key: string) => {
@@ -66,24 +83,19 @@ export const SelectionFunnelBlock = async ({ blok, lang, placement = 'page' }: P
 		<SelectionFunnelView
 			title={blok.heading}
 			description={blok.intro}
-			introCaption={fill(blok.introCaption)}
 			appearance={blok.appearance === 'light' ? 'light' : 'dark'}
+			countries={countries}
 			steps={steps.map((step, index) => ({
 				name: step.name,
-				kind: step.kind,
 				number: fill(step.number),
-				label: fill(step.label),
-				caption: fill(step.caption),
+				title: fill(step.title),
 				text: fill(step.text),
-				sourceHref: step.sourceUrl,
-				position: t('selection-funnel.position', { step: index + 1, total: steps.length }),
-				nextLabel: steps[index + 1] ? t('selection-funnel.next', { name: steps[index + 1].name }) : undefined,
+				nextLabel: steps[index + 1] ? t('selection-funnel.next', { name: spokenName(index + 1) }) : undefined,
 			}))}
 			labels={{
 				previous: t('selection-funnel.previous'),
 				next: t('selection-funnel.next-step'),
 				startOver: t('selection-funnel.start-over'),
-				source: t('selection-funnel.source'),
 				programs: t('selection-funnel.programs'),
 			}}
 		/>

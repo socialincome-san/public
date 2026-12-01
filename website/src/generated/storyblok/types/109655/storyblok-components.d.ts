@@ -1130,10 +1130,10 @@ export interface RunwayMonthGrid {
 export interface SelectionFunnel {
   heading: string;
   intro?: string;
-  introCaption?: string;
   steps?: SelectionFunnelStep[];
   appearance?: "" | "dark" | "light";
   wide?: boolean;
+  partnerCount?: string;
   communityCount?: string;
   poolCount?: string;
   recipientCount?: string;
@@ -1148,10 +1148,8 @@ export interface SelectionFunnel {
 
 export interface SelectionFunnelStep {
   name: string;
-  kind?: string;
   number?: string;
-  label?: string;
-  caption?: string;
+  title?: string;
   text?: string;
   sourceUrl?: string;
   component: "selectionFunnelStep";
