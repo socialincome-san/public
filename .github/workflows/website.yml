@@ -246,6 +246,7 @@ jobs:
       - e2e-shard
     outputs:
       flaky: ${{ steps.flaky.outputs.tests }}
+      flaky-listed: ${{ steps.flaky.outcome == 'success' }}
     if: ${{ !cancelled() }}
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-jammy@sha256:b0ee5ce5e14ac42c394c0564a0a30adbda052153c611561bb2d31263593d6dd8
@@ -371,15 +372,25 @@ jobs:
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           FLAKY: ${{ needs.e2e.outputs.flaky }}
+          FLAKY_LISTED: ${{ needs.e2e.outputs.flaky-listed }}
+          RUN_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           marker='<!-- e2e-report -->'
           max_rows=30
           pr=$(gh api "repos/$REPO/pulls/$PR")
-          # The head after CI's snapshot commit, which the e2e job pushed before this job started
           head_sha=$(jq -r '.head.sha' <<<"$pr")
           base_sha=$(jq -r '.base.sha' <<<"$pr")
+          # A newer push has its own run, which reports. CI's snapshot commit on top of this run's commit counts as this run.
+          if [ "$head_sha" != "$RUN_SHA" ]; then
+            head_commit=$(gh api "repos/$REPO/commits/$head_sha" --jq '[.commit.author.email, .parents[0].sha] | @tsv')
+            if [ "$head_commit" != "actions@github.com"$'\t'"$RUN_SHA" ]; then
+              echo "The PR moved on to $head_sha; its run reports."
+              exit 0
+            fi
+          fi
+          # A renamed screenshot has its before image under the previous name
           screenshots=$(gh api --paginate "repos/$REPO/pulls/$PR/files" \
-            --jq '.[] | select(.filename | test("__screenshots__/.*\\.png$")) | [.status, .filename] | @tsv')
+            --jq '.[] | select(.filename | test("__screenshots__/.*\\.png$")) | [.status, .filename, .previous_filename // .filename] | @tsv')
 
           image() { echo "<img src=\"https://github.com/$REPO/raw/$1/$2\" width=\"300\">"; }
 
@@ -390,8 +401,8 @@ jobs:
             text+="CI updates screenshots instead of failing. Check that the changes are intended."$'\n\n'
             text+="<details><summary>Before / after</summary>"$'\n\n'
             text+="| Screenshot | Before | After |"$'\n'"| --- | --- | --- |"$'\n'
-            while IFS=$'\t' read -r status file; do
-              before=$([ "$status" = added ] && echo "new" || image "$base_sha" "$file")
+            while IFS=$'\t' read -r status file previous; do
+              before=$([ "$status" = added ] && echo "new" || image "$base_sha" "$previous")
               after=$([ "$status" = removed ] && echo "removed" || image "$head_sha" "$file")
               name=${file#*__screenshots__/}
               text+="| ${name//|/\\|} | $before | $after |"$'\n'
@@ -401,7 +412,10 @@ jobs:
             fi
             text+=$'\n'"</details>"$'\n\n'
           fi
-          if [ -n "$FLAKY" ]; then
+          if [ "$FLAKY_LISTED" != true ]; then
+            text+="### ❔ Flaky tests unknown"$'\n\n'
+            text+="The merged report of the latest run could not be read, see the run's logs."$'\n'
+          elif [ -n "$FLAKY" ]; then
             text+="### 🔁 Flaky tests in the latest run"$'\n\n'
             text+="They failed first and passed on the retry:"$'\n\n'
             while read -r test; do text+="- $test"$'\n'; done <<<"$FLAKY"

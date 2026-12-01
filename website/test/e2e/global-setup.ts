@@ -11,6 +11,7 @@ import { adminDatabaseUrl, databaseUrl, serverUrl, templateDatabaseName, workerC
 const BUILD_SOURCES = ['src', '../design-system/src'];
 const NOT_BUILT = /\.(test|stories)\.tsx?$|\.md$|\/tests\/|__screenshots__/;
 
+// A directory's own time changes when a file in it is added or deleted
 const newestSourceChange = (directory: string): number =>
 	readdirSync(directory, { withFileTypes: true }).reduce((newest, entry) => {
 		const path = join(directory, entry.name);
@@ -19,7 +20,7 @@ const newestSourceChange = (directory: string): number =>
 		}
 
 		return Math.max(newest, entry.isDirectory() ? newestSourceChange(path) : statSync(path).mtimeMs);
-	}, 0);
+	}, statSync(directory).mtimeMs);
 
 // `npx playwright test` runs against the last build: without this, a change to src/ that was not rebuilt passes
 const assertBuildIsCurrent = () => {
