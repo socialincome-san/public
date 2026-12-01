@@ -9,8 +9,8 @@ const NOT_BUILT = /\.(test|stories)\.tsx?$|\.md$|\/tests\/|__screenshots__|(^|\/
 const BUILD_ENV_FILE = '.env.test';
 
 /**
- * Written by `npm run e2e:build` before the build, so a change during the build counts too, and moved into `.next`
- * after it: `next build` empties `.next` except its cache. The global setup compares it with the sources, so a
+ * Written by `npm run e2e:build` after `prebuild` generated its code into src/ and before `next build`, so a change
+ * during the build counts too, and moved into `.next` after it: `next build` empties `.next` except its cache. The global setup compares it with the sources, so a
  * deleted file counts too.
  */
 export const PENDING_BUILD_SOURCES_FILE = '.next/cache/e2e-build-sources.txt';
