@@ -299,17 +299,20 @@ jobs:
         if: env.SKIP_SNAPSHOT_UPDATE != 'true' && needs.e2e-shard.result == 'success'
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
+      # Rebased: the design system's story tests may have pushed their snapshots in the meantime
       - name: Commit and push updated snapshots
         if: env.SKIP_SNAPSHOT_UPDATE != 'true' && needs.e2e-shard.result == 'success'
-        uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7
-        with:
-          commit_message: "chore: update snapshots (CI auto-commit)"
-          branch: ${{ github.head_ref }}
-          commit_user_name: github-actions
-          commit_user_email: actions@github.com
-          file_pattern: |
-            **/__screenshots__/**
-            **/snapshots/**
+        shell: bash
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add -- website/test/__screenshots__
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: update snapshots (CI auto-commit)"
+          git pull --rebase origin "$BRANCH"
+          git push origin "HEAD:$BRANCH"
 
       - name: Fail if a shard failed
         if: needs.e2e-shard.result != 'success'
