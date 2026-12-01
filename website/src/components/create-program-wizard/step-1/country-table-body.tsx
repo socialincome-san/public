@@ -50,7 +50,10 @@ export const CountryTableBody = ({ rows, selectable, value, openIds, onToggleRow
 
 			<div className="hidden @[52rem]:block">
 				{/* In the wizard the table shares a modal with other content, so it scrolls; on its own page it grows with the page */}
-				<TableFrame maxHeight={selectable ? 'sm' : 'none'}>
+				<TableFrame
+					label={selectable ? t('step1.choose_country') : t('step1.feasibility_title')}
+					maxHeight={selectable ? 'sm' : 'none'}
+				>
 					<Table stickyHeader layout="fixed">
 						<TableHeader sticky>
 							<TableRow>

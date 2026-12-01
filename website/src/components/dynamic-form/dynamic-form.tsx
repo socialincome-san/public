@@ -9,7 +9,7 @@ import {
 } from '@socialincome/design-system/data-display/accordion/accordion';
 import { Combobox } from '@socialincome/design-system/forms/combo-box/combo-box';
 import { DatePicker } from '@socialincome/design-system/forms/date-picker/date-picker';
-import { Form, FormControl, FormField, FormItem, FormMessage } from '@socialincome/design-system/forms/form/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@socialincome/design-system/forms/form/form';
 import { Input } from '@socialincome/design-system/forms/input/input';
 import { Label } from '@socialincome/design-system/forms/label/label';
 import { MultiSelect } from '@socialincome/design-system/forms/multi-select/multi-select';
@@ -394,7 +394,7 @@ const GenericFormField = ({
 						key={optionKey}
 						render={({ field }) => (
 							<FormItem>
-								<Label>{label}</Label>
+								<FormLabel>{label}</FormLabel>
 								<FormControl>
 									<MultiSelect
 										modalPopover
@@ -422,7 +422,7 @@ const GenericFormField = ({
 						key={optionKey}
 						render={() => (
 							<FormItem>
-								<Label>{label}</Label>
+								<FormLabel>{label}</FormLabel>
 								<FormControl>
 									<Input
 										placeholder={readOnly ? '-' : formFieldSchema.placeholder}
@@ -444,7 +444,7 @@ const GenericFormField = ({
 						render={({ field }) => (
 							<FormItem>
 								<div className="flex items-center justify-between gap-2">
-									<Label>{label}</Label>
+									<FormLabel>{label}</FormLabel>
 									{isOptional(option, zodSchema, parentOption) && !readOnly && field.value ? (
 										<button
 											type="button"
@@ -490,7 +490,7 @@ const GenericFormField = ({
 							key={optionKey}
 							render={({ field }) => (
 								<FormItem>
-									<Label>{label}</Label>
+									<FormLabel>{label}</FormLabel>
 									<FormControl>
 										<Combobox
 											options={items}
@@ -517,7 +517,7 @@ const GenericFormField = ({
 						key={optionKey}
 						render={({ field }) => (
 							<FormItem>
-								<Label>{label}</Label>
+								<FormLabel>{label}</FormLabel>
 								<Select
 									value={field.value}
 									onValueChange={(value) => {
@@ -577,7 +577,7 @@ const GenericFormField = ({
 						key={optionKey}
 						render={() => (
 							<FormItem>
-								<Label>{label}</Label>
+								<FormLabel>{label}</FormLabel>
 								<FormControl>
 									<Input
 										type="number"

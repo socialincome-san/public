@@ -25,6 +25,8 @@ export const Navbar = ({ sessions }: NavbarProps) => {
 	return (
 		<PortalNavbar
 			homeHref="/portal"
+			homeLabel="Portal home"
+			menuLabel="Menu"
 			links={links}
 			programMenu={{
 				label: 'Programs',

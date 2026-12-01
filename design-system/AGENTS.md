@@ -44,6 +44,42 @@ Reference: `src/components/actions/button/button.tsx`.
 - Jest tests (`*.test.tsx`) only for real logic; stories cover visual
   states.
 
+## Story Tests
+
+Every story file has a Playwright spec next to it,
+`<name>/tests/<name>.spec.ts`, that calls `storyTestsFor`
+(`test/helpers/playwright.ts`): one test per story, no axe violations
+(WCAG 2 A/AA) and its screenshot
+(`tests/__screenshots__/<story id>.png`). Axe runs again on a small
+screen, for markup hidden at the desktop size.
+`test/story-coverage.spec.ts` fails when a story file has no spec or a
+screenshot has no story. Interactions go in further tests of the same
+spec, using `openStory`, `expectNoA11yViolations` and
+`expectStoryScreenshot` (name: `<story id>-<state>.png`), e.g. the open
+dialogs in `dialog.spec.ts`. Do not add a second UI test runner.
+
+- The browser emulates `prefers-reduced-motion` and blocks requests to
+  other hosts, so screenshots are stable.
+- Open overlays render outside the story root, so their screenshots show
+  the page.
+
+Needs Docker. In `design-system/`:
+
+```bash
+npm run test:e2e         # build Storybook, browser up, all stories
+npx playwright test alert # after a build: only matching files
+npm run test:e2e:update  # write screenshots after an intended change
+npm run test:e2e:ui      # Playwright UI mode
+npm run test:e2e:debug   # headed in a local browser, no screenshots
+npm run e2e:down         # stop the Docker browser
+```
+
+Screenshots come from the Linux Chromium of the Playwright image:
+locally in Docker (`docker-compose.yml`), in CI the job runs in it. CI
+(`.github/workflows/design-system.yml`) runs three shards and commits
+changed screenshots to the pull request, like the website's E2E tests;
+review them in the diff.
+
 ### No `className` or `style`
 
 Components own their styling and never accept `className`, `*ClassName`

@@ -43,6 +43,7 @@ export const PayoutControls = ({
 
 				<Slider
 					data-testid="program-duration-slider"
+					aria-label={t('step3.payout_controls.program_duration')}
 					min={6}
 					max={60}
 					step={1}
@@ -64,6 +65,7 @@ export const PayoutControls = ({
 
 				<Slider
 					data-testid="payout-per-interval-slider"
+					aria-label={t('step3.payout_controls.payout_per_interval')}
 					min={payoutPerIntervalMin}
 					max={payoutPerIntervalMax}
 					step={1}

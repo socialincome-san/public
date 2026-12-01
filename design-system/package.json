@@ -14,13 +14,19 @@
 	"scripts": {
 		"storybook": "storybook dev -p 6006 --no-open",
 		"build-storybook": "storybook build",
-		"lint": "node --test eslint-rules/*.test.mjs && eslint src .storybook",
-		"lint:fix": "eslint src .storybook --fix",
+		"lint": "node --test eslint-rules/*.test.mjs && eslint src .storybook test playwright.config.ts",
+		"lint:fix": "eslint src .storybook test playwright.config.ts --fix",
 		"format:check": "prettier --check . --config prettier.config.cjs",
 		"format:fix": "prettier --write . --config prettier.config.cjs",
 		"typecheck": "tsc --noEmit",
 		"check:unused": "knip --config knip.config.ts",
-		"test:unit": "jest --forceExit"
+		"test:unit": "jest --forceExit",
+		"test:e2e": "npm run build-storybook && npm run e2e:up && playwright test",
+		"test:e2e:update": "npm run build-storybook && npm run e2e:up && playwright test --update-snapshots=changed",
+		"test:e2e:ui": "npm run build-storybook && npm run e2e:up && playwright test --ui",
+		"test:e2e:debug": "npm run build-storybook && E2E_LOCAL_BROWSER=1 playwright test --headed",
+		"e2e:up": "docker compose up -d --wait",
+		"e2e:down": "docker compose down"
 	},
 	"peerDependencies": {
 		"next": "16.4.6",
@@ -60,6 +66,8 @@
 		"vaul": "1.1.2"
 	},
 	"devDependencies": {
+		"@axe-core/playwright": "4.14.1",
+		"@playwright/test": "1.65.1",
 		"@smartive/eslint-config": "10.0.0",
 		"@smartive/prettier-config": "3.1.2",
 		"@storybook/addon-a11y": "10.6.9",
@@ -74,6 +82,7 @@
 		"@typescript-eslint/parser": "8.74.0",
 		"eslint": "10.16.0",
 		"eslint-plugin-react": "7.37.5",
+		"http-server": "14.1.1",
 		"jest": "30.5.2",
 		"jest-environment-jsdom": "30.5.2",
 		"knip": "6.49.0",
