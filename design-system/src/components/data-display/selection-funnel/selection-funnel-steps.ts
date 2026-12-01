@@ -1,7 +1,9 @@
 import { type Camera } from './selection-funnel-projection';
 
-// World, Africa, Sub-Sahara, countries, communities, pool, draw
+// Everyone, extreme poverty, Sub-Saharan Africa, countries, communities, candidates, recipients
 export const STEP_COUNT = 7;
+const POVERTY_STEP = 1;
+export const COUNTRIES_STEP = 3;
 export const POOL_STEP = 5;
 export const DRAW_STEP = 6;
 
@@ -9,9 +11,11 @@ export const DRAW_STEP = 6;
 export const STEP_DURATIONS_MS = [6500, 4500, 4500, 4500, 4500, 4500, 9500];
 
 const WEST_AFRICA: Camera = { lon: -6.5, lat: 7.8, zoom: 15 };
+// The world dots run from 56°S to 76°N; 10°N puts them in the middle of the canvas
+const WORLD: Camera = { lon: 10, lat: 10, zoom: 1 };
 export const STEP_CAMERAS: readonly Camera[] = [
-	{ lon: 10, lat: 12, zoom: 1 },
-	{ lon: 18, lat: 3, zoom: 2.3 },
+	WORLD,
+	WORLD,
 	{ lon: 18, lat: -6, zoom: 2.7 },
 	WEST_AFRICA,
 	WEST_AFRICA,
@@ -26,7 +30,6 @@ export const INTRO = {
 	degreesPerSecond: 14,
 	spinMs: 1200,
 	unrollMs: 1400,
-	captionMs: 3400,
 };
 
 export const CROSSFADE_MS = 1100;
@@ -45,12 +48,32 @@ const style = (tone: Tone, alpha: number, size = 1): DotStyle => ({ tone, alpha,
 const IN_AFRICA = 1;
 const IN_SUB_SAHARA = 2;
 
-export const getWorldDotStyle = (step: number, flags: number): DotStyle => {
+// Share of dots that stand for people in extreme poverty: most of them live south of the Sahara
+const POVERTY_SHARE = { subSahara: 0.5, africa: 0.15, world: 0.04 };
+
+// A fixed number from 0 to 1 per dot, so the same dots light up every time
+const hash01 = (index: number) => {
+	let h = Math.imul(index ^ 0x9e3779b9, 0x85ebca6b);
+	h ^= h >>> 13;
+	h = Math.imul(h, 0xc2b2ae35);
+	h ^= h >>> 16;
+
+	return (h >>> 0) / 2 ** 32;
+};
+
+const isInPoverty = (flags: number, index: number) => {
+	const share =
+		flags & IN_SUB_SAHARA ? POVERTY_SHARE.subSahara : flags & IN_AFRICA ? POVERTY_SHARE.africa : POVERTY_SHARE.world;
+
+	return hash01(index) < share;
+};
+
+export const getWorldDotStyle = (step: number, flags: number, index: number): DotStyle => {
 	if (step === 0) {
 		return style('ink', 0.55);
 	}
-	if (step === 1) {
-		return flags & IN_AFRICA ? style('accent', 1) : style('ink', 0.12);
+	if (step === POVERTY_STEP) {
+		return isInPoverty(flags, index) ? style('accent', 1) : style('ink', 0.3);
 	}
 	if (flags & IN_SUB_SAHARA) {
 		return style('accent', 1);
@@ -61,10 +84,10 @@ export const getWorldDotStyle = (step: number, flags: number): DotStyle => {
 
 // `country` and `community` are 0 for none. The pool keeps community dots in their step before the pool step.
 export const getDenseDotStyle = (step: number, country: number, community: number): DotStyle => {
-	if (step <= 2) {
+	if (step < COUNTRIES_STEP) {
 		return style('ink', 0.4);
 	}
-	if (step === 3) {
+	if (step === COUNTRIES_STEP) {
 		return country ? style('accent', 1) : style('ink', 0.16);
 	}
 	const dim = step >= POOL_STEP ? 0.4 : 1;

@@ -557,12 +557,10 @@
 		"recipients": "{count, plural, one {# bénéficiaire} other {# bénéficiaires}}"
 	},
 	"selection-funnel": {
-		"position": "Étape {step}/{total}",
 		"previous": "Étape précédente",
 		"next-step": "Étape suivante",
 		"next": "Suivant : {name}",
 		"start-over": "Recommencer",
-		"source": "Source",
 		"programs": "Nos programmes"
 	}
 }

@@ -8,10 +8,11 @@ import { cn } from '../../../cn';
 import { usePrefersReducedMotion } from '../../../use-media-query';
 import { Button } from '../../actions/button/button';
 import { SectionHeading } from '../../layout/section-heading/section-heading';
-import { Badge } from '../badge/badge';
+import { CountryFlag } from '../country-flag/country-flag';
 import { easeInOutCubic, followCamera, type CameraMotion } from './selection-funnel-projection';
 import { createScene, drawFrame, type Palette, type Scene } from './selection-funnel-renderer';
 import {
+	COUNTRIES_STEP,
 	CROSSFADE_MS,
 	DRAW_STEP,
 	INTRO,
@@ -23,17 +24,13 @@ import {
 } from './selection-funnel-steps';
 
 export type SelectionFunnelStep = {
+	// Who is left at this step, e.g. "People in extreme poverty"; the tab
 	name: string;
-	// Why this step narrows it down, e.g. "Continent"; leads the text
-	kind?: string;
+	// In the tab, e.g. "810 million"
 	number: string;
-	label: string;
-	// Shown above the map; the reason for the step in one or two lines
-	caption: string;
+	// Below the map, e.g. "810 million people in extreme poverty"
+	title: string;
 	text: string;
-	sourceHref?: string;
-	// Above the caption, e.g. "Step 3/7"
-	position: string;
 	// Read out for the next button, e.g. "Next: Communities"; falls back to `labels.next`
 	nextLabel?: string;
 };
@@ -43,16 +40,15 @@ type Appearance = 'dark' | 'light';
 type SelectionFunnelProps = {
 	title: string;
 	description?: string;
-	// World, Africa, Sub-Saharan Africa, the countries, communities, pool, draw: the map shows these seven stages
-	// in this order and is fixed to Sierra Leone, Liberia and Ghana. Steps beyond the seventh are left out.
+	// Everyone, extreme poverty, Sub-Saharan Africa, the countries, communities, candidates, recipients: the map shows
+	// these seven stages in this order and is fixed to Sierra Leone, Liberia and Ghana. Further steps are left out.
 	steps: SelectionFunnelStep[];
-	// Shown while the globe turns at the start
-	introCaption?: string;
+	// Sierra Leone, Ghana and Liberia as round flags after the name and title of the countries step; `code` names the flag
+	countries?: { code: string; name: string }[];
 	labels: {
 		previous: string;
 		next: string;
 		startOver: string;
-		source: string;
 		// Above the row of program circles in the last step
 		programs: string;
 	};
@@ -112,6 +108,9 @@ const readPalette = (element: Element): Palette => {
 		pool3: read('--funnel-pool-3'),
 		pool4: read('--funnel-pool-4'),
 		pool5: read('--funnel-pool-5'),
+		walletFrom: read('--gradient-card-from'),
+		walletTo: read('--gradient-card-to'),
+		walletCard: read('--card'),
 	};
 };
 
@@ -131,7 +130,7 @@ export const SelectionFunnel = ({
 	title,
 	description,
 	steps,
-	introCaption,
+	countries = [],
 	labels,
 	appearance = 'dark',
 	autoplay = true,
@@ -149,8 +148,6 @@ export const SelectionFunnel = ({
 	const [stopped, setStopped] = useState(false);
 	// Pointer or keyboard focus on the card holds autoplay, so nothing moves on while someone reads or explores
 	const [isHeld, setIsHeld] = useState(false);
-	// Only while the globe intro actually plays, never with reduced motion or before the map runs
-	const [showIntroCaption, setShowIntroCaption] = useState(false);
 	const [scene, setScene] = useState<Scene | null>(null);
 	const [isNear, setIsNear] = useState(false);
 	const [isInView, setIsInView] = useState(false);
@@ -260,7 +257,6 @@ export const SelectionFunnel = ({
 			// Leaving during the intro lays the map flat at once
 			animation.introPending = false;
 			animation.introStart = null;
-			setShowIntroCaption(false);
 		}
 		if (next === DRAW_STEP) {
 			animation.drawSeed = newSeed();
@@ -331,15 +327,12 @@ export const SelectionFunnel = ({
 			if (animation.introPending) {
 				animation.introPending = false;
 				animation.introStart = reduced ? null : animation.clock;
-				setShowIntroCaption(!reduced);
 			}
 			const introElapsed = animation.introStart === null ? null : animation.clock - animation.introStart;
-			// The intro caption stays a little longer than the globe
-			if (introElapsed !== null && introElapsed >= INTRO.captionMs) {
+			if (introElapsed !== null && introElapsed >= INTRO.spinMs + INTRO.unrollMs) {
 				animation.introStart = null;
-				setShowIntroCaption(false);
 			}
-			const introMs = introElapsed !== null && introElapsed < INTRO.spinMs + INTRO.unrollMs ? introElapsed : null;
+			const introMs = animation.introStart === null ? null : introElapsed;
 
 			const target = STEP_CAMERAS[currentStep];
 			animation.camera =
@@ -387,8 +380,19 @@ export const SelectionFunnel = ({
 
 	const current = steps[step];
 	const isLast = step === total - 1;
-	const caption = showIntroCaption && introCaption ? introCaption : current.caption;
 	const isDark = appearance === 'dark';
+	// The countries step names its countries by their flags, in the tab and in the title
+	const flagsFor = (index: number) =>
+		index === COUNTRIES_STEP && countries.length > 0 ? (
+			<>
+				{countries.map(({ code }) => (
+					<span key={code} className="ml-[0.25em] inline-block align-[-0.12em]">
+						<CountryFlag country={code} size="inline" decorative />
+					</span>
+				))}
+				<span className="sr-only">{countries.map(({ name }) => name).join(', ')}</span>
+			</>
+		) : null;
 
 	return (
 		<div ref={rootRef} className="flex flex-col gap-10 md:gap-14">
@@ -429,11 +433,13 @@ export const SelectionFunnel = ({
 							>
 								<span
 									className={cn(
-										'text-base leading-tight font-medium hyphens-auto lg:text-lg',
+										// Whole words only; a word wider than the tab is the one thing that may break
+										'text-base leading-tight font-medium text-balance wrap-break-word lg:text-lg',
 										!isActive && 'text-[hsl(var(--funnel-ink)/0.55)]',
 									)}
 								>
 									{item.name}
+									{flagsFor(index)}
 								</span>
 								<span
 									className={cn(
@@ -469,64 +475,30 @@ export const SelectionFunnel = ({
 					value={String(step)}
 					className="flex flex-col items-center px-4 pt-5 pb-6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[hsl(var(--funnel-accent))] sm:px-6 sm:pb-8 lg:px-10 lg:pb-10"
 				>
-					<Badge variant="tint" size="lg">
-						{current.position}
-					</Badge>
-					{/* Every caption sits in the same cell, invisible but the current one, so the map never moves */}
-					<div className="mt-4 grid max-w-3xl text-center text-lg leading-tight font-medium text-balance md:text-2xl">
-						{introCaption ? (
-							<p aria-hidden="true" className="invisible col-start-1 row-start-1 min-h-[2lh]">
-								{introCaption}
-							</p>
-						) : null}
-						{steps.slice(0, total).map((item) => (
-							<p key={item.name} aria-hidden="true" className="invisible col-start-1 row-start-1 min-h-[2lh]">
-								{item.caption}
-							</p>
-						))}
-						{/* Quiet while the steps play on their own, so screen readers are not interrupted every few seconds */}
-						<p aria-live={isPlaying ? 'off' : 'polite'} className="col-start-1 row-start-1">
-							{caption}
-						</p>
-					</div>
-
-					{/* Decorative: the caption and the text below say everything the map shows */}
-					<div aria-hidden="true" className="mt-2 w-full">
+					{/* Decorative: the text below says everything the map shows */}
+					<div aria-hidden="true" className="w-full">
 						<canvas ref={canvasRef} className="block aspect-video w-full" />
 					</div>
 
-					<div className="mt-4 flex w-full flex-col gap-6 border-t border-[hsl(var(--funnel-ink)/0.14)] pt-6 sm:flex-row sm:items-end sm:justify-between sm:gap-10">
-						{/* Same as the captions: the tallest step sets the height */}
-						<div className="grid max-w-3xl min-w-0">
+					{/* Quiet while the steps play on their own, so screen readers are not interrupted every few seconds */}
+					<p aria-live={isPlaying ? 'off' : 'polite'} className="sr-only">
+						{current.title}
+					</p>
+
+					<div className="mt-4 flex w-full flex-col gap-6 border-t border-[hsl(var(--funnel-ink)/0.14)] pt-6 sm:flex-row sm:items-start sm:justify-between sm:gap-10">
+						{/* Every step sits in the same cell, invisible but the current one, so the tallest sets the height */}
+						<div className="grid max-w-4xl min-w-0">
 							{steps.slice(0, total).map((item, index) => (
 								<div
 									key={item.name}
 									aria-hidden={index !== step}
-									className={cn('col-start-1 row-start-1 flex flex-col gap-3', index !== step && 'invisible')}
+									className={cn('col-start-1 row-start-1 flex flex-col', index !== step && 'invisible')}
 								>
-									<div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-										<h3 className="text-4xl leading-none font-medium tracking-tight md:text-6xl">{item.name}</h3>
-										<p className="text-lg">
-											{item.number} {item.label}
-										</p>
-									</div>
-									<p className="text-base text-[hsl(var(--funnel-ink)/0.72)] md:text-lg">
-										{item.kind ? <span className="text-[hsl(var(--funnel-accent))]">{item.kind}. </span> : null}
-										{item.text}
-										{item.sourceHref ? (
-											<>
-												{' '}
-												<a
-													href={item.sourceHref}
-													target="_blank"
-													rel="noopener noreferrer"
-													className="text-xs whitespace-nowrap text-[hsl(var(--funnel-ink)/0.55)] underline underline-offset-2 hover:text-[hsl(var(--funnel-ink))]"
-												>
-													[{labels.source}]
-												</a>
-											</>
-										) : null}
-									</p>
+									<h3 className="text-2xl leading-tight font-medium tracking-tight text-balance md:text-4xl">
+										{item.title}
+										{flagsFor(index)}
+									</h3>
+									<p className="mt-3 text-base text-[hsl(var(--funnel-ink)/0.72)] md:text-lg">{item.text}</p>
 								</div>
 							))}
 						</div>

@@ -28,18 +28,19 @@ describe('getPoolOffset', () => {
 });
 
 describe('getProgramRow', () => {
-	it('spreads 12 circles over the width, with one more cut off beyond each edge', () => {
+	it('spreads 12 wallets over the width, with one more cut off beyond each edge', () => {
 		const row = getProgramRow({ width: 1200, height: 675 });
-		expect(row.circles).toHaveLength(PROGRAM_COLUMNS + 2);
-		expect(row.circles[0].x).toBeLessThan(0);
-		expect(row.circles.at(-1)?.x).toBeGreaterThan(1200);
-		expect(row.circles.filter(({ x }) => x > 0 && x < 1200)).toHaveLength(PROGRAM_COLUMNS);
-		expect(row.y).toBeCloseTo(594);
-		expect(row.radius).toBeCloseTo(34);
+		expect(row.wallets).toHaveLength(PROGRAM_COLUMNS + 2);
+		expect(row.wallets[0].x).toBeLessThan(0);
+		expect(row.wallets.at(-1)?.x).toBeGreaterThan(1200);
+		expect(row.wallets.filter(({ x }) => x > 0 && x < 1200)).toHaveLength(PROGRAM_COLUMNS);
+		expect(row.y).toBeCloseTo(587.25);
+		expect(row.width).toBeCloseTo(80);
+		expect(row.height).toBeCloseTo(52);
 	});
 
-	it('keeps the circles low enough on wide, short canvases', () => {
-		expect(getProgramRow({ width: 1200, height: 300 }).radius).toBeCloseTo(22.5);
+	it('keeps the wallets low enough on wide, short canvases', () => {
+		expect(getProgramRow({ width: 1200, height: 300 }).width).toBeCloseTo(60);
 	});
 });
 
@@ -78,9 +79,14 @@ describe('assignPrograms', () => {
 });
 
 describe('getSeatOffset', () => {
-	it('puts one person in the middle and several around it', () => {
-		expect(getSeatOffset(0, 1, 30)).toEqual({ x: 0, y: 0 });
-		const seats = [0, 1, 2].map((seat) => getSeatOffset(seat, 3, 30));
-		seats.forEach(({ x, y }) => expect(Math.hypot(x, y)).toBeCloseTo(15));
+	it('centres one person on the pocket', () => {
+		expect(getSeatOffset(0, 1, 100)).toEqual({ x: 0, y: 10 });
+	});
+
+	it('puts several side by side, centred, four to a line', () => {
+		expect([0, 1, 2].map((seat) => getSeatOffset(seat, 3, 100).x)).toEqual([-20, 0, 20]);
+		const fifth = getSeatOffset(4, 5, 100);
+		expect(fifth.x).toBe(0);
+		expect(fifth.y).toBeGreaterThan(getSeatOffset(0, 5, 100).y);
 	});
 });

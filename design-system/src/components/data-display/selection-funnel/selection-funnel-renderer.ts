@@ -34,8 +34,8 @@ import {
 } from './selection-funnel-steps';
 
 export type FunnelDots = { world: number[]; westAfrica: number[] };
-// HSL channels per tone, e.g. "40 85% 90%"
-export type Palette = Record<Tone, string>;
+// HSL channels per tone, e.g. "40 85% 90%", and of the program wallets: their gradient and the card inside
+export type Palette = Record<Tone | 'walletFrom' | 'walletTo' | 'walletCard', string>;
 
 // Dots of one tone and opacity, filled with one path: a few fills per frame instead of one per dot
 type DotBucket = { tone: Tone; alpha: number; points: number[] };
@@ -62,6 +62,8 @@ export type Scene = {
 	buckets: (DotBucket | undefined)[];
 	// Who the current draw picks and where they go, worked out once per draw
 	drawPlan: { seed: number; winners: number[]; columns: number[] } | null;
+	// One program wallet, drawn once per size and colors and stamped along the row
+	walletSprite: { key: string; canvas: HTMLCanvasElement } | null;
 };
 
 export type FrameState = {
@@ -101,6 +103,7 @@ export const createScene = ({ world, westAfrica }: FunnelDots, fontFamily: strin
 		fontFamily,
 		buckets: [],
 		drawPlan: null,
+		walletSprite: null,
 	};
 	for (let i = 0; i < worldCount; i++) {
 		scene.world.lat[i] = world[i * 3];
@@ -120,7 +123,7 @@ export const createScene = ({ world, westAfrica }: FunnelDots, fontFamily: strin
 	return scene;
 };
 
-const color = (palette: Palette, tone: Tone, alpha = 1) => `hsl(${palette[tone]} / ${alpha})`;
+const color = (palette: Palette, tone: keyof Palette, alpha = 1) => `hsl(${palette[tone]} / ${alpha})`;
 
 const addDot = (scene: Scene, x: number, y: number, radius: number, tone: Tone, alpha: number) => {
 	const step = Math.round(Math.min(1, alpha) * ALPHA_STEPS);
@@ -187,8 +190,8 @@ const addWorld = (scene: Scene, frame: FrameState) => {
 		for (let i = 0; i < lat.length; i++) {
 			const point = projectFlat(lon[i], lat[i], camera, viewport);
 			if (isOnScreen(point, viewport, radius)) {
-				const from = getWorldDotStyle(previousStep, flags[i]);
-				const to = getWorldDotStyle(step, flags[i]);
+				const from = getWorldDotStyle(previousStep, flags[i], i);
+				const to = getWorldDotStyle(step, flags[i], i);
 				addStyledDot(scene, point, radius, from, to, fade, visibility);
 			}
 		}
@@ -212,7 +215,7 @@ const addWorld = (scene: Scene, frame: FrameState) => {
 		const flat = projectFlat(lon[i], lat[i], camera, viewport);
 		// Dots on the back of the globe only appear as it unrolls
 		const depthAlpha = globe.depth > 0 ? 0.35 + 0.65 * globe.depth : 0;
-		const alpha = getWorldDotStyle(0, flags[i]).alpha * lerp(depthAlpha, 1, unroll) * appear;
+		const alpha = getWorldDotStyle(0, flags[i], i).alpha * lerp(depthAlpha, 1, unroll) * appear;
 		addDot(scene, lerp(globe.x, flat.x, unroll), lerp(globe.y, flat.y, unroll), radius, 'ink', alpha);
 	}
 };
@@ -269,6 +272,8 @@ type DrawState = {
 	flicker: Set<number>;
 	// Pool order of each winner → where it lands and how far it has flown
 	seats: Map<number, { point: Point; progress: number }>;
+	// Of a winner on a wallet, so a few fit side by side
+	seatRadius: number;
 	dim: number;
 	// Column → how far its highlight has faded in
 	filled: Map<number, number>;
@@ -294,7 +299,13 @@ const getDrawPlan = (scene: Scene, seed: number) => {
 const getDrawState = (scene: Scene, frame: FrameState, pool: PoolLayout, row: ProgramRow): DrawState => {
 	const count = scene.pool.length;
 	const { ms, seed, visibility } = frame.draw;
-	const state: DrawState = { flicker: new Set(), seats: new Map(), dim: 0, filled: new Map() };
+	const state: DrawState = {
+		flicker: new Set(),
+		seats: new Map(),
+		seatRadius: row.width * 0.07,
+		dim: 0,
+		filled: new Map(),
+	};
 	if (visibility <= 0 || ms < 0 || count === 0) {
 		return state;
 	}
@@ -311,11 +322,11 @@ const getDrawState = (scene: Scene, frame: FrameState, pool: PoolLayout, row: Pr
 		const column = columns[winnerIndex];
 		const sharing = columns.filter((other) => other === column);
 		const seatIndex = columns.slice(0, winnerIndex).filter((other) => other === column).length;
-		const seatOffset = getSeatOffset(seatIndex, sharing.length, row.radius);
-		const circle = row.circles.find((item) => item.column === column);
+		const seatOffset = getSeatOffset(seatIndex, sharing.length, row.width);
+		const wallet = row.wallets.find((item) => item.column === column);
 		const start = FLIGHT_START_MS + winnerIndex * FLIGHT_STAGGER_MS;
 		state.seats.set(order, {
-			point: { x: (circle?.x ?? pool.center.x) + seatOffset.x, y: row.y + seatOffset.y },
+			point: { x: (wallet?.x ?? pool.center.x) + seatOffset.x, y: row.y + seatOffset.y },
 			progress: easeInOutCubic((ms - start) / FLIGHT_MS) * visibility,
 		});
 		if (ms >= FILL_MS) {
@@ -359,7 +370,7 @@ const addPool = (scene: Scene, frame: FrameState, pool: PoolLayout, drawState: D
 		const seat = drawState.seats.get(order);
 		if (seat) {
 			point = { x: lerp(point.x, seat.point.x, seat.progress), y: lerp(point.y, seat.point.y, seat.progress) };
-			style = { tone: 'drawn', alpha: 1, size: (poolSize * 1.25) / radius };
+			style = { tone: 'drawn', alpha: 1, size: Math.min(poolSize * 1.25, drawState.seatRadius) / radius };
 		} else if (drawState.flicker.has(order)) {
 			style = { tone: 'drawn', alpha: 1, size: poolStyle.size };
 		}
@@ -382,6 +393,72 @@ const drawPoolOutline = (ctx: CanvasRenderingContext2D, frame: FrameState, pool:
 	ctx.restore();
 };
 
+const roundedRect = (ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number) => {
+	ctx.beginPath();
+	ctx.roundRect(x, y, width, height, radius);
+};
+
+// A mini Wallet: the gradient back, the white card with its two soft rings, and the front pocket with its notch.
+// Proportions follow the Wallet component without images, 384px wide. Drawn at 0,0 into its own canvas.
+const drawWallet = (ctx: CanvasRenderingContext2D, palette: Palette, width: number, height: number) => {
+	const unit = width / 384;
+	const ring = 11 * unit;
+	const notch = { shift: 50 * unit, width: 40 * unit, depth: 14 * unit };
+	const frontTop = 3 * ring + 28 * unit - notch.depth;
+	const gradient = ctx.createLinearGradient(0, 0, width, 0);
+	gradient.addColorStop(0, color(palette, 'walletFrom'));
+	gradient.addColorStop(1, color(palette, 'walletTo'));
+
+	roundedRect(ctx, 0, 0, width, height, 12 * unit);
+	ctx.fillStyle = gradient;
+	ctx.fill();
+	ctx.clip();
+
+	[
+		{ grow: 2 * ring, fill: 'rgba(255,255,255,0.3)' },
+		{ grow: ring, fill: 'rgba(255,255,255,0.5)' },
+		{ grow: 0, fill: color(palette, 'walletCard') },
+	].forEach(({ grow, fill }) => {
+		roundedRect(ctx, 3 * ring - grow, 3 * ring - grow, width - 6 * ring + 2 * grow, height, 3 * unit + grow);
+		ctx.fillStyle = fill;
+		ctx.fill();
+	});
+
+	ctx.shadowColor = 'rgba(0,0,0,0.12)';
+	ctx.shadowBlur = 8 * unit;
+	ctx.shadowOffsetY = -2 * unit;
+	ctx.beginPath();
+	ctx.moveTo(0, frontTop);
+	ctx.lineTo(notch.shift, frontTop);
+	ctx.lineTo(notch.shift + notch.width, frontTop + notch.depth);
+	ctx.lineTo(width - notch.shift - notch.width, frontTop + notch.depth);
+	ctx.lineTo(width - notch.shift, frontTop);
+	ctx.lineTo(width, frontTop);
+	ctx.lineTo(width, height);
+	ctx.lineTo(0, height);
+	ctx.closePath();
+	ctx.fillStyle = gradient;
+	ctx.fill();
+};
+
+// Faded wallets are stamped from one opaque drawing, so their layers do not show through each other
+const getWalletSprite = (scene: Scene, palette: Palette, row: ProgramRow, ratio: number) => {
+	const key = [row.width, row.height, ratio, palette.walletFrom, palette.walletTo, palette.walletCard].join('|');
+	if (scene.walletSprite?.key !== key) {
+		const canvas = document.createElement('canvas');
+		canvas.width = Math.ceil(row.width * ratio);
+		canvas.height = Math.ceil(row.height * ratio);
+		const spriteContext = canvas.getContext('2d');
+		if (spriteContext) {
+			spriteContext.scale(ratio, ratio);
+			drawWallet(spriteContext, palette, row.width, row.height);
+		}
+		scene.walletSprite = { key, canvas };
+	}
+
+	return scene.walletSprite.canvas;
+};
+
 const drawPrograms = (
 	ctx: CanvasRenderingContext2D,
 	scene: Scene,
@@ -395,42 +472,25 @@ const drawPrograms = (
 	}
 	const { width } = frame.viewport;
 	const { palette } = frame;
-	// The row fades out towards the edges, within the outer circles themselves
-	const gradient = ctx.createLinearGradient(0, 0, width, 0);
-	gradient.addColorStop(0, color(palette, 'ink', 0));
-	gradient.addColorStop(0.15, color(palette, 'ink', 0.28 * visibility));
-	gradient.addColorStop(0.85, color(palette, 'ink', 0.28 * visibility));
-	gradient.addColorStop(1, color(palette, 'ink', 0));
+	// The row fades out towards the edges, within the outer wallets themselves
+	const edgeFade = (x: number) => clamp01(Math.min(x, width - x) / (width * 0.15));
 
-	ctx.lineWidth = 1.25;
-	ctx.strokeStyle = gradient;
-	ctx.beginPath();
-	row.circles.forEach(({ x }) => {
-		ctx.moveTo(x + row.radius, row.y);
-		ctx.arc(x, row.y, row.radius, 0, Math.PI * 2);
-	});
-	ctx.stroke();
-
-	row.circles.forEach(({ x, column }) => {
-		const amount = filled.get(column) ?? 0;
-		if (amount <= 0 || !isMiddleColumn(column)) {
-			return;
+	const sprite = getWalletSprite(scene, palette, row, ctx.getTransform().a);
+	row.wallets.forEach(({ x, column }) => {
+		const amount = isMiddleColumn(column) ? (filled.get(column) ?? 0) : 0;
+		ctx.globalAlpha = lerp(0.35, 1, amount) * edgeFade(x) * visibility;
+		if (ctx.globalAlpha > 0) {
+			ctx.drawImage(sprite, x - row.width / 2, row.y - row.height / 2, row.width, row.height);
 		}
-		ctx.beginPath();
-		ctx.arc(x, row.y, row.radius, 0, Math.PI * 2);
-		ctx.fillStyle = color(palette, 'accent', 0.12 * amount);
-		ctx.fill();
-		ctx.lineWidth = 2;
-		ctx.strokeStyle = color(palette, 'accent', amount);
-		ctx.stroke();
 	});
+	ctx.globalAlpha = 1;
 
-	// Grows a little with the canvas, from 11px on phones to 14px
-	ctx.font = `500 ${Math.round(Math.min(14, Math.max(11, width / 90)))}px ${scene.fontFamily}`;
+	// The size of the step text below the map: 16px on narrow cards, 18px on wide ones
+	ctx.font = `500 ${width >= 700 ? 18 : 16}px ${scene.fontFamily}`;
 	ctx.textAlign = 'center';
 	ctx.textBaseline = 'bottom';
 	ctx.fillStyle = color(palette, 'accent', visibility);
-	ctx.fillText(frame.programsLabel, width / 2, row.y - row.radius - 10);
+	ctx.fillText(frame.programsLabel, width / 2, row.y - row.height / 2 - 12);
 };
 
 export const drawFrame = (ctx: CanvasRenderingContext2D, scene: Scene, frame: FrameState) => {
@@ -444,7 +504,7 @@ export const drawFrame = (ctx: CanvasRenderingContext2D, scene: Scene, frame: Fr
 	addDense(scene, frame);
 	fillDots(ctx, scene, frame.palette);
 
-	// The cluster, the program row, then the people on top, so those who fly land above the circles
+	// The cluster, the program row, then the people on top, so those who fly land on the wallets
 	const pool = getPoolLayout(frame);
 	const row = getProgramRow(frame.viewport);
 	const drawState = getDrawState(scene, frame, pool, row);

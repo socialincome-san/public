@@ -557,12 +557,10 @@
 		"recipients": "{count, plural, one {# Empfänger:in} other {# Empfänger:\u200binnen}}"
 	},
 	"selection-funnel": {
-		"position": "Schritt {step}/{total}",
 		"previous": "Vorheriger Schritt",
 		"next-step": "Nächster Schritt",
 		"next": "Weiter: {name}",
 		"start-over": "Von vorne",
-		"source": "Quelle",
 		"programs": "Unsere Programme"
 	}
 }

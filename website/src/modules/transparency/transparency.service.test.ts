@@ -270,7 +270,7 @@ describe('reserves and runway', () => {
 });
 
 describe('getSelectionFunnelStats', () => {
-	it('counts local partners as communities, all candidates as the pool and sums the three countries', async () => {
+	it('counts local partners, all candidates as the pool and sums the three countries', async () => {
 		mockCountPublicLocalPartners.mockResolvedValue({ success: true, data: 12 });
 		mockGetCandidateCount.mockResolvedValue({ success: true, data: { count: 1300 } });
 		mockGetPublicCountryStatsByIsoCodes.mockResolvedValue({
@@ -280,7 +280,7 @@ describe('getSelectionFunnelStats', () => {
 
 		await expect(getSelectionFunnelStats()).resolves.toEqual({
 			success: true,
-			data: { communityCount: 12, poolCount: 1300, recipientCount: 180, programCount: 4 },
+			data: { partnerCount: 12, poolCount: 1300, recipientCount: 180, programCount: 4 },
 		});
 		expect(mockGetPublicCountryStatsByIsoCodes).toHaveBeenCalledWith(['SL', 'LR', 'GH']);
 	});
@@ -292,7 +292,7 @@ describe('getSelectionFunnelStats', () => {
 
 		await expect(getSelectionFunnelStats()).resolves.toEqual({
 			success: true,
-			data: { communityCount: null, poolCount: 40, recipientCount: null, programCount: null },
+			data: { partnerCount: null, poolCount: 40, recipientCount: null, programCount: null },
 		});
 	});
 });
