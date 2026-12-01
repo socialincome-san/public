@@ -1,9 +1,9 @@
 import {
-	mapContactFormFields,
+	mapContactFormFieldsWithNullableEmail,
 	normalizeNullableString,
 	normalizeOptionalString,
 } from '@/components/dynamic-form/contact-form-input-mapper';
-import { FormField } from '@/components/dynamic-form/dynamic-form';
+import type { ContactFormFields } from '@/components/dynamic-form/contact-form-schemas';
 import type { CandidateCreateInput, CandidateUpdateInput } from '@/modules/candidates/candidate.schemas';
 import type { CandidatePayload } from '@/modules/candidates/candidate.types';
 import { CandidateFormSchema } from './candidates-form';
@@ -11,7 +11,7 @@ import { CandidateFormSchema } from './candidates-form';
 export const buildUpdateCandidateInput = (
 	schema: CandidateFormSchema,
 	candidate: CandidatePayload,
-	contactFields: Record<string, FormField>,
+	contactFields: ContactFormFields,
 ): CandidateUpdateInput => {
 	return {
 		id: candidate.id,
@@ -20,7 +20,7 @@ export const buildUpdateCandidateInput = (
 		successorName: normalizeNullableString(schema.fields.successorName.value),
 		termsAccepted: schema.fields.termsAccepted.value ?? false,
 		localPartnerId: normalizeOptionalString(schema.fields.localPartner?.value),
-		contact: mapContactFormFields(contactFields, { email: 'nullable' }),
+		contact: mapContactFormFieldsWithNullableEmail(contactFields),
 		paymentInformation: {
 			mobileMoneyProviderId: normalizeOptionalString(schema.fields.paymentInformation.fields.provider.value),
 			code: normalizeNullableString(schema.fields.paymentInformation.fields.code.value),
@@ -31,7 +31,7 @@ export const buildUpdateCandidateInput = (
 
 export const buildCreateCandidateInput = (
 	schema: CandidateFormSchema,
-	contactFields: Record<string, FormField>,
+	contactFields: ContactFormFields,
 ): CandidateCreateInput => {
 	return {
 		suspendedAt: schema.fields.suspendedAt.value ?? null,
@@ -39,7 +39,7 @@ export const buildCreateCandidateInput = (
 		successorName: normalizeNullableString(schema.fields.successorName.value),
 		termsAccepted: schema.fields.termsAccepted.value ?? false,
 		localPartnerId: normalizeOptionalString(schema.fields.localPartner?.value),
-		contact: mapContactFormFields(contactFields, { email: 'nullable' }),
+		contact: mapContactFormFieldsWithNullableEmail(contactFields),
 		paymentInformation: {
 			mobileMoneyProviderId: normalizeOptionalString(schema.fields.paymentInformation.fields.provider.value),
 			code: normalizeNullableString(schema.fields.paymentInformation.fields.code.value),

@@ -1,3 +1,4 @@
+import { requireFormValue } from '@/components/dynamic-form/helper';
 import type { CreateUserInput, UpdateUserInput } from '@/modules/users/user.schemas';
 import type { UserPayload } from '@/modules/users/user.types';
 import { UserFormSchema } from './users-form';
@@ -11,7 +12,7 @@ export const buildCreateUserInput = (schema: UserFormSchema): CreateUserInput =>
 		firstName: asString(schema.fields.firstName.value).trim(),
 		lastName: asString(schema.fields.lastName.value).trim(),
 		email: asString(schema.fields.email.value).trim(),
-		role: schema.fields.role.value,
+		role: requireFormValue(schema.fields.role),
 		organizationIds: toStringArray(schema.fields.organizations.value),
 	};
 };
@@ -22,7 +23,7 @@ export const buildUpdateUserInput = (schema: UserFormSchema, existing: UserPaylo
 		firstName: asString(schema.fields.firstName.value).trim(),
 		lastName: asString(schema.fields.lastName.value).trim(),
 		email: asString(schema.fields.email.value).trim(),
-		role: schema.fields.role.value,
+		role: requireFormValue(schema.fields.role),
 		organizationIds: toStringArray(schema.fields.organizations.value),
 	};
 };

@@ -20,22 +20,24 @@ import {
 } from '@socialincome/design-system/forms/select/select';
 import { Switch } from '@socialincome/design-system/forms/switch/switch';
 import { Loader2 } from 'lucide-react';
-import { FC, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm, UseFormReturn } from 'react-hook-form';
-import z, { ZodObject, ZodTypeAny } from 'zod';
+import z, { ZodObject } from 'zod';
 import { FormActions, type ExtraAction } from './form-actions';
+import { cloneFormSchema } from './helper';
 
 type FormZodObject = ZodObject<Record<string, z.core.$ZodType>>;
 
-export type FormField = {
+// value holds what zodSchema outputs, because a submitted form writes the parsed values back into it
+export type FormField<T = unknown> = {
 	label: string;
 	placeholder?: string;
-	zodSchema?: ZodTypeAny;
-	value?: any;
+	zodSchema?: z.ZodType<T>;
+	value?: T;
 	useCombobox?: boolean;
 	disabled?: boolean;
 	options?: { id: string; label: string }[];
-	onChange?: (value: any, form: UseFormReturn) => void;
+	onChange?: (value: unknown, form: UseFormReturn) => void;
 };
 
 export type FormSchema = {
@@ -45,21 +47,23 @@ export type FormSchema = {
 
 // recursively build Zod Schema from Form Schema
 const buildZodSchema = (schemaDef: FormSchema): FormZodObject => {
-	const result: Record<string, ZodTypeAny> = {};
+	const result: Record<string, z.core.$ZodType> = {};
 
 	for (const key in schemaDef.fields) {
 		const value = schemaDef.fields[key];
 
-		if (isFormField(value) && value.zodSchema) {
-			result[key] = value.zodSchema;
+		if (!isFormField(value)) {
+			result[key] = buildZodSchema(value);
 		} else {
-			// nested object
-			result[key] = buildZodSchema(value as FormSchema);
+			// a field without a schema counts as an empty nested object
+			result[key] = value.zodSchema ?? z.object({});
 		}
 	}
 
 	return z.object(result);
 };
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
 // Typeguard
 const isFormField = (obj: unknown): obj is FormField => {
@@ -146,6 +150,9 @@ const isOptional = (key: string, zodSchema: FormZodObject, parentOption?: string
 const toStringRecord = (values: Readonly<Record<string, string | number>>): Record<string, string> =>
 	Object.fromEntries(Object.entries(values).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
 
+const toStringArray = (value: unknown): string[] =>
+	Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+
 const getEnumArrayValues = (key: string, zodSchema: FormZodObject, parentOption?: string): Record<string, string> => {
 	const schema = unwrapOptional(getFieldSchema(key, zodSchema, parentOption));
 	if (!(schema instanceof z.ZodArray) || !(schema.element instanceof z.ZodEnum)) {
@@ -155,17 +162,25 @@ const getEnumArrayValues = (key: string, zodSchema: FormZodObject, parentOption?
 	return toStringRecord(schema.element.enum);
 };
 
-type Props = {
-	formSchema: FormSchema;
+type Props<TSchema extends FormSchema> = {
+	formSchema: TSchema;
 	isLoading: boolean;
-	onSubmit: (values: any) => void;
+	onSubmit: (schema: TSchema) => void;
 	onCancel?: () => void;
 	onDelete?: () => void;
 	extraAction?: ExtraAction;
 	mode: 'add' | 'edit' | 'readonly';
 };
 
-const DynamicForm: FC<Props> = ({ formSchema, isLoading, onSubmit, onCancel, onDelete, extraAction, mode }) => {
+const DynamicForm = <TSchema extends FormSchema>({
+	formSchema,
+	isLoading,
+	onSubmit,
+	onCancel,
+	onDelete,
+	extraAction,
+	mode,
+}: Props<TSchema>) => {
 	const zodSchema = buildZodSchema(formSchema);
 
 	const form = useForm<z.infer<typeof zodSchema>>({
@@ -214,31 +229,27 @@ const DynamicForm: FC<Props> = ({ formSchema, isLoading, onSubmit, onCancel, onD
 		if (!nestedKey) {
 			return zodSchema.keyof().options;
 		}
-		const nestedSchema = (zodSchema.shape as Record<string, z.ZodObject<Record<string, z.ZodTypeAny>>>)[nestedKey];
+		const nestedSchema = zodSchema.shape[nestedKey];
 
-		return nestedSchema ? nestedSchema.keyof().options : [];
+		return nestedSchema instanceof z.ZodObject ? nestedSchema.keyof().options : [];
 	};
 
 	// TODO: move to recursive function
 	// get values from Zod Schema and map back to form schema
 	const beforeSubmit = (values: z.infer<typeof zodSchema>) => {
-		const v = values;
-		const schema = JSON.parse(JSON.stringify(formSchema)) as FormSchema;
+		const schema = cloneFormSchema(formSchema);
 
 		for (const key in schema.fields) {
-			const fields = schema.fields[key];
+			const fields: FormField | FormSchema = schema.fields[key];
 
 			if (isFormField(fields)) {
-				fields.value = v[key];
+				fields.value = values[key];
 			} else {
-				const nestedValues = v[key];
+				const nestedValues = values[key];
 				for (const k in fields.fields) {
 					const nestedField = fields.fields[k];
 					if (isFormField(nestedField)) {
-						nestedField.value =
-							typeof nestedValues === 'object' && nestedValues !== null
-								? (nestedValues as Record<string, unknown>)[k]
-								: undefined;
+						nestedField.value = isRecord(nestedValues) ? nestedValues[k] : undefined;
 					}
 				}
 			}
@@ -337,8 +348,11 @@ const GenericFormField = ({
 }) => {
 	const optionKey = parentOption ? `${parentOption}.${option}` : option;
 
-	const formFieldSchema = parentOption
-		? (formSchema.fields[parentOption] as FormSchema)?.fields[option]
+	const parentSchema = parentOption ? formSchema.fields[parentOption] : undefined;
+	const formFieldSchema: FormField | FormSchema | undefined = parentSchema
+		? isFormField(parentSchema)
+			? undefined
+			: parentSchema.fields[option]
 		: formSchema.fields[option];
 
 	const getEnumValues = (key: string, parentOption?: string): Record<string, string> => {
@@ -356,7 +370,7 @@ const GenericFormField = ({
 		return { min: schema.minDate ?? undefined, max: schema.maxDate ?? undefined };
 	};
 
-	const label = `${formFieldSchema.label} ${!isOptional(option, zodSchema, parentOption) ? '*' : ''}`;
+	const label = `${formFieldSchema?.label} ${!isOptional(option, zodSchema, parentOption) ? '*' : ''}`;
 
 	// set selected value if only one option available
 	useEffect(() => {
@@ -369,7 +383,7 @@ const GenericFormField = ({
 	});
 
 	if (isFormField(formFieldSchema)) {
-		const emitChange = (value: any) => {
+		const emitChange = (value: unknown) => {
 			formFieldSchema.onChange?.(value, form);
 		};
 
@@ -396,7 +410,7 @@ const GenericFormField = ({
 									<MultiSelect
 										modalPopover
 										options={options}
-										defaultValue={field.value ?? []}
+										defaultValue={toStringArray(field.value)}
 										onValueChange={(value) => {
 											field.onChange(value);
 											emitChange(value);
@@ -464,7 +478,7 @@ const GenericFormField = ({
 											field.onChange(value);
 											emitChange(value);
 										}}
-										selected={field.value}
+										selected={field.value instanceof Date ? field.value : undefined}
 										placeholder={readOnly ? '-' : formFieldSchema.placeholder}
 										startMonth={getDateMinMax(option, parentOption).min}
 										endMonth={getDateMinMax(option, parentOption).max}
@@ -491,7 +505,7 @@ const GenericFormField = ({
 									<FormControl>
 										<Combobox
 											options={items}
-											value={field.value ?? ''}
+											value={typeof field.value === 'string' ? field.value : ''}
 											onChange={(value) => {
 												field.onChange(value);
 												emitChange(value);
@@ -516,7 +530,7 @@ const GenericFormField = ({
 							<FormItem>
 								<FormLabel>{label}</FormLabel>
 								<Select
-									value={field.value}
+									value={typeof field.value === 'string' ? field.value : undefined}
 									onValueChange={(value) => {
 										field.onChange(value);
 										emitChange(value);
@@ -558,7 +572,7 @@ const GenericFormField = ({
 										field.onChange(value);
 										emitChange(value);
 									}}
-									checked={field.value}
+									checked={typeof field.value === 'boolean' ? field.value : undefined}
 								/>
 								<FormMessage />
 							</FormItem>

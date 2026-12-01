@@ -25,10 +25,10 @@ type ExpenseFormProps = {
 export type ExpenseFormSchema = {
 	label: string;
 	fields: {
-		type: FormField;
-		year: FormField;
-		amountChf: FormField;
-		organization: FormField;
+		type: FormField<ExpenseType>;
+		year: FormField<number>;
+		amountChf: FormField<number>;
+		organization: FormField<string>;
 	};
 };
 

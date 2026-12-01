@@ -1,5 +1,6 @@
 import { Address, Gender, Phone } from '@/generated/prisma/client';
 import z from 'zod';
+import type { ContactFormFields } from './contact-form-schemas';
 import { FormField, FormSchema } from './dynamic-form';
 
 type Contact = {
@@ -16,10 +17,7 @@ type Contact = {
 	address: Address | null;
 };
 
-export const getContactValuesFromPayload = (
-	contact: Contact,
-	contactFields: Record<string, FormField>,
-): Record<string, FormField> => {
+export const getContactValuesFromPayload = (contact: Contact, contactFields: ContactFormFields): ContactFormFields => {
 	contactFields.firstName.value = contact.firstName;
 	contactFields.lastName.value = contact.lastName;
 	contactFields.callingName.value = contact.callingName;
@@ -29,7 +27,7 @@ export const getContactValuesFromPayload = (
 	contactFields.dateOfBirth.value = contact.dateOfBirth ?? undefined;
 	contactFields.phone.value = contact.phone?.number;
 	contactFields.hasWhatsApp.value = contact.phone?.hasWhatsApp;
-	contactFields.gender.value = contact.gender?.toString();
+	contactFields.gender.value = contact.gender ?? undefined;
 	contactFields.street.value = contact.address?.street;
 	contactFields.zip.value = contact.address?.zip;
 	contactFields.city.value = contact.address?.city;
@@ -96,4 +94,13 @@ export const clearFormSchemaValues = <TSchema extends FormSchema>(schema: TSchem
 		...schema,
 		fields: clearedFields,
 	};
+};
+
+// The form only submits values that passed the field's zodSchema, so a required field always has a value here
+export const requireFormValue = <T>(field: FormField<T>): T => {
+	if (field.value === undefined) {
+		throw new Error(`Form field "${field.label}" has no value.`);
+	}
+
+	return field.value;
 };

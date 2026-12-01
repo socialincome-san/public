@@ -1,9 +1,13 @@
 'use client';
 
-import { getFormSchema as getContactFormSchema } from '@/components/dynamic-form/contact-form-schemas';
-import DynamicForm, { FormField, FormSchema } from '@/components/dynamic-form/dynamic-form';
+import {
+	type ContactFormSchema,
+	getFormSchema as getContactFormSchema,
+} from '@/components/dynamic-form/contact-form-schemas';
+import DynamicForm, { FormField } from '@/components/dynamic-form/dynamic-form';
 import {
 	clearFormSchemaValues,
+	cloneFormSchema,
 	getContactValuesFromPayload,
 	getOptionalDropdownFieldConfig,
 	getZodEnum,
@@ -36,20 +40,20 @@ type CandidateFormProps = {
 export type CandidateFormSchema = {
 	label: string;
 	fields: {
-		suspendedAt: FormField;
-		suspensionReason: FormField;
-		successorName: FormField;
-		termsAccepted: FormField;
+		suspendedAt: FormField<Date | null | undefined>;
+		suspensionReason: FormField<string | null | undefined>;
+		successorName: FormField<string | null>;
+		termsAccepted: FormField<boolean | undefined>;
 		paymentInformation: {
 			label: string;
 			fields: {
-				provider: FormField;
-				code: FormField;
-				phone: FormField;
+				provider: FormField<string | undefined>;
+				code: FormField<string | null>;
+				phone: FormField<string | undefined>;
 			};
 		};
-		localPartner?: FormField;
-		contact: FormSchema;
+		localPartner?: FormField<string>;
+		contact: ContactFormSchema;
 	};
 };
 
@@ -151,7 +155,7 @@ export const CandidateForm = ({ onSuccess, onError, onCancel, candidateId, sessi
 
 	const onSubmit = (schema: CandidateFormSchema) => {
 		startTransition(async () => {
-			const contactFields = schema.fields.contact.fields as Record<string, FormField>;
+			const contactFields = schema.fields.contact.fields;
 			const result =
 				candidateId && candidate
 					? await updateCandidateAction(buildUpdateCandidateInput(schema, candidate, contactFields), sessionType)
@@ -186,10 +190,10 @@ export const CandidateForm = ({ onSuccess, onError, onCancel, candidateId, sessi
 						setCandidate(data);
 						setFormSchema((previousSchema) => {
 							const nextSchema = clearFormSchemaValues(previousSchema);
-							const clonedContactFields = Object.fromEntries(
-								Object.entries(nextSchema.fields.contact.fields).map(([key, field]) => [key, { ...field }]),
+							const contactValues = getContactValuesFromPayload(
+								data.contact,
+								cloneFormSchema(nextSchema.fields.contact).fields,
 							);
-							const contactValues = getContactValuesFromPayload(data.contact, clonedContactFields);
 							const updatedSchema: CandidateFormSchema = {
 								...nextSchema,
 								fields: {

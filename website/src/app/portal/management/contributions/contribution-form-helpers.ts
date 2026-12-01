@@ -1,17 +1,18 @@
+import { requireFormValue } from '@/components/dynamic-form/helper';
 import { type CreateContributionInput, type UpdateContributionInput } from '@/modules/contributions/contribution.schemas';
 import { type ContributionPayload } from '@/modules/contributions/contribution.types';
 import { type ContributionFormSchema } from './contribution-form';
 
 export const buildCreateContributionInput = (schema: ContributionFormSchema): CreateContributionInput => {
 	return {
-		amount: schema.fields.amount.value,
-		currency: schema.fields.currency.value,
-		amountChf: schema.fields.amountChf.value,
-		feesChf: schema.fields.feesChf.value,
-		status: schema.fields.status.value,
-		sourceType: schema.fields.sourceType.value,
-		contributorId: schema.fields.contributor.value,
-		campaignId: schema.fields.campaign.value,
+		amount: requireFormValue(schema.fields.amount),
+		currency: requireFormValue(schema.fields.currency),
+		amountChf: requireFormValue(schema.fields.amountChf),
+		feesChf: requireFormValue(schema.fields.feesChf),
+		status: requireFormValue(schema.fields.status),
+		sourceType: requireFormValue(schema.fields.sourceType),
+		contributorId: requireFormValue(schema.fields.contributor),
+		campaignId: requireFormValue(schema.fields.campaign),
 	};
 };
 

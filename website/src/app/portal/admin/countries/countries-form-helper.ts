@@ -1,3 +1,4 @@
+import { requireFormValue } from '@/components/dynamic-form/helper';
 import type { CountryCreateInput, CountryUpdateInput } from '@/modules/countries/country.schemas';
 import type { CountryPayload } from '@/modules/countries/country.types';
 import { CountryFormSchema } from './countries-form';
@@ -10,10 +11,10 @@ export const buildCreateCountryInput = (schema: CountryFormSchema): CountryCreat
 	const sanctions = schema.fields.noSanctions.fields;
 
 	return {
-		isoCode: countrySettings.isoCode.value,
-		isActive: countrySettings.isActive.value,
-		currency: countrySettings.currency.value,
-		defaultPayoutAmount: countrySettings.defaultPayoutAmount.value,
+		isoCode: requireFormValue(countrySettings.isoCode),
+		isActive: countrySettings.isActive.value ?? false,
+		currency: requireFormValue(countrySettings.currency),
+		defaultPayoutAmount: requireFormValue(countrySettings.defaultPayoutAmount),
 		microfinanceIndex: cash.microfinanceIndex.value ?? null,
 		cashConditionOverride: cash.cashConditionOverride.value ?? false,
 		populationCoverage: mobileNetwork.populationCoverage.value ?? null,
@@ -36,10 +37,10 @@ export const buildUpdateCountryInput = (schema: CountryFormSchema, existing: Cou
 
 	return {
 		id: existing.id,
-		isoCode: countrySettings.isoCode.value,
-		isActive: countrySettings.isActive.value,
-		currency: countrySettings.currency.value,
-		defaultPayoutAmount: countrySettings.defaultPayoutAmount.value,
+		isoCode: requireFormValue(countrySettings.isoCode),
+		isActive: countrySettings.isActive.value ?? false,
+		currency: requireFormValue(countrySettings.currency),
+		defaultPayoutAmount: requireFormValue(countrySettings.defaultPayoutAmount),
 		microfinanceIndex: cash.microfinanceIndex.value ?? null,
 		cashConditionOverride: cash.cashConditionOverride.value ?? false,
 		populationCoverage: mobileNetwork.populationCoverage.value ?? null,

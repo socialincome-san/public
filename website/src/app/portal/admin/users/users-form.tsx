@@ -26,11 +26,11 @@ type UserFormProps = {
 export type UserFormSchema = {
 	label: string;
 	fields: {
-		firstName: FormField;
-		lastName: FormField;
-		email: FormField;
-		role: FormField;
-		organizations: FormField;
+		firstName: FormField<string | null>;
+		lastName: FormField<string | null>;
+		email: FormField<string | null>;
+		role: FormField<UserRole>;
+		organizations: FormField<string[] | undefined>;
 	};
 };
 

@@ -1,7 +1,10 @@
 'use client';
 
-import { getFormSchema as getContactFormSchema } from '@/components/dynamic-form/contact-form-schemas';
-import DynamicForm, { FormField, FormSchema } from '@/components/dynamic-form/dynamic-form';
+import {
+	type ContactFormSchema,
+	getFormSchema as getContactFormSchema,
+} from '@/components/dynamic-form/contact-form-schemas';
+import DynamicForm, { FormField } from '@/components/dynamic-form/dynamic-form';
 import { clearFormSchemaValues, cloneFormSchema, getContactValuesFromPayload } from '@/components/dynamic-form/helper';
 import type { Result } from '@/lib/result';
 import { handleResult } from '@/lib/result-client';
@@ -21,10 +24,10 @@ import { buildCreateLocalPartnerInput, buildUpdateLocalPartnerInput } from './lo
 export type LocalPartnerFormSchema = {
 	label: string;
 	fields: {
-		name: FormField;
-		slug: FormField;
-		focuses: FormField;
-		contact: FormSchema;
+		name: FormField<string>;
+		slug: FormField<string>;
+		focuses: FormField<string[] | undefined>;
+		contact: ContactFormSchema;
 	};
 };
 
@@ -138,7 +141,7 @@ export default function LocalPartnersForm({
 	};
 
 	const submitLocalPartner = async (schema: typeof initialFormSchema): Promise<Result<unknown>> => {
-		const contactFields: Record<string, FormField> = schema.fields.contact.fields;
+		const contactFields = schema.fields.contact.fields;
 
 		if (localPartnerId && localPartner) {
 			const data = buildUpdateLocalPartnerInput(schema, localPartner, contactFields);
