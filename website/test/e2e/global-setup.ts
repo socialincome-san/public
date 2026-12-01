@@ -3,18 +3,13 @@ import type { FullConfig } from '@playwright/test';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { smokeGlobalSetup } from '@smartive/utils/testing/playwright';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { BUILD_SOURCES_FILE, listBuildSources } from './build-sources';
+import { existsSync, readFileSync } from 'node:fs';
+import { BUILD_SOURCES_FILE, describeBuildSources } from './build-sources';
 import { adminDatabaseUrl, databaseUrl, serverUrl, templateDatabaseName, workerCount, workerDatabaseName } from './stack';
 
 // `npx playwright test` runs against the last build: without this, a change to src/ that was not rebuilt passes
 const assertBuildIsCurrent = () => {
-	const sources = listBuildSources();
-	if (
-		!existsSync(BUILD_SOURCES_FILE) ||
-		readFileSync(BUILD_SOURCES_FILE, 'utf8') !== sources.join('\n') ||
-		sources.some((file) => statSync(file).mtimeMs > statSync(BUILD_SOURCES_FILE).mtimeMs)
-	) {
+	if (!existsSync(BUILD_SOURCES_FILE) || readFileSync(BUILD_SOURCES_FILE, 'utf8') !== describeBuildSources()) {
 		throw new Error('The build is older than the code in src/: run `npm run e2e:build` (or `npm run test:e2e`).');
 	}
 };
