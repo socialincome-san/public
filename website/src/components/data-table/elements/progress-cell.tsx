@@ -4,13 +4,21 @@ import { CellType } from '@/components/data-table/elements/types';
 import { DataTableProgressCell } from '@socialincome/design-system/data-display/data-table-cells/data-table-cells';
 import type { RowData } from '@tanstack/react-table';
 
-export const ProgressCell = <TData extends RowData, TValue>({ ctx }: CellType<TData, TValue>) => {
-	const percent = ctx.getValue() as number;
+const getCount = (row: unknown, key: 'payoutsReceived' | 'payoutsTotal') => {
+	if (typeof row !== 'object' || row === null || !(key in row)) {
+		return undefined;
+	}
+	const count: unknown = Reflect.get(row, key);
 
-	const { payoutsReceived, payoutsTotal } = ctx.row.original as {
-		payoutsReceived: number;
-		payoutsTotal: number;
-	};
+	return typeof count === 'number' ? count : undefined;
+};
+
+// Public recipient rows have only the percentage, without the counts.
+export const ProgressCell = <TData extends RowData, TValue>({ ctx }: CellType<TData, TValue>) => {
+	const value = ctx.getValue();
+	const percent = typeof value === 'number' ? value : 0;
+	const payoutsReceived = getCount(ctx.row.original, 'payoutsReceived');
+	const payoutsTotal = getCount(ctx.row.original, 'payoutsTotal');
 
 	const remaining = Math.max(0, (payoutsTotal ?? 0) - (payoutsReceived ?? 0));
 

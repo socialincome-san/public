@@ -10,7 +10,7 @@ import { SectionHeading } from '@socialincome/design-system/layout/section-headi
 import { ChevronDownIcon } from 'lucide-react';
 import NextLink from 'next/link';
 import { type ReactNode } from 'react';
-import { NODE_PARAGRAPH, render } from 'storyblok-rich-text-react-renderer';
+import { NODE_PARAGRAPH, render, type RenderOptions } from 'storyblok-rich-text-react-renderer';
 
 type FaqCta = {
 	href: string;
@@ -27,12 +27,15 @@ const questionNodeResolvers = {
 	[NODE_PARAGRAPH]: (children: ReactNode) => <>{children}</>,
 };
 
+// The library declares no return type for render
+const renderRichText: (document: StoryblokRichtext, options: RenderOptions) => ReactNode = render;
+
 const FaqQuestion = ({ question }: { question: StoryblokRichtext }) =>
-	render(question, {
+	renderRichText(question, {
 		markResolvers: storyblokRichTextMarkResolvers,
 		nodeResolvers: questionNodeResolvers,
 		blokResolvers: {},
-	}) as ReactNode;
+	});
 
 export const FaqSelectionContent = ({ heading, items, cta }: Props) => {
 	if (!items.length) {

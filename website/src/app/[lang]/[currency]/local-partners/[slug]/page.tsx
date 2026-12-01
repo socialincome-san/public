@@ -4,8 +4,7 @@ import { getPublishedSlugParams } from '@/app/[lang]/[currency]/published-slug-p
 import { pickCommunityPage } from '@/components/community/pick-community-page';
 import { LocalPartnerDetail } from '@/components/storyblok/local-partner/local-partner-detail';
 import { getLocalPartnerDescription, getLocalPartnerTitle } from '@/components/storyblok/local-partner/local-partner.utils';
-import { toWebsiteLanguage } from '@/lib/i18n/utils';
-import { toWebsiteCurrency } from '@/lib/i18n/utils';
+import { toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
 import { getStoryblokMetadataImage } from '@/lib/storyblok/storyblok-utils';
 import { getCommunityPanelData } from '@/modules/community/community.cache';
 import { getLocalPartnerDashboardStats } from '@/modules/local-partners/local-partner.cache';

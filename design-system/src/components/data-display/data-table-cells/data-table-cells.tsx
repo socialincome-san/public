@@ -79,8 +79,8 @@ export const DataTableDaysCountCell = ({ days }: DataTableDaysCountCellProps) =>
 
 type DataTableProgressCellProps = {
 	percent: number;
-	received: number;
-	total: number;
+	received?: number;
+	total?: number;
 	/** Highlights the bar when only a few items remain */
 	urgent?: boolean;
 };

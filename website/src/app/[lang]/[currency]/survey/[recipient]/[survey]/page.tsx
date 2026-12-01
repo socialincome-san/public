@@ -30,7 +30,9 @@ export default function Page({ params }: SurveyPageProps) {
 		// Prevent the browser from reloading the page
 		e.preventDefault();
 		const formData = new FormData(e.currentTarget);
-		tryLogin(formData.get('email') as string, formData.get('password') as string);
+		const email = formData.get('email');
+		const password = formData.get('password');
+		tryLogin(typeof email === 'string' ? email : null, typeof password === 'string' ? password : null);
 	};
 
 	if (isLoggedIn && !hasError) {

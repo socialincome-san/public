@@ -59,13 +59,16 @@ export const useSurvey = () => {
 	};
 
 	const saveSurvey = async (surveyId: string, survey: Model, status: SurveyStatus, retryCount = 0) => {
-		const data = survey.data as Record<string, unknown> & { pageNo?: number };
-		data.pageNo = survey.currentPageNo;
+		const answers: unknown = survey.data;
+		const data = {
+			...(typeof answers === 'object' && answers !== null ? answers : {}),
+			pageNo: survey.currentPageNo,
+		};
 		try {
 			const saveResult = await saveSurveyChangesAction({
 				surveyId,
 				input: {
-					data: data as typeof survey.data,
+					data,
 					status: status,
 					completedAt: status === SurveyStatus.completed ? now() : null,
 				},

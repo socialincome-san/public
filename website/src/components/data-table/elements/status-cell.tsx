@@ -13,6 +13,17 @@ import { SurveyStatusBadge } from '@/components/badges/survey-status-badge';
 import type { RecipientLifecycleStatus } from '@/modules/recipients/recipient.types';
 import type { RowData } from '@tanstack/react-table';
 
+const RECIPIENT_LIFECYCLE_STATUSES = [
+	'future',
+	'active',
+	'suspended',
+	'interrupted',
+	'completed',
+] as const satisfies readonly RecipientLifecycleStatus[];
+
+const isOneOf = <T extends string>(options: readonly T[], value: unknown): value is T =>
+	options.some((option) => option === value);
+
 type StatusVariant = 'contribution' | 'payout' | 'recipient' | 'survey' | 'campaign' | 'subscription' | 'boolean';
 
 type Props<TData extends RowData, TValue> = CellType<TData, TValue> & {
@@ -25,17 +36,19 @@ export const StatusCell = <TData extends RowData, TValue>({ ctx, variant, label 
 
 	switch (variant) {
 		case 'contribution':
-			return <ContributionStatusBadge status={value as ContributionStatus} />;
+			return isOneOf(Object.values(ContributionStatus), value) ? <ContributionStatusBadge status={value} /> : null;
 		case 'payout':
-			return <PayoutStatusBadge status={value as PayoutStatus} />;
+			return isOneOf(Object.values(PayoutStatus), value) ? <PayoutStatusBadge status={value} /> : null;
 		case 'recipient':
-			return <RecipientStatusBadge status={value as RecipientLifecycleStatus} />;
+			return isOneOf(RECIPIENT_LIFECYCLE_STATUSES, value) ? <RecipientStatusBadge status={value} /> : null;
 		case 'survey':
-			return <SurveyStatusBadge status={value as SurveyStatus} />;
+			return isOneOf(Object.values(SurveyStatus), value) ? <SurveyStatusBadge status={value} /> : null;
 		case 'campaign':
 			return <CampaignStatusBadge status={!!value} />;
 		case 'subscription':
-			return <SubscriptionStatusBadge status={value as SubscriptionStatus} label={label ?? (value as string)} />;
+			return isOneOf(Object.values(SubscriptionStatus), value) ? (
+				<SubscriptionStatusBadge status={value} label={label ?? value} />
+			) : null;
 		case 'boolean':
 			return <BooleanBadge value={!!value} />;
 		default:

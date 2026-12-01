@@ -31,58 +31,63 @@ import {
 
 type CommunityStatsLoadedEvent = { type: 'COMMUNITY_STATS_LOADED'; stats: ContributorCommunityStats };
 
+type DonationMachineTypes = {
+	context: DonationWizardContext;
+	tags: 'currencyEditable';
+	events:
+		| { type: 'OPEN'; currency: WebsiteCurrency }
+		| { type: 'OPEN_FROM_FORM'; context: DonationAmountContext }
+		| { type: 'RESUME'; context: DonationAmountContext; step: ResumableWizardStep }
+		| {
+				type: 'OPEN_FROM_STRIPE_RETURN';
+				context: DonationAmountContext | null;
+				sessionId: string;
+				currency: WebsiteCurrency;
+				// Only for analytics: the wallet of a payment made in the donation bar
+				expressPaymentType?: string;
+		  }
+		| { type: 'CLOSE' }
+		| { type: 'SET_CURRENCY'; value: WebsiteCurrency }
+		| { type: 'SET_MONTHLY_INCOME'; value: number | null }
+		| { type: 'SELECT_ONE_PERCENT' }
+		| { type: 'SET_PRESET_AMOUNT'; value: PresetAmount | 'other' }
+		| { type: 'SET_CUSTOM_AMOUNT'; value: number | null }
+		| { type: 'SET_CADENCE'; value: Cadence }
+		| { type: 'SET_ONE_TIME_PLAN_CHOICE'; value: OneTimePlanChoice }
+		| { type: 'SET_TIER'; value: PlanTier }
+		| { type: 'SET_PAYMENT_METHOD'; value: PaymentMethod }
+		| { type: 'SET_COVER_TRANSACTION_COSTS'; value: boolean }
+		| { type: 'SUBMIT' }
+		| { type: 'PROCEED_TO_PAYMENT' }
+		| { type: 'COMPLETE' }
+		| { type: 'START_QR_FLOW' }
+		| { type: 'QR_CONTACT_SUBMIT'; donor: Omit<QrDonorContext, 'language'>; language: string }
+		| {
+				type: 'QR_BILL_READY';
+				contributorReferenceId: string;
+				contributionReferenceId: string;
+				display: QrBillDisplay;
+		  }
+		| { type: 'QR_BILL_ERROR'; message: string }
+		| { type: 'QR_PAYMENT_CONFIRMED' }
+		| { type: 'START_STRIPE_CHECKOUT' }
+		| { type: 'STRIPE_CHECKOUT_READY'; clientSecret: string; sessionId: string; publishableKey: string }
+		| { type: 'STRIPE_CHECKOUT_ERROR'; message: string }
+		| { type: 'STRIPE_CHECKOUT_RETRY' }
+		| { type: 'STRIPE_CHECKOUT_BACK' }
+		| { type: 'STRIPE_CHECKOUT_COMPLETE' }
+		| { type: 'DONATION_ONBOARDING_PERSONAL_COMPLETE'; email: string }
+		| { type: 'DONATION_ONBOARDING_SKIP_TO_THANK_YOU'; email?: string; isLoggedInDonor?: boolean }
+		| { type: 'DONATION_ONBOARDING_REFERRAL_COMPLETE' }
+		| { type: 'BACK' }
+		| CommunityStatsLoadedEvent;
+};
+
+// setup() only reads the types of this object.
+const machineTypes: Partial<DonationMachineTypes> = {};
+
 export const donationWizardMachine = setup({
-	types: {} as {
-		context: DonationWizardContext;
-		tags: 'currencyEditable';
-		events:
-			| { type: 'OPEN'; currency: WebsiteCurrency }
-			| { type: 'OPEN_FROM_FORM'; context: DonationAmountContext }
-			| { type: 'RESUME'; context: DonationAmountContext; step: ResumableWizardStep }
-			| {
-					type: 'OPEN_FROM_STRIPE_RETURN';
-					context: DonationAmountContext | null;
-					sessionId: string;
-					currency: WebsiteCurrency;
-					// Only for analytics: the wallet of a payment made in the donation bar
-					expressPaymentType?: string;
-			  }
-			| { type: 'CLOSE' }
-			| { type: 'SET_CURRENCY'; value: WebsiteCurrency }
-			| { type: 'SET_MONTHLY_INCOME'; value: number | null }
-			| { type: 'SELECT_ONE_PERCENT' }
-			| { type: 'SET_PRESET_AMOUNT'; value: PresetAmount | 'other' }
-			| { type: 'SET_CUSTOM_AMOUNT'; value: number | null }
-			| { type: 'SET_CADENCE'; value: Cadence }
-			| { type: 'SET_ONE_TIME_PLAN_CHOICE'; value: OneTimePlanChoice }
-			| { type: 'SET_TIER'; value: PlanTier }
-			| { type: 'SET_PAYMENT_METHOD'; value: PaymentMethod }
-			| { type: 'SET_COVER_TRANSACTION_COSTS'; value: boolean }
-			| { type: 'SUBMIT' }
-			| { type: 'PROCEED_TO_PAYMENT' }
-			| { type: 'COMPLETE' }
-			| { type: 'START_QR_FLOW' }
-			| { type: 'QR_CONTACT_SUBMIT'; donor: Omit<QrDonorContext, 'language'>; language: string }
-			| {
-					type: 'QR_BILL_READY';
-					contributorReferenceId: string;
-					contributionReferenceId: string;
-					display: QrBillDisplay;
-			  }
-			| { type: 'QR_BILL_ERROR'; message: string }
-			| { type: 'QR_PAYMENT_CONFIRMED' }
-			| { type: 'START_STRIPE_CHECKOUT' }
-			| { type: 'STRIPE_CHECKOUT_READY'; clientSecret: string; sessionId: string; publishableKey: string }
-			| { type: 'STRIPE_CHECKOUT_ERROR'; message: string }
-			| { type: 'STRIPE_CHECKOUT_RETRY' }
-			| { type: 'STRIPE_CHECKOUT_BACK' }
-			| { type: 'STRIPE_CHECKOUT_COMPLETE' }
-			| { type: 'DONATION_ONBOARDING_PERSONAL_COMPLETE'; email: string }
-			| { type: 'DONATION_ONBOARDING_SKIP_TO_THANK_YOU'; email?: string; isLoggedInDonor?: boolean }
-			| { type: 'DONATION_ONBOARDING_REFERRAL_COMPLETE' }
-			| { type: 'BACK' }
-			| CommunityStatsLoadedEvent;
-	},
+	types: machineTypes,
 	actors: {
 		loadCommunityStats: fromCallback<EventObject, undefined, CommunityStatsLoadedEvent>(({ sendBack }) => {
 			void getContributorCommunityStatsAction()

@@ -4,7 +4,7 @@ import { cancelSubscriptionAction, updateSubscriptionAmountAction } from '@/modu
 import { assign, fromPromise, setup } from 'xstate';
 import { canUpdateSubscriptionAmount, clampSubscriptionAmount, isSubscriptionAmountInRange } from '../subscription-amount';
 
-export type EditSubscriptionPaymentMethod = 'stripe' | 'bank_transfer';
+type EditSubscriptionPaymentMethod = 'stripe' | 'bank_transfer';
 
 export type EditSubscriptionOpenInput = {
 	subscriptionId: string;
@@ -17,35 +17,40 @@ export type EditSubscriptionOpenInput = {
 	preselectCoverTransactionCosts?: boolean;
 };
 
+type EditSubscriptionMachineTypes = {
+	context: {
+		subscriptionId: string | null;
+		initialAmount: number;
+		amount: number;
+		currency: Currency;
+		paymentMethod: EditSubscriptionPaymentMethod;
+		brand?: string;
+		last4?: string;
+		initialCoverTransactionCosts: boolean;
+		coverTransactionCosts: boolean;
+		cancellationReason?: SubscriptionCancellationReason;
+		error?: string;
+	};
+	events:
+		| { type: 'OPEN'; subscription: EditSubscriptionOpenInput }
+		| { type: 'SET_AMOUNT'; value: number }
+		| { type: 'SET_COVER_TRANSACTION_COSTS'; value: boolean }
+		| { type: 'SUBMIT' }
+		| { type: 'START_CANCEL' }
+		| { type: 'REDUCE_AMOUNT'; value: number | 'other' }
+		| { type: 'CONTINUE_CANCEL' }
+		| { type: 'SET_CANCEL_REASON'; value: SubscriptionCancellationReason }
+		| { type: 'CONFIRM_CANCEL' }
+		| { type: 'BACK' }
+		| { type: 'DONE' }
+		| { type: 'CLOSE' };
+};
+
+// setup() only reads the types of this object.
+const machineTypes: Partial<EditSubscriptionMachineTypes> = {};
+
 export const editSubscriptionMachine = setup({
-	types: {} as {
-		context: {
-			subscriptionId: string | null;
-			initialAmount: number;
-			amount: number;
-			currency: Currency;
-			paymentMethod: EditSubscriptionPaymentMethod;
-			brand?: string;
-			last4?: string;
-			initialCoverTransactionCosts: boolean;
-			coverTransactionCosts: boolean;
-			cancellationReason?: SubscriptionCancellationReason;
-			error?: string;
-		};
-		events:
-			| { type: 'OPEN'; subscription: EditSubscriptionOpenInput }
-			| { type: 'SET_AMOUNT'; value: number }
-			| { type: 'SET_COVER_TRANSACTION_COSTS'; value: boolean }
-			| { type: 'SUBMIT' }
-			| { type: 'START_CANCEL' }
-			| { type: 'REDUCE_AMOUNT'; value: number | 'other' }
-			| { type: 'CONTINUE_CANCEL' }
-			| { type: 'SET_CANCEL_REASON'; value: SubscriptionCancellationReason }
-			| { type: 'CONFIRM_CANCEL' }
-			| { type: 'BACK' }
-			| { type: 'DONE' }
-			| { type: 'CLOSE' };
-	},
+	types: machineTypes,
 	actors: {
 		updateAmount: fromPromise(
 			async ({ input }: { input: { subscriptionId: string; amount: number; coverTransactionCosts?: boolean } }) => {

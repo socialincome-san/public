@@ -36,7 +36,10 @@ export const Survey = ({ surveyId, recipientId }: SurveyProps) => {
 			pages: getQuestionnaire(survey.questionnaire, t, messages, survey.nameOfRecipient),
 		});
 		model.applyTheme(BorderlessLightPanelless);
-		model.currentPageNo = (survey.data as Model).pageNo;
+		const { data } = survey;
+		if (typeof data === 'object' && data !== null && !Array.isArray(data) && typeof data.pageNo === 'number') {
+			model.currentPageNo = data.pageNo;
+		}
 
 		model.onPartialSend.add((data) => saveSurvey(surveyId, data, SurveyStatus.in_progress));
 		model.onComplete.add((data) => saveSurvey(surveyId, data, SurveyStatus.completed));

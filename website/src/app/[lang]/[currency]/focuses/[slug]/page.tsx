@@ -4,8 +4,7 @@ import { getPublishedSlugParams } from '@/app/[lang]/[currency]/published-slug-p
 import type { SearchParamsPageProps } from '@/app/page-props';
 import { pickCommunityPage } from '@/components/community/pick-community-page';
 import { FocusDetail } from '@/components/storyblok/focus/focus-detail';
-import { toWebsiteLanguage } from '@/lib/i18n/utils';
-import { toWebsiteCurrency } from '@/lib/i18n/utils';
+import { toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
 import { getTitleAndTextMetadata } from '@/lib/storyblok/storyblok-utils';
 import { getCommunityPanelData } from '@/modules/community/community.cache';
 import { getFocusBySlug } from '@/modules/storyblok-content/storyblok-content.cache';

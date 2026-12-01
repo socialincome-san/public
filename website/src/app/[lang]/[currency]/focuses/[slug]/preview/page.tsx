@@ -1,7 +1,6 @@
 import { DefaultLayoutProps, DefaultParams } from '@/app/[lang]/[currency]';
 import { StoryblokPreviewFocusPage } from '@/components/storyblok/storyblok-preview-focus-page';
-import { toWebsiteLanguage } from '@/lib/i18n/utils';
-import { getWebsiteBasePath, toWebsiteCurrency } from '@/lib/i18n/utils';
+import { getWebsiteBasePath, toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
 import { getFocusStoryPath } from '@/lib/storyblok/storyblok-paths';
 
 type PreviewPageProps = DefaultLayoutProps<DefaultParams & { slug: string }> & {
