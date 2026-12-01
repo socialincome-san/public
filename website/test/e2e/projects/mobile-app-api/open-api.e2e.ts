@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import { expect, test } from '../../test';
 
 test.use({ seed: false });

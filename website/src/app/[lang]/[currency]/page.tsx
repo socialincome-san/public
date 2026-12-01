@@ -5,7 +5,7 @@ import { pickCommunityPage } from '@/components/community/pick-community-page';
 import PageContentType from '@/components/content-types/page';
 import { JsonLd } from '@/components/structured-data/json-ld';
 import { Layout, Page } from '@/generated/storyblok/types/109655/storyblok-components';
-import { toWebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
+import { toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
 import { getHomeStoryPath, STORYBLOK_LAYOUT_PATH } from '@/lib/storyblok/storyblok-paths';
 import { getPageStoryMetadata } from '@/lib/storyblok/storyblok-richtext';
 import { getStoryblokMetadataImage } from '@/lib/storyblok/storyblok-utils';
@@ -19,7 +19,7 @@ import { notFound } from 'next/navigation';
 const SOCIAL_PROFILE_ICONS = new Set(['instagram', 'linkedin', 'facebook', 'github', 'youtube']);
 
 export const generateMetadata = async ({ params }: DefaultLayoutProps) => {
-	const lang = (await params).lang as WebsiteLanguage;
+	const lang = toWebsiteLanguage((await params).lang);
 	const [t, storyResult] = await Promise.all([
 		getTranslations({ locale: lang, namespace: 'website-common' }),
 		getStoryWithFallback<ISbStoryData<Page>>(getHomeStoryPath(), lang),
@@ -75,7 +75,7 @@ export default async function HomePage({ params, searchParams }: DefaultPageProp
 			<JsonLd data={getOrganizationStructuredData(socialProfileUrls)} />
 			<PageContentType
 				blok={story.content}
-				lang={lang as WebsiteLanguage}
+				lang={toWebsiteLanguage(lang)}
 				currency={toWebsiteCurrency(currency)}
 				searchParams={searchParams}
 				afterHero={community ? <CommunityRow data={community} /> : null}

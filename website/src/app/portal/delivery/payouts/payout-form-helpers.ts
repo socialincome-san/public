@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import type { CreatePayoutInput, UpdatePayoutInput } from '@/modules/payouts/payout.schemas';
 import type { PayoutPayload } from '@/modules/payouts/payout.types';
 import type { PayoutFormSchema } from './payout-form';

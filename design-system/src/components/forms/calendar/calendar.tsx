@@ -14,13 +14,11 @@ type CalendarProps = WithoutStyling<React.ComponentProps<typeof DayPicker>> & {
 };
 
 // react-day-picker passes its slot classes to these adapters, so they have to accept className.
-// eslint-disable-next-line class-name/no-class-name-prop
 const CalendarRoot = ({ className, rootRef, ...props }: React.ComponentProps<NonNullable<CustomComponents['Root']>>) => {
 	return <div data-slot="calendar" ref={rootRef} className={cn(className)} {...props} />;
 };
 
 // react-day-picker passes its slot classes to these adapters, so they have to accept className.
-// eslint-disable-next-line class-name/no-class-name-prop
 const CalendarChevron = ({
 	className,
 	orientation,
@@ -38,7 +36,6 @@ const CalendarChevron = ({
 };
 
 // react-day-picker passes its slot classes to these adapters, so they have to accept className.
-// eslint-disable-next-line class-name/no-class-name-prop
 const CalendarWeekNumber = ({ children, ...props }: React.ComponentProps<NonNullable<CustomComponents['WeekNumber']>>) => {
 	return (
 		<td {...props}>
@@ -139,7 +136,6 @@ const Calendar = ({
 };
 
 // react-day-picker passes its day classes to this adapter, so it has to accept className.
-// eslint-disable-next-line class-name/no-class-name-prop
 const CalendarDayButton = ({ className, day, modifiers, ...props }: React.ComponentProps<typeof DayButton>) => {
 	const defaultClassNames = getDefaultClassNames();
 

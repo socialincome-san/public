@@ -1,5 +1,4 @@
 'use client';
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 
 import { SurveyStatus } from '@/generated/prisma/enums';
 import { useMessages, useTranslations } from 'next-intl';
@@ -22,7 +21,6 @@ export const Survey = ({ surveyId, recipientId }: SurveyProps) => {
 
 	useEffect(() => {
 		void loadSurvey(surveyId, recipientId);
-		// eslint-disable-next-line @eslint-react/exhaustive-deps
 	}, [surveyId, recipientId]);
 
 	const t = useTranslations('website-survey');

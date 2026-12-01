@@ -134,6 +134,13 @@ export default [
 	},
 	...smartiveNextConfig,
 	{
+		// Inline comments could switch rules off, so there are no exceptions.
+		linterOptions: { noInlineConfig: true },
+		rules: {
+			'@typescript-eslint/no-unsafe-type-assertion': 'error',
+		},
+	},
+	{
 		plugins: {
 			'@typescript-eslint': tseslint.plugin,
 			react: reactPlugin,

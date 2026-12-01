@@ -10,9 +10,7 @@ jest.mock('@sendgrid/mail', () => ({
 }));
 
 // SendGrid's methods are replaced by Jest mocks above.
-// eslint-disable-next-line @typescript-eslint/unbound-method
 const mockSetApiKey = sgMail.setApiKey as unknown as jest.Mock;
-// eslint-disable-next-line @typescript-eslint/unbound-method
 const mockSend = sgMail.send as unknown as jest.Mock;
 
 describe('sendSendgridEmail', () => {

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import type { SurveyCreateInput, SurveyUpdateInput } from '@/modules/surveys/survey.schemas';
 import type { SurveyPayload } from '@/modules/surveys/survey.types';
 import { SurveyFormSchema } from './survey-form';

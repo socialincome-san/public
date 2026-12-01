@@ -18,7 +18,6 @@ export type EditSubscriptionOpenInput = {
 };
 
 export const editSubscriptionMachine = setup({
-	// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- XState uses this empty object to carry machine types.
 	types: {} as {
 		context: {
 			subscriptionId: string | null;

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import type { CountryCreateInput, CountryUpdateInput } from '@/modules/countries/country.schemas';
 import type { CountryPayload } from '@/modules/countries/country.types';
 import { CountryFormSchema } from './countries-form';

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import { type CreateContributionInput, type UpdateContributionInput } from '@/modules/contributions/contribution.schemas';
 import { type ContributionPayload } from '@/modules/contributions/contribution.types';
 import { type ContributionFormSchema } from './contribution-form';

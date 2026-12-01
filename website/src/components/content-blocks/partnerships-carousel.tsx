@@ -94,7 +94,6 @@ export const PartnershipsCarouselBlock = ({ blok }: Props) => {
 								>
 									{isSvg ? (
 										// SVG logos should keep their original vector source.
-										// eslint-disable-next-line @next/next/no-img-element
 										<img
 											src={entry.logo.filename}
 											alt={entry.logo.alt ?? entry.name}

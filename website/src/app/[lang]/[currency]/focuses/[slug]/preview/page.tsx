@@ -1,6 +1,6 @@
 import { DefaultLayoutProps, DefaultParams } from '@/app/[lang]/[currency]';
 import { StoryblokPreviewFocusPage } from '@/components/storyblok/storyblok-preview-focus-page';
-import type { WebsiteLanguage } from '@/lib/i18n/utils';
+import { toWebsiteLanguage } from '@/lib/i18n/utils';
 import { getWebsiteBasePath, toWebsiteCurrency } from '@/lib/i18n/utils';
 import { getFocusStoryPath } from '@/lib/storyblok/storyblok-paths';
 
@@ -16,7 +16,7 @@ export default async function FocusPreviewRoute({ params, searchParams }: Previe
 		<StoryblokPreviewFocusPage
 			storyPath={getFocusStoryPath(slug)}
 			slug={slug}
-			lang={lang as WebsiteLanguage}
+			lang={toWebsiteLanguage(lang)}
 			currency={toWebsiteCurrency(currency)}
 			previewRoutePath={`${getWebsiteBasePath(lang, toWebsiteCurrency(currency))}/focuses/${slug}/preview`}
 			searchParams={resolvedSearchParams}

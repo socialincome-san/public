@@ -2,7 +2,7 @@ import type { DefaultLayoutPropsWithSlug } from '@/app/[lang]/[currency]';
 import { getPageMetadata } from '@/app/[lang]/[currency]/page-metadata';
 import { getPublishedSlugParams } from '@/app/[lang]/[currency]/published-slug-params';
 import { PersonProfile } from '@/components/storyblok/journal/person-profile';
-import type { WebsiteLanguage } from '@/lib/i18n/utils';
+import { toWebsiteLanguage } from '@/lib/i18n/utils';
 import { toWebsiteCurrency } from '@/lib/i18n/utils';
 import { getBioSegments } from '@/lib/storyblok/person-bio';
 import { LanguageCode } from '@/lib/types/language';
@@ -19,7 +19,7 @@ export const generateMetadata = async ({ params }: DefaultLayoutPropsWithSlug) =
 	const personResult = await getPerson(slug, lang);
 
 	return getPageMetadata(
-		lang as WebsiteLanguage,
+		toWebsiteLanguage(lang),
 		`person/${slug}`,
 		personResult.success
 			? {

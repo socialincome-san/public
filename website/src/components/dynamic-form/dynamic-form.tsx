@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
 	Accordion,
@@ -209,7 +207,6 @@ const DynamicForm: FC<Props> = ({ formSchema, isLoading, onSubmit, onCancel, onD
 
 		lastResetIdentityRef.current = nextIdentity;
 		form.reset(values);
-		// eslint-disable-next-line @eslint-react/exhaustive-deps
 	}, [form, formSchema, mode]);
 
 	// get options from Zod Object

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import type { CreateUserInput, UpdateUserInput } from '@/modules/users/user.schemas';
 import type { UserPayload } from '@/modules/users/user.types';
 import { UserFormSchema } from './users-form';

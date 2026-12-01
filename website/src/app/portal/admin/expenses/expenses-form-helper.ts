@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import type { ExpenseCreateInput, ExpenseUpdateInput } from '@/modules/expenses/expense.schemas';
 import type { ExpensePayload } from '@/modules/expenses/expense.types';
 import { ExpenseFormSchema } from './expenses-form';
