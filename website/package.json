@@ -14,13 +14,14 @@
 		"start": "next start --port ${PORT:-3000}",
 		"test:unit": "jest --forceExit --roots src/",
 		"test:e2e": "npm run e2e:prepare && playwright test",
+		"test:e2e:changed": "npm run e2e:up && playwright test --only-changed=origin/main",
 		"test:e2e:update": "npm run e2e:prepare && playwright test --update-snapshots=changed",
 		"test:e2e:ui": "npm run e2e:prepare && playwright test --ui",
 		"test:e2e:debug": "docker compose --profile e2e up -d --wait postgres-e2e && npm run e2e:build && E2E_LOCAL_BROWSER=1 playwright test --headed --debug",
 		"e2e:prepare": "npm run e2e:up && npm run e2e:build",
 		"e2e:up": "docker compose --profile e2e up -d --wait postgres-e2e playwright-browser",
 		"e2e:down": "docker compose --profile e2e rm --stop --force postgres-e2e playwright-browser",
-		"e2e:build": "TZ=UTC E2E_STORYBLOK_MOCK=1 DATABASE_URL=${E2E_DATABASE_URL:-postgresql://social-income:social-income@localhost:5442/social-income} DATABASE_URL_UNPOOLED=${E2E_DATABASE_URL:-postgresql://social-income:social-income@localhost:5442/social-income} dotenv run -q -f .env.test -- npm run build",
+		"e2e:build": "TZ=UTC E2E_STORYBLOK_MOCK=1 DATABASE_URL=${E2E_DATABASE_URL:-postgresql://social-income:social-income@localhost:5442/social-income} DATABASE_URL_UNPOOLED=${E2E_DATABASE_URL:-postgresql://social-income:social-income@localhost:5442/social-income} dotenv run -q -f .env.test -- sh -c 'npm run prebuild && tsx test/e2e/record-build-sources.ts && npm run build --ignore-scripts' && mv .next/cache/e2e-build-sources.txt .next/e2e-build-sources.txt",
 		"emulator:start": "firebase emulators:start --project demo-social-income-local --only firestore,auth,storage --config ../firebase.json --import ../seed",
 		"lint": "npm run lint:architecture && next typegen && eslint .",
 		"lint:architecture": "node --test eslint-rules/*.test.mjs",
@@ -111,6 +112,7 @@
 		"zod": "^4.0.0"
 	},
 	"devDependencies": {
+		"@axe-core/playwright": "4.14.1",
 		"@playwright/test": "1.65.1",
 		"@smartive/eslint-config": "10.0.0",
 		"@smartive/prettier-config": "3.1.2",
