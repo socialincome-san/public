@@ -1,18 +1,18 @@
 import { prisma } from '@/lib/database/prisma';
 import { type Page } from '@playwright/test';
 import type { Form } from '../../../form';
-import { getCampaignTitleForSlug } from '../../../get-campaign-title';
 import { expect, test } from '../../../test';
 import { clickDataTableActionItem } from '../../../utils';
 
 type Amounts = { amount: string; amountChf: string; feesChf: string };
 
-const campaignTitleOf = async (slug: string | null) => {
+// Without a Storyblok story (the fixtures have none), a campaign is shown by its slug
+const campaignTitleOf = (slug: string | null) => {
 	if (!slug) {
 		throw new Error('Seeded campaign without slug');
 	}
 
-	return getCampaignTitleForSlug(slug);
+	return slug;
 };
 
 const searchContributionsOf = async (page: Page, contributionId: string) => {
@@ -26,7 +26,7 @@ const searchContributionsOf = async (page: Page, contributionId: string) => {
 	}
 	await page.goto(`/portal/management/contributions?page=1&pageSize=10&search=${encodeURIComponent(email)}`);
 
-	return { email, campaignTitle: await campaignTitleOf(campaign.slug) };
+	return { email, campaignTitle: campaignTitleOf(campaign.slug) };
 };
 
 const addContribution = async (page: Page, form: Form, amounts: Amounts) => {
@@ -39,7 +39,7 @@ const addContribution = async (page: Page, form: Form, amounts: Amounts) => {
 		},
 	});
 	const contributorName = `${contributor.contact.firstName} ${contributor.contact.lastName}`;
-	const campaignTitle = await campaignTitleOf(campaign.slug);
+	const campaignTitle = campaignTitleOf(campaign.slug);
 
 	await page.goto('/portal/management/contributions');
 	await clickDataTableActionItem(page, 'data-table-action-item-add-contribution');

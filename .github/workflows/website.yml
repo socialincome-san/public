@@ -156,13 +156,11 @@ jobs:
 
     env:
       E2E_DATABASE_URL: postgresql://social-income:social-income@postgres:5432/social-income
-      STORYBLOK_PREVIEW_TOKEN: ${{ secrets.E2E_STORYBLOK_PREVIEW_TOKEN }}
       STRIPE_WEBHOOK_SECRET: ${{ secrets.E2E_STRIPE_WEBHOOK_SECRET }}
       STRIPE_SECRET_KEY: ${{ secrets.E2E_STRIPE_SECRET_KEY }}
       STRIPE_PRODUCT_RECURRING: ${{ secrets.E2E_STRIPE_PRODUCT_RECURRING }}
       STRIPE_PRODUCT_ONETIME: ${{ secrets.E2E_STRIPE_PRODUCT_ONETIME }}
       NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.E2E_STRIPE_PUBLISHABLE_KEY }}
-      GITHUB_PAT: ${{ secrets.E2E_GITHUB_PAT }}
       HOME: /root
       # Fork and Dependabot PRs can't read the CI app secret, so skip snapshot auto-commit like Renovate.
       SKIP_SNAPSHOT_UPDATE: ${{ github.event_name != 'pull_request' || github.actor == 'renovate[bot]' || github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.full_name != github.repository }}
@@ -246,6 +244,8 @@ jobs:
     timeout-minutes: 10
     needs:
       - e2e-shard
+    outputs:
+      flaky: ${{ steps.flaky.outputs.tests }}
     if: ${{ !cancelled() }}
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-jammy@sha256:b0ee5ce5e14ac42c394c0564a0a30adbda052153c611561bb2d31263593d6dd8
@@ -278,7 +278,32 @@ jobs:
 
       - name: Merge reports
         if: ${{ !cancelled() }}
-        run: npx -y playwright@1.65.1 merge-reports --reporter html ./blob-reports
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: report.json
+        run: npx -y playwright@1.65.1 merge-reports --reporter html,json ./blob-reports
+
+      # Retries hide flaky tests in the check; the PR comment of e2e-comment lists them
+      - name: List flaky tests
+        id: flaky
+        if: ${{ !cancelled() }}
+        # Only feeds the PR comment: never keep the snapshots from being committed
+        continue-on-error: true
+        run: |
+          {
+            echo 'tests<<FLAKY_TESTS'
+            node -e '
+              const walk = (suite) => [
+                ...(suite.specs ?? []).flatMap((spec) =>
+                  spec.tests
+                    .filter((test) => test.status === "flaky")
+                    .map((test) => `[${test.projectName}] ${spec.file}:${spec.line} › ${spec.title}`),
+                ),
+                ...(suite.suites ?? []).flatMap(walk),
+              ];
+              console.log(walk(require("./report.json")).join("\n"));
+            '
+            echo 'FLAKY_TESTS'
+          } >> "$GITHUB_OUTPUT"
 
       - name: Upload Test Report (only if failure)
         if: needs.e2e-shard.result != 'success'
@@ -323,3 +348,76 @@ jobs:
       - name: Fail if a shard failed
         if: needs.e2e-shard.result != 'success'
         run: exit 1
+
+  # Screenshots don't fail the check (CI rewrites them), so a comment points the reviewer at those the PR changes,
+  # with before and after, and at the tests that only passed on a retry.
+  e2e-comment:
+    name: "💬 E2E Screenshot & Flaky Test Comment"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs:
+      - e2e
+    # Dependabot's runs get a read-only token, like forks
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository }}
+    # The snapshot commit starts a second run: one at a time, so they don't both create a comment
+    concurrency:
+      group: e2e-comment-${{ github.event.pull_request.number }}
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          FLAKY: ${{ needs.e2e.outputs.flaky }}
+        run: |
+          marker='<!-- e2e-report -->'
+          max_rows=30
+          pr=$(gh api "repos/$REPO/pulls/$PR")
+          # The head after CI's snapshot commit, which the e2e job pushed before this job started
+          head_sha=$(jq -r '.head.sha' <<<"$pr")
+          base_sha=$(jq -r '.base.sha' <<<"$pr")
+          screenshots=$(gh api --paginate "repos/$REPO/pulls/$PR/files" \
+            --jq '.[] | select(.filename | test("__screenshots__/.*\\.png$")) | [.status, .filename] | @tsv')
+
+          image() { echo "<img src=\"https://github.com/$REPO/raw/$1/$2\" width=\"300\">"; }
+
+          text="$marker"$'\n'
+          if [ -n "$screenshots" ]; then
+            count=$(wc -l <<<"$screenshots" | tr -d ' ')
+            text+="### ⚠️ This PR changes $count screenshot(s)"$'\n\n'
+            text+="CI updates screenshots instead of failing. Check that the changes are intended."$'\n\n'
+            text+="<details><summary>Before / after</summary>"$'\n\n'
+            text+="| Screenshot | Before | After |"$'\n'"| --- | --- | --- |"$'\n'
+            while IFS=$'\t' read -r status file; do
+              before=$([ "$status" = added ] && echo "new" || image "$base_sha" "$file")
+              after=$([ "$status" = removed ] && echo "removed" || image "$head_sha" "$file")
+              name=${file#*__screenshots__/}
+              text+="| ${name//|/\\|} | $before | $after |"$'\n'
+            done < <(head -n "$max_rows" <<<"$screenshots")
+            if [ "$count" -gt "$max_rows" ]; then
+              text+=$'\n'"…and $((count - max_rows)) more under *Files changed*."$'\n'
+            fi
+            text+=$'\n'"</details>"$'\n\n'
+          fi
+          if [ -n "$FLAKY" ]; then
+            text+="### 🔁 Flaky tests in the latest run"$'\n\n'
+            text+="They failed first and passed on the retry:"$'\n\n'
+            while read -r test; do text+="- $test"$'\n'; done <<<"$FLAKY"
+          fi
+
+          # The first one of each page: no `| head`, which kills gh with SIGPIPE under pipefail
+          comment=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
+            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | contains(\"$marker\"))) | .id] | first // empty")
+          comment=${comment%%$'\n'*}
+          if [ "$text" = "$marker"$'\n' ]; then
+            # Nothing to report: only clear an earlier warning
+            [ -z "$comment" ] && exit 0
+            text+="✅ No screenshot changes and no flaky tests."
+          fi
+          if [ -n "$comment" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$comment" -f body="$text" >/dev/null
+          else
+            gh api "repos/$REPO/issues/$PR/comments" -f body="$text" >/dev/null
+          fi

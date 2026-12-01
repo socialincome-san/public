@@ -11,6 +11,8 @@ Needs Docker. In `website/`:
 ```bash
 npm run test:e2e                    # services up, build, all tests
 npx playwright test portal/admin    # after a build: only matching files, no rebuild
+npm run test:e2e:changed            # after a build: test files changed against origin/main
+npx playwright test --last-failed   # after a build: only the tests that failed last time
 npm run test:e2e:update             # write screenshots after an intended change
 npm run test:e2e:ui                 # Playwright UI mode
 npm run test:e2e:debug              # headed in a local browser (npx playwright install chromium), no screenshots
@@ -20,7 +22,15 @@ npm run e2e:down                    # stop the Docker services
 
 `npm run test:e2e` builds every time. When only test code changed,
 `npx playwright test` reuses the last build. Rebuild with
-`npm run e2e:build` after changing `src/`.
+`npm run e2e:build` after changing `src/`: the global setup stops the
+run when a file in `src/` or `design-system/src/` is newer than the
+build. `test:e2e:changed` picks test files and the test helpers they
+import, not the code under `src/` they cover.
+
+When a test fails, read `test-results/<test>/error-context.md` first:
+the error and the page as an accessibility tree, as text. The same
+folder has the screenshot, video and trace
+(`npx playwright show-trace <trace.zip>`).
 
 Locally the tests need no `.env.local`: `.env.test` has everything
 except Stripe. Without `STRIPE_SECRET_KEY` the Stripe donation tests are
@@ -35,8 +45,10 @@ skipped.
   database and may write freely: no other worker sees it. `E2E_WORKERS`
   sets the count (default: 3 in CI, up to 4 locally); use it instead of
   `--workers`, which cannot start more servers.
-- `global-setup.ts`: creates `e2e_template` (migrated and seeded),
-  clones it per worker and reads the sitemap for
+- `global-setup.ts`: checks that the build is current, creates
+  `e2e_template` (migrated and seeded), clones it per worker, sends a
+  first request to the main routes of every server (the first one of a
+  route is slow) and reads the sitemap for
   `projects/website/pages.e2e.ts`.
 - The Firebase emulators are shared by all workers. A test that creates,
   changes or deletes auth users uses identities no other file uses (a
@@ -48,7 +60,8 @@ skipped.
 - `playwright.config.ts` points each worker's browser and Prisma at its
   server and database (workers load the config with their index).
 - `test.ts`: the `test` every file imports, with these fixtures:
-  - reseeds the worker's database before each test;
+  - reseeds the worker's database before each test (`seedDatabase`
+    empties every table except `audit_event` and the exchange rates);
     `test.use({ seed: false })` turns it off in files whose tests do not
     depend on the data (they see what the worker's last test left).
   - `form` (`form.ts`): the portal's record dialog. `fill`, `clear`,
@@ -62,7 +75,10 @@ skipped.
     first-party responses >= 400, and blocks requests to other hosts. A
     test that expects such an issue asserts on `smoke.issues` and
     empties it.
-- `projects/website/pages.e2e.ts`: opens every page of the sitemap.
+- `projects/website/pages.e2e.ts`: opens every page of the sitemap and
+  runs axe on it (`a11y.ts`, WCAG 2 A and AA). Call
+  `expectNoA11yViolations(page)` in other tests too, e.g. with a dialog
+  open.
 - `projects/access/`: who may do what. `areas.e2e.ts` is a matrix of
   areas and actors (anonymous, `contributor`, `partner`, `member` =
   portal user without admin role, `user` = admin); a new area or role
@@ -83,6 +99,8 @@ skipped.
 - Assert the outcome where it lands: the database through `prisma`, auth
   users through `firebase`. A screenshot alone proves little, because CI
   rewrites changed screenshots instead of failing.
+- Campaigns show their slug: the Storyblok fixtures have no campaign
+  stories.
 - Generic table behaviour (search, sorting) is covered once in
   `projects/portal/admin/tables.e2e.ts`; a table needs no screenshot per
   URL parameter.
@@ -108,3 +126,9 @@ servers. The Stripe tests run real checkouts (~40s each), so in a shard
 they would make it much slower than the others. The required check "🏗️
 Website Build & 📸 E2E Tests" merges their reports (artifact
 `playwright-report-<sha>` on failure) and commits updated screenshots.
+
+Changed screenshots never fail the check. Instead "💬 E2E Screenshot &
+Flaky Test Comment" keeps one comment on the PR up to date: every
+screenshot the PR changes, before and after, and the tests that only
+passed on their retry. CI needs no Storyblok or GitHub token: the
+servers must not depend on outside services.

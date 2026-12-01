@@ -119,3 +119,6 @@ export const loginAs = async (browser: Browser, actor: Actor): Promise<void> => 
 };
 
 export const storageStateOf = (actor: Actor) => ACTORS[actor].state;
+
+/** Where the actor lands after the login, and when a signed-in actor opens the login page. */
+export const homePathOf = (actor: Actor) => ACTORS[actor].expectedPath;

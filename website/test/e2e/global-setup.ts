@@ -3,12 +3,49 @@ import type { FullConfig } from '@playwright/test';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { smokeGlobalSetup } from '@smartive/utils/testing/playwright';
 import { execFileSync } from 'node:child_process';
+import { readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { adminDatabaseUrl, databaseUrl, serverUrl, templateDatabaseName, workerCount, workerDatabaseName } from './stack';
+
+// Sources of the build; tests, stories and docs next to them are not part of it
+const BUILD_SOURCES = ['src', '../design-system/src'];
+const NOT_BUILT = /\.(test|stories)\.tsx?$|\.md$|\/tests\/|__screenshots__/;
+
+const newestSourceChange = (directory: string): number =>
+	readdirSync(directory, { withFileTypes: true }).reduce((newest, entry) => {
+		const path = join(directory, entry.name);
+		if (NOT_BUILT.test(path)) {
+			return newest;
+		}
+
+		return Math.max(newest, entry.isDirectory() ? newestSourceChange(path) : statSync(path).mtimeMs);
+	}, 0);
+
+// `npx playwright test` runs against the last build: without this, a change to src/ that was not rebuilt passes
+const assertBuildIsCurrent = () => {
+	const builtAt = statSync('.next/BUILD_ID').mtimeMs;
+	const changedAt = Math.max(...BUILD_SOURCES.map(newestSourceChange));
+	if (changedAt > builtAt) {
+		throw new Error('The build is older than the code in src/: run `npm run e2e:build` (or `npm run test:e2e`).');
+	}
+};
+
+// The first request of a route compiles nothing but still loads its modules, which can take longer than an assertion
+// waits. Signed out, these redirect to the login, so they warm the proxy, the areas and the login page.
+const WARM_UP_PATHS = ['/en/usd', '/portal', '/partner-space/recipients', '/en/usd/dashboard/contributions'];
+
+const warmUpServers = () =>
+	Promise.all(
+		Array.from({ length: workerCount }, (_, index) =>
+			Promise.all(WARM_UP_PATHS.map((path) => fetch(new URL(path, serverUrl(index))).then((response) => response.text()))),
+		),
+	);
 
 const globalSetup = async (config: FullConfig) => {
 	if (config.workers > workerCount) {
 		throw new Error(`Only ${workerCount} servers run: set E2E_WORKERS=${config.workers} instead of --workers.`);
 	}
+	assertBuildIsCurrent();
 
 	const admin = new PrismaClient({ adapter: new PrismaPg({ connectionString: adminDatabaseUrl }) });
 	try {
@@ -38,6 +75,7 @@ const globalSetup = async (config: FullConfig) => {
 		await admin.$disconnect();
 	}
 
+	await warmUpServers();
 	// Routes of the sitemap for pages.e2e.ts, read after the servers are up
 	await smokeGlobalSetup({ baseURL: serverUrl(0) })(config);
 };
