@@ -383,13 +383,10 @@ jobs:
           pr=$(gh api "repos/$REPO/pulls/$PR")
           head_sha=$(jq -r '.head.sha' <<<"$pr")
           base_sha=$(jq -r '.base.sha' <<<"$pr")
-          # A newer push has its own run, which reports. CI's snapshot commit on top of this run's commit counts as this run.
+          # Every newer commit has its own run, which reports: CI's snapshot commit too, as its push starts the checks again
           if [ "$head_sha" != "$RUN_SHA" ]; then
-            head_commit=$(gh api "repos/$REPO/commits/$head_sha" --jq '[.commit.author.email, .parents[0].sha] | @tsv')
-            if [ "$head_commit" != "actions@github.com"$'\t'"$RUN_SHA" ]; then
-              echo "The PR moved on to $head_sha; its run reports."
-              exit 0
-            fi
+            echo "The PR moved on to $head_sha; its run reports."
+            exit 0
           fi
           # A renamed screenshot has its before image under the previous name
           screenshots=$(gh api --paginate "repos/$REPO/pulls/$PR/files" \
@@ -397,7 +394,7 @@ jobs:
 
           image() { echo "<img src=\"https://github.com/$REPO/raw/$1/$2\" width=\"300\">"; }
 
-          text="$marker"$'\n'"<!-- e2e-run: $RUN_SHA -->"$'\n'
+          text="$marker"$'\n'
           if [ -n "$screenshots" ]; then
             count=$(wc -l <<<"$screenshots" | tr -d ' ')
             text+="### ⚠️ This PR changes $count screenshot(s)"$'\n\n'
@@ -433,15 +430,7 @@ jobs:
           comment=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
             --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | contains(\"$marker\"))) | .id] | first // empty")
           comment=${comment%%$'\n'*}
-          # The snapshot commit's own run may have reported already: an older run must not replace that
-          if [ -n "$comment" ] && [ "$head_sha" != "$RUN_SHA" ]; then
-            body=$(gh api "repos/$REPO/issues/comments/$comment" --jq .body)
-            if [[ "$body" == *"<!-- e2e-run: $head_sha -->"* ]]; then
-              echo "The run of $head_sha has reported already."
-              exit 0
-            fi
-          fi
-          if [ "$text" = "$marker"$'\n'"<!-- e2e-run: $RUN_SHA -->"$'\n' ]; then
+          if [ "$text" = "$marker"$'\n' ]; then
             # Nothing to report: only clear an earlier warning
             [ -z "$comment" ] && exit 0
             text+="✅ No screenshot changes and no flaky tests."
