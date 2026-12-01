@@ -384,12 +384,13 @@ jobs:
           max_rows=30
           pr=$(gh api "repos/$REPO/pulls/$PR")
           head_sha=$(jq -r '.head.sha' <<<"$pr")
-          base_sha=$(jq -r '.base.sha' <<<"$pr")
           # Every newer commit has its own run, which reports: CI's snapshot commit too, as its push starts the checks again
           if [ "$head_sha" != "$RUN_SHA" ]; then
             echo "The PR moved on to $head_sha; its run reports."
             exit 0
           fi
+          # The PR's files are diffed against the merge base, not against the base branch's current tip
+          base_sha=$(gh api "repos/$REPO/compare/$(jq -r '.base.sha' <<<"$pr")...$head_sha" --jq .merge_base_commit.sha)
           # A renamed screenshot has its before image under the previous name
           screenshots=$(gh api --paginate "repos/$REPO/pulls/$PR/files" \
             --jq '.[] | select(.filename | test("__screenshots__/.*\\.png$")) | [.status, .filename, .previous_filename // .filename] | @tsv')

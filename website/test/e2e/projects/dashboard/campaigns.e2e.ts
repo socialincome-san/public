@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/database/prisma';
 import { expect, test } from '../../test';
+import { shownCampaignTitle } from '../../utils';
 
 test('dashboard campaigns: a contributor without campaigns can start one', async ({ page }) => {
 	await page.goto('/en/usd/dashboard/campaigns');
@@ -9,14 +10,12 @@ test('dashboard campaigns: a contributor without campaigns can start one', async
 });
 
 test('dashboard campaigns: lists the campaigns the contributor owns', async ({ page }) => {
-	const { slug } = await prisma.campaign.update({
+	const campaign = await prisma.campaign.update({
 		where: { id: 'campaign-si-core-sl-active-operations' },
 		data: { contributorId: 'contributor-core-high', endDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) },
 		select: { slug: true },
 	});
-	if (!slug) {
-		throw new Error('Seeded campaign without slug');
-	}
+	const slug = shownCampaignTitle(campaign.slug);
 
 	await page.goto('/en/usd/dashboard/campaigns');
 	const main = page.getByRole('main');

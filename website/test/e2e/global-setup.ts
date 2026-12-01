@@ -9,10 +9,13 @@ import { adminDatabaseUrl, databaseUrl, serverUrl, templateDatabaseName, workerC
 
 // `npx playwright test` runs against the last build: without this, a change to src/ that was not rebuilt passes
 const assertBuildIsCurrent = () => {
-	const builtAt = statSync('.next/BUILD_ID').mtimeMs;
-	const built = existsSync(BUILD_SOURCES_FILE) ? readFileSync(BUILD_SOURCES_FILE, 'utf8') : undefined;
 	const sources = listBuildSources();
-	if (built !== sources.join('\n') || sources.some((file) => statSync(file).mtimeMs > builtAt)) {
+	if (
+		!existsSync('.next/BUILD_ID') ||
+		!existsSync(BUILD_SOURCES_FILE) ||
+		readFileSync(BUILD_SOURCES_FILE, 'utf8') !== sources.join('\n') ||
+		sources.some((file) => statSync(file).mtimeMs > statSync('.next/BUILD_ID').mtimeMs)
+	) {
 		throw new Error('The build is older than the code in src/: run `npm run e2e:build` (or `npm run test:e2e`).');
 	}
 };
@@ -24,7 +27,13 @@ const WARM_UP_PATHS = ['/en/usd', '/portal', '/partner-space/recipients', '/en/u
 const warmUpServers = () =>
 	Promise.all(
 		Array.from({ length: workerCount }, (_, index) =>
-			Promise.all(WARM_UP_PATHS.map((path) => fetch(new URL(path, serverUrl(index))).then((response) => response.text()))),
+			Promise.all(
+				WARM_UP_PATHS.map((path) =>
+					fetch(new URL(path, serverUrl(index)), { signal: AbortSignal.timeout(60_000) }).then((response) =>
+						response.text(),
+					),
+				),
+			),
 		),
 	);
 
