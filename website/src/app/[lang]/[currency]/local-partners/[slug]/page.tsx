@@ -1,9 +1,10 @@
 import { DefaultLayoutPropsWithSlug } from '@/app/[lang]/[currency]';
-import { getPageMetadata } from '@/app/[lang]/[currency]/page-metadata';
+import { getPageMetadata, getPageStructuredData } from '@/app/[lang]/[currency]/page-metadata';
 import { getPublishedSlugParams } from '@/app/[lang]/[currency]/published-slug-params';
 import { pickCommunityPage } from '@/components/community/pick-community-page';
 import { LocalPartnerDetail } from '@/components/storyblok/local-partner/local-partner-detail';
 import { getLocalPartnerDescription, getLocalPartnerTitle } from '@/components/storyblok/local-partner/local-partner.utils';
+import { JsonLd } from '@/components/structured-data/json-ld';
 import type { WebsiteLanguage } from '@/lib/i18n/utils';
 import { toWebsiteCurrency } from '@/lib/i18n/utils';
 import { getStoryblokMetadataImage } from '@/lib/storyblok/storyblok-utils';
@@ -41,22 +42,30 @@ export default async function LocalPartnerPage({ params }: DefaultLayoutPropsWit
 		return notFound();
 	}
 
-	const [statsResult, communityResult] = await Promise.all([
-		getLocalPartnerDashboardStats(localPartnerResult.data.content.portalSlug),
-		getCommunityPanelData(pickCommunityPage(localPartnerResult.data.content), lang, toWebsiteCurrency(currency)),
+	const localPartner = localPartnerResult.data.content;
+	const [statsResult, communityResult, structuredData] = await Promise.all([
+		getLocalPartnerDashboardStats(localPartner.portalSlug),
+		getCommunityPanelData(pickCommunityPage(localPartner), lang, toWebsiteCurrency(currency)),
+		getPageStructuredData(lang as WebsiteLanguage, `local-partners/${slug}`, {
+			title: getLocalPartnerTitle(localPartner),
+			description: getLocalPartnerDescription(localPartner),
+		}),
 	]);
 	const { recipientsCount, completedSurveysCount } = statsResult.success
 		? statsResult.data
 		: { recipientsCount: 0, completedSurveysCount: 0 };
 
 	return (
-		<LocalPartnerDetail
-			localPartner={localPartnerResult.data}
-			lang={lang as WebsiteLanguage}
-			currency={toWebsiteCurrency(currency)}
-			recipientsCount={recipientsCount}
-			completedSurveysCount={completedSurveysCount}
-			community={communityResult.success ? communityResult.data : null}
-		/>
+		<>
+			<JsonLd data={structuredData} />
+			<LocalPartnerDetail
+				localPartner={localPartnerResult.data}
+				lang={lang as WebsiteLanguage}
+				currency={toWebsiteCurrency(currency)}
+				recipientsCount={recipientsCount}
+				completedSurveysCount={completedSurveysCount}
+				community={communityResult.success ? communityResult.data : null}
+			/>
+		</>
 	);
 }
