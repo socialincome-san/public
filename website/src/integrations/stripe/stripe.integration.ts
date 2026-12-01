@@ -387,32 +387,31 @@ const listStripeCheckoutSessionsBySubscription = async (
 export const resolveStripeCheckoutSessionIdForCharge = async (
 	charge: StripeApiCharge,
 	subscriptionId: string | null,
+	// The sessions of the charge's payment intent, when the caller has already listed them.
+	paymentIntentSessions?: StripeApiCheckoutSession[],
 ): Promise<Result<string | null>> => {
 	const paymentIntentId = resolveStripeResourceId(charge.payment_intent);
-	if (paymentIntentId) {
-		const sessionsResult = await listStripeCheckoutSessionsByPaymentIntent(paymentIntentId);
-		if (!sessionsResult.success) {
-			return sessionsResult;
-		}
-
-		const sessionId = pickCheckoutSessionId(sessionsResult.data);
-		if (sessionId) {
-			return resultOk(sessionId);
-		}
-	}
-
-	if (!subscriptionId) {
-		return resultOk(null);
-	}
-
-	// A subscription charge has its own payment intent, which no session knows. Only the subscription leads back to
-	// the session that created it, for the first payment and for every renewal.
-	const sessionsResult = await listStripeCheckoutSessionsBySubscription(subscriptionId);
+	const sessionsResult =
+		paymentIntentSessions || !paymentIntentId
+			? resultOk(paymentIntentSessions ?? [])
+			: await listStripeCheckoutSessionsByPaymentIntent(paymentIntentId);
 	if (!sessionsResult.success) {
 		return sessionsResult;
 	}
 
-	return resultOk(pickCheckoutSessionId(sessionsResult.data));
+	const sessionId = pickCheckoutSessionId(sessionsResult.data);
+	if (sessionId || !subscriptionId) {
+		return resultOk(sessionId);
+	}
+
+	// A subscription charge has its own payment intent, which no session knows. Only the subscription leads back to
+	// the session that created it, for the first payment and for every renewal.
+	const subscriptionSessionsResult = await listStripeCheckoutSessionsBySubscription(subscriptionId);
+	if (!subscriptionSessionsResult.success) {
+		return subscriptionSessionsResult;
+	}
+
+	return resultOk(pickCheckoutSessionId(subscriptionSessionsResult.data));
 };
 
 export const createStripeCustomer = async (email: string, name?: string): Promise<Result<string>> => {
@@ -632,6 +631,9 @@ export const createStripeBillingPortalSession = async (input: StripeBillingPorta
 
 export const retrieveStripeSubscriptionForCharge = async (
 	charge: StripeApiCharge,
+	// The webhook reads a failed invoice lookup as "no subscription", so the contribution is still written.
+	// A backfill has to tell the two apart and asks for the failure.
+	{ failOnInvoiceLookupError = false }: { failOnInvoiceLookupError?: boolean } = {},
 ): Promise<Result<StripeApiSubscription | null>> => {
 	try {
 		const legacyInvoiceId = getChargeInvoiceId(charge);
@@ -642,6 +644,8 @@ export const retrieveStripeSubscriptionForCharge = async (
 				if (subscriptionIdFromLegacyInvoice) {
 					return retrieveStripeSubscription(subscriptionIdFromLegacyInvoice, ['items.data.price']);
 				}
+			} else if (failOnInvoiceLookupError) {
+				return invoiceResult;
 			}
 		}
 
@@ -652,7 +656,7 @@ export const retrieveStripeSubscriptionForCharge = async (
 
 		const invoiceResult = await listStripeInvoicePaymentsForPaymentIntent(paymentIntentId);
 		if (!invoiceResult.success) {
-			return resultOk(null);
+			return failOnInvoiceLookupError ? invoiceResult : resultOk(null);
 		}
 		if (!invoiceResult.data) {
 			return resultOk(null);
@@ -671,7 +675,7 @@ export const retrieveStripeSubscriptionForCharge = async (
 			error,
 		});
 
-		return resultOk(null);
+		return failOnInvoiceLookupError ? resultFail('Could not resolve Stripe subscription for charge') : resultOk(null);
 	}
 };
 

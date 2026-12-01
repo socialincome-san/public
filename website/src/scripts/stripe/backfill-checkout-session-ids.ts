@@ -1,6 +1,7 @@
 /**
  * Backfill of metadata.checkoutSessionId on Stripe payment events, the key GA4 receives as transaction_id.
  * Dry-run by default (exit 1 if anything would be updated). Pass `--apply` to write.
+ * A fresh checkout has no generated Prisma client yet: run `npm run db:generate` first.
  *
  * Usage (from website/):
  *   DATABASE_URL=... STRIPE_SECRET_KEY=sk_live_... npm run db:backfill:checkout-session-ids
@@ -115,7 +116,9 @@ const processPaymentEvent = async (apply: boolean, summary: Summary, paymentEven
 		throw new Error(chargeResult.error);
 	}
 
-	const subscriptionResult = await retrieveStripeSubscriptionForCharge(chargeResult.data);
+	const subscriptionResult = await retrieveStripeSubscriptionForCharge(chargeResult.data, {
+		failOnInvoiceLookupError: true,
+	});
 	if (!subscriptionResult.success) {
 		throw new Error(subscriptionResult.error);
 	}

@@ -155,11 +155,14 @@ describe('checkout session ID on Stripe payment events', () => {
 		consoleWarn.mockRestore();
 	});
 
-	test('stores the session of a one-time charge', async () => {
+	test('stores the session of a one-time charge, from the sessions listed once', async () => {
+		const listedSessions = [{ id: 'cs_one_time', status: 'complete' }];
+		mockListStripeCheckoutSessionsByPaymentIntent.mockResolvedValue({ success: true, data: listedSessions });
 		mockResolveStripeCheckoutSessionIdForCharge.mockResolvedValue({ success: true, data: 'cs_one_time' });
 
 		expect(await handleChargeSucceeded(oneTimeCharge)).toEqual(written);
-		expect(mockResolveStripeCheckoutSessionIdForCharge).toHaveBeenCalledWith(oneTimeCharge, null);
+		expect(mockListStripeCheckoutSessionsByPaymentIntent).toHaveBeenCalledTimes(1);
+		expect(mockResolveStripeCheckoutSessionIdForCharge).toHaveBeenCalledWith(oneTimeCharge, null, listedSessions);
 		expect(getStoredMetadata()).toEqual({
 			chargeId: 'ch_one_time',
 			customerId: 'cus_1',
@@ -178,7 +181,7 @@ describe('checkout session ID on Stripe payment events', () => {
 		);
 
 		expect(await handleChargeSucceeded(renewalCharge)).toEqual(written);
-		expect(mockResolveStripeCheckoutSessionIdForCharge).toHaveBeenCalledWith(renewalCharge, 'sub_1');
+		expect(mockResolveStripeCheckoutSessionIdForCharge).toHaveBeenCalledWith(renewalCharge, 'sub_1', []);
 		expect(getStoredMetadata()).toEqual({
 			chargeId: 'ch_renewal',
 			customerId: 'cus_1',
@@ -193,6 +196,18 @@ describe('checkout session ID on Stripe payment events', () => {
 		expect(await handleChargeSucceeded(oneTimeCharge)).toEqual(written);
 		expect(getStoredMetadata()).not.toHaveProperty('checkoutSessionId');
 		expect(consoleWarn).not.toHaveBeenCalled();
+	});
+
+	test('lets the resolver list the sessions itself when the first listing failed', async () => {
+		mockListStripeCheckoutSessionsByPaymentIntent.mockResolvedValue({
+			success: false,
+			error: 'Could not list Stripe checkout sessions',
+		});
+		mockResolveStripeCheckoutSessionIdForCharge.mockResolvedValue({ success: true, data: 'cs_one_time' });
+
+		expect(await handleChargeSucceeded(oneTimeCharge)).toEqual(written);
+		expect(mockResolveStripeCheckoutSessionIdForCharge).toHaveBeenCalledWith(oneTimeCharge, null, undefined);
+		expect(getStoredMetadata()).toHaveProperty('checkoutSessionId', 'cs_one_time');
 	});
 
 	test('still writes the contribution, without the session, when the lookup fails', async () => {
