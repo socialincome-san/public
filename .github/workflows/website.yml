@@ -437,6 +437,11 @@ jobs:
             [ -z "$comment" ] && exit 0
             text+="✅ No screenshot changes and no flaky tests."
           fi
+          # A push while this job ran: the newer run reports, and replaces whatever slips through here
+          if [ "$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha)" != "$RUN_SHA" ]; then
+            echo "The PR moved on while this job ran; its run reports."
+            exit 0
+          fi
           if [ -n "$comment" ]; then
             gh api -X PATCH "repos/$REPO/issues/comments/$comment" -f body="$text" >/dev/null
           else
