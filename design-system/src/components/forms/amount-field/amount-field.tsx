@@ -56,7 +56,8 @@ const AmountField = ({
 				className={cn(
 					fieldBorder,
 					'group bg-card focus-within:border-ring focus-within:ring-ring/50 @container relative rounded-md border px-4 py-3 transition-[border-color,box-shadow,background-color,color] focus-within:ring-[3px]',
-					inactive ? 'text-muted-foreground' : 'text-foreground',
+					// The input sets its own text-primary, so it is muted directly
+					inactive ? 'text-muted-foreground [&_input]:text-muted-foreground' : 'text-foreground',
 				)}
 			>
 				<label

@@ -64,7 +64,7 @@ export const Sizes: Story = {
 
 export const StickyHeader: Story = {
 	render: () => (
-		<TableFrame maxHeight="sm">
+		<TableFrame label="Payouts" maxHeight="sm">
 			<Table stickyHeader>
 				<TableHeader sticky>
 					<TableRow>
@@ -87,7 +87,7 @@ export const StickyHeader: Story = {
 
 export const Framed: Story = {
 	render: () => (
-		<TableFrame maxHeight="sm">
+		<TableFrame label="Payouts" maxHeight="sm">
 			<Table stickyHeader>
 				<TableHeader sticky>
 					<TableRow>

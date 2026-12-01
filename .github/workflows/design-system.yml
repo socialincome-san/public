@@ -58,7 +58,10 @@ jobs:
     name: "📚 Design System Storybook Build"
     runs-on: ubuntu-latest
     steps:
+      # The PR head, like the story test shards: they compare its stories with the screenshots committed there
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 26
@@ -191,7 +194,8 @@ jobs:
           path: .
           merge-multiple: true
 
-      # Rebased: the website's E2E job may have pushed its snapshots in the meantime
+      # Rebased onto CI auto-commits only (the website's E2E job may have pushed its snapshots in the meantime).
+      # After a developer's push, these snapshots are from older code; the run for that push updates them.
       - name: Commit and push updated snapshots
         if: env.SKIP_SNAPSHOT_UPDATE != 'true' && needs.story-tests-shard.result == 'success'
         shell: bash
@@ -204,7 +208,12 @@ jobs:
           git add -- 'design-system/src/**/__screenshots__/*'
           git diff --cached --quiet && exit 0
           git commit -m "chore: update design system snapshots (CI auto-commit)"
-          git pull --rebase origin "$BRANCH"
+          git fetch origin "$BRANCH"
+          if git log --format=%ae HEAD~1..FETCH_HEAD | grep -qvx actions@github.com; then
+            echo "The branch has new commits; their run updates the snapshots."
+            exit 0
+          fi
+          git rebase FETCH_HEAD
           git push origin "HEAD:$BRANCH"
 
       - name: Fail if a shard failed

@@ -15,6 +15,7 @@ const meta = {
 			<PortalNavbar
 				homeHref="/portal"
 				homeLabel="Portal home"
+				menuLabel="Menu"
 				links={[{ href: '/portal/monitoring/payout-confirmation', label: 'Monitoring', active: true }]}
 				programMenu={{
 					label: 'Programs',

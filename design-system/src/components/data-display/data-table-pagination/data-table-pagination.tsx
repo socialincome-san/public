@@ -32,6 +32,7 @@ export const DataTablePagination = ({
 	showRowsPerPageSelector = true,
 }: DataTablePaginationProps) => {
 	const rowsPerPageId = useId();
+	const pageSizeTriggerId = useId();
 
 	return (
 		<div
@@ -46,7 +47,13 @@ export const DataTablePagination = ({
 						</span>
 						<Select value={`${pageSize}`} onValueChange={(value) => onPageSizeChange(Number(value))}>
 							<div className="w-20">
-								<SelectTrigger size="sm" aria-labelledby={rowsPerPageId} data-testid="data-table-page-size-trigger">
+								<SelectTrigger
+									id={pageSizeTriggerId}
+									size="sm"
+									// The trigger itself too, so the current page size stays part of the name
+									aria-labelledby={`${rowsPerPageId} ${pageSizeTriggerId}`}
+									data-testid="data-table-page-size-trigger"
+								>
 									<SelectValue />
 								</SelectTrigger>
 							</div>

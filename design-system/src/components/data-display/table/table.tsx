@@ -59,14 +59,18 @@ const Table = ({
 
 type TableFrameProps = {
 	children: ReactNode;
+	/** Names the scrollable region that keyboard users tab to */
+	label: string;
 	/** sm: a tall table scrolls inside the frame, e.g. in a dialog; none: the frame grows with the table */
 	maxHeight?: 'none' | 'sm';
 };
 
 /** A card-like panel around a table; wide tables scroll sideways inside it, and it is the scroll container a sticky header sticks to */
-const TableFrame = ({ children, maxHeight = 'none' }: TableFrameProps) => (
+const TableFrame = ({ children, label, maxHeight = 'none' }: TableFrameProps) => (
 	// Focusable, so keyboard users can scroll it
 	<div
+		role="region"
+		aria-label={label}
 		tabIndex={0}
 		className={cn(
 			'bg-card focus-visible:ring-ring overflow-x-auto rounded-xl border focus-visible:ring-2 focus-visible:outline-none',

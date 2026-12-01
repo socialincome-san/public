@@ -165,7 +165,7 @@ jobs:
       GITHUB_PAT: ${{ secrets.E2E_GITHUB_PAT }}
       HOME: /root
       # Fork and Dependabot PRs can't read the CI app secret, so skip snapshot auto-commit like Renovate.
-      SKIP_SNAPSHOT_UPDATE: ${{ github.actor == 'renovate[bot]' || github.actor == 'dependabot[bot]' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) }}
+      SKIP_SNAPSHOT_UPDATE: ${{ github.event_name != 'pull_request' || github.actor == 'renovate[bot]' || github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.full_name != github.repository }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -251,7 +251,7 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.65.1-jammy@sha256:b0ee5ce5e14ac42c394c0564a0a30adbda052153c611561bb2d31263593d6dd8
     env:
       HOME: /root
-      SKIP_SNAPSHOT_UPDATE: ${{ github.actor == 'renovate[bot]' || github.actor == 'dependabot[bot]' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) }}
+      SKIP_SNAPSHOT_UPDATE: ${{ github.event_name != 'pull_request' || github.actor == 'renovate[bot]' || github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.full_name != github.repository }}
 
     steps:
       # Snapshot commits pushed with the CI app token trigger the checks again;
@@ -299,7 +299,8 @@ jobs:
         if: env.SKIP_SNAPSHOT_UPDATE != 'true' && needs.e2e-shard.result == 'success'
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
-      # Rebased: the design system's story tests may have pushed their snapshots in the meantime
+      # Rebased onto CI auto-commits only (the design system's story tests may have pushed their snapshots in the
+      # meantime). After a developer's push, these snapshots are from older code; the run for that push updates them.
       - name: Commit and push updated snapshots
         if: env.SKIP_SNAPSHOT_UPDATE != 'true' && needs.e2e-shard.result == 'success'
         shell: bash
@@ -311,7 +312,12 @@ jobs:
           git add -- website/test/__screenshots__
           git diff --cached --quiet && exit 0
           git commit -m "chore: update snapshots (CI auto-commit)"
-          git pull --rebase origin "$BRANCH"
+          git fetch origin "$BRANCH"
+          if git log --format=%ae HEAD~1..FETCH_HEAD | grep -qvx actions@github.com; then
+            echo "The branch has new commits; their run updates the snapshots."
+            exit 0
+          fi
+          git rebase FETCH_HEAD
           git push origin "HEAD:$BRANCH"
 
       - name: Fail if a shard failed
