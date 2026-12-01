@@ -1,9 +1,10 @@
 import { DefaultLayoutPropsWithSlug } from '@/app/[lang]/[currency]';
-import { getPageMetadata } from '@/app/[lang]/[currency]/page-metadata';
+import { getPageMetadata, getPageStructuredData } from '@/app/[lang]/[currency]/page-metadata';
 import { getPublishedSlugParams } from '@/app/[lang]/[currency]/published-slug-params';
 import type { SearchParamsPageProps } from '@/app/page-props';
 import { pickCommunityPage } from '@/components/community/pick-community-page';
 import { FocusDetail } from '@/components/storyblok/focus/focus-detail';
+import { JsonLd } from '@/components/structured-data/json-ld';
 import type { WebsiteLanguage } from '@/lib/i18n/utils';
 import { toWebsiteCurrency } from '@/lib/i18n/utils';
 import { getTitleAndTextMetadata } from '@/lib/storyblok/storyblok-utils';
@@ -35,19 +36,21 @@ export default async function FocusPage({ params, searchParams }: FocusPageProps
 		return notFound();
 	}
 
-	const communityResult = await getCommunityPanelData(
-		pickCommunityPage(focusResult.data.content),
-		lang,
-		toWebsiteCurrency(currency),
-	);
+	const [communityResult, structuredData] = await Promise.all([
+		getCommunityPanelData(pickCommunityPage(focusResult.data.content), lang, toWebsiteCurrency(currency)),
+		getPageStructuredData(lang as WebsiteLanguage, `focuses/${slug}`, getTitleAndTextMetadata(focusResult.data)),
+	]);
 
 	return (
-		<FocusDetail
-			focus={focusResult.data}
-			lang={lang as WebsiteLanguage}
-			currency={toWebsiteCurrency(currency)}
-			searchParams={searchParams}
-			community={communityResult.success ? communityResult.data : null}
-		/>
+		<>
+			<JsonLd data={structuredData} />
+			<FocusDetail
+				focus={focusResult.data}
+				lang={lang as WebsiteLanguage}
+				currency={toWebsiteCurrency(currency)}
+				searchParams={searchParams}
+				community={communityResult.success ? communityResult.data : null}
+			/>
+		</>
 	);
 }
