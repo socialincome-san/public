@@ -21,7 +21,10 @@ Open-source platform for unconditional basic income. Read the
   kernel). Expected failures are returned as `Result<T>`, not thrown.
 - Writes to data people edit are audited through
   `*.repository.write.ts` (`website/src/lib/audit/README.md`).
-- ESLint enforces most of this. Fix the code, never disable a rule.
+- ESLint enforces most of this. Fix the code, never disable a rule:
+  lint rejects `eslint-disable` comments and unsafe `as` casts. Existing
+  exceptions are listed in `eslint-suppressions.json`; never add to it.
+  When you remove one, run `npx eslint --prune-suppressions` there.
 
 ## Working Rules
 
@@ -53,4 +56,6 @@ Install once from the root with `npm ci`. Run everything else inside the
 workspace (`website/` or `design-system/`). Before finishing, run in
 each workspace you changed: `npm run lint`, `npm run typecheck`,
 `npm run test:unit`, `npm run format:check` (`format:fix` to fix) and
-`npm run check:unused`. Setup and local login: `README.md`.
+`npm run check:unused`. With Claude Code, a hook runs typecheck, lint and
+related unit tests on your changes before you finish. Setup and local
+login: `README.md`.
