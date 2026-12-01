@@ -226,6 +226,8 @@ jobs:
         with:
           name: e2e-blob-report-${{ matrix.id }}
           path: website/blob-report/
+          # A shard without its report fails, so the flaky list counts as incomplete
+          if-no-files-found: error
           retention-days: 1
 
       - name: Upload server logs and test results (only if failure)
