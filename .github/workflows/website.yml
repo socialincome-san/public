@@ -185,7 +185,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: website/.next/cache
-          key: nextjs-${{ hashFiles('package-lock.json') }}-${{ hashFiles('website/src/**', 'design-system/src/**') }}
+          key: nextjs-${{ hashFiles('package-lock.json') }}-${{ hashFiles('website/src/**', 'design-system/src/**', '!design-system/src/**/tests/**') }}
           restore-keys: |
             nextjs-${{ hashFiles('package-lock.json') }}-
 

@@ -300,9 +300,13 @@ cd design-system
 npm run lint
 npm run typecheck
 npm run test:unit
+npm run test:e2e
 ```
 
-`npm run test:e2e` needs Docker and runs the Playwright tests in parallel,
+In `design-system/`, `npm run test:e2e` checks every story with axe and
+against its screenshot (see "Story Tests" in `design-system/AGENTS.md`).
+
+In `website/`, `npm run test:e2e` needs Docker and runs the Playwright tests in parallel,
 each worker with its own database and server, with the browser in Docker so
 screenshots match CI. See `website/test/e2e/README.md`. In CI, the E2E job
 reads Stripe test keys and tokens from the `E2E_*` repository secrets (see

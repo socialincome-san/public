@@ -7,7 +7,14 @@ import designSystemPlugin from './eslint-rules/no-package-escape.mjs';
 
 export default [
 	{
-		ignores: ['eslint.config.mjs', 'eslint-rules/**', 'prettier.config.cjs', 'storybook-static/**'],
+		ignores: [
+			'eslint.config.mjs',
+			'eslint-rules/**',
+			'prettier.config.cjs',
+			'storybook-static/**',
+			'playwright-report/**',
+			'test-results/**',
+		],
 	},
 	...config('react'),
 	{
