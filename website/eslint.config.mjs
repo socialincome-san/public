@@ -158,6 +158,11 @@ export default [
 		},
 	},
 	{
+		// gtag.js only treats a real arguments object in the data layer as a command; a rest array is ignored.
+		files: ['src/lib/analytics/analytics.ts'],
+		rules: { 'prefer-rest-params': 'off' },
+	},
+	{
 		files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
 		...tseslint.configs.disableTypeChecked,
 	},
