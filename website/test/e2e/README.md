@@ -23,8 +23,8 @@ npm run e2e:down                    # stop the Docker services
 `npm run test:e2e` builds every time. When only test code changed,
 `npx playwright test` reuses the last build. Rebuild with
 `npm run e2e:build` after changing `src/`: the global setup stops the
-run when a file in `src/` or `design-system/src/` was changed, added or
-deleted after the build (`build-sources.ts`). `test:e2e:changed` picks
+run when a file in `src/` or `design-system/src/`, or `.env.test`, was
+changed, added or deleted since the build started (`build-sources.ts`). `test:e2e:changed` picks
 test files and the test helpers they import, not the code under `src/`
 they cover.
 

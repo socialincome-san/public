@@ -367,6 +367,8 @@ jobs:
     # The snapshot commit starts a second run: one at a time, so they don't both create a comment
     concurrency:
       group: e2e-comment-${{ github.event.pull_request.number }}
+      # With the default queue, a pending job of an older run would replace the newest run's pending job
+      queue: max
     permissions:
       issues: write
       pull-requests: write

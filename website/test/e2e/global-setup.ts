@@ -11,10 +11,9 @@ import { adminDatabaseUrl, databaseUrl, serverUrl, templateDatabaseName, workerC
 const assertBuildIsCurrent = () => {
 	const sources = listBuildSources();
 	if (
-		!existsSync('.next/BUILD_ID') ||
 		!existsSync(BUILD_SOURCES_FILE) ||
 		readFileSync(BUILD_SOURCES_FILE, 'utf8') !== sources.join('\n') ||
-		sources.some((file) => statSync(file).mtimeMs > statSync('.next/BUILD_ID').mtimeMs)
+		sources.some((file) => statSync(file).mtimeMs > statSync(BUILD_SOURCES_FILE).mtimeMs)
 	) {
 		throw new Error('The build is older than the code in src/: run `npm run e2e:build` (or `npm run test:e2e`).');
 	}
