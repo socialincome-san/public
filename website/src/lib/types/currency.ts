@@ -176,5 +176,5 @@ export const bestGuessCurrency = (country: CountryCode | undefined): Currency =>
 	getCountryCurrency(country) ?? FALLBACK_CURRENCY;
 
 export const isValidCurrency = (currency: string | undefined): currency is Currency => {
-	return allCurrencies.includes(currency as Currency);
+	return allCurrencies.some((candidate) => candidate === currency);
 };

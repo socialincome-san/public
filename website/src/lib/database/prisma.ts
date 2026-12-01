@@ -9,14 +9,13 @@ const prismaClientSingleton = () => {
 	return new PrismaClient({ adapter });
 };
 
-type PrismaClientSingleton = ReturnType<typeof prismaClientSingleton>;
+declare global {
+	// Keeps one client across hot reloads in development.
+	var prisma: ReturnType<typeof prismaClientSingleton> | undefined;
+}
 
-const globalForPrisma = globalThis as unknown as {
-	prisma: PrismaClientSingleton | undefined;
-};
-
-export const prisma = globalForPrisma.prisma ?? prismaClientSingleton();
+export const prisma = globalThis.prisma ?? prismaClientSingleton();
 
 if (process.env.NODE_ENV !== 'production') {
-	globalForPrisma.prisma = prisma;
+	globalThis.prisma = prisma;
 }

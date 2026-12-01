@@ -8,14 +8,22 @@ import { cn } from '@socialincome/design-system/cn';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
-const defaultThumbnail = { filename: '/assets/metadata/placeholder/news-outlet.svg', alt: 'news-outlet' };
+const defaultThumbnail: StoryblokAsset = {
+	filename: '/assets/metadata/placeholder/news-outlet.svg',
+	alt: 'news-outlet',
+	fieldtype: 'asset',
+	id: null,
+	name: '',
+	title: null,
+	focus: null,
+};
 
 type Props = ReferencesGroup & {
 	lang: LanguageCode;
 };
 
 const getThumbnail = (reference: ReferenceArticle): StoryblokAsset =>
-	reference.thumbnail?.filename ? reference.thumbnail : (defaultThumbnail as StoryblokAsset);
+	reference.thumbnail?.filename ? reference.thumbnail : defaultThumbnail;
 
 export const ReferencesGroupBlock = ({ references, context, lang }: Props) => {
 	const t = useTranslations('website-journal');

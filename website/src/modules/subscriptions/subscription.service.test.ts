@@ -68,17 +68,17 @@ jest.mock('@/lib/utils/now', () => ({
 	now: jest.fn(() => new Date('2026-01-15T12:00:00.000Z')),
 }));
 
-const mockFindActiveSubscriptionsByContributorId = jest.mocked(
+const mockFindActiveSubscriptionsByContributorId: jest.Mock = jest.mocked(
 	subscriptionRepository.findActiveSubscriptionsByContributorId,
 );
-const mockFindSubscriptionTableSource = jest.mocked(subscriptionRepository.findSubscriptionTableSource);
+const mockFindSubscriptionTableSource: jest.Mock = jest.mocked(subscriptionRepository.findSubscriptionTableSource);
 const mockFindOwnedActiveBankTransferSubscription = jest.mocked(
 	subscriptionRepository.findOwnedActiveBankTransferSubscription,
 );
 const mockFindOwnedBankTransferSubscription = jest.mocked(subscriptionRepository.findOwnedBankTransferSubscription);
 const mockFindBankStandingOrderByReference = jest.mocked(subscriptionRepository.findBankStandingOrderByReference);
-const mockCreateBankStandingOrder = jest.mocked(subscriptionWriteRepository.createBankStandingOrder);
-const mockUpdateBankStandingOrder = jest.mocked(subscriptionWriteRepository.updateBankStandingOrder);
+const mockCreateBankStandingOrder: jest.Mock = jest.mocked(subscriptionWriteRepository.createBankStandingOrder);
+const mockUpdateBankStandingOrder: jest.Mock = jest.mocked(subscriptionWriteRepository.updateBankStandingOrder);
 const mockUpdateSubscriptionAmount = jest.mocked(subscriptionWriteRepository.updateSubscriptionAmount);
 const mockUpdateSubscriptionLifecycle = jest.mocked(subscriptionWriteRepository.updateSubscriptionLifecycle);
 
@@ -87,13 +87,9 @@ const website = {
 	source: 'website' as const,
 };
 
-const mockGetContributorContributionSummary = getContributorContributionSummary as jest.MockedFunction<
-	typeof getContributorContributionSummary
->;
-const mockGetSubscriptionStripeDetails = getSubscriptionStripeDetails as jest.MockedFunction<
-	typeof getSubscriptionStripeDetails
->;
-const mockGetAccessiblePrograms = getAccessiblePrograms as jest.MockedFunction<typeof getAccessiblePrograms>;
+const mockGetContributorContributionSummary = jest.mocked(getContributorContributionSummary);
+const mockGetSubscriptionStripeDetails = jest.mocked(getSubscriptionStripeDetails);
+const mockGetAccessiblePrograms = jest.mocked(getAccessiblePrograms);
 const mockGetContributorFilterOption = jest.mocked(getContributorFilterOption);
 const mockGetCampaignFilterOption = jest.mocked(getCampaignFilterOption);
 
@@ -129,7 +125,7 @@ const setupDashboard = ({
 			coverTransactionCosts: false,
 			contributor: { paymentReferenceId: null },
 			...subscription,
-		})) as never,
+		})),
 	);
 	mockGetContributorContributionSummary.mockResolvedValue({
 		success: true,
@@ -310,7 +306,7 @@ const setupPortal = ({
 	totalCount?: number;
 } = {}) => {
 	mockFindSubscriptionTableSource.mockResolvedValue({
-		subscriptions: subscriptions as never,
+		subscriptions,
 		totalCount: totalCount ?? subscriptions.length,
 	});
 	mockGetAccessiblePrograms.mockResolvedValue(
@@ -581,7 +577,7 @@ describe('upsertFromBankStandingOrder', () => {
 			id: 'sub-b',
 			contributorId: 'contributor-b',
 		});
-		mockUpdateBankStandingOrder.mockResolvedValue({ id: 'sub-b' } as never);
+		mockUpdateBankStandingOrder.mockResolvedValue({ id: 'sub-b' });
 
 		const result = await upsertFromBankStandingOrder(website, standingOrderInput);
 
@@ -591,7 +587,7 @@ describe('upsertFromBankStandingOrder', () => {
 
 	it('creates a standing order when the reference is unused', async () => {
 		mockFindBankStandingOrderByReference.mockResolvedValue(null);
-		mockCreateBankStandingOrder.mockResolvedValue({ id: 'sub-new' } as never);
+		mockCreateBankStandingOrder.mockResolvedValue({ id: 'sub-new' });
 
 		const result = await upsertFromBankStandingOrder(website, standingOrderInput);
 

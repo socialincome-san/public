@@ -33,11 +33,11 @@ import {
 	getPublicCampaignsWithStats,
 } from './campaign.service';
 
-const mockFindCampaignsForCmsJoin = campaignRepository.findCampaignsForCmsJoin as jest.Mock;
-const mockFindCampaignsForPublicStats = campaignRepository.findCampaignsForPublicStats as jest.Mock;
-const mockFindCampaignTableEntries = campaignRepository.findCampaignTableEntries as jest.Mock;
-const mockGetLatestRateForCurrency = getLatestRateForCurrency as jest.Mock;
-const mockGetAccessiblePrograms = getAccessiblePrograms as jest.Mock;
+const mockFindCampaignsForCmsJoin: jest.Mock = jest.mocked(campaignRepository.findCampaignsForCmsJoin);
+const mockFindCampaignsForPublicStats: jest.Mock = jest.mocked(campaignRepository.findCampaignsForPublicStats);
+const mockFindCampaignTableEntries: jest.Mock = jest.mocked(campaignRepository.findCampaignTableEntries);
+const mockGetLatestRateForCurrency = jest.mocked(getLatestRateForCurrency);
+const mockGetAccessiblePrograms = jest.mocked(getAccessiblePrograms);
 
 const expectSuccess = <T>(result: Result<T>) => {
 	expect(result.success).toBe(true);

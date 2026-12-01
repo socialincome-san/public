@@ -22,6 +22,7 @@ export const StoryblokPreviewFocusesOverviewPage = async ({
 }: Props) => {
 	return await StoryblokPreviewStory<ISbStoryData<FocusOverview>>({
 		storyPath,
+		component: 'focus overview',
 		lang,
 		previewRoutePath,
 		searchParams,

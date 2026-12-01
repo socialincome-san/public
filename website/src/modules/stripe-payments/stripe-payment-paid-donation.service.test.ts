@@ -27,9 +27,9 @@ jest.mock('@/modules/program-access/program-access.service', () => ({}));
 
 jest.mock('@/modules/users/user.service', () => ({}));
 
-const mockRetrieveStripeCheckoutSession = retrieveStripeCheckoutSession as jest.Mock;
-const mockFindContributor = findContributorByStripeCustomerOrEmail as jest.Mock;
-const mockHasSucceededContributionsBefore = hasSucceededContributionsBefore as jest.Mock;
+const mockRetrieveStripeCheckoutSession: jest.Mock = jest.mocked(retrieveStripeCheckoutSession);
+const mockFindContributor: jest.Mock = jest.mocked(findContributorByStripeCustomerOrEmail);
+const mockHasSucceededContributionsBefore = jest.mocked(hasSucceededContributionsBefore);
 
 const sessionCreated = 1_760_947_200;
 
