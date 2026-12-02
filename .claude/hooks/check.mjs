@@ -16,7 +16,8 @@ if (result.status === 0) {
 }
 
 // A failure Claude can't fix (broken main, missing env) would otherwise block every stop forever
-const { stop_hook_active: retried } = JSON.parse(readFileSync(0, 'utf8'));
+const input = readFileSync(0, 'utf8');
+const retried = input.trim() !== '' && JSON.parse(input).stop_hook_active === true;
 if (retried) {
 	const failed = [...result.stderr.matchAll(/^## (.+)$/gm)].map(([, step]) => step).join(', ');
 	console.log(JSON.stringify({ systemMessage: `Checks still fail after a fix attempt: ${failed}` }));

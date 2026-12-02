@@ -18,7 +18,14 @@ const envFor = (cwd) => ({
 });
 const run = (command, args, cwd = root) =>
 	spawnSync(command, args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: envFor(cwd) });
-const git = (...args) => run('git', args).stdout.trim();
+const git = (...args) => {
+	const result = run('git', args);
+	if (result.status !== 0) {
+		console.error(`## git ${args.join(' ')}\n${result.stderr || result.error}`);
+		process.exit(1);
+	}
+	return result.stdout.trim();
+};
 
 if (!existsSync(path.join(root, 'node_modules'))) {
 	console.log('Checks skipped: run `npm ci` first.');
@@ -26,7 +33,7 @@ if (!existsSync(path.join(root, 'node_modules'))) {
 }
 
 // Committed work counts too, so compare against where the branch left main
-const base = git('merge-base', 'HEAD', 'origin/main');
+const base = run('git', ['merge-base', 'HEAD', 'origin/main']).stdout.trim();
 if (!base) {
 	console.log('Checks skipped: origin/main not found. Run `git fetch origin main`.');
 	process.exit(0);
@@ -34,8 +41,9 @@ if (!base) {
 const exists = (file) => existsSync(path.join(root, file));
 const changed = [
 	...new Set([
-		...git('diff', '--name-only', base).split('\n'),
-		...git('ls-files', '--others', '--exclude-standard').split('\n'),
+		// --no-renames keeps the old path of a moved file; -z keeps non-ASCII names unquoted
+		...git('diff', '--name-only', '--no-renames', '-z', base).split('\0'),
+		...git('ls-files', '--others', '--exclude-standard', '-z').split('\0'),
 	]),
 ]
 	// Deleted files still need a typecheck; untracked nested repos (e.g. git worktrees) are listed as directories
@@ -69,7 +77,9 @@ const steps = byWorkspace.flatMap(({ name, files }) => {
 	const quote = (list) => list.map((file) => JSON.stringify(path.relative(name, file))).join(' ');
 	const present = files.filter(exists);
 	const lintFiles = quote(present.filter((file) => lintable.test(file)));
-	if (name === 'website' && !existsSync(path.join(cwd, 'src/generated/prisma'))) run('npm', ['run', 'db:generate'], cwd);
+	const schemaChanged = files.includes('website/src/lib/database/schema.prisma');
+	if (name === 'website' && (schemaChanged || !existsSync(path.join(cwd, 'src/generated/prisma'))))
+		run('npm', ['run', 'db:generate'], cwd);
 
 	// Setup steps such as `next typegen` write types ESLint reads, so only the last part of `typecheck` runs in parallel
 	const typecheck = JSON.parse(readFileSync(path.join(cwd, 'package.json'), 'utf8')).scripts.typecheck.split('&&');
