@@ -9,15 +9,15 @@ const root = path.resolve(import.meta.dirname, '..');
 const workspaces = ['website', 'design-system', 'image-generator'];
 const lintable = /\.(ts|tsx|js|mjs|cjs)$/;
 
-// Like `npm run`: workspace binaries such as tsc and next are on the PATH
-const env = {
+// Like `npm run`: the workspace's own binaries win over hoisted ones (image-generator has its own tsc)
+const envFor = (cwd) => ({
 	...process.env,
 	CI: '1',
 	NO_COLOR: '1',
-	PATH: [path.join(root, 'node_modules/.bin'), process.env.PATH].join(path.delimiter),
-};
+	PATH: [path.join(cwd, 'node_modules/.bin'), path.join(root, 'node_modules/.bin'), process.env.PATH].join(path.delimiter),
+});
 const run = (command, args, cwd = root) =>
-	spawnSync(command, args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env });
+	spawnSync(command, args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: envFor(cwd) });
 const git = (...args) => run('git', args).stdout.trim();
 
 if (!existsSync(path.join(root, 'node_modules'))) {
@@ -55,7 +55,7 @@ if (existsSync(stamp) && readFileSync(stamp, 'utf8') === fingerprint) process.ex
 
 const runAsync = (command, cwd) =>
 	new Promise((resolve) => {
-		const child = spawn(command, { cwd, shell: true, env });
+		const child = spawn(command, { cwd, shell: true, env: envFor(cwd) });
 		let output = '';
 		child.stdout.on('data', (chunk) => (output += chunk));
 		child.stderr.on('data', (chunk) => (output += chunk));
@@ -71,7 +71,7 @@ const steps = byWorkspace.flatMap(({ name, files }) => {
 
 	// Setup steps such as `next typegen` write types ESLint reads, so only the last part of `typecheck` runs in parallel
 	const typecheck = JSON.parse(readFileSync(path.join(cwd, 'package.json'), 'utf8')).scripts.typecheck.split('&&');
-	for (const setup of typecheck.slice(0, -1)) spawnSync(setup, { cwd, shell: true, stdio: 'ignore', env });
+	for (const setup of typecheck.slice(0, -1)) spawnSync(setup, { cwd, shell: true, stdio: 'ignore', env: envFor(cwd) });
 
 	const commands = [typecheck.at(-1).trim(), 'npm run check:unused'];
 	if (present.length > 0) commands.push(`npx prettier --check --ignore-unknown ${quote(present)}`);
