@@ -539,6 +539,16 @@ export interface Layout {
   supportedByUrl?: Exclude<StoryblokMultilink, {linktype?: "email"} | {linktype?: "asset"}>;
   mainMenu?: (MenuItem | DropdownItem)[];
   donateLink?: Exclude<StoryblokMultilink, {linktype?: "email"} | {linktype?: "asset"}>;
+  announcementEnabled?: boolean;
+  announcementText?: StoryblokRichTextDoc;
+  announcementButtonLabel?: string;
+  announcementButtonAction?: "" | "donate";
+  announcementLink?: Exclude<StoryblokMultilink, {linktype?: "email"} | {linktype?: "asset"}>;
+  announcementStyle?: "" | "info" | "highlight" | "urgent";
+  announcementStart?: string;
+  announcementEnd?: string;
+  announcementCurrencies?: ("" | "CHF" | "EUR" | "USD")[];
+  announcementDismissible?: boolean;
   component: "layout";
   _uid: string;
   _editable?: string | undefined;

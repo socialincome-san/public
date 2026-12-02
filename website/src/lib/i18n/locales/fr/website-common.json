@@ -562,6 +562,10 @@
 		"decline": "Refuser",
 		"settings": "Paramètres des cookies"
 	},
+	"announcement": {
+		"label": "Annonce",
+		"dismiss": "Fermer l'annonce"
+	},
 	"video-carousel": {
 		"show-video": "Afficher la vidéo {index}"
 	},
