@@ -33,7 +33,6 @@ recipients_app/*.md verena@socialincome.org mikolaj@socialincome.org sandino@soc
 /.github/ raphael@socialincome.org manuel@socialincome.org nando@socialincome.org kevin@socialincome.org fabrice@socialincome.org marco@socialincome.org levi@smartive.ch michael@socialincome.org
 **/eslint.config.mjs raphael@socialincome.org manuel@socialincome.org nando@socialincome.org kevin@socialincome.org fabrice@socialincome.org marco@socialincome.org levi@smartive.ch michael@socialincome.org
 **/eslint-rules/ raphael@socialincome.org manuel@socialincome.org nando@socialincome.org kevin@socialincome.org fabrice@socialincome.org marco@socialincome.org levi@smartive.ch michael@socialincome.org
-**/eslint-suppressions.json raphael@socialincome.org manuel@socialincome.org nando@socialincome.org kevin@socialincome.org fabrice@socialincome.org marco@socialincome.org levi@smartive.ch michael@socialincome.org
 **/tsconfig.json raphael@socialincome.org manuel@socialincome.org nando@socialincome.org kevin@socialincome.org fabrice@socialincome.org marco@socialincome.org levi@smartive.ch michael@socialincome.org
 **/knip.config.ts raphael@socialincome.org manuel@socialincome.org nando@socialincome.org kevin@socialincome.org fabrice@socialincome.org marco@socialincome.org levi@smartive.ch michael@socialincome.org
 **/prettier.config.* raphael@socialincome.org manuel@socialincome.org nando@socialincome.org kevin@socialincome.org fabrice@socialincome.org marco@socialincome.org levi@smartive.ch michael@socialincome.org

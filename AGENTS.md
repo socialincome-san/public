@@ -21,10 +21,8 @@ Open-source platform for unconditional basic income. Read the
   kernel). Expected failures are returned as `Result<T>`, not thrown.
 - Writes to data people edit are audited through
   `*.repository.write.ts` (`website/src/lib/audit/README.md`).
-- ESLint enforces most of this. Fix the code, never disable a rule:
-  lint rejects `eslint-disable` comments and unsafe `as` casts. Existing
-  exceptions are listed in `eslint-suppressions.json`; never add to it.
-  When you remove one, run `npx eslint --prune-suppressions` there.
+- ESLint enforces most of this, including unsafe `as` casts. Fix the
+  code: inline `eslint-disable` comments have no effect.
 
 ## Working Rules
 

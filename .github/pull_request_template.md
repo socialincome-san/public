@@ -9,8 +9,7 @@
 - [ ] `lint`, `typecheck`, `test:unit`, `format:check` and
       `check:unused` pass in every workspace I changed
 - [ ] New behaviour is covered by a unit, E2E or story test
-- [ ] No new rule exceptions (`eslint-disable`,
-      `eslint-suppressions.json`, loosened config)
+- [ ] No loosened lint, TypeScript or test config
 
 ## AI assistance
 

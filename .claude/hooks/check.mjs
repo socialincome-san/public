@@ -16,15 +16,20 @@ const git = (...args) => run('git', args).stdout.trim();
 if (!existsSync(path.join(root, 'node_modules'))) process.exit(0);
 
 // Committed work counts too, so compare against where the branch left main
-const base = git('merge-base', 'HEAD', 'origin/main') || 'HEAD';
+const base = git('merge-base', 'HEAD', 'origin/main');
+if (!base) {
+	console.log(JSON.stringify({ systemMessage: 'Checks skipped: origin/main not found. Run `git fetch origin main`.' }));
+	process.exit(0);
+}
+const exists = (file) => existsSync(path.join(root, file));
 const changed = [
 	...new Set([
 		...git('diff', '--name-only', base).split('\n'),
 		...git('ls-files', '--others', '--exclude-standard').split('\n'),
 	]),
 ]
-	// Untracked nested repos (e.g. git worktrees) are listed as directories
-	.filter((file) => file && statSync(path.join(root, file), { throwIfNoEntry: false })?.isFile());
+	// Deleted files still need a typecheck; untracked nested repos (e.g. git worktrees) are listed as directories
+	.filter((file) => file && !statSync(path.join(root, file), { throwIfNoEntry: false })?.isDirectory());
 
 const byWorkspace = workspaces
 	.map((name) => ({ name, files: changed.filter((file) => file.startsWith(`${name}/`)) }))
@@ -32,8 +37,8 @@ const byWorkspace = workspaces
 if (byWorkspace.length === 0) process.exit(0);
 
 // Skip when nothing changed since the last green run
-const hash = createHash('sha256');
-for (const file of changed.sort()) hash.update(file).update(readFileSync(path.join(root, file)));
+const hash = createHash('sha256').update(base);
+for (const file of changed.sort()) hash.update(file).update(exists(file) ? readFileSync(path.join(root, file)) : 'deleted');
 const fingerprint = hash.digest('hex');
 const stamp = path.resolve(root, git('rev-parse', '--git-path', 'claude-check-passed'));
 if (existsSync(stamp) && readFileSync(stamp, 'utf8') === fingerprint) process.exit(0);
@@ -41,12 +46,12 @@ if (existsSync(stamp) && readFileSync(stamp, 'utf8') === fingerprint) process.ex
 const failures = [];
 for (const { name, files } of byWorkspace) {
 	const cwd = path.join(root, name);
-	const relative = files.filter((file) => lintable.test(file)).map((file) => path.relative(name, file));
+	const relative = files.filter((file) => lintable.test(file) && exists(file)).map((file) => path.relative(name, file));
 	if (name === 'website' && !existsSync(path.join(cwd, 'src/generated/prisma'))) run('npm', ['run', 'db:generate'], cwd);
 
 	const steps = [['npm', ['run', 'typecheck']]];
 	if (relative.length > 0) {
-		steps.push(['npx', ['eslint', '--no-warn-ignored', '--pass-on-unpruned-suppressions', ...relative]]);
+		steps.push(['npx', ['eslint', '--no-warn-ignored', ...relative]]);
 		steps.push(['npm', ['run', 'test:unit', '--', '--findRelatedTests', ...relative, '--passWithNoTests']]);
 	}
 	for (const [command, args] of steps) {
@@ -67,7 +72,7 @@ if (failures.length > 0 && retried) {
 }
 if (failures.length > 0) {
 	console.error(
-		`Checks failed for your changes. Fix the code (never loosen a rule or add a suppression), then finish.\n\n${failures.join('\n\n')}`,
+		`Checks failed for your changes. Fix the code (never loosen a rule), then finish.\n\n${failures.join('\n\n')}`,
 	);
 	process.exit(2);
 }
