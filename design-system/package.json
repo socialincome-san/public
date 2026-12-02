@@ -14,7 +14,7 @@
 	"scripts": {
 		"storybook": "storybook dev -p 6006 --no-open",
 		"build-storybook": "storybook build",
-		"lint": "node --test eslint-rules/*.test.mjs && eslint src .storybook test playwright.config.ts",
+		"lint": "node --test eslint-rules/*.test.mjs && eslint src .storybook test playwright.config.ts scripts",
 		"lint:fix": "eslint src .storybook test playwright.config.ts --fix",
 		"format:check": "prettier --check . --config prettier.config.cjs",
 		"format:fix": "prettier --write . --config prettier.config.cjs",
@@ -26,7 +26,8 @@
 		"test:e2e:ui": "npm run build-storybook && npm run e2e:up && playwright test --ui",
 		"test:e2e:debug": "npm run build-storybook && E2E_LOCAL_BROWSER=1 playwright test --headed",
 		"e2e:up": "docker compose up -d --wait",
-		"e2e:down": "docker compose down"
+		"e2e:down": "docker compose down",
+		"generate:selection-funnel-dots": "node --experimental-strip-types scripts/generate-selection-funnel-dots.ts"
 	},
 	"peerDependencies": {
 		"next": "16.4.6",

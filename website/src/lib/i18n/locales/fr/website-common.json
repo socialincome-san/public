@@ -572,5 +572,13 @@
 	"people-pill": {
 		"volunteer-since": "Bénévole depuis {date}",
 		"circle-more": "{circle} et {count, plural, one {# autre cercle} other {# autres cercles}}"
+	},
+	"selection-funnel": {
+		"previous": "Étape précédente",
+		"next-step": "Étape suivante",
+		"next": "Suivant : {name}",
+		"start-over": "Recommencer",
+		"pool": "Candidats",
+		"recipients": "Bénéficiaires"
 	}
 }
