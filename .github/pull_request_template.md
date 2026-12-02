@@ -6,8 +6,7 @@
 
 <!-- What did you run and look at yourself? For UI changes, add a screenshot. -->
 
-- [ ] `lint`, `typecheck`, `test:unit`, `format:check` and
-      `check:unused` pass in every workspace I changed
+- [ ] `npm run check:changed` passes
 - [ ] New behaviour is covered by a unit, E2E or story test
 - [ ] No loosened lint, TypeScript or test config
 

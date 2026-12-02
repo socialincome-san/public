@@ -50,11 +50,9 @@ Open-source platform for unconditional basic income. Read the
 
 ## Commands
 
-Install once from the root with `npm ci`. Run everything else inside the
-workspace (`website/` or `design-system/`). Before finishing, run in
-each workspace you changed: `npm run lint`, `npm run typecheck`,
-`npm run test:unit`, `npm run format:check` (`format:fix` to fix) and
-`npm run check:unused`. At the very end, run `npm run check:changed`
-from the root: typecheck, lint and related unit tests for everything
-your branch changed (Claude Code runs it automatically). Setup and local
-login: `README.md`.
+Install once from the root with `npm ci`. Before finishing, run
+`npm run check:changed` from the root. It runs typecheck, lint, format,
+unused-code and related unit tests for every workspace your branch
+changed (Claude Code runs it automatically). To fix, run
+`npm run format:fix` or `npm run lint:fix` inside the workspace. Setup
+and local login: `README.md`.

@@ -1,5 +1,5 @@
-// Runs typecheck, ESLint and related unit tests for the workspaces this branch changed.
-// Any agent or person runs it before handing work back; the Claude Code Stop hook calls it too.
+// The one check to run before handing work back: typecheck, ESLint, Prettier, knip and related unit tests
+// for the workspaces this branch changed. CI runs the full suites; the Claude Code Stop hook calls this.
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -10,7 +10,12 @@ const workspaces = ['website', 'design-system', 'image-generator'];
 const lintable = /\.(ts|tsx|js|mjs|cjs)$/;
 
 // Like `npm run`: workspace binaries such as tsc and next are on the PATH
-const env = { ...process.env, CI: '1', PATH: [path.join(root, 'node_modules/.bin'), process.env.PATH].join(path.delimiter) };
+const env = {
+	...process.env,
+	CI: '1',
+	NO_COLOR: '1',
+	PATH: [path.join(root, 'node_modules/.bin'), process.env.PATH].join(path.delimiter),
+};
 const run = (command, args, cwd = root) =>
 	spawnSync(command, args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env });
 const git = (...args) => run('git', args).stdout.trim();
@@ -59,18 +64,20 @@ const runAsync = (command, cwd) =>
 
 const steps = byWorkspace.flatMap(({ name, files }) => {
 	const cwd = path.join(root, name);
-	const relative = files.filter((file) => lintable.test(file) && exists(file)).map((file) => path.relative(name, file));
+	const quote = (list) => list.map((file) => JSON.stringify(path.relative(name, file))).join(' ');
+	const present = files.filter(exists);
+	const lintFiles = quote(present.filter((file) => lintable.test(file)));
 	if (name === 'website' && !existsSync(path.join(cwd, 'src/generated/prisma'))) run('npm', ['run', 'db:generate'], cwd);
 
 	// Setup steps such as `next typegen` write types ESLint reads, so only the last part of `typecheck` runs in parallel
 	const typecheck = JSON.parse(readFileSync(path.join(cwd, 'package.json'), 'utf8')).scripts.typecheck.split('&&');
 	for (const setup of typecheck.slice(0, -1)) spawnSync(setup, { cwd, shell: true, stdio: 'ignore', env });
 
-	const commands = [typecheck.at(-1).trim()];
-	if (relative.length > 0) {
-		const quoted = relative.map((file) => JSON.stringify(file)).join(' ');
-		commands.push(`npx eslint --no-warn-ignored ${quoted}`);
-		commands.push(`npm run test:unit -- --findRelatedTests ${quoted} --passWithNoTests`);
+	const commands = [typecheck.at(-1).trim(), 'npm run check:unused'];
+	if (present.length > 0) commands.push(`npx prettier --check --ignore-unknown ${quote(present)}`);
+	if (lintFiles) {
+		commands.push(`npx eslint --no-warn-ignored ${lintFiles}`);
+		commands.push(`npm run test:unit -- --findRelatedTests ${lintFiles} --passWithNoTests`);
 	}
 	return commands.map((command) => runAsync(command, cwd).then((result) => ({ ...result, name })));
 });
