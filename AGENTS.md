@@ -56,3 +56,9 @@ unused-code and related unit tests for every workspace your branch
 changed (Claude Code runs it automatically). To fix, run
 `npm run format:fix` or `npm run lint:fix` inside the workspace. Setup
 and local login: `README.md`.
+
+Ask before running anything that changes a database or external data:
+`npm run build` in `website/` (its `prebuild` applies migrations to
+`DATABASE_URL`), `db:migrate:deploy`, `db:migrate:dev`,
+`db:migrate:reset` (drops the database) and every `--apply` or `:apply`
+script.

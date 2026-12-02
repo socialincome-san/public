@@ -13,6 +13,16 @@
 			"Bash(npm run check:changed)",
 			"Bash(npx eslint *)",
 			"Bash(npx prettier *)"
+		],
+		"ask": [
+			"Bash(npm run build*)",
+			"Bash(npm run db:migrate:deploy*)",
+			"Bash(npm run db:migrate:dev*)",
+			"Bash(npm run db:migrate:reset*)",
+			"Bash(npm run db:seed:cms-campaigns:apply*)",
+			"Bash(*--apply*)",
+			"Bash(npx prisma migrate*)",
+			"Bash(npx prisma db push*)"
 		]
 	},
 	"hooks": {
