@@ -1,6 +1,6 @@
 import type { Result } from '@/lib/result';
 import { cacheResult } from '@/lib/result-cache';
-import { cacheTag } from 'next/cache';
+import { cacheLife, cacheTag } from 'next/cache';
 import * as service from './transparency.service';
 import {
 	type SelectionFunnelStats,
@@ -48,5 +48,13 @@ export const getSelectionFunnelStats = async (): Promise<Result<SelectionFunnelS
 	'use cache';
 	cacheTag(TRANSPARENCY_CACHE_TAG);
 
-	return cacheResult(service.getSelectionFunnelStats());
+	const result = await service.getSelectionFunnelStats();
+	// A number that failed to load is null in a successful result; like a failure, it is tried again within minutes
+	if (result.success && !Object.values(result.data).includes(null)) {
+		cacheLife('default');
+	} else {
+		cacheLife('minutes');
+	}
+
+	return result;
 };

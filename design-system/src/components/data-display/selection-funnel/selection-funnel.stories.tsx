@@ -17,7 +17,7 @@ const meta = {
 					'**Steps.** An ordered list in which each step adds a filter to the one before, with the number leading. `stepPrefix` goes in front of every label ("Everyone on Earth", "Everyone living in extreme poverty", "Everyone in Sub-Saharan Africa"); on the active step the label after it is highlighted. Steps already passed are dimmed. `flags` on a step shows round flags after its label, each with the country name in a tooltip. An optional `cardTitle` runs across the top and may hold a `Badge`; `cardText` adds one sentence below it.',
 					'**Stacked list.** Below 1024px the steps stack. When every step has a `value`, each gets a bar behind it: 66px for the smallest step, the next ones in proportion to it, and the large ones sharing the rest of the width on a logarithmic scale. Bars are filled for steps passed, highlighted for the current one (which fills up while it plays) and dashed for those not reached.',
 					'**Map.** A dotted globe unrolls into a flat map that zooms in step by step, gathers the communities into one pool and draws: the people picked get a tick and move over into a second circle, labeled with `labels.pool` and `labels.recipients`. Each half of the map is a button, back on the left and on (or start over) on the right; a sideways swipe and the arrow keys do the same. With a mouse a round control appears on hover or focus, on touch screens both stay in the bottom corners. The map is decorative, fixed to seven stages and to Sierra Leone, Liberia and Ghana (`npm run generate:selection-funnel-dots` rebuilds its dots), and loads its dots only when the card comes close.',
-					'**Text below the map.** The current step as one sentence: its number, large, and a `text` that carries on from it. `<strong>` marks the sentence that leads on to the next step, links are underlined, and an optional `action` such as a donate button sits to the right. `source` names where the number comes from, with `sourceNote` in a tooltip. Without any `text` the card ends with the map.',
+					'**Text below the map.** The current step as one sentence: its number, large, and a `text` that carries on from it. `<strong>` marks the sentence that leads on to the next step, links are underlined, and an optional `action` such as a donate button sits to the right. `source` names where the number comes from, with `sourceNote` in a tooltip. Without any `text` or `action` the card ends with the map.',
 					'**Motion.** The list builds up once when the card comes on screen, then the steps play through once and stop at the last one. A pointer over the card or keyboard focus in it pauses them; a step chosen by hand becomes the one they carry on from once the pointer and focus have left. With reduced motion nothing plays and every step shows its end state. The map is hidden from screen readers.',
 				].join('\n\n'),
 			},
@@ -171,11 +171,15 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-// Only the steps and the map: no card title and no text below the map
+// Only the steps and the map: no card title, and neither text nor action below the map
 export const Minimal: Story = {
 	args: { cardTitle: undefined, cardText: undefined },
 	render: (args) => (
-		<SelectionFunnel {...args} steps={args.steps.map((step) => ({ ...step, text: undefined, source: undefined }))} />
+		<SelectionFunnel
+			key={`${args.initialStep}-${args.autoplay}-${args.reducedMotion}`}
+			{...args}
+			steps={args.steps.map((step) => ({ ...step, text: undefined, source: undefined, action: undefined }))}
+		/>
 	),
 };
 

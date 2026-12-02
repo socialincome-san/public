@@ -1,7 +1,7 @@
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { assignFlagColors } from '@/lib/utils/country-flag-color';
 import { getCountryFlagColors } from '@/lib/utils/country-flag-colors';
-import { getCandidateCount } from '@/modules/candidates/candidate.service';
+import { countUnassignedCandidates } from '@/modules/candidates/candidate.service';
 import {
 	getSucceededContributionsByContributorCountry,
 	getSucceededContributionSourceTotals,
@@ -276,9 +276,14 @@ const buildTransparencyCountriesData = (
 
 // Live numbers of the selection funnel; a number that fails to load stays null, the others still show
 export const getSelectionFunnelStats = async (): Promise<Result<SelectionFunnelStats>> => {
-	const [localPartnersResult, candidatesResult, countriesResult] = await Promise.all([
+	const [localPartnersResult, poolResults, countriesResult] = await Promise.all([
 		countPublicLocalPartners(),
-		getCandidateCount(),
+		// The pool of the same countries as the recipients and programs, counted like the pool of a program
+		Promise.all(
+			SELECTION_FUNNEL_COUNTRIES.map((countryCode) =>
+				countUnassignedCandidates({ countryCode, focusIds: [], profiles: [], localPartnerIds: [] }),
+			),
+		),
 		getPublicCountryStatsByIsoCodes(SELECTION_FUNNEL_COUNTRIES),
 	]);
 	const countries = countriesResult.success
@@ -289,7 +294,10 @@ export const getSelectionFunnelStats = async (): Promise<Result<SelectionFunnelS
 
 	return resultOk({
 		partnerCount: localPartnersResult.success ? localPartnersResult.data : null,
-		poolCount: candidatesResult.success ? candidatesResult.data.count : null,
+		poolCount: poolResults.reduce<number | null>(
+			(total, result) => (total !== null && result.success ? total + result.data.count : null),
+			0,
+		),
 		recipientCount: sumCountries((stats) => stats.recipientsCount),
 		programCount: sumCountries((stats) => stats.programsCount),
 	});

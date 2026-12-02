@@ -63,7 +63,7 @@ const MotionOverview = () => (
 				</AnimationRow>
 				<AnimationRow name="animate-fill-x" duration="set where used">
 					<div className="bg-muted h-1 w-32 overflow-hidden rounded-full">
-						<div className="bg-primary animate-fill-x h-full origin-left [animation-duration:3s] [animation-iteration-count:infinite]" />
+						<div className="bg-primary animate-fill-x h-full origin-left [animation-duration:3s] [animation-iteration-count:infinite] motion-reduce:animate-none" />
 					</div>
 				</AnimationRow>
 				<AnimationRow name="animate-globe-badge" duration="350ms">

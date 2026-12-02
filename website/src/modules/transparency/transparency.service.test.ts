@@ -1,5 +1,6 @@
 import { ContributionSourceType } from '@/generated/prisma/enums';
 import type { Result } from '@/lib/result';
+import type { UnassignedCandidateFilter } from '@/modules/candidates/candidate.types';
 import type {
 	ContributionCountryRow,
 	ContributionDateRange,
@@ -34,7 +35,7 @@ jest.mock('@/modules/reserves/reserve.service', () => ({
 }));
 
 const mockCountPublicLocalPartners = jest.fn<Promise<Result<number>>, []>();
-const mockGetCandidateCount = jest.fn<Promise<Result<{ count: number }>>, []>();
+const mockCountUnassignedCandidates = jest.fn<Promise<Result<{ count: number }>>, [filter: UnassignedCandidateFilter]>();
 const mockGetPublicCountryStatsByIsoCodes = jest.fn<Promise<Result<PublicCountryStatsMap>>, [isoCodes: string[]]>();
 
 jest.mock('@/modules/local-partners/local-partner.service', () => ({
@@ -42,7 +43,7 @@ jest.mock('@/modules/local-partners/local-partner.service', () => ({
 }));
 
 jest.mock('@/modules/candidates/candidate.service', () => ({
-	getCandidateCount: mockGetCandidateCount,
+	countUnassignedCandidates: mockCountUnassignedCandidates,
 }));
 
 jest.mock('@/modules/countries/country.service', () => ({
@@ -270,9 +271,18 @@ describe('reserves and runway', () => {
 });
 
 describe('getSelectionFunnelStats', () => {
-	it('counts local partners, all candidates as the pool and sums the three countries', async () => {
+	const poolByCountry = (counts: Partial<Record<string, number>>) =>
+		mockCountUnassignedCandidates.mockImplementation(({ countryCode }) => {
+			const count = countryCode ? counts[countryCode] : undefined;
+
+			return Promise.resolve(
+				count === undefined ? { success: false, error: 'Could not count candidates' } : { success: true, data: { count } },
+			);
+		});
+
+	it('counts local partners and sums the pool, recipients and programs of the three countries', async () => {
 		mockCountPublicLocalPartners.mockResolvedValue({ success: true, data: 12 });
-		mockGetCandidateCount.mockResolvedValue({ success: true, data: { count: 1300 } });
+		poolByCountry({ SL: 800, LR: 300, GH: 200 });
 		mockGetPublicCountryStatsByIsoCodes.mockResolvedValue({
 			success: true,
 			data: { SL: { programsCount: 3, recipientsCount: 150 }, LR: { programsCount: 1, recipientsCount: 30 } },
@@ -282,17 +292,29 @@ describe('getSelectionFunnelStats', () => {
 			success: true,
 			data: { partnerCount: 12, poolCount: 1300, recipientCount: 180, programCount: 4 },
 		});
+		expect(mockCountUnassignedCandidates.mock.calls.map(([filter]) => filter.countryCode)).toEqual(['SL', 'LR', 'GH']);
 		expect(mockGetPublicCountryStatsByIsoCodes).toHaveBeenCalledWith(['SL', 'LR', 'GH']);
 	});
 
 	it('leaves out only the numbers that fail to load', async () => {
 		mockCountPublicLocalPartners.mockResolvedValue({ success: false, error: 'Could not count local partners' });
-		mockGetCandidateCount.mockResolvedValue({ success: true, data: { count: 40 } });
+		poolByCountry({ SL: 25, LR: 10, GH: 5 });
 		mockGetPublicCountryStatsByIsoCodes.mockResolvedValue({ success: false, error: 'Could not load country stats map' });
 
 		await expect(getSelectionFunnelStats()).resolves.toEqual({
 			success: true,
 			data: { partnerCount: null, poolCount: 40, recipientCount: null, programCount: null },
+		});
+	});
+
+	it('leaves out the pool when one country could not be counted', async () => {
+		mockCountPublicLocalPartners.mockResolvedValue({ success: true, data: 12 });
+		poolByCountry({ SL: 25, GH: 5 });
+		mockGetPublicCountryStatsByIsoCodes.mockResolvedValue({ success: true, data: {} });
+
+		await expect(getSelectionFunnelStats()).resolves.toEqual({
+			success: true,
+			data: { partnerCount: 12, poolCount: null, recipientCount: 0, programCount: 0 },
 		});
 	});
 });

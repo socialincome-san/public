@@ -168,13 +168,17 @@ export const SelectionFunnel = ({
 	const total = Math.min(steps.length, STEP_COUNT);
 	const firstStep = Math.max(0, Math.min(initialStep, total - 1));
 
-	const [step, setStep] = useState(firstStep);
+	const [selectedStep, setSelectedStep] = useState(firstStep);
+	// The list may have got shorter since the step was chosen
+	const step = Math.min(selectedStep, total - 1);
 	// Restarts the progress line each time the step changes
 	const [run, setRun] = useState(0);
 	const [stopped, setStopped] = useState(false);
 	// A pointer over the card or keyboard focus in it holds autoplay, so nothing moves on while someone reads or
-	// explores
-	const [isHeld, setIsHeld] = useState(false);
+	// explores. Each is tracked on its own, so one leaving does not release what the other still holds.
+	const [isPointerOver, setIsPointerOver] = useState(false);
+	const [hasKeyboardFocus, setHasKeyboardFocus] = useState(false);
+	const isHeld = isPointerOver || hasKeyboardFocus;
 	// The first time the card is on screen its steps build up, and autoplay starts with them
 	const [hasEntered, setHasEntered] = useState(false);
 	const [replays, setReplays] = useState(0);
@@ -201,7 +205,7 @@ export const SelectionFunnel = ({
 	const changeStep = (next: number) => {
 		setStopped(false);
 		showStep(next);
-		setStep(next);
+		setSelectedStep(next);
 		setRun((value) => value + 1);
 	};
 
@@ -271,7 +275,7 @@ export const SelectionFunnel = ({
 
 	const onBlur = (event: FocusEvent<HTMLDivElement>) => {
 		if (!event.currentTarget.contains(event.relatedTarget)) {
-			setIsHeld(false);
+			setHasKeyboardFocus(false);
 		}
 	};
 
@@ -282,18 +286,18 @@ export const SelectionFunnel = ({
 	const shown = steps.slice(0, total);
 	const current = shown[step];
 	const isLast = step === total - 1;
-	// Without any text the card ends with the map
-	const hasFooter = shown.some((item) => item.text !== undefined);
+	// Without any text or action the card ends with the map
+	const hasFooter = shown.some((item) => item.text !== undefined || item.action !== undefined);
 	const hasBars = shown.every((item) => item.value !== undefined && item.value > 0);
 	const barWidths = hasBars ? getBarWidths(shown.map((item) => item.value ?? 0)) : [];
 
 	return (
 		<div
 			ref={rootRef}
-			onPointerEnter={() => setIsHeld(true)}
-			onPointerLeave={() => setIsHeld(false)}
+			onPointerEnter={() => setIsPointerOver(true)}
+			onPointerLeave={() => setIsPointerOver(false)}
 			// Not the focus a mouse click leaves on a button, which would hold autoplay after the pointer has gone
-			onFocus={(event) => setIsHeld((held) => held || event.target.matches(':focus-visible'))}
+			onFocus={(event) => setHasKeyboardFocus((focused) => focused || event.target.matches(':focus-visible'))}
 			onBlur={onBlur}
 			onKeyDown={onKeyDown}
 			className={CARD_CLASSES}
