@@ -560,6 +560,8 @@
 		"previous": "Vorheriger Schritt",
 		"next-step": "Nächster Schritt",
 		"next": "Weiter: {name}",
-		"start-over": "Von vorne"
+		"start-over": "Von vorne",
+		"pool": "Kandidat:innen",
+		"recipients": "Empfänger:innen"
 	}
 }

@@ -1114,11 +1114,11 @@ export interface RunwayMonthGrid {
 }
 
 export interface SelectionFunnel {
-  heading: string;
-  intro?: string;
   cardTitle?: string;
+  cardText?: string;
+  stepPrefix?: string;
   steps?: SelectionFunnelStep[];
-  appearance?: "" | "dark" | "light";
+  hideFooter?: boolean;
   wide?: boolean;
   partnerCount?: string;
   communityCount?: string;
@@ -1137,7 +1137,10 @@ export interface SelectionFunnelStep {
   name: string;
   countryCodes?: string;
   number?: string;
+  value?: string;
   text?: string;
+  button?: Button[];
+  buttonAction?: "" | "donate" | "createProgram" | "createCampaign";
   source?: string;
   sourceNote?: string;
   sourceUrl?: string;

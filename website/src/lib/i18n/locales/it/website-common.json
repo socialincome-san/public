@@ -560,6 +560,8 @@
 		"previous": "Passo precedente",
 		"next-step": "Passo successivo",
 		"next": "Avanti: {name}",
-		"start-over": "Ricomincia"
+		"start-over": "Ricomincia",
+		"pool": "Candidati",
+		"recipients": "Beneficiari"
 	}
 }

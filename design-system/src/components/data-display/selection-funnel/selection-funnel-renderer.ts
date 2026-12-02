@@ -42,6 +42,9 @@ const TONE_INDEX: Record<Tone, number> = {
 	pool5: 7,
 };
 
+// `winners` in the order they are picked; `stayRank` numbers those who stay, in pool order
+type DrawPlan = { seed: number; winners: number[]; stayRank: Map<number, number> };
+
 export type Scene = {
 	world: { lat: Float32Array; lon: Float32Array; flags: Uint8Array };
 	dense: { lat: Float32Array; lon: Float32Array; country: Uint8Array; community: Uint8Array };
@@ -51,7 +54,7 @@ export type Scene = {
 	// By tone and opacity step, reused every frame instead of collecting dots in new arrays
 	buckets: (DotBucket | undefined)[];
 	// Who the current draw picks and where they go, worked out once per draw
-	drawPlan: { seed: number; winners: number[] } | null;
+	drawPlan: DrawPlan | null;
 };
 
 export type FrameState = {
@@ -67,6 +70,8 @@ export type FrameState = {
 	// 0 to 1, community dots gathering into the pool
 	gather: number;
 	draw: { ms: number; seed: number; visibility: number };
+	// Under the two circles the draw leaves behind
+	labels: { pool: string; recipients: string };
 };
 
 export const createScene = ({ world, westAfrica }: FunnelDots, fontFamily: string): Scene => {
@@ -204,9 +209,7 @@ const addWorld = (scene: Scene, frame: FrameState) => {
 	}
 };
 
-type PoolLayout = { center: Point; radius: number };
-
-const getPoolLayout = (frame: FrameState): PoolLayout => ({
+const getPoolLayout = (frame: FrameState): Circle => ({
 	center: {
 		x: frame.viewport.width / 2,
 		y: frame.viewport.height / 2,
@@ -254,19 +257,39 @@ const addDense = (scene: Scene, frame: FrameState) => {
 
 type Tick = { x: number; y: number; radius: number; progress: number };
 
+type Circle = { center: Point; radius: number };
+
 type DrawState = {
 	flicker: Set<number>;
-	// Pool order of each person picked → 0 to 1, how far their dot has grown and their tick is drawn
-	chosen: Map<number, number>;
+	// Pool order of each person picked → `tick`: how far their dot has grown and their tick is drawn, `flight`: how
+	// far they are on their way to the recipients, `seat`: their place among them. All 0 to 1 but the seat.
+	chosen: Map<number, { tick: number; flight: number; seat: number }>;
+	winnerCount: number;
+	stayRank: ReadonlyMap<number, number>;
 	dim: number;
+	// 0 to 1, the one pool parting into candidates and recipients
+	split: number;
+	// 0 to 1, those who stay closing the gaps the recipients left
+	repack: number;
 };
 
-const FLICKER_MS = 1200;
+const FLICKER_MS = 900;
 const FLICKER_STEP_MS = 90;
-const DIM_MS = 1200;
-const CHOOSE_START_MS = 1350;
-const CHOOSE_STAGGER_MS = 55;
-const CHOOSE_MS = 650;
+const DIM_MS = FLICKER_MS;
+const CHOOSE_START_MS = FLICKER_MS + 100;
+const CHOOSE_STAGGER_MS = 40;
+const CHOOSE_MS = 500;
+// Each person leaves a moment after their tick is drawn, so the pool empties in the order of the draw
+const FLIGHT_DELAY_MS = 100;
+const FLIGHT_MS = 750;
+const SPLIT_START_MS = CHOOSE_START_MS + CHOOSE_MS - 200;
+const SPLIT_MS = 1000;
+const REPACK_START_MS = SPLIT_START_MS + 400;
+const REPACK_MS = 1100;
+
+// The two circles after the draw, next to the pool before it: each smaller, their centers this far to either side
+const GROUP_RADIUS_SHARE = 0.8;
+const GROUP_DISTANCE_SHARE = 1.35;
 
 // Half of the pool, as in the numbers of the last two steps
 const getWinnerCount = (poolSize: number) => Math.round(poolSize / 2);
@@ -274,16 +297,34 @@ const getWinnerCount = (poolSize: number) => Math.round(poolSize / 2);
 const getDrawPlan = (scene: Scene, seed: number) => {
 	if (scene.drawPlan?.seed !== seed) {
 		const count = scene.pool.length;
-		scene.drawPlan = { seed, winners: pickWinners(count, getWinnerCount(count), seed) };
+		const winners = pickWinners(count, getWinnerCount(count), seed);
+		const picked = new Set(winners);
+		const stayRank = new Map<number, number>();
+		for (let order = 0; order < count; order++) {
+			if (!picked.has(order)) {
+				stayRank.set(order, stayRank.size);
+			}
+		}
+		scene.drawPlan = { seed, winners, stayRank };
 	}
 
 	return scene.drawPlan;
 };
 
+const NO_STAY_RANK: ReadonlyMap<number, number> = new Map();
+
 const getDrawState = (scene: Scene, frame: FrameState): DrawState => {
 	const count = scene.pool.length;
 	const { ms, seed, visibility } = frame.draw;
-	const state: DrawState = { flicker: new Set(), chosen: new Map(), dim: 0 };
+	const state: DrawState = {
+		flicker: new Set(),
+		chosen: new Map(),
+		winnerCount: 0,
+		stayRank: NO_STAY_RANK,
+		dim: 0,
+		split: 0,
+		repack: 0,
+	};
 	if (visibility <= 0 || ms < 0 || count === 0) {
 		return state;
 	}
@@ -294,21 +335,46 @@ const getDrawState = (scene: Scene, frame: FrameState): DrawState => {
 		return state;
 	}
 
+	// Leaving the step winds everything back with `visibility`
+	const { winners, stayRank } = getDrawPlan(scene, seed);
+	state.winnerCount = winners.length;
+	state.stayRank = stayRank;
 	state.dim = clamp01((ms - DIM_MS) / 300) * visibility;
-	getDrawPlan(scene, seed).winners.forEach((order, winnerIndex) => {
-		const start = CHOOSE_START_MS + winnerIndex * CHOOSE_STAGGER_MS;
-		state.chosen.set(order, clamp01((ms - start) / CHOOSE_MS) * visibility);
+	state.split = clamp01((ms - SPLIT_START_MS) / SPLIT_MS) * visibility;
+	state.repack = clamp01((ms - REPACK_START_MS) / REPACK_MS) * visibility;
+	winners.forEach((order, seat) => {
+		const start = CHOOSE_START_MS + seat * CHOOSE_STAGGER_MS;
+		state.chosen.set(order, {
+			tick: clamp01((ms - start) / CHOOSE_MS) * visibility,
+			flight: clamp01((ms - start - CHOOSE_MS - FLIGHT_DELAY_MS) / FLIGHT_MS) * visibility,
+			seat,
+		});
 	});
 
 	return state;
 };
 
+// The pool of candidates moves to the left and tightens around those who stay; the recipients gather to its right
+const getGroups = (pool: Circle, { split, repack }: DrawState): { candidates: Circle; recipients: Circle } => {
+	const distance = pool.radius * GROUP_DISTANCE_SHARE * easeInOutCubic(split);
+	const groupRadius = pool.radius * GROUP_RADIUS_SHARE;
+
+	return {
+		candidates: {
+			center: { x: pool.center.x - distance, y: pool.center.y },
+			radius: lerp(pool.radius, groupRadius, easeInOutCubic(repack)),
+		},
+		recipients: { center: { x: pool.center.x + distance, y: pool.center.y }, radius: groupRadius },
+	};
+};
+
 // Grows past its size and settles back
 const easeOutBack = (t: number) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
 
-// Community dots: on the map until the pool step, then gathered into one cluster, where the draw picks people.
-// Returns the ticks of those picked, to draw on top of the dots.
-const addPool = (scene: Scene, frame: FrameState, pool: PoolLayout, drawState: DrawState): Tick[] => {
+// Community dots: on the map until the pool step, then gathered into one cluster. The draw ticks the people it
+// picks and sends them over to the recipients in an arc, while the others close ranks.
+// Returns the ticks, to draw on top of the dots.
+const addPool = (scene: Scene, frame: FrameState, pool: Circle, drawState: DrawState): Tick[] => {
 	const ticks: Tick[] = [];
 	const { viewport, camera, step, previousStep, fade, gather } = frame;
 	const visibility = getDenseVisibility(camera.zoom);
@@ -317,6 +383,8 @@ const addPool = (scene: Scene, frame: FrameState, pool: PoolLayout, drawState: D
 	const count = scene.pool.length;
 	const mapStep = (value: number) => Math.min(value, POOL_STEP - 1);
 	const poolSize = Math.max(radius * 1.35, Math.min(7, pool.radius * 0.09));
+	const { candidates, recipients } = getGroups(pool, drawState);
+	const repack = easeInOutCubic(drawState.repack);
 
 	scene.pool.forEach((index, order) => {
 		const mapPoint = projectFlat(lon[index], lat[index], camera, viewport);
@@ -331,41 +399,76 @@ const addPool = (scene: Scene, frame: FrameState, pool: PoolLayout, drawState: D
 			return;
 		}
 
-		const offset = getPoolOffset(order, count, pool.radius);
 		const poolStyle: DotStyle = { tone: POOL_TONES[order % POOL_TONES.length], alpha: 1, size: poolSize / radius };
-		const point = {
-			x: lerp(mapPoint.x, pool.center.x + offset.x, progress),
-			y: lerp(mapPoint.y, pool.center.y + offset.y, progress),
-		};
-		let style: DotStyle = { ...poolStyle, alpha: lerp(1, 0.45, drawState.dim) };
+		let style: DotStyle = { ...poolStyle, alpha: lerp(1, 0.55, drawState.dim) };
+		let offset = getPoolOffset(order, count, pool.radius);
+		const stayRank = drawState.stayRank.get(order);
+		if (stayRank !== undefined && repack > 0) {
+			const packed = getPoolOffset(stayRank, drawState.stayRank.size, candidates.radius);
+			offset = { x: lerp(offset.x, packed.x, repack), y: lerp(offset.y, packed.y, repack) };
+		}
+		let seat = { x: candidates.center.x + offset.x, y: candidates.center.y + offset.y };
+
 		const chosen = drawState.chosen.get(order);
-		if (chosen !== undefined && chosen > 0) {
+		if (chosen && chosen.tick > 0) {
+			const flight = easeInOutCubic(chosen.flight);
+			const landing = getPoolOffset(chosen.seat, drawState.winnerCount, recipients.radius);
+			seat = {
+				x: lerp(seat.x, recipients.center.x + landing.x, flight),
+				// Lifts off and comes down again, so the paths fan out over the gap instead of running through it
+				y: lerp(seat.y, recipients.center.y + landing.y, flight) - Math.sin(Math.PI * flight) * pool.radius * 0.45,
+			};
 			// The dot pops in the first half, the tick is drawn in the second
-			const chosenRadius = poolSize * lerp(1, 1.3, easeOutBack(clamp01(chosen * 2)));
+			const chosenRadius = poolSize * lerp(1, 1.3, easeOutBack(clamp01(chosen.tick * 2)));
 			style = { tone: 'drawn', alpha: 1, size: chosenRadius / radius };
-			ticks.push({ ...point, radius: chosenRadius, progress: clamp01(chosen * 2 - 1) });
+			ticks.push({ ...seat, radius: chosenRadius, progress: clamp01(chosen.tick * 2 - 1) });
 		} else if (drawState.flicker.has(order)) {
 			style = { tone: 'drawn', alpha: 1, size: poolStyle.size };
 		}
+
+		const point = { x: lerp(mapPoint.x, seat.x, progress), y: lerp(mapPoint.y, seat.y, progress) };
 		addStyledDot(scene, point, radius, mapTo, style, progress, lerp(visibility, 1, progress));
 	});
 
 	return ticks;
 };
 
-const drawPoolOutline = (ctx: CanvasRenderingContext2D, frame: FrameState, pool: PoolLayout) => {
-	const alpha = 0.3 * clamp01(frame.gather * 1.5 - 0.5);
-	if (alpha <= 0) {
-		return;
-	}
+const drawOutline = (ctx: CanvasRenderingContext2D, { center, radius }: Circle, strokeStyle: string) => {
 	ctx.save();
 	ctx.setLineDash([4, 6]);
 	ctx.lineWidth = 1;
-	ctx.strokeStyle = color(frame.palette, 'ink', alpha);
+	ctx.strokeStyle = strokeStyle;
 	ctx.beginPath();
-	ctx.arc(pool.center.x, pool.center.y, pool.radius * 1.15, 0, Math.PI * 2);
+	ctx.arc(center.x, center.y, radius * 1.15, 0, Math.PI * 2);
 	ctx.stroke();
 	ctx.restore();
+};
+
+const drawLabel = (ctx: CanvasRenderingContext2D, text: string, { center, radius }: Circle) =>
+	ctx.fillText(text, center.x, center.y + radius * 1.15 + 12);
+
+const drawGroups = (ctx: CanvasRenderingContext2D, scene: Scene, frame: FrameState, pool: Circle, drawState: DrawState) => {
+	const { palette, labels, viewport } = frame;
+	const { candidates, recipients } = getGroups(pool, drawState);
+	const poolAlpha = clamp01(frame.gather * 1.5 - 0.5);
+	if (poolAlpha > 0) {
+		drawOutline(ctx, candidates, color(palette, 'ink', 0.3 * poolAlpha));
+	}
+	const split = easeInOutCubic(drawState.split);
+	if (split <= 0) {
+		return;
+	}
+	drawOutline(ctx, recipients, color(palette, 'drawn', 0.6 * split));
+
+	// The size of the text below the map; on narrow cards that of the step labels, as the circles sit close together
+	const fontSize = viewport.width >= 700 ? 20 : 16;
+	ctx.font = `500 ${fontSize}px ${scene.fontFamily}`;
+	ctx.textAlign = 'center';
+	ctx.textBaseline = 'top';
+	ctx.fillStyle = color(palette, 'ink', 0.85 * split);
+	drawLabel(ctx, labels.pool, candidates);
+	ctx.fillStyle = color(palette, 'drawn', split);
+	drawLabel(ctx, labels.recipients, recipients);
 };
 
 // A check mark drawn stroke by stroke: the short leg first, then the long one
@@ -406,7 +509,7 @@ export const drawFrame = (ctx: CanvasRenderingContext2D, scene: Scene, frame: Fr
 
 	const pool = getPoolLayout(frame);
 	const drawState = getDrawState(scene, frame);
-	drawPoolOutline(ctx, frame, pool);
+	drawGroups(ctx, scene, frame, pool, drawState);
 	const ticks = addPool(scene, frame, pool, drawState);
 	fillDots(ctx, scene, frame.palette);
 	drawTicks(ctx, frame.palette, ticks);

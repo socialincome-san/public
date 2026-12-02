@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { Button } from '../../actions/button/button';
+import { PeopleIcon } from '../../icons/custom-icons/custom-icons';
+import { Badge } from '../badge/badge';
 import { SelectionFunnel } from './selection-funnel';
 
 const meta = {
@@ -9,8 +12,14 @@ const meta = {
 		layout: 'fullscreen',
 		docs: {
 			description: {
-				component:
-					'How 8 billion people narrow down to the people who receive Social Income. The steps form an ordered list that reads as one sentence, each step adding a filter to the one before ("Everyone … living in extreme poverty … in Sub-Saharan Africa"), with the number leading each step; an optional `cardTitle` runs across the top of the card, with `<strong>` for the part that should stand out. Each half of the map is a button: the left one goes a step back, the right one a step on, and a sideways swipe does the same; with a mouse a round arrow appears on hover, on touch screens both arrows stay in the bottom corners. Below the list a dotted globe unrolls into a flat map, which zooms in step by step, gathers the communities into one pool and ticks the people the draw picks. Under the map the current step stands as one sentence: its number, large, and a `text` that carries on from it ("810 million / of them live in extreme poverty …"), with `<strong>` for the sentence that leads on to the next step, and the `source` in small print where the number is not our own; `sourceNote` says what exactly it counts, and for which year, in a tooltip on the source. The list builds up once when the card comes on screen, then the steps play through once and stop; choosing a step, the back and next buttons or focus take over, and the last step offers to start over. With reduced motion nothing plays and every step shows its end state. The ellipsis before each label is hidden from screen readers, and `flags` on a step shows round flags with the country names read out instead. The map is decorative, fixed to seven stages and to Sierra Leone, Liberia and Ghana (`npm run generate:selection-funnel-dots` rebuilds its dots), and loads its dots only when the card comes close. `appearance` switches between the dark card and a light one.',
+				component: [
+					'How 8 billion people narrow down to the people who receive Social Income, as one card.',
+					'**Steps.** An ordered list in which each step adds a filter to the one before, with the number leading. `stepPrefix` goes in front of every label ("Everyone on Earth", "Everyone living in extreme poverty", "Everyone in Sub-Saharan Africa"); on the active step the label after it is highlighted. Steps already passed are dimmed. `flags` on a step shows round flags after its label, each with the country name in a tooltip. An optional `cardTitle` runs across the top and may hold a `Badge`; `cardText` adds one sentence below it.',
+					'**Stacked list.** Below 1024px the steps stack. When every step has a `value`, each gets a bar behind it: 66px for the smallest step, the next ones in proportion to it, and the large ones sharing the rest of the width on a logarithmic scale. Bars are filled for steps passed, highlighted for the current one (which fills up while it plays) and dashed for those not reached.',
+					'**Map.** A dotted globe unrolls into a flat map that zooms in step by step, gathers the communities into one pool and draws: the people picked get a tick and move over into a second circle, labeled with `labels.pool` and `labels.recipients`. Each half of the map is a button, back on the left and on (or start over) on the right; a sideways swipe and the arrow keys do the same. With a mouse a round control appears on hover or focus, on touch screens both stay in the bottom corners. The map is decorative, fixed to seven stages and to Sierra Leone, Liberia and Ghana (`npm run generate:selection-funnel-dots` rebuilds its dots), and loads its dots only when the card comes close.',
+					'**Text below the map.** The current step as one sentence: its number, large, and a `text` that carries on from it. `<strong>` marks the sentence that leads on to the next step, links are underlined, and an optional `action` such as a donate button sits to the right. `source` names where the number comes from, with `sourceNote` in a tooltip. Without any `text` the card ends with the map.',
+					'**Motion.** The list builds up once when the card comes on screen, then the steps play through once and stop at the last one. A pointer over the card or keyboard focus in it pauses them; a step chosen by hand becomes the one they carry on from once the pointer and focus have left. With reduced motion nothing plays and every step shows its end state. The map is hidden from screen readers.',
+				].join('\n\n'),
 			},
 		},
 	},
@@ -24,7 +33,6 @@ const meta = {
 		),
 	],
 	argTypes: {
-		appearance: { control: 'select', options: ['dark', 'light'] },
 		initialStep: { control: 'select', options: [0, 1, 2, 3, 4, 5, 6] },
 		autoplay: { control: 'boolean' },
 		reducedMotion: { control: 'boolean' },
@@ -32,24 +40,30 @@ const meta = {
 	// A new initial step or setting starts the card over
 	render: (args) => <SelectionFunnel key={`${args.initialStep}-${args.autoplay}-${args.reducedMotion}`} {...args} />,
 	args: {
-		title: 'Why not give everyone a universal basic income?',
-		description:
-			'We would if we could. But more than 8 billion people live on Earth. So we have to choose. We start with the people who need it most. Seven steps get us there.',
 		cardTitle: (
 			<>
-				<strong>From 8.3 billion to 600:</strong> How we select our recipients
+				From 8.3 billion to
+				<Badge variant="gradient-outline" size="xl">
+					<PeopleIcon />
+					600 Recipients
+				</Badge>
 			</>
 		),
+		cardText: 'Each step narrows the group further, until a lottery picks our recipients.',
+		stepPrefix: 'Everyone',
 		labels: {
 			previous: 'Previous step',
 			next: 'Next step',
 			startOver: 'Start over',
+			pool: 'Candidates',
+			recipients: 'Recipients',
 		},
 		steps: [
 			{
-				label: 'Everyone',
+				label: 'on Earth',
 				nextLabel: 'Next: living in extreme poverty',
 				number: '8.3 billion',
+				value: 8_300_000_000,
 				text: (
 					<>
 						people live on Earth. We would love to reach every one of them. <strong>We can't, so we have to focus.</strong>
@@ -62,6 +76,7 @@ const meta = {
 				label: 'living in extreme poverty',
 				nextLabel: 'Next: in Sub-Saharan Africa',
 				number: '810 million',
+				value: 810_000_000,
 				text: (
 					<>
 						of them live in extreme poverty, on less than $3 a day. That's 1 in 10 people.{' '}
@@ -75,6 +90,7 @@ const meta = {
 				label: 'in Sub-Saharan Africa',
 				nextLabel: 'Next: in Sierra Leone, Ghana and Liberia',
 				number: '580 million',
+				value: 580_000_000,
 				text: (
 					<>
 						of them live in Sub-Saharan Africa. That is 7 in 10 people in extreme poverty.{' '}
@@ -97,6 +113,7 @@ const meta = {
 				},
 				nextLabel: 'Next: in poor communities',
 				number: '20 million',
+				value: 20_000_000,
 				text: (
 					<>
 						of them live in Sierra Leone, Ghana and Liberia.{' '}
@@ -111,12 +128,11 @@ const meta = {
 				label: 'in poor communities',
 				nextLabel: 'Next: aged over 16',
 				number: '2,000',
+				value: 2000,
 				text: (
 					<>
-						of them live in 11 poor communities.{' '}
-						<strong>
-							Our 12 <a href="/local-partners">local partners</a> nominated them.
-						</strong>
+						of them live in 11 poor communities. Our 12 <a href="/local-partners">local partners</a> nominated them,{' '}
+						<strong>because nobody knows these countries better.</strong>
 					</>
 				),
 			},
@@ -124,6 +140,7 @@ const meta = {
 				label: 'aged over 16',
 				nextLabel: 'Next: drawn by lottery',
 				number: '1,200',
+				value: 1200,
 				text: (
 					<>
 						of them are over 16. <strong>All of them become candidates for Social Income.</strong>
@@ -132,12 +149,14 @@ const meta = {
 			},
 			{
 				label: 'drawn by lottery',
+				action: <Button variant="secondary">Donate</Button>,
 				number: '600',
+				value: 600,
 				text: (
 					<>
-						of them were drawn by lottery and receive Social Income.{' '}
+						of them were drawn by lottery to receive a Social Income.{' '}
 						<strong>
-							Your <a href="/get-involved">donations</a> decide how many people we can include.
+							<a href="/get-involved">Donate</a> to include more people in the next draw.
 						</strong>
 					</>
 				),
@@ -152,6 +171,14 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+// Only the steps and the map: no card title and no text below the map
+export const Minimal: Story = {
+	args: { cardTitle: undefined, cardText: undefined },
+	render: (args) => (
+		<SelectionFunnel {...args} steps={args.steps.map((step) => ({ ...step, text: undefined, source: undefined }))} />
+	),
+};
+
 export const Countries: Story = {
 	args: { initialStep: 3, autoplay: false },
 };
@@ -162,15 +189,6 @@ export const Pool: Story = {
 
 export const RandomDraw: Story = {
 	args: { initialStep: 6, autoplay: false },
-};
-
-// White card with dark text and dots, for light sections
-export const Light: Story = {
-	args: { appearance: 'light' },
-};
-
-export const LightRandomDraw: Story = {
-	args: { appearance: 'light', initialStep: 6, autoplay: false },
 };
 
 export const ReducedMotion: Story = {

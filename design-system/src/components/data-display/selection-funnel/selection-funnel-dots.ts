@@ -8,6 +8,7 @@ export type Polygon = readonly (readonly LonLat[])[];
 export type CountryShape = {
 	code: string;
 	inAfrica: boolean;
+	povertyRegion: number;
 	polygons: readonly Polygon[];
 	bbox: readonly [minLon: number, minLat: number, maxLon: number, maxLat: number];
 };
