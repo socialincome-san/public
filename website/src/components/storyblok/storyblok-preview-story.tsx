@@ -2,11 +2,14 @@ import { StoryblokPreviewSyncer } from '@/components/storyblok/storyblok-preview
 import { WebsiteLanguage } from '@/lib/i18n/utils';
 import { buildPreviewCacheKey, getPreviewCache } from '@/lib/storyblok/preview/preview-cache';
 import { getStoryblokPreviewToken, verifyStoryblokPreviewToken } from '@/lib/storyblok/preview/preview-token';
+import type { ISbStoryData } from '@storyblok/js';
 import { notFound } from 'next/navigation';
 import { ReactNode } from 'react';
 
-type Props<TStory> = {
+type Props<TStory extends ISbStoryData<{ component: string }>> = {
 	storyPath: string;
+	// The content type of the story, so a cached editor story of another type is not rendered as this one.
+	component: TStory['content']['component'];
 	lang: WebsiteLanguage;
 	previewRoutePath: string;
 	searchParams: Record<string, string | undefined>;
@@ -14,8 +17,21 @@ type Props<TStory> = {
 	renderStory: (story: TStory) => Promise<ReactNode> | ReactNode;
 };
 
-export const StoryblokPreviewStory = async <TStory,>({
+const isStoryOfComponent = <TStory extends ISbStoryData<{ component: string }>>(
+	value: unknown,
+	component: TStory['content']['component'],
+): value is TStory =>
+	typeof value === 'object' &&
+	value !== null &&
+	'content' in value &&
+	typeof value.content === 'object' &&
+	value.content !== null &&
+	'component' in value.content &&
+	value.content.component === component;
+
+export const StoryblokPreviewStory = async <TStory extends ISbStoryData<{ component: string }>>({
 	storyPath,
+	component,
 	lang,
 	previewRoutePath,
 	searchParams,
@@ -46,7 +62,10 @@ export const StoryblokPreviewStory = async <TStory,>({
 
 		if (token) {
 			const cacheKey = buildPreviewCacheKey(token, previewRoutePath);
-			cachedStory = getPreviewCache<TStory>(cacheKey);
+			const cached = getPreviewCache(cacheKey);
+			if (isStoryOfComponent<TStory>(cached, component)) {
+				cachedStory = cached;
+			}
 		}
 	}
 

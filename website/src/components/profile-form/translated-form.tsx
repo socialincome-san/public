@@ -34,7 +34,7 @@ export type ProfileFormTranslations = {
 	saveButton: string;
 	updateError: string;
 	userUpdatedToast: string;
-	countries: Record<CountryCode, string>;
+	countries: Partial<Record<CountryCode, string>>;
 	newsletterLabel: string;
 	language: string;
 	name: string;
@@ -51,9 +51,9 @@ type Props = {
 export const TranslatedProfileForm = async ({ session, isNewsletterSubscribed }: Props) => {
 	const [t, tCountries] = await Promise.all([getTranslations('website-me'), getTranslations('countries')]);
 
-	const translatedCountries: Record<CountryCode, string> = Object.fromEntries(
+	const translatedCountries: ProfileFormTranslations['countries'] = Object.fromEntries(
 		COUNTRY_CODES.map((code) => [code, tCountries(code)]),
-	) as Record<CountryCode, string>;
+	);
 
 	const translations: ProfileFormTranslations = {
 		personalInfoTitle: t('profile.form.personal-info-title'),

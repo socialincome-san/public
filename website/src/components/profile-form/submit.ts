@@ -17,7 +17,11 @@ export const submitProfileForm = async (
 	isNewsletterSubscribed: boolean,
 ) => {
 	if (values.type === 'contributor') {
-		const resultNewsletter = await toggleNewsletter(values, session as ContributorSession, isNewsletterSubscribed);
+		if (session.type !== 'contributor') {
+			return { success: false, error: 'Profile does not match the session.' };
+		}
+
+		const resultNewsletter = await toggleNewsletter(values, session, isNewsletterSubscribed);
 		if (!resultNewsletter.success) {
 			return {
 				success: false,
@@ -26,7 +30,7 @@ export const submitProfileForm = async (
 		}
 
 		const update: UpdateContributorSelfInput = {
-			referral: values.referral ?? (session as ContributorSession).referral ?? ContributorReferralSource.other,
+			referral: values.referral ?? session.referral ?? ContributorReferralSource.other,
 			contact: {
 				firstName: values.firstName,
 				lastName: values.lastName,

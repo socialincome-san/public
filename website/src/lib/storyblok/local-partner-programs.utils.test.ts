@@ -1,7 +1,21 @@
 import type { ProgramStory } from '@/lib/storyblok/program-story';
+import { assetFixture, createStoryFixture } from '@/lib/storyblok/story-fixture';
 import { selectLocalPartnerProgramStories } from './local-partner-programs.utils';
 
-const story = (portalSlug: string) => ({ content: { portalSlug, title: portalSlug } }) as unknown as ProgramStory;
+const story = (portalSlug: string): ProgramStory =>
+	createStoryFixture({
+		content: {
+			portalSlug,
+			title: portalSlug,
+			description: '',
+			primaryImage: assetFixture,
+			secondaryImage: assetFixture,
+			tertiaryImage: assetFixture,
+			fourthImage: assetFixture,
+			component: 'program',
+			_uid: portalSlug,
+		},
+	});
 
 const stories = [story('alpha'), story('beta'), story('gamma')];
 const filterData = {

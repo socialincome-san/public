@@ -24,6 +24,7 @@ export const StoryblokPreviewFocusPage = async ({
 }: Props) => {
 	return await StoryblokPreviewStory<FocusStory>({
 		storyPath,
+		component: 'Focus',
 		lang,
 		previewRoutePath,
 		searchParams,

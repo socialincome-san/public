@@ -10,7 +10,6 @@ import { getRichTextBloks } from '@/lib/storyblok/storyblok-richtext';
 import type { JournalArticle } from '@/modules/journal/journal.types';
 import type { ISbStoryData } from '@storyblok/js';
 import { getTranslations } from 'next-intl/server';
-import type { StoryblokRichtext } from 'storyblok-rich-text-react-renderer';
 
 type Props = {
 	story: ISbStoryData<JournalArticle>;
@@ -56,22 +55,12 @@ export const ArticleDetailBody = async ({ story, slug, lang, currency }: Props) 
 			/>
 
 			<div className="prose text-foreground prose-a:text-primary max-w-none [&_a]:[font-size:inherit]! [&_a]:[font-weight:inherit]! [&_a]:[color:inherit]!">
-				<ArticleRichText
-					document={article.content as StoryblokRichtext}
-					lang={lang}
-					donationForm={<DonationForm />}
-					serverBloks={serverBloks}
-				/>
+				<ArticleRichText document={article.content} lang={lang} donationForm={<DonationForm />} serverBloks={serverBloks} />
 			</div>
 
 			{article.footnotes && (
 				<div className="text-muted-foreground">
-					<ArticleRichText
-						document={article.footnotes as StoryblokRichtext}
-						lang={lang}
-						donationForm={<DonationForm />}
-						variant="footnotes"
-					/>
+					<ArticleRichText document={article.footnotes} lang={lang} donationForm={<DonationForm />} variant="footnotes" />
 				</div>
 			)}
 

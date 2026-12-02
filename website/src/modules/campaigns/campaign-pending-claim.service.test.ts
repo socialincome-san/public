@@ -10,9 +10,9 @@ import { claimPendingCampaigns } from './campaign-pending-claim.service';
 import * as campaignRepository from './campaign.repository.read';
 import * as campaignWriteRepository from './campaign.repository.write';
 
-const mockFindCampaignPendingByClaimId = campaignRepository.findCampaignPendingByClaimId as jest.Mock;
-const mockClaimUnownedPendingCampaign = campaignWriteRepository.updateCampaignContributorForClaim as jest.Mock;
-const mockDeleteCampaignPending = campaignWriteRepository.deleteCampaignPending as jest.Mock;
+const mockFindCampaignPendingByClaimId = jest.mocked(campaignRepository.findCampaignPendingByClaimId);
+const mockClaimUnownedPendingCampaign = jest.mocked(campaignWriteRepository.updateCampaignContributorForClaim);
+const mockDeleteCampaignPending = jest.mocked(campaignWriteRepository.deleteCampaignPending);
 
 const website = {
 	actor: { type: 'contributor' as const, id: 'contributor-1', name: 'Ada Lovelace' },
@@ -23,7 +23,7 @@ describe('claimPendingCampaigns', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		mockClaimUnownedPendingCampaign.mockResolvedValue(undefined);
-		mockDeleteCampaignPending.mockResolvedValue(undefined);
+		mockDeleteCampaignPending.mockResolvedValue({ campaignId: 'campaign-1', claimId: 'Ab12Cd34' });
 	});
 
 	test('treats a missing pending row as success without campaignSlug', async () => {

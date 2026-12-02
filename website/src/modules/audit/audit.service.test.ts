@@ -27,6 +27,7 @@ jest.mock('./audit.repository', () => ({
 	findAuditEventHistory: mockFindAuditEventHistory,
 }));
 
+import { UserRole } from '@/generated/prisma/enums';
 import type { UserSession } from '@/modules/users/user.types';
 import { getAuditTableView, getEntityAuditTableView } from './audit.service';
 
@@ -112,7 +113,25 @@ describe('getAuditTableView', () => {
 });
 
 describe('getEntityAuditTableView', () => {
-	const session = { id: 'user-1' } as UserSession;
+	const session: UserSession = {
+		type: 'user',
+		id: 'user-1',
+		gender: null,
+		email: null,
+		firstName: null,
+		lastName: null,
+		language: null,
+		street: null,
+		number: null,
+		city: null,
+		zip: null,
+		country: null,
+		role: UserRole.user,
+		activeOrganization: null,
+		organizations: [],
+		programs: [],
+		hasAnyOperatorProgramAccess: false,
+	};
 	const history = [
 		event('v1', 'create', { firstName: 'Ada' }, 'Ada'),
 		event('v2', 'update', { firstName: 'Ada', lastName: 'King' }, 'Ada King'),

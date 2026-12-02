@@ -4,7 +4,7 @@ import { Breadcrumb } from '@/components/breadcrumb/breadcrumb';
 import { CountryEligibilityIntro } from '@/components/country-eligibility/country-eligibility-intro';
 import { CountryEligibilityTable } from '@/components/country-eligibility/country-eligibility-table';
 import { getCountryPageHrefs } from '@/components/country-eligibility/country-page-hrefs';
-import { getWebsiteBasePath, toWebsiteCurrency, type WebsiteLanguage } from '@/lib/i18n/utils';
+import { getWebsiteBasePath, toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
 import { createWebsitePersonLink, getPersonAvatarSrc, getPersonDisplayName } from '@/lib/storyblok/storyblok-utils';
 import { getCountryEligibility } from '@/modules/countries/country.cache';
 import { getPerson } from '@/modules/storyblok-content/storyblok-content.cache';
@@ -16,7 +16,7 @@ import { getTranslations } from 'next-intl/server';
 const DATA_CONTACT_SLUG = 'marc-werner';
 
 export const generateMetadata = async ({ params }: DefaultLayoutProps) => {
-	const lang = (await params).lang as WebsiteLanguage;
+	const lang = toWebsiteLanguage((await params).lang);
 	const t = await getTranslations({ locale: lang, namespace: 'create-program-wizard' });
 
 	return getPageMetadata(lang, 'open-research/country-eligibility', {
@@ -32,7 +32,7 @@ export default async function CountryEligibilityPage({ params }: DefaultPageProp
 		getTranslations('create-program-wizard'),
 		getTranslations('website-common'),
 		getCountryEligibility(),
-		getCountryPageHrefs(lang as WebsiteLanguage, websiteCurrency),
+		getCountryPageHrefs(toWebsiteLanguage(lang), websiteCurrency),
 		getPerson(DATA_CONTACT_SLUG, lang),
 	]);
 

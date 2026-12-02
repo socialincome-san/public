@@ -20,8 +20,8 @@ type FocusFormProps = {
 export type FocusFormSchema = {
 	label: string;
 	fields: {
-		name: FormField;
-		slug: FormField;
+		name: FormField<string>;
+		slug: FormField<string>;
 	};
 };
 

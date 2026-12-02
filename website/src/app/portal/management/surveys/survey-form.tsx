@@ -27,14 +27,14 @@ type SurveyFormProps = {
 export type SurveyFormSchema = {
 	label: string;
 	fields: {
-		name: FormField;
-		recipientId: FormField;
-		questionnaire: FormField;
-		language: FormField;
-		dueAt: FormField;
-		status: FormField;
-		accessEmail: FormField;
-		accessPw: FormField;
+		name: FormField<string>;
+		recipientId: FormField<string>;
+		questionnaire: FormField<SurveyQuestionnaire>;
+		language: FormField<string>;
+		dueAt: FormField<Date | undefined>;
+		status: FormField<SurveyStatus>;
+		accessEmail: FormField<string>;
+		accessPw: FormField<string | undefined>;
 	};
 };
 
