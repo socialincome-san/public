@@ -8,6 +8,7 @@
 		"build": "next build",
 		"start": "next start",
 		"lint": "eslint",
+		"lint:fix": "eslint --fix",
 		"typecheck": "next typegen && tsc --noEmit",
 		"test:unit": "jest --runInBand",
 		"format:check": "prettier --check . --config prettier.config.mjs",

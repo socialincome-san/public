@@ -11,6 +11,8 @@ export default [
 			'eslint.config.mjs',
 			'eslint-rules/**',
 			'prettier.config.cjs',
+			'jest.config.cjs',
+			'knip.config.ts',
 			'storybook-static/**',
 			'playwright-report/**',
 			'test-results/**',
