@@ -38,7 +38,7 @@ export const StatusCell = <TData extends RowData, TValue>({ ctx, variant, label 
 		case 'contribution':
 			return isOneOf(Object.values(ContributionStatus), value) ? <ContributionStatusBadge status={value} /> : null;
 		case 'payout':
-			return isOneOf(Object.values(PayoutStatus), value) ? <PayoutStatusBadge status={value} /> : null;
+			return <PayoutStatusBadge status={isOneOf(Object.values(PayoutStatus), value) ? value : null} />;
 		case 'recipient':
 			return isOneOf(RECIPIENT_LIFECYCLE_STATUSES, value) ? <RecipientStatusBadge status={value} /> : null;
 		case 'survey':
