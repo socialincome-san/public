@@ -13,20 +13,25 @@ import {
 } from 'react';
 import { cn } from '../../../cn';
 import { usePrefersReducedMotion } from '../../../use-media-query';
-import { SectionHeading } from '../../layout/section-heading/section-heading';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../overlays/tool-tip/tool-tip';
 import { CountryFlag } from '../country-flag/country-flag';
+import { getBarWidths } from './selection-funnel-layout';
 import { DRAW_STEP, STEP_COUNT, STEP_DURATIONS_MS } from './selection-funnel-steps';
 import { useSelectionFunnelMap } from './use-selection-funnel-map';
 
 export type SelectionFunnelStep = {
-	// One more filter on the step before, so the labels read as one sentence: "Everyone", "living in extreme
-	// poverty", "in Sub-Saharan Africa". Without the leading ellipsis; the card adds it.
+	// One more filter on the step before: "on Earth", "living in extreme poverty", "in Sub-Saharan Africa". The
+	// card puts `stepPrefix` in front of each, so they read "Everyone on Earth", "Everyone in Sub-Saharan Africa".
 	label: string;
 	number: string;
+	// The number as a number, for the bar behind the step in the stacked list; bars show only if every step has one
+	value?: number;
 	// Carries on from the number below the map, e.g. "of them live in extreme poverty, on less than $3 a day."
-	// Links in it are underlined; `<strong>` marks the sentence that leads on to the next step.
-	text: ReactNode;
+	// Links in it look like the text around them, underlined; `<strong>` marks the sentence that leads on to the
+	// next step.
+	text?: ReactNode;
+	// What to do next, to the right of the text, e.g. a donate button on the last step
+	action?: ReactNode;
 	// Where the number comes from, small below the text, e.g. "World Bank"
 	source?: string;
 	// What exactly the source counted and for which year; a tooltip on the source
@@ -37,13 +42,13 @@ export type SelectionFunnelStep = {
 	nextLabel?: string;
 };
 
-type Appearance = 'dark' | 'light';
-
 type SelectionFunnelProps = {
-	title: string;
-	description?: string;
-	// A line across the top of the card that names what the steps show; `<strong>` in it stands out
+	// A line across the top of the card that names what the steps show; a Badge may sit in it
 	cardTitle?: ReactNode;
+	// One sentence on its own line below the title, in the style of the text below the map
+	cardText?: ReactNode;
+	// Opens every step's label, e.g. "Everyone"
+	stepPrefix?: string;
 	// Everyone, extreme poverty, Sub-Saharan Africa, the countries, communities, candidates, recipients: the map shows
 	// these seven stages in this order and is fixed to Sierra Leone, Liberia and Ghana. Further steps are left out.
 	steps: SelectionFunnelStep[];
@@ -51,8 +56,10 @@ type SelectionFunnelProps = {
 		previous: string;
 		next: string;
 		startOver: string;
+		// Under the two circles the draw leaves on the map: those still waiting and those picked
+		pool: string;
+		recipients: string;
 	};
-	appearance?: Appearance;
 	// Walks through the steps once, until the last one or until someone uses the controls; never with reduced motion
 	autoplay?: boolean;
 	initialStep?: number;
@@ -61,25 +68,15 @@ type SelectionFunnelProps = {
 };
 
 // The card and the map share these colors: `--funnel-ink` for text and plain dots, `--funnel-accent` for highlights,
-// `--funnel-on-ink` for what sits on an ink-colored surface, `--funnel-drawn` for the people the draw picks, `--funnel-tick` for their check mark and `--funnel-pool-*` for the mix of people in the pool
-const cardVariants = cva('shadow-overlay overflow-hidden rounded-4xl text-[hsl(var(--funnel-ink))]', {
-	variants: {
-		appearance: {
-			dark: [
-				'bg-[radial-gradient(circle_at_50%_30%,hsl(var(--gradient-button-from))_0%,hsl(var(--foreground))_70%)] scheme-dark',
-				'[--funnel-ink:var(--primary-foreground)] [--funnel-accent:var(--cream)] [--funnel-drawn:var(--gold)] [--funnel-tick:var(--foreground)]',
-				'[--funnel-on-ink:var(--foreground)]',
-				'[--funnel-pool-1:var(--cream)] [--funnel-pool-2:var(--primary-foreground)] [--funnel-pool-3:var(--banner-blue)] [--funnel-pool-4:var(--gradient-button-to)] [--funnel-pool-5:var(--sand)]',
-			],
-			light: [
-				'border-border border bg-[radial-gradient(circle_at_50%_30%,hsl(var(--highlight))_0%,hsl(var(--background))_70%)] scheme-light',
-				'[--funnel-ink:var(--foreground)] [--funnel-accent:var(--gradient-button-from)] [--funnel-drawn:var(--gold)] [--funnel-tick:var(--foreground)]',
-				'[--funnel-on-ink:var(--background)]',
-				'[--funnel-pool-1:var(--gradient-button-from)] [--funnel-pool-2:var(--foreground)] [--funnel-pool-3:var(--gradient-card-from)] [--funnel-pool-4:var(--gradient-button-to)] [--funnel-pool-5:var(--sand)]',
-			],
-		},
-	},
-});
+// `--funnel-on-ink` for what sits on an ink-colored surface, `--funnel-drawn` for the people the draw picks,
+// `--funnel-tick` for their check mark and `--funnel-pool-*` for the mix of people in the pool
+const CARD_CLASSES = cn(
+	'shadow-overlay overflow-hidden rounded-4xl text-[hsl(var(--funnel-ink))] scheme-dark',
+	'bg-[radial-gradient(circle_at_50%_30%,hsl(var(--gradient-button-from))_0%,hsl(var(--foreground))_70%)]',
+	'[--funnel-ink:var(--primary-foreground)] [--funnel-accent:var(--cream)] [--funnel-on-ink:var(--foreground)]',
+	'[--funnel-drawn:var(--gold)] [--funnel-tick:var(--foreground)]',
+	'[--funnel-pool-1:var(--cream)] [--funnel-pool-2:var(--primary-foreground)] [--funnel-pool-3:var(--banner-blue)] [--funnel-pool-4:var(--gradient-button-to)] [--funnel-pool-5:var(--sand)]',
+);
 
 // The steps appear one after the other, the whole sentence within about three seconds
 const ENTRANCE_STAGGER_MS = 420;
@@ -157,12 +154,11 @@ const StepSource = ({ source, note }: { source: string; note?: string }) =>
  * three countries, gathers their communities into one pool and draws the recipients.
  */
 export const SelectionFunnel = ({
-	title,
-	description,
 	cardTitle,
+	cardText,
+	stepPrefix,
 	steps,
 	labels,
-	appearance = 'dark',
 	autoplay = true,
 	initialStep = 0,
 	reducedMotion: forceReducedMotion = false,
@@ -176,7 +172,8 @@ export const SelectionFunnel = ({
 	// Restarts the progress line each time the step changes
 	const [run, setRun] = useState(0);
 	const [stopped, setStopped] = useState(false);
-	// Pointer or keyboard focus on the card holds autoplay, so nothing moves on while someone reads or explores
+	// A pointer over the card or keyboard focus in it holds autoplay, so nothing moves on while someone reads or
+	// explores
 	const [isHeld, setIsHeld] = useState(false);
 	// The first time the card is on screen its steps build up, and autoplay starts with them
 	const [hasEntered, setHasEntered] = useState(false);
@@ -189,7 +186,7 @@ export const SelectionFunnel = ({
 		rootRef,
 		initialStep: firstStep,
 		reducedMotion,
-		appearance,
+		labels,
 	});
 
 	if (isInView && !hasEntered) {
@@ -200,10 +197,9 @@ export const SelectionFunnel = ({
 	const entrance = hasEntered ? 'playing' : isInView === null ? 'static' : 'waiting';
 	const isPlaying = autoplay && !reducedMotion && !stopped && total > 1;
 
-	const changeStep = (next: number, byUser: boolean) => {
-		if (byUser) {
-			setStopped(true);
-		}
+	// Autoplay carries on from whichever step is chosen, once the pointer and keyboard focus have left the card
+	const changeStep = (next: number) => {
+		setStopped(false);
 		showStep(next);
 		setStep(next);
 		setRun((value) => value + 1);
@@ -213,7 +209,7 @@ export const SelectionFunnel = ({
 	const selectStep = (index: number) => {
 		const isRedraw = index === step && index === DRAW_STEP;
 		if (!isRedraw) {
-			changeStep(index, true);
+			changeStep(index);
 
 			return;
 		}
@@ -222,13 +218,12 @@ export const SelectionFunnel = ({
 	};
 
 	const replay = () => {
-		changeStep(0, false);
-		setStopped(false);
+		changeStep(0);
 		setReplays((value) => value + 1);
 	};
 
 	const goBack = () => {
-		changeStep(step - 1, true);
+		changeStep(step - 1);
 		// The back button turns disabled on the first step; focus moves on instead of getting lost
 		if (step === 1) {
 			nextButtonRef.current?.focus();
@@ -252,7 +247,7 @@ export const SelectionFunnel = ({
 		start.swiped = true;
 		const next = step + (deltaX < 0 ? 1 : -1);
 		if (next >= 0 && next < total) {
-			changeStep(next, true);
+			changeStep(next);
 		}
 	};
 
@@ -270,7 +265,7 @@ export const SelectionFunnel = ({
 		const next = step + (event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0);
 		if (next !== step && next >= 0 && next < total) {
 			event.preventDefault();
-			changeStep(next, true);
+			changeStep(next);
 		}
 	};
 
@@ -287,131 +282,173 @@ export const SelectionFunnel = ({
 	const shown = steps.slice(0, total);
 	const current = shown[step];
 	const isLast = step === total - 1;
+	// Without any text the card ends with the map
+	const hasFooter = shown.some((item) => item.text !== undefined);
+	const hasBars = shown.every((item) => item.value !== undefined && item.value > 0);
+	const barWidths = hasBars ? getBarWidths(shown.map((item) => item.value ?? 0)) : [];
 
 	return (
-		<div ref={rootRef} className="flex flex-col gap-10 md:gap-14">
-			<div className="grid gap-4 md:grid-cols-2 md:gap-12">
-				<SectionHeading align="left">{title}</SectionHeading>
-				{description ? <p className="text-foreground text-lg md:pt-2">{description}</p> : null}
-			</div>
-
-			<div
-				onPointerEnter={() => setIsHeld(true)}
-				onPointerLeave={() => setIsHeld(false)}
-				onFocus={() => setIsHeld(true)}
-				onBlur={onBlur}
-				onKeyDown={onKeyDown}
-				className={cardVariants({ appearance })}
+		<div
+			ref={rootRef}
+			onPointerEnter={() => setIsHeld(true)}
+			onPointerLeave={() => setIsHeld(false)}
+			// Not the focus a mouse click leaves on a button, which would hold autoplay after the pointer has gone
+			onFocus={(event) => setIsHeld((held) => held || event.target.matches(':focus-visible'))}
+			onBlur={onBlur}
+			onKeyDown={onKeyDown}
+			className={CARD_CLASSES}
+		>
+			{cardTitle || cardText ? (
+				<div className="flex flex-col items-center gap-2 border-b border-[hsl(var(--funnel-ink)/0.16)] px-5 py-5 text-center text-balance lg:py-6">
+					{cardTitle ? (
+						<h3 className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-xl font-medium lg:text-2xl">
+							{cardTitle}
+						</h3>
+					) : null}
+					{cardText ? <p className="text-lg text-[hsl(var(--funnel-ink)/0.75)] md:text-xl">{cardText}</p> : null}
+				</div>
+			) : null}
+			{/* A new key on starting over plays the build-up again */}
+			<ol
+				key={replays}
+				className={cn(
+					// In the row of columns every step shares two rows, so numbers and labels each line up even when one wraps
+					'flex flex-col border-b border-[hsl(var(--funnel-ink)/0.16)] lg:grid lg:auto-cols-fr lg:grid-flow-col lg:grid-rows-[auto_auto]',
+					hasBars && 'gap-1 px-3 py-4 lg:gap-0 lg:p-0',
+				)}
 			>
-				{cardTitle ? (
-					<h3 className="border-b border-[hsl(var(--funnel-ink)/0.16)] px-5 py-5 text-center text-xl font-normal text-balance lg:py-6 lg:text-2xl [&_strong]:font-medium">
-						{cardTitle}
-					</h3>
-				) : null}
-				{/* A new key on starting over plays the build-up again */}
-				<ol key={replays} className="flex flex-col border-b border-[hsl(var(--funnel-ink)/0.16)] lg:flex-row">
-					{shown.map((item, index) => {
-						const isActive = index === step;
+				{shown.map((item, index) => {
+					const isActive = index === step;
+					// Runs for as long as the step stays, then moves on. The list shows it once per layout, and only the one
+					// on screen runs, so the step moves on once.
+					const progress = (className: string) => (
+						<span
+							key={run}
+							aria-hidden="true"
+							onAnimationEnd={() => (isLast ? setStopped(true) : changeStep(step + 1))}
+							className={cn(
+								'pointer-events-none absolute origin-left',
+								className,
+								isPlaying && entrance === 'playing' && 'animate-fill-x',
+							)}
+							style={
+								{
+									animationDuration: `${STEP_DURATIONS_MS[step]}ms`,
+									animationPlayState: isRunning && !isHeld ? 'running' : 'paused',
+								} satisfies CSSProperties
+							}
+						/>
+					);
 
-						return (
-							<li
-								key={item.label}
-								className={cn(
-									'relative lg:min-w-0 lg:flex-1',
-									!reducedMotion && entrance === 'waiting' && 'opacity-0',
-									!reducedMotion && entrance === 'playing' && 'animate-rise-in',
-								)}
-								style={{ animationDelay: `${index * ENTRANCE_STAGGER_MS}ms` }}
-							>
-								<button
-									type="button"
-									aria-current={isActive ? 'step' : undefined}
-									onClick={() => selectStep(index)}
+					return (
+						<li
+							key={item.label}
+							className={cn(
+								'relative lg:row-span-2 lg:grid lg:min-w-0 lg:grid-rows-subgrid',
+								!reducedMotion && entrance === 'waiting' && 'opacity-0',
+								!reducedMotion && entrance === 'playing' && 'animate-rise-in',
+							)}
+							style={{ animationDelay: `${index * ENTRANCE_STAGGER_MS}ms` }}
+						>
+							{/* Stacked list only: each bar is shorter than the one above, so every step sits inside the last */}
+							{hasBars ? (
+								<span
+									aria-hidden="true"
 									className={cn(
-										'flex h-full w-full items-center gap-x-4 px-5 py-3 text-left transition-colors lg:flex-col lg:items-start lg:px-4 lg:pt-5 lg:pb-5',
-										'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[hsl(var(--funnel-accent))]',
-										isActive ? 'bg-[hsl(var(--funnel-ink)/0.1)]' : 'hover:bg-[hsl(var(--funnel-ink)/0.05)]',
-										// Steps already passed step back, so the row reads as a sequence
-										index < step && 'text-[hsl(var(--funnel-ink)/0.55)] [&_[data-slot=country-flag]]:opacity-60',
+										'pointer-events-none absolute inset-y-0 left-0 max-w-full overflow-hidden rounded-2xl border transition-colors duration-200 motion-reduce:transition-none lg:hidden',
+										isActive && 'border-transparent bg-[hsl(var(--funnel-accent)/0.2)]',
+										index < step && 'border-transparent bg-[hsl(var(--funnel-ink)/0.09)]',
+										// Not reached yet
+										index > step && 'border-dashed border-[hsl(var(--funnel-ink)/0.3)]',
+									)}
+									style={{ width: barWidths[index] }}
+								>
+									{/* The time left on this step, as a slightly lighter fill that crosses the bar */}
+									{isActive ? progress('inset-0 bg-[hsl(var(--funnel-accent)/0.14)]') : null}
+								</span>
+							) : null}
+							<button
+								type="button"
+								aria-current={isActive ? 'step' : undefined}
+								onClick={() => selectStep(index)}
+								className={cn(
+									'relative flex h-full w-full items-center gap-x-4 py-3 text-left transition-colors lg:row-span-2 lg:grid lg:grid-rows-subgrid lg:items-start lg:px-4 lg:py-5',
+									// With bars the bar marks the active step; without them, and in the row of columns, the background does
+									hasBars ? 'rounded-2xl px-4 lg:rounded-none' : 'px-5',
+									isActive && (hasBars ? 'lg:bg-[hsl(var(--funnel-ink)/0.1)]' : 'bg-[hsl(var(--funnel-ink)/0.1)]'),
+									!isActive &&
+										(hasBars ? 'lg:hover:bg-[hsl(var(--funnel-ink)/0.05)]' : 'hover:bg-[hsl(var(--funnel-ink)/0.05)]'),
+									'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[hsl(var(--funnel-accent))]',
+									// Steps already passed step back, so the row reads as a sequence; less so on a bar, where dim text is
+									// hard to read
+									index < step &&
+										(hasBars
+											? 'text-[hsl(var(--funnel-ink)/0.85)] lg:text-[hsl(var(--funnel-ink)/0.55)] lg:[&_[data-slot=country-flag]]:opacity-60'
+											: 'text-[hsl(var(--funnel-ink)/0.55)] [&_[data-slot=country-flag]]:opacity-60'),
+								)}
+							>
+								<span
+									className={cn(
+										'w-32 shrink-0 text-xl leading-tight font-medium tracking-tight text-balance lg:w-auto xl:text-2xl',
+										isActive && 'text-[hsl(var(--funnel-accent))]',
 									)}
 								>
-									<span
-										className={cn(
-											'w-32 shrink-0 text-xl leading-tight font-medium tracking-tight text-balance lg:min-h-[2lh] lg:w-auto xl:text-2xl',
-											isActive && 'text-[hsl(var(--funnel-accent))]',
-										)}
-									>
-										{item.number}
-									</span>
-									<span className="min-w-0 flex-1 text-base leading-snug font-medium text-balance wrap-break-word lg:mt-1 lg:w-full">
-										{/* Hidden from screen readers, which would read it as "dot dot dot" */}
-										{index > 0 ? (
-											<span aria-hidden="true" className="text-[hsl(var(--funnel-ink)/0.5)]">
-												…{' '}
-											</span>
-										) : null}
+									{item.number}
+								</span>
+								<span className="min-w-0 flex-1 text-base leading-snug font-medium text-balance wrap-break-word lg:mt-1">
+									{stepPrefix ? `${stepPrefix} ` : null}
+									<span className={cn(isActive && 'text-[hsl(var(--funnel-accent))]')}>
 										<StepLabel label={item.label} flags={item.flags} />
 									</span>
-								</button>
-								{isActive ? (
-									<span
-										key={run}
-										aria-hidden="true"
-										onAnimationEnd={() => (isLast ? setStopped(true) : changeStep(step + 1, false))}
-										className={cn(
-											'pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left bg-[hsl(var(--funnel-ink)/0.45)]',
-											isPlaying && entrance === 'playing' && 'animate-fill-x',
-										)}
-										style={
-											{
-												animationDuration: `${STEP_DURATIONS_MS[step]}ms`,
-												animationPlayState: isRunning && !isHeld ? 'running' : 'paused',
-											} satisfies CSSProperties
-										}
-									/>
-								) : null}
-							</li>
-						);
-					})}
-				</ol>
+								</span>
+							</button>
+							{/* A line under the column; in the stacked list the bar fills instead, so there the line is left out */}
+							{isActive
+								? progress(cn('inset-x-0 bottom-0 h-0.5 bg-[hsl(var(--funnel-ink)/0.45)]', hasBars && 'hidden lg:block'))
+								: null}
+						</li>
+					);
+				})}
+			</ol>
 
-				<div className="flex flex-col items-center px-4 pt-5 pb-5 sm:px-6 sm:pb-6 lg:px-10 lg:pb-7">
-					{/* `touch-pan-y` leaves vertical scrolling to the page and sideways swipes to the map */}
-					<div className="relative w-full touch-pan-y" onPointerDown={onMapPointerDown} onPointerUp={onMapPointerUp}>
-						{/* Decorative: the list above and the text below say everything the map shows */}
-						<div aria-hidden="true">
-							<canvas ref={canvasRef} className="block aspect-video w-full md:aspect-[5/2]" />
-						</div>
-						<button
-							type="button"
-							aria-label={labels.previous}
-							disabled={step === 0}
-							onClick={onMapClick(goBack)}
-							className={cn(mapHalfClasses, 'left-0')}
-						>
-							<span className={mapControlVariants({ side: 'previous' })}>
-								<ArrowLeft aria-hidden />
-							</span>
-						</button>
-						<button
-							ref={nextButtonRef}
-							type="button"
-							aria-label={isLast ? labels.startOver : (current.nextLabel ?? labels.next)}
-							onClick={onMapClick(isLast ? replay : () => changeStep(step + 1, true))}
-							className={cn(mapHalfClasses, 'right-0')}
-						>
-							<span className={mapControlVariants({ side: 'next', tone: isLast ? 'solid' : 'outline' })}>
-								{isLast ? <RotateCcw aria-hidden /> : <ArrowRight aria-hidden />}
-							</span>
-						</button>
+			<div className="flex flex-col items-center px-4 pt-5 pb-5 sm:px-6 sm:pb-6 lg:px-10 lg:pb-7">
+				{/* `touch-pan-y` leaves vertical scrolling to the page and sideways swipes to the map */}
+				<div className="relative w-full touch-pan-y" onPointerDown={onMapPointerDown} onPointerUp={onMapPointerUp}>
+					{/* Decorative: the list above and the text below say everything the map shows */}
+					<div aria-hidden="true">
+						<canvas ref={canvasRef} className="block aspect-video w-full md:aspect-[5/2]" />
 					</div>
+					<button
+						type="button"
+						aria-label={labels.previous}
+						disabled={step === 0}
+						onClick={onMapClick(goBack)}
+						className={cn(mapHalfClasses, 'left-0')}
+					>
+						<span className={mapControlVariants({ side: 'previous' })}>
+							<ArrowLeft aria-hidden />
+						</span>
+					</button>
+					<button
+						ref={nextButtonRef}
+						type="button"
+						aria-label={isLast ? labels.startOver : (current.nextLabel ?? labels.next)}
+						onClick={onMapClick(isLast ? replay : () => changeStep(step + 1))}
+						className={cn(mapHalfClasses, 'right-0')}
+					>
+						<span className={mapControlVariants({ side: 'next', tone: isLast ? 'solid' : 'outline' })}>
+							{isLast ? <RotateCcw aria-hidden /> : <ArrowRight aria-hidden />}
+						</span>
+					</button>
+				</div>
 
-					{/* Quiet while the steps play on their own, so screen readers are not interrupted every few seconds */}
-					<p aria-live={isPlaying ? 'off' : 'polite'} className="sr-only">
-						{current.number} {current.label} {current.flags?.label}
-					</p>
+				{/* Quiet while the steps play on their own, so screen readers are not interrupted every few seconds */}
+				<p aria-live={isPlaying ? 'off' : 'polite'} className="sr-only">
+					{current.number} {stepPrefix} {current.label} {current.flags?.label}
+				</p>
 
-					{/* Every step sits in the same cell, invisible but the current one, so the tallest sets the height */}
+				{/* Every step sits in the same cell, invisible but the current one, so the tallest sets the height */}
+				{hasFooter ? (
 					<div className="mt-4 grid w-full border-t border-[hsl(var(--funnel-ink)/0.14)] pt-6">
 						{shown.map((item, index) => (
 							// On wide screens the text runs on beside the number
@@ -427,19 +464,27 @@ export const SelectionFunnel = ({
 									<p className="text-3xl leading-none font-medium tracking-tight md:text-5xl">{item.number}</p>
 									{item.source ? (
 										// On narrow screens at the right, level with the middle of the number; on wide ones above the line, under the map
-										<p className="absolute top-1/2 right-0 -translate-y-1/2 text-xs text-[hsl(var(--funnel-ink)/0.75)] lg:-top-6 lg:right-auto lg:left-0 lg:-translate-y-full lg:pb-2">
+										<p className="absolute top-1/2 right-0 -translate-y-1/2 text-xs text-[hsl(var(--funnel-ink)/0.75)] lg:-top-6 lg:right-auto lg:left-0 lg:-translate-y-full lg:pb-4">
 											<StepSource source={item.source} note={item.sourceNote} />
 										</p>
 									) : null}
 								</div>
-								{/* Carries on from the number as one sentence */}
-								<p className="text-lg text-[hsl(var(--funnel-ink)/0.75)] md:text-xl lg:max-w-2xl [&_a]:text-[hsl(var(--funnel-ink))] [&_a]:underline [&_a]:underline-offset-4 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2 [&_a:focus-visible]:outline-[hsl(var(--funnel-accent))] [&_a:hover]:text-[hsl(var(--funnel-accent))] [&_strong]:font-medium [&_strong]:text-[hsl(var(--funnel-accent))] [&_strong_a]:text-inherit [&_strong_a:hover]:text-[hsl(var(--funnel-ink))]">
-									{item.text}
-								</p>
+								{/* The text carries on from the number as one sentence; a step's action sits to its right */}
+								<div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8 lg:flex-1">
+									<p
+										className={cn(
+											'text-lg text-[hsl(var(--funnel-ink)/0.75)] md:text-xl [&_a]:underline [&_a]:underline-offset-4 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2 [&_a:focus-visible]:outline-[hsl(var(--funnel-accent))] [&_a:hover]:text-[hsl(var(--funnel-ink))] [&_strong]:font-medium [&_strong]:text-[hsl(var(--funnel-accent))]',
+											item.action ? 'lg:max-w-xl' : 'lg:max-w-2xl',
+										)}
+									>
+										{item.text}
+									</p>
+									{item.action ? <div className="shrink-0">{item.action}</div> : null}
+								</div>
 							</div>
 						))}
 					</div>
-				</div>
+				) : null}
 			</div>
 		</div>
 	);

@@ -1,12 +1,14 @@
+import { BlockButton, hasBlockButton } from '@/components/content-blocks/block-button';
 import { blockMargins } from '@/components/content-blocks/block-margins';
-import { StoryblokMarkdown } from '@/components/storyblok-markdown';
 import { WIDE_BREAKOUT_CLASSES } from '@/components/storyblok/journal/rich-text/image-with-caption';
 import type { SelectionFunnel } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import { getWebsitePublicPath } from '@/lib/storyblok/storyblok-paths';
 import { getSelectionFunnelStatsAction } from '@/modules/transparency/transparency.actions';
 import { cn } from '@socialincome/design-system/cn';
+import { Badge } from '@socialincome/design-system/data-display/badge/badge';
 import { SelectionFunnel as SelectionFunnelView } from '@socialincome/design-system/data-display/selection-funnel/selection-funnel';
+import { PeopleIcon } from '@socialincome/design-system/icons/custom-icons/custom-icons';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
 import { storyblokEditable } from '@storyblok/react';
 import { getTranslations } from 'next-intl/server';
@@ -28,7 +30,14 @@ const MAX_STEPS = 7;
 const COMMUNITIES_PER_PARTNER = 1.4;
 
 // What editors may write in braces, as in {poolCount}
-const COUNT_KEYS = ['partnerCount', 'communityCount', 'poolCount', 'recipientCount', 'programCount'] as const;
+const COUNT_KEYS = [
+	'partnerCount',
+	'communityCount',
+	'candidateCount',
+	'poolCount',
+	'recipientCount',
+	'programCount',
+] as const;
 type CountKey = (typeof COUNT_KEYS)[number];
 
 const PLACEHOLDER_REGEX = new RegExp(`\\{(${COUNT_KEYS.join('|')})\\}`, 'g');
@@ -53,14 +62,18 @@ export const SelectionFunnelBlock = async ({ blok, lang, currency, placement = '
 
 	const [statsResult, t] = await Promise.all([getSelectionFunnelStatsAction(), getTranslations('website-common')]);
 	const stats = statsResult.success ? statsResult.data : null;
+	const poolCount = pickCount(stats?.poolCount, blok.poolCount);
+	const recipientCount = pickCount(stats?.recipientCount, blok.recipientCount);
 	const counts: Record<CountKey, number | null> = {
 		partnerCount: pickCount(stats?.partnerCount, blok.partnerCount),
 		communityCount: pickCount(
 			stats?.partnerCount ? Math.round(stats.partnerCount * COMMUNITIES_PER_PARTNER) : null,
 			blok.communityCount,
 		),
-		poolCount: pickCount(stats?.poolCount, blok.poolCount),
-		recipientCount: pickCount(stats?.recipientCount, blok.recipientCount),
+		// Everyone who was ever a candidate: those still in the pool and those the draw has picked since
+		candidateCount: poolCount !== null && recipientCount !== null ? poolCount + recipientCount : null,
+		poolCount,
+		recipientCount,
 		programCount: pickCount(stats?.programCount, blok.programCount),
 	};
 	// German follows Swiss conventions: 1’200
@@ -69,7 +82,7 @@ export const SelectionFunnelBlock = async ({ blok, lang, currency, placement = '
 	const listFormat = new Intl.ListFormat(lang);
 	// Editors type country codes ("SL, GH, LR"); the card shows their flags and reads out their names
 	const flagsOf = (countryCodes = '') => {
-		const codes = countryCodes.match(/[A-Za-z]{2}/g) ?? [];
+		const codes = countryCodes.split(/[^A-Za-z]+/).filter((code) => code.length === 2);
 
 		const countries = codes.map((code) => ({
 			code: code.toLowerCase(),
@@ -88,6 +101,19 @@ export const SelectionFunnelBlock = async ({ blok, lang, currency, placement = '
 
 			return count === null ? placeholder : format.format(count);
 		});
+
+	// For the bar behind a step: the live count when the number is one of the placeholders, else what editors typed
+	const valueOf = ({ number = '', value }: (typeof steps)[number]) => {
+		const countKey = COUNT_KEYS.find((candidate) => number.trim() === `{${candidate}}`);
+
+		return (countKey ? counts[countKey] : null) ?? pickCount(null, value) ?? undefined;
+	};
+
+	// A step's button, as in other blocks: it follows its link or opens a form such as the donation form
+	const actionOf = ({ button, buttonAction }: (typeof steps)[number]) =>
+		!blok.hideFooter && hasBlockButton(button?.[0], buttonAction, lang, currency) ? (
+			<BlockButton button={button?.[0]} action={buttonAction} variant="secondary" lang={lang} currency={currency} />
+		) : undefined;
 
 	// Markdown, so a word can link somewhere: [donations](/get-involved) leads to that page in the visitor's language
 	const renderText = (text: string) => (
@@ -108,16 +134,34 @@ export const SelectionFunnelBlock = async ({ blok, lang, currency, placement = '
 		</Markdown>
 	);
 
+	// `Backticks` in the title mark a badge, e.g. the number of recipients
+	const renderTitle = (title: string) => (
+		<Markdown
+			components={{
+				p: ({ children }) => <>{children}</>,
+				code: ({ children }) => (
+					<Badge variant="gradient-outline" size="xl">
+						<PeopleIcon />
+						{children}
+					</Badge>
+				),
+			}}
+		>
+			{title}
+		</Markdown>
+	);
+
 	const funnel = (
 		<SelectionFunnelView
-			title={blok.heading}
-			description={blok.intro}
-			cardTitle={blok.cardTitle ? <StoryblokMarkdown>{fill(blok.cardTitle)}</StoryblokMarkdown> : undefined}
-			appearance={blok.appearance === 'light' ? 'light' : 'dark'}
+			cardTitle={blok.cardTitle ? renderTitle(fill(blok.cardTitle)) : undefined}
+			cardText={blok.cardText ? renderText(fill(blok.cardText)) : undefined}
+			stepPrefix={blok.stepPrefix}
 			steps={steps.map((step, index) => ({
 				label: step.name,
 				number: fill(step.number),
-				text: renderText(fill(step.text)),
+				value: valueOf(step),
+				text: blok.hideFooter || !step.text ? undefined : renderText(fill(step.text)),
+				action: actionOf(step),
 				source: step.source,
 				sourceNote: step.sourceNote,
 				flags: flagsOf(step.countryCodes),
@@ -127,6 +171,8 @@ export const SelectionFunnelBlock = async ({ blok, lang, currency, placement = '
 				previous: t('selection-funnel.previous'),
 				next: t('selection-funnel.next-step'),
 				startOver: t('selection-funnel.start-over'),
+				pool: t('selection-funnel.pool'),
+				recipients: t('selection-funnel.recipients'),
 			}}
 		/>
 	);

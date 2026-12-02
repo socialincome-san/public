@@ -16,7 +16,7 @@ const WORLD: Camera = { lon: 10, lat: 10, zoom: 1 };
 export const STEP_CAMERAS: readonly Camera[] = [
 	WORLD,
 	WORLD,
-	{ lon: 18, lat: -6, zoom: 2.7 },
+	{ lon: 18, lat: 2, zoom: 2 },
 	WEST_AFRICA,
 	WEST_AFRICA,
 	WEST_AFRICA,
@@ -48,8 +48,12 @@ const style = (tone: Tone, alpha: number, size = 1): DotStyle => ({ tone, alpha,
 const IN_AFRICA = 1;
 const IN_SUB_SAHARA = 2;
 
-// Share of dots that stand for people in extreme poverty: most of them live south of the Sahara
-const POVERTY_SHARE = { subSahara: 0.5, africa: 0.15, world: 0.04 };
+// Share of a region's dots lit for extreme poverty. About 4 dots stand for 10 million people below $3 a day
+// (World Bank Poverty and Inequality Platform, 2025): Sub-Saharan Africa 584 million, then by the region number
+// in the flags: none (high-income countries), Middle East, North Africa, Afghanistan and Pakistan 121, South Asia
+// 35, East Asia and Pacific 42, Latin America 27, Europe and Central Asia 5.
+const SUB_SAHARA_POVERTY_SHARE = 0.75;
+const REGION_POVERTY_SHARES = [0, 0.36, 0.3, 0.08, 0.04, 0.007];
 
 // A fixed number from 0 to 1 per dot, so the same dots light up every time
 const hash01 = (index: number) => {
@@ -62,8 +66,7 @@ const hash01 = (index: number) => {
 };
 
 const isInPoverty = (flags: number, index: number) => {
-	const share =
-		flags & IN_SUB_SAHARA ? POVERTY_SHARE.subSahara : flags & IN_AFRICA ? POVERTY_SHARE.africa : POVERTY_SHARE.world;
+	const share = flags & IN_SUB_SAHARA ? SUB_SAHARA_POVERTY_SHARE : (REGION_POVERTY_SHARES[flags >> 2] ?? 0);
 
 	return hash01(index) < share;
 };
@@ -75,11 +78,12 @@ export const getWorldDotStyle = (step: number, flags: number, index: number): Do
 	if (step === POVERTY_STEP) {
 		return isInPoverty(flags, index) ? style('accent', 1) : style('ink', 0.3);
 	}
+	// South of the Sahara the dots lit for poverty stay lit, so the step before narrows down instead of changing
 	if (flags & IN_SUB_SAHARA) {
-		return style('accent', 1);
+		return isInPoverty(flags, index) ? style('accent', 1) : style('ink', 0.4);
 	}
 
-	return style('ink', flags & IN_AFRICA ? 0.3 : 0.08);
+	return style('ink', flags & IN_AFRICA ? 0.2 : 0.08);
 };
 
 // `country` and `community` are 0 for none. The pool keeps community dots in their step before the pool step.

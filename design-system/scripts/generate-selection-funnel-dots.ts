@@ -36,13 +36,40 @@ const COMMUNITY_CENTERS: CommunityCenter[] = [
 const COMMUNITY_RADIUS = 0.42;
 
 type Feature = {
-	properties: { ISO_A2_EH: string; ISO_A2: string; ADMIN: string; CONTINENT: string };
+	properties: {
+		ISO_A2_EH: string;
+		ISO_A2: string;
+		ADMIN: string;
+		CONTINENT: string;
+		REGION_WB: string;
+		INCOME_GRP: string;
+	};
 	geometry: { type: 'Polygon'; coordinates: Polygon } | { type: 'MultiPolygon'; coordinates: Polygon[] };
 };
 
 // Natural Earth has no ISO code for a few areas; only Somaliland matters here
 const toCode = ({ ISO_A2_EH, ISO_A2, ADMIN }: Feature['properties']) =>
 	ADMIN === 'Somaliland' ? 'SO' : ISO_A2_EH !== '-99' ? ISO_A2_EH : ISO_A2;
+
+// World Bank regions outside Sub-Saharan Africa, as numbered in POVERTY_REGIONS. The Bank now counts Afghanistan
+// and Pakistan with the Middle East and North Africa; Natural Earth still has them in South Asia.
+const POVERTY_REGION_CODES: Record<string, number> = {
+	'Middle East & North Africa': 1,
+	'South Asia': 2,
+	'East Asia & Pacific': 3,
+	'Latin America & Caribbean': 4,
+	'Europe & Central Asia': 5,
+};
+const MOVED_TO_MIDDLE_EAST: ReadonlySet<string> = new Set(['AF', 'PK']);
+
+// 0 for high-income countries, whose dots never stand for extreme poverty
+const toPovertyRegion = (properties: Feature['properties']) => {
+	if (properties.INCOME_GRP.includes('High income')) {
+		return 0;
+	}
+
+	return MOVED_TO_MIDDLE_EAST.has(toCode(properties)) ? 1 : (POVERTY_REGION_CODES[properties.REGION_WB] ?? 0);
+};
 
 const toShape = (feature: Feature): CountryShape => {
 	const polygons = feature.geometry.type === 'Polygon' ? [feature.geometry.coordinates] : feature.geometry.coordinates;
@@ -51,6 +78,7 @@ const toShape = (feature: Feature): CountryShape => {
 	return {
 		code: toCode(feature.properties),
 		inAfrica: feature.properties.CONTINENT === 'Africa',
+		povertyRegion: toPovertyRegion(feature.properties),
 		polygons,
 		bbox: [
 			Math.min(...points.map(([lon]) => lon)),
@@ -83,14 +111,20 @@ const generate = async () => {
 	}
 	const countries = payload.features.map(toShape);
 
-	// lat, lon, flags (1: Africa, 2: Sub-Saharan Africa)
+	// lat, lon, flags (1: Africa, 2: Sub-Saharan Africa, from 4 up: the poverty region times 4)
 	const world = sampleWorldGrid(2.5, -56, 76).flatMap(({ lat, lon }) => {
 		const country = findCountry(countries, lon, lat);
 		if (!country) {
 			return [];
 		}
 
-		return [round2(lat), round2(lon), (country.inAfrica ? 1 : 0) | (SUB_SAHARAN_AFRICA.has(country.code) ? 2 : 0)];
+		const isSubSaharan = SUB_SAHARAN_AFRICA.has(country.code);
+
+		return [
+			round2(lat),
+			round2(lon),
+			(country.inAfrica ? 1 : 0) | (isSubSaharan ? 2 : 0) | (isSubSaharan ? 0 : country.povertyRegion << 2),
+		];
 	});
 
 	const spacing = 0.3;

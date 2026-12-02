@@ -48,10 +48,11 @@ describe('applyBorderRule', () => {
 
 describe('findCountry', () => {
 	const countries = [
-		{ code: 'AA', inAfrica: true, polygons: [square(0, 0, 10, 10)], bbox: [0, 0, 10, 10] as const },
+		{ code: 'AA', inAfrica: true, povertyRegion: 0, polygons: [square(0, 0, 10, 10)], bbox: [0, 0, 10, 10] as const },
 		{
 			code: 'BB',
 			inAfrica: false,
+			povertyRegion: 0,
 			polygons: [[...square(20, 0, 30, 10), ...square(24, 4, 26, 6)]],
 			bbox: [20, 0, 30, 10] as const,
 		},

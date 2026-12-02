@@ -577,6 +577,8 @@
 		"previous": "Étape précédente",
 		"next-step": "Étape suivante",
 		"next": "Suivant : {name}",
-		"start-over": "Recommencer"
+		"start-over": "Recommencer",
+		"pool": "Candidats",
+		"recipients": "Bénéficiaires"
 	}
 }
