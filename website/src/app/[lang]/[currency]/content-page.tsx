@@ -5,7 +5,7 @@ import { Community } from '@/components/community/community';
 import { pickCommunityPage } from '@/components/community/pick-community-page';
 import PageContentType from '@/components/content-types/page';
 import { Page } from '@/generated/storyblok/types/109655/storyblok-components';
-import { toWebsiteCurrency, toWebsiteLanguage, WebsiteLanguage } from '@/lib/i18n/utils';
+import { toWebsiteCurrency, toWebsiteLanguage, type WebsiteLanguage } from '@/lib/i18n/utils';
 import { getCircleSlugFromStoryblokSlug, isFolderOverviewStoryblokSlug } from '@/lib/storyblok/storyblok-paths';
 import { getPageStoryMetadata } from '@/lib/storyblok/storyblok-richtext';
 import { getStoryblokMetadataImage, getTranslatedStoryName } from '@/lib/storyblok/storyblok-utils';

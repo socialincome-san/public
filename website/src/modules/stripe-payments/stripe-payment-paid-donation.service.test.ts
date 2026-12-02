@@ -1,6 +1,7 @@
 import { retrieveStripeCheckoutSession } from '@/integrations/stripe/stripe.integration';
 import { hasSucceededContributionsBefore } from '@/modules/contributions/contribution.service';
 import { findContributorByStripeCustomerOrEmail } from '@/modules/contributors/contributor.service';
+import type { ContributorWithContact } from '@/modules/contributors/contributor.types';
 import { getPaidCheckoutDonation } from './stripe-payment.service';
 
 jest.mock('@/integrations/stripe/stripe.integration', () => ({
@@ -28,7 +29,7 @@ jest.mock('@/modules/program-access/program-access.service', () => ({}));
 jest.mock('@/modules/users/user.service', () => ({}));
 
 const mockRetrieveStripeCheckoutSession: jest.Mock = jest.mocked(retrieveStripeCheckoutSession);
-const mockFindContributor: jest.Mock = jest.mocked(findContributorByStripeCustomerOrEmail);
+const mockFindContributor = jest.mocked(findContributorByStripeCustomerOrEmail);
 const mockHasSucceededContributionsBefore = jest.mocked(hasSucceededContributionsBefore);
 
 const sessionCreated = 1_760_947_200;
@@ -44,6 +45,36 @@ const paidSession = {
 	created: sessionCreated,
 	customer: 'cus_123',
 	customer_details: { email: 'donor@example.org' },
+};
+
+const contributor: ContributorWithContact = {
+	id: 'contributor-1',
+	legacyFirestoreId: null,
+	accountId: 'account-1',
+	contactId: 'contact-1',
+	referral: 'other',
+	needsOnboarding: false,
+	paymentReferenceId: null,
+	stripeCustomerId: 'cus_123',
+	createdAt: new Date('2025-01-01T00:00:00.000Z'),
+	updatedAt: null,
+	contact: {
+		id: 'contact-1',
+		firstName: 'Ada',
+		lastName: 'Lovelace',
+		callingName: null,
+		email: 'donor@example.org',
+		gender: null,
+		language: null,
+		dateOfBirth: null,
+		profession: null,
+		phoneId: null,
+		addressId: null,
+		isInstitution: false,
+		createdAt: new Date('2025-01-01T00:00:00.000Z'),
+		updatedAt: null,
+		address: null,
+	},
 };
 
 const getDonorStatus = async () => {
@@ -70,7 +101,7 @@ describe('getPaidCheckoutDonation donor status', () => {
 	});
 
 	it('is returning when the contributor had successful contributions before this checkout started', async () => {
-		mockFindContributor.mockResolvedValue({ success: true, data: { id: 'contributor-1' } });
+		mockFindContributor.mockResolvedValue({ success: true, data: contributor });
 		mockHasSucceededContributionsBefore.mockResolvedValue({ success: true, data: true });
 
 		expect(await getDonorStatus()).toBe('returning');
@@ -78,7 +109,7 @@ describe('getPaidCheckoutDonation donor status', () => {
 	});
 
 	it('is new when the contributor had no earlier successful contributions', async () => {
-		mockFindContributor.mockResolvedValue({ success: true, data: { id: 'contributor-1' } });
+		mockFindContributor.mockResolvedValue({ success: true, data: contributor });
 		mockHasSucceededContributionsBefore.mockResolvedValue({ success: true, data: false });
 
 		expect(await getDonorStatus()).toBe('new');

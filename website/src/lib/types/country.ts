@@ -252,7 +252,7 @@ const COUNTRY_NAMES: Record<CountryCode, string> = {
 	ZW: 'Zimbabwe',
 };
 
-export const isValidCountryCode = (code: string): code is CountryCode => code in COUNTRY_NAMES;
+export const isValidCountryCode = (code: string): code is CountryCode => Object.hasOwn(COUNTRY_NAMES, code);
 
 export const COUNTRY_CODES = Object.keys(COUNTRY_NAMES).filter(isValidCountryCode);
 

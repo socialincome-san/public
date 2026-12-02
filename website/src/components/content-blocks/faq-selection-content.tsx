@@ -2,7 +2,7 @@
 
 import type { FaqItem } from '@/components/content-blocks/faq-selection.utils';
 import { RichTextRenderer } from '@/components/storyblok/rich-text-renderer';
-import { storyblokRichTextMarkResolvers } from '@/components/storyblok/rich-text/shared-resolvers';
+import { renderRichText, storyblokRichTextMarkResolvers } from '@/components/storyblok/rich-text/shared-resolvers';
 import type { StoryblokRichtext } from '@/generated/storyblok/types/storyblok';
 import * as RadixAccordion from '@radix-ui/react-accordion';
 import { Button } from '@socialincome/design-system/actions/button/button';
@@ -10,7 +10,7 @@ import { SectionHeading } from '@socialincome/design-system/layout/section-headi
 import { ChevronDownIcon } from 'lucide-react';
 import NextLink from 'next/link';
 import { type ReactNode } from 'react';
-import { NODE_PARAGRAPH, render, type RenderOptions } from 'storyblok-rich-text-react-renderer';
+import { NODE_PARAGRAPH } from 'storyblok-rich-text-react-renderer';
 
 type FaqCta = {
 	href: string;
@@ -26,9 +26,6 @@ type Props = {
 const questionNodeResolvers = {
 	[NODE_PARAGRAPH]: (children: ReactNode) => <>{children}</>,
 };
-
-// The library declares no return type for render
-const renderRichText: (document: StoryblokRichtext, options: RenderOptions) => ReactNode = render;
 
 const FaqQuestion = ({ question }: { question: StoryblokRichtext }) =>
 	renderRichText(question, {

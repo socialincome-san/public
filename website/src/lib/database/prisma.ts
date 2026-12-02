@@ -9,13 +9,17 @@ const prismaClientSingleton = () => {
 	return new PrismaClient({ adapter });
 };
 
-declare global {
-	// Keeps one client across hot reloads in development.
-	var prisma: ReturnType<typeof prismaClientSingleton> | undefined;
-}
+// Keeps one client across hot reloads in development. Not declared as a global, so the client stays reachable only
+// through this module, whose imports lint restricts to repositories.
+const HOT_RELOAD_KEY = 'prisma';
 
-export const prisma = globalThis.prisma ?? prismaClientSingleton();
+const isPrismaClient = (value: unknown): value is ReturnType<typeof prismaClientSingleton> =>
+	typeof value === 'object' && value !== null && '$transaction' in value;
+
+const hotReloadClient: unknown = Reflect.get(globalThis, HOT_RELOAD_KEY);
+
+export const prisma = isPrismaClient(hotReloadClient) ? hotReloadClient : prismaClientSingleton();
 
 if (process.env.NODE_ENV !== 'production') {
-	globalThis.prisma = prisma;
+	Reflect.set(globalThis, HOT_RELOAD_KEY, prisma);
 }

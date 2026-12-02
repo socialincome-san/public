@@ -4,7 +4,7 @@ import {
 	type ContactFormSchema,
 	getFormSchema as getContactFormSchema,
 } from '@/components/dynamic-form/contact-form-schemas';
-import DynamicForm, { FormField } from '@/components/dynamic-form/dynamic-form';
+import DynamicForm, { type FormField } from '@/components/dynamic-form/dynamic-form';
 import {
 	clearFormSchemaValues,
 	cloneFormSchema,

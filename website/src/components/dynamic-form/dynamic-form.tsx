@@ -22,7 +22,7 @@ import { Switch } from '@socialincome/design-system/forms/switch/switch';
 import { Loader2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useForm, UseFormReturn } from 'react-hook-form';
-import z, { ZodObject } from 'zod';
+import z, { type ZodObject } from 'zod';
 import { FormActions, type ExtraAction } from './form-actions';
 import { cloneFormSchema } from './helper';
 

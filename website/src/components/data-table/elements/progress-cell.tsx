@@ -20,7 +20,7 @@ export const ProgressCell = <TData extends RowData, TValue>({ ctx }: CellType<TD
 	const payoutsReceived = getCount(ctx.row.original, 'payoutsReceived');
 	const payoutsTotal = getCount(ctx.row.original, 'payoutsTotal');
 
-	const remaining = Math.max(0, (payoutsTotal ?? 0) - (payoutsReceived ?? 0));
+	const urgent = payoutsReceived !== undefined && payoutsTotal !== undefined && payoutsTotal - payoutsReceived <= 4;
 
-	return <DataTableProgressCell percent={percent} received={payoutsReceived} total={payoutsTotal} urgent={remaining <= 4} />;
+	return <DataTableProgressCell percent={percent} received={payoutsReceived} total={payoutsTotal} urgent={urgent} />;
 };

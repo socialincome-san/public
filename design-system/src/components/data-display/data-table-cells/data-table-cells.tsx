@@ -88,9 +88,11 @@ type DataTableProgressCellProps = {
 export const DataTableProgressCell = ({ percent, received, total, urgent = false }: DataTableProgressCellProps) => (
 	<div className="flex items-center gap-2">
 		<Progress value={percent} variant={urgent ? 'urgent' : 'default'} />
-		<span className="whitespace-nowrap">
-			{received} / {total}
-		</span>
+		{received !== undefined && total !== undefined ? (
+			<span className="whitespace-nowrap">
+				{received} / {total}
+			</span>
+		) : null}
 	</div>
 );
 
