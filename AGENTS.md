@@ -6,6 +6,8 @@ Open-source platform for unconditional basic income. Read the
 - `design-system/`: generic React components, design tokens, Storybook
 - `website/`: Next.js app (public site, portal, dashboard, partner
   space, API) and its backend
+- `image-generator/`: Next.js app that generates illustrations, own
+  database
 - `recipients_app/`: Flutter app, own rules
 - `seed/`: Firebase emulator seed data
 
@@ -34,6 +36,8 @@ Open-source platform for unconditional basic income. Read the
   quirk, a trap for the next person. Never restate what the code, a
   name or a type already says. When in doubt, leave it out.
 - Never edit `website/src/generated/**` or applied Prisma migrations.
+- Never read or print `.env*.local` files: they hold real keys. Ask for
+  the value you need instead.
 
 ## TypeScript And React
 

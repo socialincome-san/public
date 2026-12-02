@@ -23,7 +23,8 @@
 			"Bash(*--apply*)",
 			"Bash(npx prisma migrate*)",
 			"Bash(npx prisma db push*)"
-		]
+		],
+		"deny": ["Read(**/.env*.local)"]
 	},
 	"hooks": {
 		"PostToolUse": [

@@ -1,6 +1,7 @@
 {
 	"name": "socialincome",
 	"private": true,
+	"engines": { "node": "26.x" },
 	"workspaces": ["website", "design-system", "image-generator"],
 	"scripts": {
 		"check:changed": "node scripts/check-changed.mjs"

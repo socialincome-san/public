@@ -41,9 +41,11 @@ const changed = [
 	// Deleted files still need a typecheck; untracked nested repos (e.g. git worktrees) are listed as directories
 	.filter((file) => file && !statSync(path.join(root, file), { throwIfNoEntry: false })?.isDirectory());
 
+const designSystemChanged = changed.some((file) => file.startsWith('design-system/'));
 const byWorkspace = workspaces
 	.map((name) => ({ name, files: changed.filter((file) => file.startsWith(`${name}/`)) }))
-	.filter(({ files }) => files.length > 0);
+	// The other workspaces import the design system, so a component change can break their typecheck
+	.filter(({ files }) => files.length > 0 || designSystemChanged);
 if (byWorkspace.length === 0) process.exit(0);
 
 // Skip when nothing changed since the last green run
