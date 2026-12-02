@@ -578,7 +578,8 @@
 		"next-step": "Nächster Schritt",
 		"next": "Weiter: {name}",
 		"start-over": "Von vorne",
-		"pool": "Kandidat:innen",
+		"pool": "Pool für die Verlosung",
+		"candidates": "Kandidat:innen",
 		"recipients": "Empfänger:innen"
 	}
 }

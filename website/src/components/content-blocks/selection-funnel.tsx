@@ -4,6 +4,7 @@ import { WIDE_BREAKOUT_CLASSES } from '@/components/storyblok/journal/rich-text/
 import type { SelectionFunnel } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import { getWebsitePublicPath } from '@/lib/storyblok/storyblok-paths';
+import { formatCompactNumberLocale } from '@/lib/utils/string-utils';
 import { getSelectionFunnelStatsAction } from '@/modules/transparency/transparency.actions';
 import { cn } from '@socialincome/design-system/cn';
 import { Badge } from '@socialincome/design-system/data-display/badge/badge';
@@ -77,7 +78,8 @@ export const SelectionFunnelBlock = async ({ blok, lang, currency, placement = '
 		programCount: pickCount(stats?.programCount, blok.programCount),
 	};
 	// German follows Swiss conventions: 1’200
-	const format = new Intl.NumberFormat(lang === 'de' ? 'de-CH' : lang);
+	const locale = lang === 'de' ? 'de-CH' : lang;
+	const format = new Intl.NumberFormat(locale);
 	const regionNames = new Intl.DisplayNames(lang, { type: 'region' });
 	const listFormat = new Intl.ListFormat(lang);
 	// Editors type country codes ("SL, GH, LR"); the card shows their flags and reads out their names
@@ -107,6 +109,14 @@ export const SelectionFunnelBlock = async ({ blok, lang, currency, placement = '
 		const countKey = COUNT_KEYS.find((candidate) => number.trim() === `{${candidate}}`);
 
 		return (countKey ? counts[countKey] : null) ?? pickCount(null, value) ?? undefined;
+	};
+
+	// From a million on, a short form for the row of steps, where the number as written may take two lines: 8.3B,
+	// 8.3 Mrd., 8,3 Md, 8,3 Mld
+	const shortNumberOf = (step: (typeof steps)[number]) => {
+		const value = valueOf(step);
+
+		return value !== undefined && value >= 1_000_000 ? formatCompactNumberLocale(value, locale) : undefined;
 	};
 
 	// A step's button, as in other blocks: it follows its link or opens a form such as the donation form
@@ -159,6 +169,7 @@ export const SelectionFunnelBlock = async ({ blok, lang, currency, placement = '
 			steps={steps.map((step, index) => ({
 				label: step.name,
 				number: fill(step.number),
+				shortNumber: shortNumberOf(step),
 				value: valueOf(step),
 				text: blok.hideFooter || !step.text ? undefined : renderText(fill(step.text)),
 				action: actionOf(step),
@@ -172,6 +183,7 @@ export const SelectionFunnelBlock = async ({ blok, lang, currency, placement = '
 				next: t('selection-funnel.next-step'),
 				startOver: t('selection-funnel.start-over'),
 				pool: t('selection-funnel.pool'),
+				candidates: t('selection-funnel.candidates'),
 				recipients: t('selection-funnel.recipients'),
 			}}
 		/>

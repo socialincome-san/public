@@ -54,8 +54,8 @@ type Options = {
 	rootRef: RefObject<HTMLElement | null>;
 	initialStep: number;
 	reducedMotion: boolean;
-	// Under the two circles of the last step
-	labels: { pool: string; recipients: string };
+	// Under the pool, and under the two circles of the last step
+	labels: { pool: string; candidates: string; recipients: string };
 };
 
 /**
@@ -249,14 +249,14 @@ export const useSelectionFunnelMap = ({ rootRef, initialStep, reducedMotion, lab
 				introMs,
 				gather: animation.gather,
 				draw: { ms: animation.drawMs, seed: animation.drawSeed, visibility: animation.drawVisibility },
-				labels: { pool: labels.pool, recipients: labels.recipients },
+				labels: { pool: labels.pool, candidates: labels.candidates, recipients: labels.recipients },
 			});
 			frameId = requestAnimationFrame(tick);
 		};
 		frameId = requestAnimationFrame(tick);
 
 		return () => cancelAnimationFrame(frameId);
-	}, [isRunning, scene, labels.pool, labels.recipients]);
+	}, [isRunning, scene, labels.pool, labels.candidates, labels.recipients]);
 
 	return { canvasRef, isInView, isRunning, showStep, redraw };
 };

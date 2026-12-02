@@ -3,6 +3,7 @@
 import { cva } from 'class-variance-authority';
 import { ArrowLeft, ArrowRight, RotateCcw } from 'lucide-react';
 import {
+	useEffect,
 	useRef,
 	useState,
 	type CSSProperties,
@@ -24,6 +25,9 @@ export type SelectionFunnelStep = {
 	// card puts `stepPrefix` in front of each, so they read "Everyone on Earth", "Everyone in Sub-Saharan Africa".
 	label: string;
 	number: string;
+	// A short form such as "8.3B". In the row of columns all numbers give way to their short forms as soon as one of
+	// them would take two lines.
+	shortNumber?: string;
 	// The number as a number, for the bar behind the step in the stacked list; bars show only if every step has one
 	value?: number;
 	// Carries on from the number below the map, e.g. "of them live in extreme poverty, on less than $3 a day."
@@ -56,8 +60,10 @@ type SelectionFunnelProps = {
 		previous: string;
 		next: string;
 		startOver: string;
-		// Under the two circles the draw leaves on the map: those still waiting and those picked
+		// Under the circle everyone gathers in before the draw
 		pool: string;
+		// Under the two circles the draw leaves on the map: those still waiting and those picked
+		candidates: string;
 		recipients: string;
 	};
 	// Walks through the steps once, until the last one or until someone uses the controls; never with reduced motion
@@ -182,8 +188,11 @@ export const SelectionFunnel = ({
 	// The first time the card is on screen its steps build up, and autoplay starts with them
 	const [hasEntered, setHasEntered] = useState(false);
 	const [replays, setReplays] = useState(0);
+	// One of the numbers does not fit on one line of its column, so all of them show their short form there
+	const [hasShortNumbers, setHasShortNumbers] = useState(false);
 
 	const rootRef = useRef<HTMLDivElement>(null);
+	const listRef = useRef<HTMLOListElement>(null);
 	const nextButtonRef = useRef<HTMLButtonElement>(null);
 	const swipeRef = useRef<{ x: number; y: number; swiped: boolean } | null>(null);
 	const { canvasRef, isInView, isRunning, showStep, redraw } = useSelectionFunnelMap({
@@ -192,6 +201,28 @@ export const SelectionFunnel = ({
 		reducedMotion,
 		labels,
 	});
+
+	// Each ruler holds a number on one line. Its width changes with the font, that of its cell with the card; starting
+	// over puts a new list in place.
+	useEffect(() => {
+		const list = listRef.current;
+		if (!list) {
+			return;
+		}
+		const rulers = [...list.querySelectorAll<HTMLElement>('[data-slot=number-ruler]')];
+		const observer = new ResizeObserver(() =>
+			setHasShortNumbers(
+				rulers.some((ruler) => {
+					const cell = ruler.parentElement;
+
+					return cell !== null && ruler.getBoundingClientRect().width > cell.getBoundingClientRect().width;
+				}),
+			),
+		);
+		[list, ...rulers].forEach((element) => observer.observe(element));
+
+		return () => observer.disconnect();
+	}, [steps, replays]);
 
 	if (isInView && !hasEntered) {
 		setHasEntered(true);
@@ -315,6 +346,7 @@ export const SelectionFunnel = ({
 			{/* A new key on starting over plays the build-up again */}
 			<ol
 				key={replays}
+				ref={listRef}
 				className={cn(
 					// In the row of columns every step shares two rows, so numbers and labels each line up even when one wraps
 					'flex flex-col border-b border-[hsl(var(--funnel-ink)/0.16)] lg:grid lg:auto-cols-fr lg:grid-flow-col lg:grid-rows-[auto_auto]',
@@ -397,7 +429,20 @@ export const SelectionFunnel = ({
 										isActive && 'text-[hsl(var(--funnel-accent))]',
 									)}
 								>
-									{item.number}
+									{item.shortNumber ? (
+										<>
+											{/* Screen readers keep the full number */}
+											<span className={cn(hasShortNumbers && 'lg:sr-only')}>{item.number}</span>
+											<span aria-hidden="true" className={cn('hidden', hasShortNumbers && 'lg:inline')}>
+												{item.shortNumber}
+											</span>
+											<span aria-hidden="true" data-slot="number-ruler" className="invisible absolute whitespace-nowrap">
+												{item.number}
+											</span>
+										</>
+									) : (
+										item.number
+									)}
 								</span>
 								<span className="min-w-0 flex-1 text-base leading-snug font-medium text-balance wrap-break-word lg:mt-1">
 									{stepPrefix ? `${stepPrefix} ` : null}

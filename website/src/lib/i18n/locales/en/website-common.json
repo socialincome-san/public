@@ -578,7 +578,8 @@
 		"next-step": "Next step",
 		"next": "Next: {name}",
 		"start-over": "Start over",
-		"pool": "Candidates",
+		"pool": "Pool for lottery",
+		"candidates": "Candidates",
 		"recipients": "Recipients"
 	}
 }

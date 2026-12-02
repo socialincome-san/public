@@ -14,9 +14,9 @@ const meta = {
 			description: {
 				component: [
 					'How 8 billion people narrow down to the people who receive Social Income, as one card.',
-					'**Steps.** An ordered list in which each step adds a filter to the one before, with the number leading. `stepPrefix` goes in front of every label ("Everyone on Earth", "Everyone living in extreme poverty", "Everyone in Sub-Saharan Africa"); on the active step the label after it is highlighted. Steps already passed are dimmed. `flags` on a step shows round flags after its label, each with the country name in a tooltip. An optional `cardTitle` runs across the top and may hold a `Badge`; `cardText` adds one sentence below it.',
+					'**Steps.** An ordered list in which each step adds a filter to the one before, with the number leading. `stepPrefix` goes in front of every label ("Everyone on Earth", "Everyone living in extreme poverty", "Everyone in Sub-Saharan Africa"); on the active step the label after it is highlighted. Steps already passed are dimmed. In the row of columns the numbers that have a `shortNumber` ("8.3B") all show it as soon as one of them would take two lines. `flags` on a step shows round flags after its label, each with the country name in a tooltip. An optional `cardTitle` runs across the top and may hold a `Badge`; `cardText` adds one sentence below it.',
 					'**Stacked list.** Below 1024px the steps stack. When every step has a `value`, each gets a bar behind it: 66px for the smallest step, the next ones in proportion to it, and the large ones sharing the rest of the width on a logarithmic scale. Bars are filled for steps passed, highlighted for the current one (which fills up while it plays) and dashed for those not reached.',
-					'**Map.** A dotted globe unrolls into a flat map that zooms in step by step, gathers the communities into one pool and draws: the people picked get a tick and move over into a second circle, labeled with `labels.pool` and `labels.recipients`. Each half of the map is a button, back on the left and on (or start over) on the right; a sideways swipe and the arrow keys do the same. With a mouse a round control appears on hover or focus, on touch screens both stay in the bottom corners. The map is decorative, fixed to seven stages and to Sierra Leone, Liberia and Ghana (`npm run generate:selection-funnel-dots` rebuilds its dots), and loads its dots only when the card comes close.',
+					'**Map.** A dotted globe unrolls into a flat map that zooms in step by step, gathers the communities into one pool, labeled with `labels.pool`, and draws: the people picked get a tick and move over into a second circle, and the two circles are labeled with `labels.candidates` and `labels.recipients`. Each half of the map is a button, back on the left and on (or start over) on the right; a sideways swipe and the arrow keys do the same. With a mouse a round control appears on hover or focus, on touch screens both stay in the bottom corners. The map is decorative, fixed to seven stages and to Sierra Leone, Liberia and Ghana (`npm run generate:selection-funnel-dots` rebuilds its dots), and loads its dots only when the card comes close.',
 					'**Text below the map.** The current step as one sentence: its number, large, and a `text` that carries on from it. `<strong>` marks the sentence that leads on to the next step, links are underlined, and an optional `action` such as a donate button sits to the right. `source` names where the number comes from, with `sourceNote` in a tooltip. Without any `text` or `action` the card ends with the map.',
 					'**Motion.** The list builds up once when the card comes on screen, then the steps play through once and stop at the last one. A pointer over the card or keyboard focus in it pauses them; a step chosen by hand becomes the one they carry on from once the pointer and focus have left. With reduced motion nothing plays and every step shows its end state. The map is hidden from screen readers.',
 				].join('\n\n'),
@@ -55,7 +55,8 @@ const meta = {
 			previous: 'Previous step',
 			next: 'Next step',
 			startOver: 'Start over',
-			pool: 'Candidates',
+			pool: 'Pool for lottery',
+			candidates: 'Candidates',
 			recipients: 'Recipients',
 		},
 		steps: [
@@ -63,6 +64,7 @@ const meta = {
 				label: 'on Earth',
 				nextLabel: 'Next: living in extreme poverty',
 				number: '8.3 billion',
+				shortNumber: '8.3B',
 				value: 8_300_000_000,
 				text: (
 					<>
@@ -76,6 +78,7 @@ const meta = {
 				label: 'living in extreme poverty',
 				nextLabel: 'Next: in Sub-Saharan Africa',
 				number: '810 million',
+				shortNumber: '810M',
 				value: 810_000_000,
 				text: (
 					<>
@@ -90,6 +93,7 @@ const meta = {
 				label: 'in Sub-Saharan Africa',
 				nextLabel: 'Next: in Sierra Leone, Ghana and Liberia',
 				number: '580 million',
+				shortNumber: '580M',
 				value: 580_000_000,
 				text: (
 					<>
@@ -113,6 +117,7 @@ const meta = {
 				},
 				nextLabel: 'Next: in poor communities',
 				number: '20 million',
+				shortNumber: '20M',
 				value: 20_000_000,
 				text: (
 					<>
@@ -181,6 +186,18 @@ export const Minimal: Story = {
 			steps={args.steps.map((step) => ({ ...step, text: undefined, source: undefined, action: undefined }))}
 		/>
 	),
+};
+
+// As narrow as the text of an article: the numbers of the row would take two lines, so they show their short forms
+export const ShortNumbers: Story = {
+	args: { autoplay: false },
+	decorators: [
+		(Story) => (
+			<div className="mx-auto max-w-3xl">
+				<Story />
+			</div>
+		),
+	],
 };
 
 export const Countries: Story = {

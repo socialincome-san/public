@@ -70,8 +70,8 @@ export type FrameState = {
 	// 0 to 1, community dots gathering into the pool
 	gather: number;
 	draw: { ms: number; seed: number; visibility: number };
-	// Under the two circles the draw leaves behind
-	labels: { pool: string; recipients: string };
+	// Under the pool before the draw, and under the two circles the draw leaves behind
+	labels: { pool: string; candidates: string; recipients: string };
 };
 
 export const createScene = ({ world, westAfrica }: FunnelDots, fontFamily: string): Scene => {
@@ -450,23 +450,26 @@ const drawLabel = (ctx: CanvasRenderingContext2D, text: string, { center, radius
 const drawGroups = (ctx: CanvasRenderingContext2D, scene: Scene, frame: FrameState, pool: Circle, drawState: DrawState) => {
 	const { palette, labels, viewport } = frame;
 	const { candidates, recipients } = getGroups(pool, drawState);
+	// The size of the text below the map; on narrow cards that of the step labels, as the circles sit close together
+	const fontSize = viewport.width >= 700 ? 20 : 16;
+	ctx.font = `500 ${fontSize}px ${scene.fontFamily}`;
+	ctx.textAlign = 'center';
+	ctx.textBaseline = 'top';
+
 	const poolAlpha = clamp01(frame.gather * 1.5 - 0.5);
 	if (poolAlpha > 0) {
 		drawOutline(ctx, candidates, color(palette, 'ink', 0.3 * poolAlpha));
+		// The pool keeps its name until the draw starts to pick, so it is gone before the two circles get theirs
+		ctx.fillStyle = color(palette, 'ink', 0.85 * poolAlpha * (1 - drawState.dim));
+		drawLabel(ctx, labels.pool, candidates);
 	}
 	const split = easeInOutCubic(drawState.split);
 	if (split <= 0) {
 		return;
 	}
 	drawOutline(ctx, recipients, color(palette, 'drawn', 0.6 * split));
-
-	// The size of the text below the map; on narrow cards that of the step labels, as the circles sit close together
-	const fontSize = viewport.width >= 700 ? 20 : 16;
-	ctx.font = `500 ${fontSize}px ${scene.fontFamily}`;
-	ctx.textAlign = 'center';
-	ctx.textBaseline = 'top';
 	ctx.fillStyle = color(palette, 'ink', 0.85 * split);
-	drawLabel(ctx, labels.pool, candidates);
+	drawLabel(ctx, labels.candidates, candidates);
 	ctx.fillStyle = color(palette, 'drawn', split);
 	drawLabel(ctx, labels.recipients, recipients);
 };

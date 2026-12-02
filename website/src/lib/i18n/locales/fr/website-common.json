@@ -578,7 +578,8 @@
 		"next-step": "Étape suivante",
 		"next": "Suivant : {name}",
 		"start-over": "Recommencer",
-		"pool": "Candidats",
+		"pool": "Groupe pour le tirage au sort",
+		"candidates": "Candidats",
 		"recipients": "Bénéficiaires"
 	}
 }
