@@ -44,6 +44,11 @@ const moveTowards = (value: number, target: number, amount: number) =>
 
 const STILL = { lon: 0, lat: 0, zoom: 0 };
 
+// The dots load on their own; when that fails, as on a dropped connection, it is tried again this often before the
+// map stays empty
+const DOTS_RETRIES = 3;
+const DOTS_RETRY_MS = 3000;
+
 type Options = {
 	// Watched to load the dots when it comes close and to run the map only while it is on screen
 	rootRef: RefObject<HTMLElement | null>;
@@ -63,6 +68,7 @@ export const useSelectionFunnelMap = ({ rootRef, initialStep, reducedMotion, lab
 	// null until the browser has looked
 	const [isInView, setIsInView] = useState<boolean | null>(null);
 	const [isPageVisible, setIsPageVisible] = useState(true);
+	const [loadAttempt, setLoadAttempt] = useState(0);
 
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const stepRef = useRef(initialStep);
@@ -122,17 +128,26 @@ export const useSelectionFunnelMap = ({ rootRef, initialStep, reducedMotion, lab
 			return;
 		}
 		let cancelled = false;
-		void import('./selection-funnel-dots.json').then(({ default: dots }) => {
-			const canvas = canvasRef.current;
-			if (!cancelled && canvas) {
-				setScene(createScene(dots, getComputedStyle(canvas).fontFamily));
-			}
-		});
+		let retryTimer: ReturnType<typeof setTimeout> | undefined;
+		void import('./selection-funnel-dots.json').then(
+			({ default: dots }) => {
+				const canvas = canvasRef.current;
+				if (!cancelled && canvas) {
+					setScene(createScene(dots, getComputedStyle(canvas).fontFamily));
+				}
+			},
+			() => {
+				if (!cancelled && loadAttempt < DOTS_RETRIES) {
+					retryTimer = setTimeout(() => setLoadAttempt(loadAttempt + 1), DOTS_RETRY_MS);
+				}
+			},
+		);
 
 		return () => {
 			cancelled = true;
+			clearTimeout(retryTimer);
 		};
-	}, [isNear]);
+	}, [isNear, loadAttempt]);
 
 	const showStep = (next: number) => {
 		const animation = animationRef.current;
@@ -196,7 +211,11 @@ export const useSelectionFunnelMap = ({ rootRef, initialStep, reducedMotion, lab
 
 			if (animation.introPending) {
 				animation.introPending = false;
-				animation.introStart = reduced ? null : animation.clock;
+				animation.introStart = animation.clock;
+			}
+			// Reduced motion leaves out the intro, also when it is turned on while the intro plays
+			if (reduced) {
+				animation.introStart = null;
 			}
 			const introElapsed = animation.introStart === null ? null : animation.clock - animation.introStart;
 			if (introElapsed !== null && introElapsed >= INTRO.spinMs + INTRO.unrollMs) {
