@@ -10,6 +10,7 @@
 			"Bash(npm run format:check)",
 			"Bash(npm run format:fix)",
 			"Bash(npm run check:unused)",
+			"Bash(npm run check:changed)",
 			"Bash(npx eslint *)",
 			"Bash(npx prettier *)"
 		]

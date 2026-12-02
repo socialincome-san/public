@@ -54,6 +54,7 @@ Install once from the root with `npm ci`. Run everything else inside the
 workspace (`website/` or `design-system/`). Before finishing, run in
 each workspace you changed: `npm run lint`, `npm run typecheck`,
 `npm run test:unit`, `npm run format:check` (`format:fix` to fix) and
-`npm run check:unused`. With Claude Code, a hook runs typecheck, lint and
-related unit tests on your changes before you finish. Setup and local
+`npm run check:unused`. At the very end, run `npm run check:changed`
+from the root: typecheck, lint and related unit tests for everything
+your branch changed (Claude Code runs it automatically). Setup and local
 login: `README.md`.
