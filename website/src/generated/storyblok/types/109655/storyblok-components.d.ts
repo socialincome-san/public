@@ -1134,9 +1134,11 @@ export interface SelectionFunnel {
 
 export interface SelectionFunnelStep {
   name: string;
+  countryCodes?: string;
   number?: string;
-  title?: string;
   text?: string;
+  source?: string;
+  sourceNote?: string;
   sourceUrl?: string;
   component: "selectionFunnelStep";
   _uid: string;

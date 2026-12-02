@@ -145,6 +145,18 @@
 			scale: 1 1;
 		}
 	}
+	/* Content that arrives in place; stagger with animation-delay where it is used */
+	--animate-rise-in: riseIn 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+	@keyframes riseIn {
+		from {
+			opacity: 0;
+			translate: 0 0.5rem;
+		}
+		to {
+			opacity: 1;
+			translate: 0 0;
+		}
+	}
 	--animate-globe-badge: globeBadge 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 	@keyframes globeBadge {
 		from {

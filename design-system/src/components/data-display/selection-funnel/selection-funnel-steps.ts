@@ -3,7 +3,7 @@ import { type Camera } from './selection-funnel-projection';
 // Everyone, extreme poverty, Sub-Saharan Africa, countries, communities, candidates, recipients
 export const STEP_COUNT = 7;
 const POVERTY_STEP = 1;
-export const COUNTRIES_STEP = 3;
+const COUNTRIES_STEP = 3;
 export const POOL_STEP = 5;
 export const DRAW_STEP = 6;
 

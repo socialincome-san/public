@@ -1,14 +1,4 @@
-import {
-	assignPrograms,
-	getPoolOffset,
-	getPoolRadius,
-	getProgramRow,
-	getSeatOffset,
-	isMiddleColumn,
-	pickWinners,
-	type ProgramRow,
-	WINNER_COUNT,
-} from './selection-funnel-layout';
+import { getPoolOffset, getPoolRadius, pickWinners } from './selection-funnel-layout';
 import {
 	type Camera,
 	clamp01,
@@ -34,8 +24,8 @@ import {
 } from './selection-funnel-steps';
 
 export type FunnelDots = { world: number[]; westAfrica: number[] };
-// HSL channels per tone, e.g. "40 85% 90%", and of the program wallets: their gradient and the card inside
-export type Palette = Record<Tone | 'walletFrom' | 'walletTo' | 'walletCard', string>;
+// HSL channels per tone, e.g. "40 85% 90%"; `tick` for the check mark on the people the draw picks
+export type Palette = Record<Tone | 'tick', string>;
 
 // Dots of one tone and opacity, filled with one path: a few fills per frame instead of one per dot
 type DotBucket = { tone: Tone; alpha: number; points: number[] };
@@ -61,9 +51,7 @@ export type Scene = {
 	// By tone and opacity step, reused every frame instead of collecting dots in new arrays
 	buckets: (DotBucket | undefined)[];
 	// Who the current draw picks and where they go, worked out once per draw
-	drawPlan: { seed: number; winners: number[]; columns: number[] } | null;
-	// One program wallet, drawn once per size and colors and stamped along the row
-	walletSprite: { key: string; canvas: HTMLCanvasElement } | null;
+	drawPlan: { seed: number; winners: number[] } | null;
 };
 
 export type FrameState = {
@@ -78,10 +66,7 @@ export type FrameState = {
 	introMs: number | null;
 	// 0 to 1, community dots gathering into the pool
 	gather: number;
-	// 0 to 1, pool moving up to make room for the programs
-	lift: number;
 	draw: { ms: number; seed: number; visibility: number };
-	programsLabel: string;
 };
 
 export const createScene = ({ world, westAfrica }: FunnelDots, fontFamily: string): Scene => {
@@ -103,7 +88,6 @@ export const createScene = ({ world, westAfrica }: FunnelDots, fontFamily: strin
 		fontFamily,
 		buckets: [],
 		drawPlan: null,
-		walletSprite: null,
 	};
 	for (let i = 0; i < worldCount; i++) {
 		scene.world.lat[i] = world[i * 3];
@@ -225,7 +209,7 @@ type PoolLayout = { center: Point; radius: number };
 const getPoolLayout = (frame: FrameState): PoolLayout => ({
 	center: {
 		x: frame.viewport.width / 2,
-		y: frame.viewport.height * (0.5 - 0.12 * easeInOutCubic(frame.lift)),
+		y: frame.viewport.height / 2,
 	},
 	radius: getPoolRadius(frame.viewport),
 });
@@ -268,77 +252,64 @@ const addDense = (scene: Scene, frame: FrameState) => {
 	}
 };
 
+type Tick = { x: number; y: number; radius: number; progress: number };
+
 type DrawState = {
 	flicker: Set<number>;
-	// Pool order of each winner → where it lands and how far it has flown
-	seats: Map<number, { point: Point; progress: number }>;
-	// Of a winner on a wallet, so a few fit side by side
-	seatRadius: number;
+	// Pool order of each person picked → 0 to 1, how far their dot has grown and their tick is drawn
+	chosen: Map<number, number>;
 	dim: number;
-	// Column → how far its highlight has faded in
-	filled: Map<number, number>;
 };
 
 const FLICKER_MS = 1200;
 const FLICKER_STEP_MS = 90;
 const DIM_MS = 1200;
-const FLIGHT_START_MS = 1600;
-const FLIGHT_STAGGER_MS = 70;
-const FLIGHT_MS = 700;
-const FILL_MS = 2600;
+const CHOOSE_START_MS = 1350;
+const CHOOSE_STAGGER_MS = 55;
+const CHOOSE_MS = 650;
+
+// Half of the pool, as in the numbers of the last two steps
+const getWinnerCount = (poolSize: number) => Math.round(poolSize / 2);
 
 const getDrawPlan = (scene: Scene, seed: number) => {
 	if (scene.drawPlan?.seed !== seed) {
-		const winners = pickWinners(scene.pool.length, WINNER_COUNT, seed);
-		scene.drawPlan = { seed, winners, columns: assignPrograms(winners.length, seed) };
+		const count = scene.pool.length;
+		scene.drawPlan = { seed, winners: pickWinners(count, getWinnerCount(count), seed) };
 	}
 
 	return scene.drawPlan;
 };
 
-const getDrawState = (scene: Scene, frame: FrameState, pool: PoolLayout, row: ProgramRow): DrawState => {
+const getDrawState = (scene: Scene, frame: FrameState): DrawState => {
 	const count = scene.pool.length;
 	const { ms, seed, visibility } = frame.draw;
-	const state: DrawState = {
-		flicker: new Set(),
-		seats: new Map(),
-		seatRadius: row.width * 0.07,
-		dim: 0,
-		filled: new Map(),
-	};
+	const state: DrawState = { flicker: new Set(), chosen: new Map(), dim: 0 };
 	if (visibility <= 0 || ms < 0 || count === 0) {
 		return state;
 	}
 	if (ms < FLICKER_MS) {
 		const bucket = Math.floor(ms / FLICKER_STEP_MS);
-		pickWinners(count, WINNER_COUNT, seed + bucket * 7919).forEach((order) => state.flicker.add(order));
+		pickWinners(count, getWinnerCount(count), seed + bucket * 7919).forEach((order) => state.flicker.add(order));
 
 		return state;
 	}
 
-	const { winners, columns } = getDrawPlan(scene, seed);
 	state.dim = clamp01((ms - DIM_MS) / 300) * visibility;
-	winners.forEach((order, winnerIndex) => {
-		const column = columns[winnerIndex];
-		const sharing = columns.filter((other) => other === column);
-		const seatIndex = columns.slice(0, winnerIndex).filter((other) => other === column).length;
-		const seatOffset = getSeatOffset(seatIndex, sharing.length, row.width);
-		const wallet = row.wallets.find((item) => item.column === column);
-		const start = FLIGHT_START_MS + winnerIndex * FLIGHT_STAGGER_MS;
-		state.seats.set(order, {
-			point: { x: (wallet?.x ?? pool.center.x) + seatOffset.x, y: row.y + seatOffset.y },
-			progress: easeInOutCubic((ms - start) / FLIGHT_MS) * visibility,
-		});
-		if (ms >= FILL_MS) {
-			state.filled.set(column, clamp01((ms - FILL_MS) / 300) * visibility);
-		}
+	getDrawPlan(scene, seed).winners.forEach((order, winnerIndex) => {
+		const start = CHOOSE_START_MS + winnerIndex * CHOOSE_STAGGER_MS;
+		state.chosen.set(order, clamp01((ms - start) / CHOOSE_MS) * visibility);
 	});
 
 	return state;
 };
 
-// Community dots: on the map until the pool step, then gathered into one cluster, and for the winners on into a program
-const addPool = (scene: Scene, frame: FrameState, pool: PoolLayout, drawState: DrawState) => {
+// Grows past its size and settles back
+const easeOutBack = (t: number) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
+
+// Community dots: on the map until the pool step, then gathered into one cluster, where the draw picks people.
+// Returns the ticks of those picked, to draw on top of the dots.
+const addPool = (scene: Scene, frame: FrameState, pool: PoolLayout, drawState: DrawState): Tick[] => {
+	const ticks: Tick[] = [];
 	const { viewport, camera, step, previousStep, fade, gather } = frame;
 	const visibility = getDenseVisibility(camera.zoom);
 	const radius = getDenseRadius(frame);
@@ -362,20 +333,24 @@ const addPool = (scene: Scene, frame: FrameState, pool: PoolLayout, drawState: D
 
 		const offset = getPoolOffset(order, count, pool.radius);
 		const poolStyle: DotStyle = { tone: POOL_TONES[order % POOL_TONES.length], alpha: 1, size: poolSize / radius };
-		let point = {
+		const point = {
 			x: lerp(mapPoint.x, pool.center.x + offset.x, progress),
 			y: lerp(mapPoint.y, pool.center.y + offset.y, progress),
 		};
 		let style: DotStyle = { ...poolStyle, alpha: lerp(1, 0.45, drawState.dim) };
-		const seat = drawState.seats.get(order);
-		if (seat) {
-			point = { x: lerp(point.x, seat.point.x, seat.progress), y: lerp(point.y, seat.point.y, seat.progress) };
-			style = { tone: 'drawn', alpha: 1, size: Math.min(poolSize * 1.25, drawState.seatRadius) / radius };
+		const chosen = drawState.chosen.get(order);
+		if (chosen !== undefined && chosen > 0) {
+			// The dot pops in the first half, the tick is drawn in the second
+			const chosenRadius = poolSize * lerp(1, 1.3, easeOutBack(clamp01(chosen * 2)));
+			style = { tone: 'drawn', alpha: 1, size: chosenRadius / radius };
+			ticks.push({ ...point, radius: chosenRadius, progress: clamp01(chosen * 2 - 1) });
 		} else if (drawState.flicker.has(order)) {
 			style = { tone: 'drawn', alpha: 1, size: poolStyle.size };
 		}
 		addStyledDot(scene, point, radius, mapTo, style, progress, lerp(visibility, 1, progress));
 	});
+
+	return ticks;
 };
 
 const drawPoolOutline = (ctx: CanvasRenderingContext2D, frame: FrameState, pool: PoolLayout) => {
@@ -393,104 +368,29 @@ const drawPoolOutline = (ctx: CanvasRenderingContext2D, frame: FrameState, pool:
 	ctx.restore();
 };
 
-const roundedRect = (ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number) => {
-	ctx.beginPath();
-	ctx.roundRect(x, y, width, height, radius);
-};
-
-// A mini Wallet: the gradient back, the white card with its two soft rings, and the front pocket with its notch.
-// Proportions follow the Wallet component without images, 384px wide. Drawn at 0,0 into its own canvas.
-const drawWallet = (ctx: CanvasRenderingContext2D, palette: Palette, width: number, height: number) => {
-	const unit = width / 384;
-	const ring = 11 * unit;
-	const notch = { shift: 50 * unit, width: 40 * unit, depth: 14 * unit };
-	const frontTop = 3 * ring + 28 * unit - notch.depth;
-	const gradient = ctx.createLinearGradient(0, 0, width, 0);
-	gradient.addColorStop(0, color(palette, 'walletFrom'));
-	gradient.addColorStop(1, color(palette, 'walletTo'));
-
-	roundedRect(ctx, 0, 0, width, height, 12 * unit);
-	ctx.fillStyle = gradient;
-	ctx.fill();
-	ctx.clip();
-
-	[
-		{ grow: 2 * ring, fill: 'rgba(255,255,255,0.3)' },
-		{ grow: ring, fill: 'rgba(255,255,255,0.5)' },
-		{ grow: 0, fill: color(palette, 'walletCard') },
-	].forEach(({ grow, fill }) => {
-		roundedRect(ctx, 3 * ring - grow, 3 * ring - grow, width - 6 * ring + 2 * grow, height, 3 * unit + grow);
-		ctx.fillStyle = fill;
-		ctx.fill();
-	});
-
-	ctx.shadowColor = 'rgba(0,0,0,0.12)';
-	ctx.shadowBlur = 8 * unit;
-	ctx.shadowOffsetY = -2 * unit;
-	ctx.beginPath();
-	ctx.moveTo(0, frontTop);
-	ctx.lineTo(notch.shift, frontTop);
-	ctx.lineTo(notch.shift + notch.width, frontTop + notch.depth);
-	ctx.lineTo(width - notch.shift - notch.width, frontTop + notch.depth);
-	ctx.lineTo(width - notch.shift, frontTop);
-	ctx.lineTo(width, frontTop);
-	ctx.lineTo(width, height);
-	ctx.lineTo(0, height);
-	ctx.closePath();
-	ctx.fillStyle = gradient;
-	ctx.fill();
-};
-
-// Faded wallets are stamped from one opaque drawing, so their layers do not show through each other
-const getWalletSprite = (scene: Scene, palette: Palette, row: ProgramRow, ratio: number) => {
-	const key = [row.width, row.height, ratio, palette.walletFrom, palette.walletTo, palette.walletCard].join('|');
-	if (scene.walletSprite?.key !== key) {
-		const canvas = document.createElement('canvas');
-		canvas.width = Math.ceil(row.width * ratio);
-		canvas.height = Math.ceil(row.height * ratio);
-		const spriteContext = canvas.getContext('2d');
-		if (spriteContext) {
-			spriteContext.scale(ratio, ratio);
-			drawWallet(spriteContext, palette, row.width, row.height);
+// A check mark drawn stroke by stroke: the short leg first, then the long one
+const drawTicks = (ctx: CanvasRenderingContext2D, palette: Palette, ticks: readonly Tick[]) => {
+	ctx.lineCap = 'round';
+	ctx.lineJoin = 'round';
+	ctx.strokeStyle = color(palette, 'tick');
+	ticks.forEach(({ x, y, radius, progress }) => {
+		if (progress <= 0) {
+			return;
 		}
-		scene.walletSprite = { key, canvas };
-	}
-
-	return scene.walletSprite.canvas;
-};
-
-const drawPrograms = (
-	ctx: CanvasRenderingContext2D,
-	scene: Scene,
-	frame: FrameState,
-	row: ProgramRow,
-	filled: ReadonlyMap<number, number>,
-) => {
-	const { visibility } = frame.draw;
-	if (visibility <= 0) {
-		return;
-	}
-	const { width } = frame.viewport;
-	const { palette } = frame;
-	// The row fades out towards the edges, within the outer wallets themselves
-	const edgeFade = (x: number) => clamp01(Math.min(x, width - x) / (width * 0.15));
-
-	const sprite = getWalletSprite(scene, palette, row, ctx.getTransform().a);
-	row.wallets.forEach(({ x, column }) => {
-		const amount = isMiddleColumn(column) ? (filled.get(column) ?? 0) : 0;
-		ctx.globalAlpha = lerp(0.35, 1, amount) * edgeFade(x) * visibility;
-		if (ctx.globalAlpha > 0) {
-			ctx.drawImage(sprite, x - row.width / 2, row.y - row.height / 2, row.width, row.height);
+		const start = { x: x - radius * 0.42, y: y + radius * 0.02 };
+		const corner = { x: x - radius * 0.1, y: y + radius * 0.34 };
+		const end = { x: x + radius * 0.44, y: y - radius * 0.3 };
+		const short = clamp01(progress / 0.35);
+		const long = clamp01((progress - 0.35) / 0.65);
+		ctx.lineWidth = Math.max(1.25, radius * 0.24);
+		ctx.beginPath();
+		ctx.moveTo(start.x, start.y);
+		ctx.lineTo(lerp(start.x, corner.x, short), lerp(start.y, corner.y, short));
+		if (long > 0) {
+			ctx.lineTo(lerp(corner.x, end.x, long), lerp(corner.y, end.y, long));
 		}
+		ctx.stroke();
 	});
-	ctx.globalAlpha = 1;
-
-	// The size of the step text below the map: 16px on narrow cards, 18px on wide ones
-	ctx.font = `500 ${width >= 700 ? 18 : 16}px ${scene.fontFamily}`;
-	ctx.textAlign = 'center';
-	ctx.textBaseline = 'bottom';
-	ctx.fillStyle = color(palette, 'accent', visibility);
-	ctx.fillText(frame.programsLabel, width / 2, row.y - row.height / 2 - 12);
 };
 
 export const drawFrame = (ctx: CanvasRenderingContext2D, scene: Scene, frame: FrameState) => {
@@ -504,12 +404,10 @@ export const drawFrame = (ctx: CanvasRenderingContext2D, scene: Scene, frame: Fr
 	addDense(scene, frame);
 	fillDots(ctx, scene, frame.palette);
 
-	// The cluster, the program row, then the people on top, so those who fly land on the wallets
 	const pool = getPoolLayout(frame);
-	const row = getProgramRow(frame.viewport);
-	const drawState = getDrawState(scene, frame, pool, row);
+	const drawState = getDrawState(scene, frame);
 	drawPoolOutline(ctx, frame, pool);
-	drawPrograms(ctx, scene, frame, row, drawState.filled);
-	addPool(scene, frame, pool, drawState);
+	const ticks = addPool(scene, frame, pool, drawState);
 	fillDots(ctx, scene, frame.palette);
+	drawTicks(ctx, frame.palette, ticks);
 };

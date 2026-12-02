@@ -560,7 +560,6 @@
 		"previous": "Vorheriger Schritt",
 		"next-step": "Nächster Schritt",
 		"next": "Weiter: {name}",
-		"start-over": "Von vorne",
-		"programs": "Unsere Programme"
+		"start-over": "Von vorne"
 	}
 }
