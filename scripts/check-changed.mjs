@@ -1,6 +1,6 @@
 // Runs typecheck, ESLint and related unit tests for the workspaces this branch changed.
 // Any agent or person runs it before handing work back; the Claude Code Stop hook calls it too.
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -9,8 +9,10 @@ const root = path.resolve(import.meta.dirname, '..');
 const workspaces = ['website', 'design-system', 'image-generator'];
 const lintable = /\.(ts|tsx|js|mjs|cjs)$/;
 
+// Like `npm run`: workspace binaries such as tsc and next are on the PATH
+const env = { ...process.env, CI: '1', PATH: [path.join(root, 'node_modules/.bin'), process.env.PATH].join(path.delimiter) };
 const run = (command, args, cwd = root) =>
-	spawnSync(command, args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { ...process.env, CI: '1' } });
+	spawnSync(command, args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env });
 const git = (...args) => run('git', args).stdout.trim();
 
 if (!existsSync(path.join(root, 'node_modules'))) {
@@ -46,25 +48,36 @@ const fingerprint = hash.digest('hex');
 const stamp = path.resolve(root, git('rev-parse', '--git-path', 'claude-check-passed'));
 if (existsSync(stamp) && readFileSync(stamp, 'utf8') === fingerprint) process.exit(0);
 
-const failures = [];
-for (const { name, files } of byWorkspace) {
+const runAsync = (command, cwd) =>
+	new Promise((resolve) => {
+		const child = spawn(command, { cwd, shell: true, env });
+		let output = '';
+		child.stdout.on('data', (chunk) => (output += chunk));
+		child.stderr.on('data', (chunk) => (output += chunk));
+		child.on('close', (status) => resolve({ command, status, output }));
+	});
+
+const steps = byWorkspace.flatMap(({ name, files }) => {
 	const cwd = path.join(root, name);
 	const relative = files.filter((file) => lintable.test(file) && exists(file)).map((file) => path.relative(name, file));
 	if (name === 'website' && !existsSync(path.join(cwd, 'src/generated/prisma'))) run('npm', ['run', 'db:generate'], cwd);
 
-	const steps = [['npm', ['run', 'typecheck']]];
+	// Setup steps such as `next typegen` write types ESLint reads, so only the last part of `typecheck` runs in parallel
+	const typecheck = JSON.parse(readFileSync(path.join(cwd, 'package.json'), 'utf8')).scripts.typecheck.split('&&');
+	for (const setup of typecheck.slice(0, -1)) spawnSync(setup, { cwd, shell: true, stdio: 'ignore', env });
+
+	const commands = [typecheck.at(-1).trim()];
 	if (relative.length > 0) {
-		steps.push(['npx', ['eslint', '--no-warn-ignored', ...relative]]);
-		steps.push(['npm', ['run', 'test:unit', '--', '--findRelatedTests', ...relative, '--passWithNoTests']]);
+		const quoted = relative.map((file) => JSON.stringify(file)).join(' ');
+		commands.push(`npx eslint --no-warn-ignored ${quoted}`);
+		commands.push(`npm run test:unit -- --findRelatedTests ${quoted} --passWithNoTests`);
 	}
-	for (const [command, args] of steps) {
-		const result = run(command, args, cwd);
-		if (result.status !== 0) {
-			const output = `${result.stdout}${result.stderr}`.trim().split('\n').slice(-150).join('\n');
-			failures.push(`## ${name}: ${command} ${args.join(' ')}\n${output}`);
-		}
-	}
-}
+	return commands.map((command) => runAsync(command, cwd).then((result) => ({ ...result, name })));
+});
+
+const failures = (await Promise.all(steps))
+	.filter(({ status }) => status !== 0)
+	.map(({ name, command, output }) => `## ${name}: ${command}\n${output.trim().split('\n').slice(-150).join('\n')}`);
 
 if (failures.length > 0) {
 	console.error(failures.join('\n\n'));
