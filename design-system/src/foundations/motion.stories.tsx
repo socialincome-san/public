@@ -69,6 +69,11 @@ const MotionOverview = () => (
 				<AnimationRow name="animate-globe-badge" duration="350ms">
 					<div className="bg-card animate-globe-badge rounded-full px-4 py-2 text-sm shadow-md">CHF 50</div>
 				</AnimationRow>
+				<AnimationRow name="animate-rise-in" duration="500ms">
+					<div className="bg-card animate-rise-in rounded-md px-4 py-2 text-sm shadow-md [animation-iteration-count:infinite] motion-reduce:animate-none">
+						810 million
+					</div>
+				</AnimationRow>
 				<AnimationRow name="animate-outline-spin" duration="10s">
 					<div className="bg-primary/20 animate-outline-spin flex size-12 justify-center rounded-full motion-reduce:animate-none">
 						<div className="bg-primary size-2 rounded-full" />

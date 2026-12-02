@@ -577,7 +577,6 @@
 		"previous": "Previous step",
 		"next-step": "Next step",
 		"next": "Next: {name}",
-		"start-over": "Start over",
-		"programs": "Our programs"
+		"start-over": "Start over"
 	}
 }

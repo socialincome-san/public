@@ -1,37 +1,31 @@
 'use client';
 
-import * as TabsPrimitive from '@radix-ui/react-tabs';
 import { cva } from 'class-variance-authority';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { useEffect, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent } from 'react';
+import { useRef, useState, type CSSProperties, type FocusEvent } from 'react';
 import { cn } from '../../../cn';
 import { usePrefersReducedMotion } from '../../../use-media-query';
 import { Button } from '../../actions/button/button';
 import { SectionHeading } from '../../layout/section-heading/section-heading';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../../overlays/tool-tip/tool-tip';
 import { CountryFlag } from '../country-flag/country-flag';
-import { easeInOutCubic, followCamera, type CameraMotion } from './selection-funnel-projection';
-import { createScene, drawFrame, type Palette, type Scene } from './selection-funnel-renderer';
-import {
-	COUNTRIES_STEP,
-	CROSSFADE_MS,
-	DRAW_STEP,
-	INTRO,
-	POOL_GATHER_MS,
-	POOL_STEP,
-	STEP_CAMERAS,
-	STEP_COUNT,
-	STEP_DURATIONS_MS,
-} from './selection-funnel-steps';
+import { DRAW_STEP, STEP_COUNT, STEP_DURATIONS_MS } from './selection-funnel-steps';
+import { useSelectionFunnelMap } from './use-selection-funnel-map';
 
 export type SelectionFunnelStep = {
-	// Who is left at this step, e.g. "People in extreme poverty"; the tab
-	name: string;
-	// In the tab, e.g. "810 million"
+	// One more filter on the step before, so the labels read as one sentence: "Everyone", "living in extreme
+	// poverty", "in Sub-Saharan Africa". Without the leading ellipsis; the card adds it.
+	label: string;
 	number: string;
-	// Below the map, e.g. "810 million people in extreme poverty"
-	title: string;
+	// Carries on from the number below the map, e.g. "of them live in extreme poverty, on less than $3 a day."
 	text: string;
-	// Read out for the next button, e.g. "Next: Communities"; falls back to `labels.next`
+	// Where the number comes from, small below the text, e.g. "World Bank"
+	source?: string;
+	// What exactly the source counted and for which year; a tooltip on the source
+	sourceNote?: string;
+	// Round flags after the label, each with its country's name on hover; `label` names them all for screen readers
+	flags?: { countries: { code: string; name: string }[]; label: string };
+	// Read out for the next button, e.g. "Next: in Sub-Saharan Africa"; falls back to `labels.next`
 	nextLabel?: string;
 };
 
@@ -43,94 +37,86 @@ type SelectionFunnelProps = {
 	// Everyone, extreme poverty, Sub-Saharan Africa, the countries, communities, candidates, recipients: the map shows
 	// these seven stages in this order and is fixed to Sierra Leone, Liberia and Ghana. Further steps are left out.
 	steps: SelectionFunnelStep[];
-	// Sierra Leone, Ghana and Liberia as round flags after the name and title of the countries step; `code` names the flag
-	countries?: { code: string; name: string }[];
 	labels: {
 		previous: string;
 		next: string;
 		startOver: string;
-		// Above the row of program circles in the last step
-		programs: string;
 	};
 	appearance?: Appearance;
-	// Walks through the steps on its own until someone uses the controls; never with reduced motion
+	// Walks through the steps once, until the last one or until someone uses the controls; never with reduced motion
 	autoplay?: boolean;
 	initialStep?: number;
 	// Shows every step's end state at once, as with the system's reduced motion setting
 	reducedMotion?: boolean;
 };
 
-type Animation = {
-	// Milliseconds the map has been on screen; everything is timed on it, so it all pauses together
-	clock: number;
-	camera: CameraMotion;
-	previousStep: number;
-	stepChangedAt: number;
-	introStart: number | null;
-	introPending: boolean;
-	gather: number;
-	lift: number;
-	drawStart: number;
-	drawMs: number;
-	drawSeed: number;
-	drawVisibility: number;
-};
-
 // The card and the map share these colors: `--funnel-ink` for text and plain dots, `--funnel-accent` for highlights,
-// `--funnel-drawn` for the people the draw picks and `--funnel-pool-*` for the mix of people in the pool
+// `--funnel-drawn` for the people the draw picks, `--funnel-tick` for their check mark and `--funnel-pool-*` for the mix of people in the pool
 const cardVariants = cva('shadow-overlay overflow-hidden rounded-4xl text-[hsl(var(--funnel-ink))]', {
 	variants: {
 		appearance: {
 			dark: [
 				'bg-[radial-gradient(circle_at_50%_30%,hsl(var(--gradient-button-from))_0%,hsl(var(--foreground))_70%)] scheme-dark',
-				'[--funnel-ink:var(--primary-foreground)] [--funnel-accent:var(--cream)] [--funnel-drawn:var(--gold)]',
+				'[--funnel-ink:var(--primary-foreground)] [--funnel-accent:var(--cream)] [--funnel-drawn:var(--gold)] [--funnel-tick:var(--foreground)]',
 				'[--funnel-pool-1:var(--cream)] [--funnel-pool-2:var(--primary-foreground)] [--funnel-pool-3:var(--banner-blue)] [--funnel-pool-4:var(--gradient-button-to)] [--funnel-pool-5:var(--sand)]',
 			],
 			light: [
 				'border-border border bg-[radial-gradient(circle_at_50%_30%,hsl(var(--highlight))_0%,hsl(var(--background))_70%)] scheme-light',
-				'[--funnel-ink:var(--foreground)] [--funnel-accent:var(--gradient-button-from)] [--funnel-drawn:var(--gold)]',
+				'[--funnel-ink:var(--foreground)] [--funnel-accent:var(--gradient-button-from)] [--funnel-drawn:var(--gold)] [--funnel-tick:var(--foreground)]',
 				'[--funnel-pool-1:var(--gradient-button-from)] [--funnel-pool-2:var(--foreground)] [--funnel-pool-3:var(--gradient-card-from)] [--funnel-pool-4:var(--gradient-button-to)] [--funnel-pool-5:var(--sand)]',
 			],
 		},
 	},
 });
 
-const readPalette = (element: Element): Palette => {
-	const styles = getComputedStyle(element);
-	const read = (property: string) => styles.getPropertyValue(property).trim();
+// The steps appear one after the other, the whole sentence within about three seconds
+const ENTRANCE_STAGGER_MS = 420;
 
-	return {
-		ink: read('--funnel-ink'),
-		accent: read('--funnel-accent'),
-		drawn: read('--funnel-drawn'),
-		pool1: read('--funnel-pool-1'),
-		pool2: read('--funnel-pool-2'),
-		pool3: read('--funnel-pool-3'),
-		pool4: read('--funnel-pool-4'),
-		pool5: read('--funnel-pool-5'),
-		walletFrom: read('--gradient-card-from'),
-		walletTo: read('--gradient-card-to'),
-		walletCard: read('--card'),
-	};
-};
+// The flags stand for the country names on screen; screen readers get the names instead
+const StepLabel = ({ label, flags }: Pick<SelectionFunnelStep, 'label' | 'flags'>) =>
+	flags ? (
+		// The flags stay on the line of the word before them
+		<span className="whitespace-nowrap">
+			{label}
+			{flags.countries.map(({ code, name }) => (
+				<span key={code} title={name} className="ml-[0.25em] inline-block align-[-0.12em]">
+					<CountryFlag country={code} size="inline" decorative />
+				</span>
+			))}
+			<span className="sr-only"> {flags.label}</span>
+		</span>
+	) : (
+		label
+	);
 
-const newSeed = () => Math.floor(Math.random() * 2 ** 31);
-
-const moveTowards = (value: number, target: number, amount: number) =>
-	value < target ? Math.min(target, value + amount) : Math.max(target, value - amount);
-
-const STILL = { lon: 0, lat: 0, zoom: 0 };
+const StepSource = ({ source, note }: { source: string; note?: string }) =>
+	note ? (
+		<Tooltip>
+			<TooltipTrigger asChild>
+				<button
+					type="button"
+					className="cursor-help underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--funnel-accent))]"
+				>
+					{source}
+				</button>
+			</TooltipTrigger>
+			<TooltipContent size="lg" side="bottom" align="start" sideOffset={6}>
+				{note}
+			</TooltipContent>
+		</Tooltip>
+	) : (
+		source
+	);
 
 /**
- * How Social Income narrows 8 billion people down to the people in its programs, one step at a time: a dotted globe
- * unrolls into a map that zooms in from the world to three countries, gathers their communities into one pool and
- * draws the recipients. Every number and reason on the map is also in the text.
+ * How Social Income narrows 8 billion people down to the people in its programs. The steps form one sentence, each
+ * adding a filter to the one before; below them a dotted globe unrolls into a map that zooms in from the world to
+ * three countries, gathers their communities into one pool and draws the recipients.
  */
 export const SelectionFunnel = ({
 	title,
 	description,
 	steps,
-	countries = [],
 	labels,
 	appearance = 'dark',
 	autoplay = true,
@@ -148,137 +134,52 @@ export const SelectionFunnel = ({
 	const [stopped, setStopped] = useState(false);
 	// Pointer or keyboard focus on the card holds autoplay, so nothing moves on while someone reads or explores
 	const [isHeld, setIsHeld] = useState(false);
-	const [scene, setScene] = useState<Scene | null>(null);
-	const [isNear, setIsNear] = useState(false);
-	const [isInView, setIsInView] = useState(false);
-	const [isPageVisible, setIsPageVisible] = useState(true);
+	// The first time the card is on screen its steps build up, and autoplay starts with them
+	const [hasEntered, setHasEntered] = useState(false);
+	const [replays, setReplays] = useState(0);
 
 	const rootRef = useRef<HTMLDivElement>(null);
-	const canvasRef = useRef<HTMLCanvasElement>(null);
-	const tabListRef = useRef<HTMLDivElement>(null);
 	const nextButtonRef = useRef<HTMLButtonElement>(null);
-	// Whether the draw tab was already selected when the pointer went down on it
-	const drawTabWasActiveRef = useRef(false);
-	const paletteRef = useRef<Palette | null>(null);
-	const stepRef = useRef(firstStep);
-	const reducedMotionRef = useRef(reducedMotion);
-	const animationRef = useRef<Animation>({
-		clock: 0,
-		camera: { camera: STEP_CAMERAS[firstStep], velocity: STILL },
-		previousStep: firstStep,
-		stepChangedAt: -CROSSFADE_MS,
-		introStart: null,
-		introPending: firstStep === 0,
-		gather: firstStep >= POOL_STEP ? 1 : 0,
-		lift: firstStep === DRAW_STEP ? 1 : 0,
-		drawStart: 0,
-		drawMs: 0,
-		drawSeed: newSeed(),
-		drawVisibility: firstStep === DRAW_STEP ? 1 : 0,
+	const { canvasRef, isInView, isRunning, showStep, redraw } = useSelectionFunnelMap({
+		rootRef,
+		initialStep: firstStep,
+		reducedMotion,
+		appearance,
 	});
 
-	const isRunning = scene !== null && isInView && isPageVisible;
+	if (isInView && !hasEntered) {
+		setHasEntered(true);
+	}
+	// The server renders the finished sentence (`static`); once the browser knows the card is off screen, the steps wait
+	// out of sight for it to come in
+	const entrance = hasEntered ? 'playing' : isInView === null ? 'static' : 'waiting';
 	const isPlaying = autoplay && !reducedMotion && !stopped && total > 1;
-
-	useEffect(() => {
-		reducedMotionRef.current = reducedMotion;
-	}, [reducedMotion]);
-
-	// Loads the dots once the card comes close, and runs the map only while it is on screen and the tab visible
-	useEffect(() => {
-		const root = rootRef.current;
-		if (!root) {
-			return;
-		}
-		const nearObserver = new IntersectionObserver(
-			([entry]) => {
-				if (entry.isIntersecting) {
-					setIsNear(true);
-					nearObserver.disconnect();
-				}
-			},
-			{ rootMargin: '600px 0px' },
-		);
-		const viewObserver = new IntersectionObserver(([entry]) => setIsInView(entry.isIntersecting), { threshold: 0.15 });
-		nearObserver.observe(root);
-		viewObserver.observe(root);
-		const onVisibilityChange = () => setIsPageVisible(document.visibilityState === 'visible');
-		onVisibilityChange();
-		document.addEventListener('visibilitychange', onVisibilityChange);
-
-		return () => {
-			nearObserver.disconnect();
-			viewObserver.disconnect();
-			document.removeEventListener('visibilitychange', onVisibilityChange);
-		};
-	}, []);
-
-	useEffect(() => {
-		if (!isNear) {
-			return;
-		}
-		let cancelled = false;
-		void import('./selection-funnel-dots.json').then(({ default: dots }) => {
-			const canvas = canvasRef.current;
-			if (!cancelled && canvas) {
-				setScene(createScene(dots, getComputedStyle(canvas).fontFamily));
-			}
-		});
-
-		return () => {
-			cancelled = true;
-		};
-	}, [isNear]);
-
-	// The map takes its colors from the card, also after the appearance changes
-	useEffect(() => {
-		if (canvasRef.current) {
-			paletteRef.current = readPalette(canvasRef.current);
-		}
-	}, [appearance]);
 
 	const changeStep = (next: number, byUser: boolean) => {
 		if (byUser) {
 			setStopped(true);
 		}
-		const animation = animationRef.current;
-		const previous = stepRef.current;
-		animation.previousStep = previous;
-		animation.stepChangedAt = animation.clock;
-		if (next === 0) {
-			// The globe intro plays again from a clean map
-			animation.introPending = true;
-			animation.previousStep = 0;
-			animation.camera = { camera: STEP_CAMERAS[0], velocity: STILL };
-			animation.gather = 0;
-			animation.lift = 0;
-			animation.drawVisibility = 0;
-		} else {
-			// Leaving during the intro lays the map flat at once
-			animation.introPending = false;
-			animation.introStart = null;
-		}
-		if (next === DRAW_STEP) {
-			animation.drawSeed = newSeed();
-			// Coming from further away, the pool forms first
-			animation.drawStart = animation.clock + (previous >= POOL_STEP ? 300 : 1500);
-		}
-		stepRef.current = next;
+		showStep(next);
 		setStep(next);
 		setRun((value) => value + 1);
 	};
 
-	// The draw tab, clicked again, draws again. Radix selects a tab on pointer down, so a click counts only if the
-	// tab was selected before it; a keyboard click (detail 0) on the selected tab always counts.
-	const redraw = (event: MouseEvent<HTMLButtonElement>) => {
-		const wasActive = event.detail === 0 ? stepRef.current === DRAW_STEP : drawTabWasActiveRef.current;
-		if (!wasActive) {
+	// The last step, chosen again, draws again
+	const selectStep = (index: number) => {
+		const isRedraw = index === step && index === DRAW_STEP;
+		if (!isRedraw) {
+			changeStep(index, true);
+
 			return;
 		}
 		setStopped(true);
-		const animation = animationRef.current;
-		animation.drawSeed = newSeed();
-		animation.drawStart = animation.clock + 300;
+		redraw();
+	};
+
+	const replay = () => {
+		changeStep(0, false);
+		setStopped(false);
+		setReplays((value) => value + 1);
 	};
 
 	const goBack = () => {
@@ -295,104 +196,14 @@ export const SelectionFunnel = ({
 		}
 	};
 
-	useEffect(() => {
-		const canvas = canvasRef.current;
-		const context = canvas?.getContext('2d');
-		if (!isRunning || !canvas || !context || !scene) {
-			return;
-		}
-		const palette = paletteRef.current ?? readPalette(canvas);
-		paletteRef.current = palette;
-		let frameId = 0;
-		let last = performance.now();
-
-		const tick = (now: number) => {
-			// A long gap (a dropped frame, a background tab) does not jump the animation
-			const elapsed = Math.min(now - last, 50);
-			last = now;
-			const reduced = reducedMotionRef.current;
-			const animation = animationRef.current;
-			const currentStep = stepRef.current;
-			animation.clock += elapsed;
-
-			const ratio = window.devicePixelRatio || 1;
-			const width = canvas.clientWidth;
-			const height = canvas.clientHeight;
-			if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
-				canvas.width = Math.round(width * ratio);
-				canvas.height = Math.round(height * ratio);
-			}
-			context.setTransform(ratio, 0, 0, ratio, 0, 0);
-
-			if (animation.introPending) {
-				animation.introPending = false;
-				animation.introStart = reduced ? null : animation.clock;
-			}
-			const introElapsed = animation.introStart === null ? null : animation.clock - animation.introStart;
-			if (introElapsed !== null && introElapsed >= INTRO.spinMs + INTRO.unrollMs) {
-				animation.introStart = null;
-			}
-			const introMs = animation.introStart === null ? null : introElapsed;
-
-			const target = STEP_CAMERAS[currentStep];
-			animation.camera =
-				reduced || introMs !== null ? { camera: target, velocity: STILL } : followCamera(animation.camera, target, elapsed);
-			const amount = (duration: number) => (reduced ? 1 : elapsed / duration);
-			animation.gather = moveTowards(animation.gather, currentStep >= POOL_STEP ? 1 : 0, amount(POOL_GATHER_MS));
-			animation.lift = moveTowards(animation.lift, currentStep === DRAW_STEP ? 1 : 0, amount(900));
-			animation.drawVisibility = moveTowards(animation.drawVisibility, currentStep === DRAW_STEP ? 1 : 0, amount(600));
-			if (currentStep === DRAW_STEP) {
-				animation.drawMs = reduced ? Number.MAX_SAFE_INTEGER : animation.clock - animation.drawStart;
-			}
-
-			drawFrame(context, scene, {
-				viewport: { width, height },
-				palette: paletteRef.current ?? palette,
-				camera: animation.camera.camera,
-				step: currentStep,
-				previousStep: animation.previousStep,
-				fade: reduced ? 1 : easeInOutCubic((animation.clock - animation.stepChangedAt) / CROSSFADE_MS),
-				introMs,
-				gather: animation.gather,
-				lift: animation.lift,
-				draw: { ms: animation.drawMs, seed: animation.drawSeed, visibility: animation.drawVisibility },
-				programsLabel: labels.programs,
-			});
-			frameId = requestAnimationFrame(tick);
-		};
-		frameId = requestAnimationFrame(tick);
-
-		return () => cancelAnimationFrame(frameId);
-	}, [isRunning, scene, labels.programs]);
-
-	// On narrow screens the active tab moves to the left edge, so the next ones stay in sight
-	useEffect(() => {
-		const list = tabListRef.current;
-		const tab = list?.querySelector<HTMLElement>('[data-state="active"]');
-		if (list && tab && list.scrollWidth > list.clientWidth) {
-			list.scrollTo({ left: tab.offsetLeft, behavior: reducedMotionRef.current ? 'auto' : 'smooth' });
-		}
-	}, [step]);
-
 	if (total === 0) {
 		return null;
 	}
 
-	const current = steps[step];
+	const shown = steps.slice(0, total);
+	const current = shown[step];
 	const isLast = step === total - 1;
 	const isDark = appearance === 'dark';
-	// The countries step names its countries by their flags, in the tab and in the title
-	const flagsFor = (index: number) =>
-		index === COUNTRIES_STEP && countries.length > 0 ? (
-			<>
-				{countries.map(({ code }) => (
-					<span key={code} className="ml-[0.25em] inline-block align-[-0.12em]">
-						<CountryFlag country={code} size="inline" decorative />
-					</span>
-				))}
-				<span className="sr-only">{countries.map(({ name }) => name).join(', ')}</span>
-			</>
-		) : null;
 
 	return (
 		<div ref={rootRef} className="flex flex-col gap-10 md:gap-14">
@@ -401,62 +212,64 @@ export const SelectionFunnel = ({
 				{description ? <p className="text-foreground text-lg md:pt-2">{description}</p> : null}
 			</div>
 
-			<TabsPrimitive.Root
-				value={String(step)}
-				onValueChange={(value) => changeStep(Number(value), true)}
+			<div
 				onPointerEnter={() => setIsHeld(true)}
 				onPointerLeave={() => setIsHeld(false)}
 				onFocus={() => setIsHeld(true)}
 				onBlur={onBlur}
 				className={cardVariants({ appearance })}
 			>
-				<TabsPrimitive.List
-					ref={tabListRef}
-					className="relative flex [scrollbar-width:none] overflow-x-auto border-b border-[hsl(var(--funnel-ink)/0.16)] [&::-webkit-scrollbar]:hidden"
-				>
-					{steps.slice(0, total).map((item, index) => {
+				{/* A new key on starting over plays the build-up again */}
+				<ol key={replays} className="flex flex-col border-b border-[hsl(var(--funnel-ink)/0.16)] lg:flex-row">
+					{shown.map((item, index) => {
 						const isActive = index === step;
 
 						return (
-							<TabsPrimitive.Trigger
-								key={item.name}
-								value={String(index)}
-								onPointerDown={() => {
-									drawTabWasActiveRef.current = stepRef.current === DRAW_STEP;
-								}}
-								onClick={index === DRAW_STEP ? redraw : undefined}
+							<li
+								key={item.label}
 								className={cn(
-									'relative flex min-w-[150px] flex-1 flex-col items-center overflow-hidden px-5 pt-8 pb-4.5 text-center transition-colors',
-									'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[hsl(var(--funnel-accent))]',
-									isActive ? 'bg-[hsl(var(--funnel-ink)/0.08)]' : 'hover:bg-[hsl(var(--funnel-ink)/0.04)]',
+									'relative lg:min-w-0 lg:flex-1',
+									!reducedMotion && entrance === 'waiting' && 'opacity-0',
+									!reducedMotion && entrance === 'playing' && 'animate-rise-in',
 								)}
+								style={{ animationDelay: `${index * ENTRANCE_STAGGER_MS}ms` }}
 							>
-								<span
+								<button
+									type="button"
+									aria-current={isActive ? 'step' : undefined}
+									onClick={() => selectStep(index)}
 									className={cn(
-										// Whole words only; a word wider than the tab is the one thing that may break
-										'text-base leading-tight font-medium text-balance wrap-break-word lg:text-lg',
-										!isActive && 'text-[hsl(var(--funnel-ink)/0.55)]',
+										'flex h-full w-full items-baseline gap-x-4 px-5 py-3 text-left transition-colors lg:flex-col lg:px-4 lg:pt-5 lg:pb-5',
+										'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[hsl(var(--funnel-accent))]',
+										isActive ? 'bg-[hsl(var(--funnel-ink)/0.1)]' : 'hover:bg-[hsl(var(--funnel-ink)/0.05)]',
 									)}
 								>
-									{item.name}
-									{flagsFor(index)}
-								</span>
-								<span
-									className={cn(
-										'mt-auto pt-2 text-sm font-medium',
-										isActive ? 'text-[hsl(var(--funnel-accent))]' : 'text-[hsl(var(--funnel-ink)/0.45)]',
-									)}
-								>
-									{item.number}
-								</span>
+									<span
+										className={cn(
+											'w-32 shrink-0 text-xl leading-tight font-medium tracking-tight text-balance lg:min-h-[2lh] lg:w-auto xl:text-2xl',
+											isActive && 'text-[hsl(var(--funnel-accent))]',
+										)}
+									>
+										{item.number}
+									</span>
+									<span className="min-w-0 flex-1 text-base leading-snug font-medium text-balance wrap-break-word lg:mt-1 lg:w-full">
+										{/* Hidden from screen readers, which would read it as "dot dot dot" */}
+										{index > 0 ? (
+											<span aria-hidden="true" className="text-[hsl(var(--funnel-ink)/0.5)]">
+												…{' '}
+											</span>
+										) : null}
+										<StepLabel label={item.label} flags={item.flags} />
+									</span>
+								</button>
 								{isActive ? (
 									<span
 										key={run}
 										aria-hidden="true"
-										onAnimationEnd={() => changeStep((step + 1) % total, false)}
+										onAnimationEnd={() => (isLast ? setStopped(true) : changeStep(step + 1, false))}
 										className={cn(
-											'absolute inset-x-0 bottom-0 h-0.5 origin-left bg-[hsl(var(--funnel-ink)/0.45)]',
-											isPlaying && 'animate-fill-x',
+											'pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left bg-[hsl(var(--funnel-ink)/0.45)]',
+											isPlaying && entrance === 'playing' && 'animate-fill-x',
 										)}
 										style={
 											{
@@ -466,39 +279,44 @@ export const SelectionFunnel = ({
 										}
 									/>
 								) : null}
-							</TabsPrimitive.Trigger>
+							</li>
 						);
 					})}
-				</TabsPrimitive.List>
+				</ol>
 
-				<TabsPrimitive.Content
-					value={String(step)}
-					className="flex flex-col items-center px-4 pt-5 pb-6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[hsl(var(--funnel-accent))] sm:px-6 sm:pb-8 lg:px-10 lg:pb-10"
-				>
-					{/* Decorative: the text below says everything the map shows */}
+				<div className="flex flex-col items-center px-4 pt-5 pb-5 sm:px-6 sm:pb-6 lg:px-10 lg:pb-7">
+					{/* Decorative: the list above and the text below say everything the map shows */}
 					<div aria-hidden="true" className="w-full">
-						<canvas ref={canvasRef} className="block aspect-video w-full" />
+						<canvas ref={canvasRef} className="block aspect-video w-full md:aspect-[5/2]" />
 					</div>
 
 					{/* Quiet while the steps play on their own, so screen readers are not interrupted every few seconds */}
 					<p aria-live={isPlaying ? 'off' : 'polite'} className="sr-only">
-						{current.title}
+						{current.number} {current.label} {current.flags?.label}
 					</p>
 
 					<div className="mt-4 flex w-full flex-col gap-6 border-t border-[hsl(var(--funnel-ink)/0.14)] pt-6 sm:flex-row sm:items-start sm:justify-between sm:gap-10">
 						{/* Every step sits in the same cell, invisible but the current one, so the tallest sets the height */}
 						<div className="grid max-w-4xl min-w-0">
-							{steps.slice(0, total).map((item, index) => (
+							{shown.map((item, index) => (
 								<div
-									key={item.name}
+									key={item.label}
 									aria-hidden={index !== step}
-									className={cn('col-start-1 row-start-1 flex flex-col', index !== step && 'invisible')}
+									className={cn('relative col-start-1 row-start-1 flex flex-col', index !== step && 'invisible')}
 								>
-									<h3 className="text-2xl leading-tight font-medium tracking-tight text-balance md:text-4xl">
-										{item.title}
-										{flagsFor(index)}
-									</h3>
-									<p className="mt-3 text-base text-[hsl(var(--funnel-ink)/0.72)] md:text-lg">{item.text}</p>
+									{/* One sentence: the number, then what it means for us */}
+									<p className="text-lg text-[hsl(var(--funnel-ink)/0.85)] md:text-xl">
+										<span className="mb-2 block text-3xl leading-none font-medium tracking-tight text-[hsl(var(--funnel-ink))] md:text-5xl">
+											{item.number}
+										</span>
+										{item.text}
+									</p>
+									{item.source ? (
+										// On phones in the corner next to the number, which saves a line
+										<p className="absolute top-0 right-0 text-xs text-[hsl(var(--funnel-ink)/0.75)] sm:static sm:mt-3">
+											<StepSource source={item.source} note={item.sourceNote} />
+										</p>
+									) : null}
 								</div>
 							))}
 						</div>
@@ -514,7 +332,7 @@ export const SelectionFunnel = ({
 								<ArrowLeft aria-hidden />
 							</Button>
 							{isLast ? (
-								<Button variant={isDark ? 'secondary' : 'foreground'} onClick={() => changeStep(0, true)}>
+								<Button variant={isDark ? 'secondary' : 'foreground'} onClick={replay}>
 									{labels.startOver}
 								</Button>
 							) : (
@@ -530,8 +348,8 @@ export const SelectionFunnel = ({
 							)}
 						</div>
 					</div>
-				</TabsPrimitive.Content>
-			</TabsPrimitive.Root>
+				</div>
+			</div>
 		</div>
 	);
 };

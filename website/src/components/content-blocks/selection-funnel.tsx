@@ -3,7 +3,6 @@ import { WIDE_BREAKOUT_CLASSES } from '@/components/storyblok/journal/rich-text/
 import type { SelectionFunnel } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteLanguage } from '@/lib/i18n/utils';
 import { getSelectionFunnelStatsAction } from '@/modules/transparency/transparency.actions';
-import type { SelectionFunnelStats } from '@/modules/transparency/transparency.types';
 import { cn } from '@socialincome/design-system/cn';
 import { SelectionFunnel as SelectionFunnelView } from '@socialincome/design-system/data-display/selection-funnel/selection-funnel';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
@@ -20,21 +19,11 @@ type Props = {
 // The map shows seven stages; further steps would have no picture
 const MAX_STEPS = 7;
 
-// The map's countries, in the order of the title; the fourth step shows them as flags after its name
-const COUNTRY_CODES = ['SL', 'GH', 'LR'];
-const COUNTRIES_STEP = 3;
+// What editors may write in braces, as in {poolCount}
+const COUNT_KEYS = ['partnerCount', 'communityCount', 'poolCount', 'recipientCount', 'programCount'] as const;
+type CountKey = (typeof COUNT_KEYS)[number];
 
-// Nothing records communities, so editors type that number in
-type CountKey = keyof SelectionFunnelStats | 'communityCount';
-
-const PLACEHOLDER_REGEX = /\{(partnerCount|communityCount|poolCount|recipientCount|programCount)\}/g;
-
-const isCountKey = (key: string): key is CountKey =>
-	key === 'partnerCount' ||
-	key === 'communityCount' ||
-	key === 'poolCount' ||
-	key === 'recipientCount' ||
-	key === 'programCount';
+const PLACEHOLDER_REGEX = new RegExp(`\\{(${COUNT_KEYS.join('|')})\\}`, 'g');
 
 // A live number of 0 means the data is missing rather than that nobody is there, so the editor's number stands in
 const pickCount = (live: number | null | undefined, fallback: string | undefined) => {
@@ -58,23 +47,34 @@ export const SelectionFunnelBlock = async ({ blok, lang, placement = 'page' }: P
 	const stats = statsResult.success ? statsResult.data : null;
 	const counts: Record<CountKey, number | null> = {
 		partnerCount: pickCount(stats?.partnerCount, blok.partnerCount),
+		// Nothing records communities, so editors type that number in
 		communityCount: pickCount(null, blok.communityCount),
 		poolCount: pickCount(stats?.poolCount, blok.poolCount),
 		recipientCount: pickCount(stats?.recipientCount, blok.recipientCount),
 		programCount: pickCount(stats?.programCount, blok.programCount),
 	};
-	const format = new Intl.NumberFormat(lang);
+	// German follows Swiss conventions: 1’200
+	const format = new Intl.NumberFormat(lang === 'de' ? 'de-CH' : lang);
 	const regionNames = new Intl.DisplayNames(lang, { type: 'region' });
-	const countries = COUNTRY_CODES.map((code) => ({ code: code.toLowerCase(), name: regionNames.of(code) ?? code }));
-	// The flags stand for the country names on screen; the next button reads them out
-	const spokenName = (index: number) =>
-		index === COUNTRIES_STEP
-			? `${steps[index].name} ${new Intl.ListFormat(lang).format(countries.map(({ name }) => name))}`
-			: steps[index].name;
+	const listFormat = new Intl.ListFormat(lang);
+	// Editors type country codes ("SL, GH, LR"); the card shows their flags and reads out their names
+	const flagsOf = (countryCodes = '') => {
+		const codes = countryCodes.match(/[A-Za-z]{2}/g) ?? [];
+
+		const countries = codes.map((code) => ({
+			code: code.toLowerCase(),
+			name: regionNames.of(code.toUpperCase()) ?? code,
+		}));
+
+		return countries.length > 0 ? { countries, label: listFormat.format(countries.map(({ name }) => name)) } : undefined;
+	};
+	const spokenLabel = (index: number) =>
+		[steps[index].name, flagsOf(steps[index].countryCodes)?.label].filter(Boolean).join(' ');
 	// Editors write {poolCount} and the like into the texts; a number nobody knows keeps its placeholder, so they see it
 	const fill = (text = '') =>
 		text.replace(PLACEHOLDER_REGEX, (placeholder, key: string) => {
-			const count = isCountKey(key) ? counts[key] : null;
+			const countKey = COUNT_KEYS.find((candidate) => candidate === key);
+			const count = countKey ? counts[countKey] : null;
 
 			return count === null ? placeholder : format.format(count);
 		});
@@ -84,19 +84,19 @@ export const SelectionFunnelBlock = async ({ blok, lang, placement = 'page' }: P
 			title={blok.heading}
 			description={blok.intro}
 			appearance={blok.appearance === 'light' ? 'light' : 'dark'}
-			countries={countries}
 			steps={steps.map((step, index) => ({
-				name: step.name,
+				label: step.name,
 				number: fill(step.number),
-				title: fill(step.title),
 				text: fill(step.text),
-				nextLabel: steps[index + 1] ? t('selection-funnel.next', { name: spokenName(index + 1) }) : undefined,
+				source: step.source,
+				sourceNote: step.sourceNote,
+				flags: flagsOf(step.countryCodes),
+				nextLabel: steps[index + 1] ? t('selection-funnel.next', { name: spokenLabel(index + 1) }) : undefined,
 			}))}
 			labels={{
 				previous: t('selection-funnel.previous'),
 				next: t('selection-funnel.next-step'),
 				startOver: t('selection-funnel.start-over'),
-				programs: t('selection-funnel.programs'),
 			}}
 		/>
 	);
