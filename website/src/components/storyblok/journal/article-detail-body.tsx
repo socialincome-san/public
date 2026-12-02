@@ -41,7 +41,7 @@ export const ArticleDetailBody = async ({ story, slug, lang, currency }: Props) 
 				blok.component === 'africaMap' ? (
 					<AfricaMapBlock key={blok._uid} blok={blok} lang={lang} currency={currency} placement="article" />
 				) : (
-					<SelectionFunnelBlock key={blok._uid} blok={blok} lang={lang} placement="article" />
+					<SelectionFunnelBlock key={blok._uid} blok={blok} lang={lang} currency={currency} placement="article" />
 				),
 			]),
 	);

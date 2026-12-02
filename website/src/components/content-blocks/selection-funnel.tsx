@@ -1,23 +1,31 @@
 import { blockMargins } from '@/components/content-blocks/block-margins';
+import { StoryblokMarkdown } from '@/components/storyblok-markdown';
 import { WIDE_BREAKOUT_CLASSES } from '@/components/storyblok/journal/rich-text/image-with-caption';
 import type { SelectionFunnel } from '@/generated/storyblok/types/109655/storyblok-components';
-import type { WebsiteLanguage } from '@/lib/i18n/utils';
+import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
+import { getWebsitePublicPath } from '@/lib/storyblok/storyblok-paths';
 import { getSelectionFunnelStatsAction } from '@/modules/transparency/transparency.actions';
 import { cn } from '@socialincome/design-system/cn';
 import { SelectionFunnel as SelectionFunnelView } from '@socialincome/design-system/data-display/selection-funnel/selection-funnel';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
 import { storyblokEditable } from '@storyblok/react';
 import { getTranslations } from 'next-intl/server';
+import NextLink from 'next/link';
+import Markdown from 'react-markdown';
 
 type Props = {
 	blok: SelectionFunnel;
 	lang: WebsiteLanguage;
+	currency: WebsiteCurrency;
 	// On a page the block has margins of its own, in a journal article it sits in the text column
 	placement?: 'page' | 'article';
 };
 
 // The map shows seven stages; further steps would have no picture
 const MAX_STEPS = 7;
+
+// Nothing records communities yet; on average a local partner nominates this many
+const COMMUNITIES_PER_PARTNER = 1.4;
 
 // What editors may write in braces, as in {poolCount}
 const COUNT_KEYS = ['partnerCount', 'communityCount', 'poolCount', 'recipientCount', 'programCount'] as const;
@@ -37,7 +45,7 @@ const pickCount = (live: number | null | undefined, fallback: string | undefined
 	return digits !== '' && number > 0 ? number : null;
 };
 
-export const SelectionFunnelBlock = async ({ blok, lang, placement = 'page' }: Props) => {
+export const SelectionFunnelBlock = async ({ blok, lang, currency, placement = 'page' }: Props) => {
 	const steps = (blok.steps ?? []).slice(0, MAX_STEPS);
 	if (steps.length === 0) {
 		return null;
@@ -47,8 +55,10 @@ export const SelectionFunnelBlock = async ({ blok, lang, placement = 'page' }: P
 	const stats = statsResult.success ? statsResult.data : null;
 	const counts: Record<CountKey, number | null> = {
 		partnerCount: pickCount(stats?.partnerCount, blok.partnerCount),
-		// Nothing records communities, so editors type that number in
-		communityCount: pickCount(null, blok.communityCount),
+		communityCount: pickCount(
+			stats?.partnerCount ? Math.round(stats.partnerCount * COMMUNITIES_PER_PARTNER) : null,
+			blok.communityCount,
+		),
 		poolCount: pickCount(stats?.poolCount, blok.poolCount),
 		recipientCount: pickCount(stats?.recipientCount, blok.recipientCount),
 		programCount: pickCount(stats?.programCount, blok.programCount),
@@ -79,15 +89,35 @@ export const SelectionFunnelBlock = async ({ blok, lang, placement = 'page' }: P
 			return count === null ? placeholder : format.format(count);
 		});
 
+	// Markdown, so a word can link somewhere: [donations](/get-involved) leads to that page in the visitor's language
+	const renderText = (text: string) => (
+		<Markdown
+			components={{
+				p: ({ children }) => <>{children}</>,
+				a: ({ href = '', children }) =>
+					href.startsWith('/') ? (
+						<NextLink href={getWebsitePublicPath(lang, currency, href.replace(/^\/+/, ''))}>{children}</NextLink>
+					) : (
+						<a href={href} target="_blank" rel="noopener noreferrer">
+							{children}
+						</a>
+					),
+			}}
+		>
+			{text}
+		</Markdown>
+	);
+
 	const funnel = (
 		<SelectionFunnelView
 			title={blok.heading}
 			description={blok.intro}
+			cardTitle={blok.cardTitle ? <StoryblokMarkdown>{fill(blok.cardTitle)}</StoryblokMarkdown> : undefined}
 			appearance={blok.appearance === 'light' ? 'light' : 'dark'}
 			steps={steps.map((step, index) => ({
 				label: step.name,
 				number: fill(step.number),
-				text: fill(step.text),
+				text: renderText(fill(step.text)),
 				source: step.source,
 				sourceNote: step.sourceNote,
 				flags: flagsOf(step.countryCodes),

@@ -1116,6 +1116,7 @@ export interface RunwayMonthGrid {
 export interface SelectionFunnel {
   heading: string;
   intro?: string;
+  cardTitle?: string;
   steps?: SelectionFunnelStep[];
   appearance?: "" | "dark" | "light";
   wide?: boolean;

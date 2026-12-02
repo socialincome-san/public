@@ -199,7 +199,7 @@ const renderPageBlock = (
 		case 'videoText':
 			return <VideoTextBlock blok={block} />;
 		case 'selectionFunnel':
-			return <SelectionFunnelBlock blok={block} lang={lang} />;
+			return <SelectionFunnelBlock blok={block} lang={lang} currency={currency} />;
 		case 'runwayMonthGrid':
 			return <RunwayMonthGridBlock blok={block} lang={lang} />;
 		default:
