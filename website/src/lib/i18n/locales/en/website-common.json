@@ -86,7 +86,7 @@
 		"recipient-waiting-singular": "recipient waiting",
 		"recipient-waiting-plural": "recipients waiting",
 		"candidates-ready-to-enroll": "{count, plural, one {{count} candidate ready to enroll} other {{count} candidates ready to enroll}}",
-		"no-candidates": "There are currently no candidates",
+		"no-candidates": "No candidates awaiting funding",
 		"about": "About",
 		"view-details": "View details",
 		"teaser-title": "Locally Driven.",
