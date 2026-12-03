@@ -138,6 +138,27 @@ describe('contribution write attribution', () => {
 		);
 	});
 
+	test('updates instead when a parallel Stripe event created the payment event first', async () => {
+		const paymentEvent = { type: PaymentEventType.stripe, transactionId: 'ch_1' };
+		const data = { ...contribution, createdAt: record.createdAt };
+		mockWriteRepository.createContributionFromStripe.mockRejectedValueOnce(
+			Object.assign(new Error('Unique constraint failed'), { code: 'P2002' }),
+		);
+		mockFindPaymentEventByTransactionId
+			.mockResolvedValueOnce(null)
+			.mockResolvedValueOnce({ id: 'event-1', contribution: { id: 'contribution-1' } });
+
+		const result = await upsertFromStripeEvent(webhook, data, paymentEvent);
+
+		expect(result.success).toBe(true);
+		expect(mockWriteRepository.updateContributionFromStripe).toHaveBeenCalledWith(
+			webhook,
+			'contribution-1',
+			data,
+			paymentEvent,
+		);
+	});
+
 	test('only updates pending bank transfer contributions', async () => {
 		const audit = { actor: { type: 'system' as const, id: 'payment-files-import' }, source: 'system' as const };
 		const input = { type: PaymentEventType.bank_transfer, transactionId: 'ref-1', contribution };

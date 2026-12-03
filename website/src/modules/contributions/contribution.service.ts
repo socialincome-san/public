@@ -634,24 +634,42 @@ export const upsertFromStripeEvent = async (
 	contributionData: StripeContributionCreateData,
 	paymentEventData: PaymentEventCreateData,
 ): Promise<Result<ContributionRecord>> => {
-	try {
+	const writeContribution = async () => {
 		const existing = await contributionRepository.findPaymentEventByTransactionId(paymentEventData.transactionId);
-		const contribution = existing?.contribution
-			? await contributionWriteRepository.updateContributionFromStripe(
+
+		return existing?.contribution
+			? contributionWriteRepository.updateContributionFromStripe(
 					audit,
 					existing.contribution.id,
 					contributionData,
 					paymentEventData,
 				)
-			: await contributionWriteRepository.createContributionFromStripe(audit, contributionData, paymentEventData);
+			: contributionWriteRepository.createContributionFromStripe(audit, contributionData, paymentEventData);
+	};
 
-		return resultOk(toContributionRecord(contribution));
+	try {
+		return resultOk(toContributionRecord(await writeContribution()));
+	} catch (error) {
+		if (!isUniqueConstraintError(error)) {
+			console.error(error);
+
+			return resultFail('Could not create or update contribution from Stripe event');
+		}
+	}
+
+	// Stripe sends charge.succeeded and charge.updated within seconds; a parallel webhook may have
+	// created the payment event between our lookup and insert, so retry once as an update.
+	try {
+		return resultOk(toContributionRecord(await writeContribution()));
 	} catch (error) {
 		console.error(error);
 
 		return resultFail('Could not create or update contribution from Stripe event');
 	}
 };
+
+const isUniqueConstraintError = (error: unknown): boolean =>
+	typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002';
 
 export const upsertFromBankTransfer = async (
 	audit: AuditContext,
