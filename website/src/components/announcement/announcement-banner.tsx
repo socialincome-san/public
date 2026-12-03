@@ -26,12 +26,22 @@ const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 const useHasEnded = (endsAt: number | undefined) =>
 	useSyncExternalStore(
 		useCallback(
-			(onEnd: () => void) => {
-				const delay = endsAt === undefined ? 0 : endsAt - nowMs();
-				if (delay <= 0 || delay > MAX_TIMEOUT_MS) {
-					return () => undefined;
-				}
-				const timeout = window.setTimeout(onEnd, delay);
+			(onTimeout: () => void) => {
+				let timeout: number | undefined;
+				// An end further away is waited for in parts. After each, React reads the clock again.
+				const wait = () => {
+					const delay = endsAt === undefined ? 0 : endsAt - nowMs();
+					if (delay > 0) {
+						timeout = window.setTimeout(
+							() => {
+								onTimeout();
+								wait();
+							},
+							Math.min(delay, MAX_TIMEOUT_MS),
+						);
+					}
+				};
+				wait();
 
 				return () => window.clearTimeout(timeout);
 			},
@@ -39,6 +49,16 @@ const useHasEnded = (endsAt: number | undefined) =>
 		),
 		() => endsAt !== undefined && nowMs() >= endsAt,
 		() => false,
+	);
+
+const subscribeToNothing = () => () => undefined;
+
+// True while React takes over the markup of the server, false for everything it renders afterwards.
+const useIsHydrating = () =>
+	useSyncExternalStore(
+		subscribeToNothing,
+		() => false,
+		() => true,
 	);
 
 const linkTarget = ({ newTab }: { newTab: boolean }) =>
@@ -57,6 +77,7 @@ export const AnnouncementBanner = ({ announcement, labels }: Props) => {
 		() => false,
 	);
 	const ended = useHasEnded(endsAt);
+	const isHydrating = useIsHydrating();
 
 	if (isExcludedPage || dismissed || ended) {
 		return null;
@@ -67,8 +88,9 @@ export const AnnouncementBanner = ({ announcement, labels }: Props) => {
 		trackEvent(event, { banner_id: id, banner_style: style, link_target: target });
 
 	return (
-		// Hidden by the script of `SiteAnnouncement` until React knows what the visitor closed.
-		<div className="in-data-announcement-hidden:hidden">
+		// Hidden by the script of `SiteAnnouncement` until React knows what the visitor closed. Only until then: the
+		// script judged the announcement the page was loaded with, and its mark on <html> stays when another one follows.
+		<div className={isHydrating ? 'in-data-announcement-hidden:hidden' : undefined}>
 			<AnnouncementBar
 				label={labels.region}
 				variant={style}

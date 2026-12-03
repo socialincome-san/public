@@ -143,6 +143,21 @@ describe('AnnouncementBanner', () => {
 		expect(page.bar()).toBeNull();
 	});
 
+	it('disappears at an end further away than a timer can wait', () => {
+		const loadedAt = Date.UTC(2026, 11, 1);
+		const endsAt = Date.UTC(2026, 11, 31, 22, 59);
+		jest.useFakeTimers({ now: loadedAt });
+		const page = loadPage({ endsAt });
+
+		page.act(() => jest.advanceTimersByTime(endsAt - loadedAt - 1));
+
+		expect(page.bar()).not.toBeNull();
+
+		page.act(() => jest.advanceTimersByTime(1));
+
+		expect(page.bar()).toBeNull();
+	});
+
 	it('stays without an end and with one further away than a timer can wait', () => {
 		jest.useFakeTimers({ now: Date.UTC(2026, 11, 1) });
 		const withoutEnd = loadPage();
@@ -186,6 +201,10 @@ describe('AnnouncementBanner', () => {
 		page.close();
 
 		expect(loadPage({ id: 'f6e5d4c3b2a1' }).bar()).not.toBeNull();
+	});
+
+	it('is not hidden by the mark the script left for the announcement the page was loaded with', () => {
+		expect(loadPage().bar()?.closest('[class*="announcement-hidden"]')).toBeNull();
 	});
 
 	it('has no close button when editors switched it off', () => {

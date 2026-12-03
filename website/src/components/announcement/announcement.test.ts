@@ -133,6 +133,34 @@ describe('getAnnouncement', () => {
 		]);
 	});
 
+	it('keeps nested blocks, such as the items of a list, apart and the fragments of a word together', () => {
+		const item = (...content: StoryblokRichTextDoc['content']): StoryblokRichTextDoc['content'][number] => ({
+			type: 'list_item',
+			content: [{ type: 'paragraph', content }],
+		});
+		const announcement = announcementFor({
+			announcementText: doc(
+				{ type: 'paragraph', content: [{ type: 'text', text: 'Year-end:' }] },
+				{
+					type: 'bullet_list',
+					content: [
+						item({ type: 'text', text: 'Donate' }),
+						item({ type: 'text', text: 'to' }, { type: 'text', text: 'day', marks: [{ type: 'bold' }] }),
+					],
+				},
+			),
+		});
+
+		expect(announcement?.text).toEqual([
+			{ text: 'Year-end:' },
+			{ text: ' ' },
+			{ text: 'Donate' },
+			{ text: ' ' },
+			{ text: 'to' },
+			{ text: 'day', bold: true },
+		]);
+	});
+
 	it('has a button for the donation form or for a link, and none without a label or target', () => {
 		const link: NonNullable<Layout['announcementLink']> = {
 			fieldtype: 'multilink',

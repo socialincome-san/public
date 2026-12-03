@@ -1,4 +1,5 @@
 import { type Page } from '@playwright/test';
+import { expectNoA11yViolations } from '../../a11y';
 import { expect, test } from '../../test';
 
 test.use({ seed: false });
@@ -34,6 +35,7 @@ test('website announcement: is shown above the header on pages of its currency',
 	expect(bar?.y).toBe(0);
 	expect(bar?.width).toBe(page.viewportSize()?.width);
 	expect(header?.y).toBeGreaterThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0));
+	await expectNoA11yViolations(page);
 
 	await page.goto('/de/eur');
 
@@ -58,6 +60,7 @@ test('website announcement: shows two lines of text at most on a phone', async (
 	const header = await page.getByRole('navigation').first().boundingBox();
 
 	expect(header?.y).toBeGreaterThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0));
+	await expectNoA11yViolations(page);
 });
 
 test('website announcement: is not shown for another currency, on the login or in the portal', async ({ page }) => {
@@ -92,6 +95,18 @@ test('website announcement: closing it survives a reload and sets no cookie', as
 
 	await expect(page.getByRole('main')).toBeVisible();
 	await expect(page.getByRole('region', { name: 'Mitteilung' })).toHaveCount(0);
+});
+
+test('website announcement: the mark of an earlier one does not hide it', async ({ page }) => {
+	await page.goto('/en/eur');
+
+	await expect(announcement(page)).toBeVisible();
+
+	// What the script leaves on a page loaded with an announcement that was closed or has ended. It stays when the
+	// visitor moves on without a reload and gets the next announcement.
+	await page.evaluate(() => document.documentElement.setAttribute('data-announcement-hidden', ''));
+
+	await expect(announcement(page)).toBeVisible();
 });
 
 test('website announcement: without storage, closing it lasts until the page is reloaded', async ({ page }) => {
@@ -141,4 +156,5 @@ test('website announcement: its donate button opens the donation form above it',
 	await expect(page.getByRole('dialog')).toBeVisible();
 	// The form covers the page: the announcement is out of reach while it is open
 	await expect(announcement(page)).toHaveCount(0);
+	await expectNoA11yViolations(page);
 });

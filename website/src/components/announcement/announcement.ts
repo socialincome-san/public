@@ -6,7 +6,7 @@ import { storyblokRichtextToPlainText } from '@/lib/storyblok/storyblok-richtext
 import { resolveStoryblokLink } from '@/lib/storyblok/storyblok-utils';
 import { createHash } from 'node:crypto';
 
-type RichTextNode = StoryblokRichTextDoc['content'][number];
+type RichTextNode = StoryblokRichTextDoc | StoryblokRichTextDoc['content'][number];
 
 const STYLES = ['info', 'highlight', 'urgent'] as const;
 
@@ -64,7 +64,17 @@ const toTextSegments = (node: RichTextNode, websiteBasePath: string): Announceme
 		return [{ text: node.attrs.emoji }];
 	}
 
-	return 'content' in node && node.content ? node.content.flatMap((child) => toTextSegments(child, websiteBasePath)) : [];
+	if (!('content' in node) || !node.content) {
+		return [];
+	}
+	// The children of a paragraph or heading are fragments of one run of text, e.g. a bold syllable. Those of
+	// everything else are blocks, such as paragraphs or the items of a list, which follow each other on one line.
+	const separator = node.type === 'paragraph' || node.type === 'heading' ? [] : [{ text: ' ' }];
+
+	return node.content.flatMap((child, index) => [
+		...(index > 0 ? separator : []),
+		...toTextSegments(child, websiteBasePath),
+	]);
 };
 
 const getAction = (layout: Layout, lang: WebsiteLanguage, currency: WebsiteCurrency): AnnouncementAction | undefined => {
@@ -108,11 +118,7 @@ export const getAnnouncement = (
 			.digest('hex')
 			.slice(0, 12),
 		style: STYLES.find((style) => style === layout.announcementStyle) ?? 'info',
-		text: text.content.flatMap((block, index) => [
-			// Paragraphs follow each other on one line
-			...(index > 0 ? [{ text: ' ' }] : []),
-			...toTextSegments(block, websiteBasePath),
-		]),
+		text: toTextSegments(text, websiteBasePath),
 		action: getAction(layout, lang, currency),
 		startsAt: toTimestamp(layout.announcementStart),
 		endsAt: toTimestamp(layout.announcementEnd),
