@@ -23,6 +23,7 @@ export const StoryblokPreviewLocalPartnerPage = async ({
 }: Props) => {
 	return await StoryblokPreviewStory<LocalPartnerStory>({
 		storyPath,
+		component: 'Local Partner',
 		lang,
 		previewRoutePath,
 		searchParams,

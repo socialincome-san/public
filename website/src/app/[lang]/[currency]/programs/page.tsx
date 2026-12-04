@@ -3,7 +3,7 @@ import { getPageMetadata } from '@/app/[lang]/[currency]/page-metadata';
 import { getProgramsOverviewBlocks } from '@/components/storyblok/program/program.utils';
 import { ProgramsOverviewPage } from '@/components/storyblok/program/programs-overview-page';
 import type { ProgramOverview } from '@/generated/storyblok/types/109655/storyblok-components';
-import { toWebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
+import { toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
 import { getProgramsOverviewStoryPath } from '@/lib/storyblok/storyblok-paths';
 import { getPageStoryMetadata } from '@/lib/storyblok/storyblok-richtext';
 import { getStoryblokMetadataImage, getTitleAndTextMetadata } from '@/lib/storyblok/storyblok-utils';
@@ -12,7 +12,7 @@ import type { ISbStoryData } from '@storyblok/js';
 import { notFound } from 'next/navigation';
 
 export const generateMetadata = async ({ params }: DefaultLayoutProps) => {
-	const lang = (await params).lang as WebsiteLanguage;
+	const lang = toWebsiteLanguage((await params).lang);
 	const overviewResult = await getStoryWithFallback<ISbStoryData<ProgramOverview>>(getProgramsOverviewStoryPath(), lang);
 	if (!overviewResult.success) {
 		return getPageMetadata(lang, 'programs', {});
@@ -41,7 +41,7 @@ export default async function ProgramsOverviewRoute({ params, searchParams }: De
 	return (
 		<ProgramsOverviewPage
 			overview={overviewResult.data}
-			lang={lang as WebsiteLanguage}
+			lang={toWebsiteLanguage(lang)}
 			currency={toWebsiteCurrency(currency)}
 			searchParams={searchParams}
 		/>

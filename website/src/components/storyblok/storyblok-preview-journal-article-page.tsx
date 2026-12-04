@@ -33,6 +33,7 @@ export const StoryblokPreviewJournalArticlePage = async ({
 
 	return await StoryblokPreviewStory<ISbStoryData<JournalArticle>>({
 		storyPath,
+		component: 'article',
 		lang,
 		previewRoutePath,
 		searchParams,

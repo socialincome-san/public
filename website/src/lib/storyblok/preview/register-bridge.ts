@@ -5,10 +5,9 @@ import {
 	STANDARD_ARTICLE_RELATIONS,
 	STANDARD_STORY_RELATIONS,
 } from '@/lib/storyblok/storyblok-relations';
-import type { ISbStoryData } from '@storyblok/js';
 
 type RegisterBridgeParams = {
-	onInput: (story: ISbStoryData) => void;
+	onInput: (story: unknown) => void;
 };
 
 // Without these the editor sends every relation as a bare uuid on each keystroke, and pages that expect resolved
@@ -37,7 +36,7 @@ export const registerStoryblokBridge = ({ onInput }: RegisterBridgeParams) => {
 			if (!event?.story) {
 				return;
 			}
-			onInput(event.story as ISbStoryData);
+			onInput(event.story);
 		});
 	});
 };

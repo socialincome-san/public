@@ -130,7 +130,7 @@ export type StoryblokReadOnlyClient = {
 		responsePage?: number;
 		responsePerPage?: number;
 	}>;
-	getStoryDraft: (summary: StoryblokStorySummary) => Promise<StoryblokDraftStoryResponse>;
+	getStoryDraft: (summary: StoryblokStorySummary) => Promise<StoryblokDraftStoryResponse | null>;
 	getPublishedStory?: (summary: StoryblokStorySummary) => Promise<StoryblokPublishedStoryResponse | null>;
 };
 

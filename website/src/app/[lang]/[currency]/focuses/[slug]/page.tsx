@@ -4,8 +4,7 @@ import { getPublishedSlugParams } from '@/app/[lang]/[currency]/published-slug-p
 import type { SearchParamsPageProps } from '@/app/page-props';
 import { pickCommunityPage } from '@/components/community/pick-community-page';
 import { FocusDetail } from '@/components/storyblok/focus/focus-detail';
-import type { WebsiteLanguage } from '@/lib/i18n/utils';
-import { toWebsiteCurrency } from '@/lib/i18n/utils';
+import { toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
 import { getTitleAndTextMetadata } from '@/lib/storyblok/storyblok-utils';
 import { getCommunityPanelData } from '@/modules/community/community.cache';
 import { getFocusBySlug } from '@/modules/storyblok-content/storyblok-content.cache';
@@ -21,7 +20,7 @@ export const generateMetadata = async ({ params }: DefaultLayoutPropsWithSlug) =
 	const focusResult = await getFocusBySlug(slug, lang);
 
 	return getPageMetadata(
-		lang as WebsiteLanguage,
+		toWebsiteLanguage(lang),
 		`focuses/${slug}`,
 		focusResult.success ? getTitleAndTextMetadata(focusResult.data) : {},
 	);
@@ -44,7 +43,7 @@ export default async function FocusPage({ params, searchParams }: FocusPageProps
 	return (
 		<FocusDetail
 			focus={focusResult.data}
-			lang={lang as WebsiteLanguage}
+			lang={toWebsiteLanguage(lang)}
 			currency={toWebsiteCurrency(currency)}
 			searchParams={searchParams}
 			community={communityResult.success ? communityResult.data : null}

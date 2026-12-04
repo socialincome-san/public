@@ -9,7 +9,7 @@ import { getMessages, getTranslations } from 'next-intl/server';
 import { questionnaireLabelKeys } from './config';
 import { ImpactMeasurementFilters } from './filters';
 import { FILTER_PREFIX, ImpactFilterQueryParams } from './filters.constants';
-import { toSelectedFilterTokens } from './filters.server';
+import { isEnumValue, toSelectedFilterTokens } from './filters.server';
 
 type ImpactMeasurementFilterSectionProps = {
 	lang: string;
@@ -48,8 +48,9 @@ export const ImpactMeasurementFilterSection = async ({ lang, searchParams }: Imp
 	const localizedQuestionnaireOptions = filterOptions.questionnaires.map((questionnaire) => ({
 		value: questionnaire.value,
 		label: t(
-			questionnaireLabelKeys[questionnaire.value as SurveyQuestionnaire] ??
-				'survey.impactMeasurement.questionnaires.fallback',
+			isEnumValue(SurveyQuestionnaire, questionnaire.value)
+				? questionnaireLabelKeys[questionnaire.value]
+				: 'survey.impactMeasurement.questionnaires.fallback',
 		),
 	}));
 	const localizedCountryOptions = filterOptions.countries.map((country) => ({

@@ -103,10 +103,10 @@ jest.mock('@/modules/users/user.service', () => ({
 }));
 
 const mockSyncStripeSubscription = jest.mocked(syncStripeSubscription);
-const mockRetrieveStripeSubscription = retrieveStripeSubscription as jest.Mock;
-const mockCreateStripePrice = createStripePrice as jest.Mock;
-const mockUpdateStripeSubscription = updateStripeSubscription as jest.Mock;
-const mockFindOwnedActiveStripeSubscription = stripePaymentRepository.findOwnedActiveStripeSubscription as jest.Mock;
+const mockRetrieveStripeSubscription: jest.Mock = jest.mocked(retrieveStripeSubscription);
+const mockCreateStripePrice: jest.Mock = jest.mocked(createStripePrice);
+const mockUpdateStripeSubscription: jest.Mock = jest.mocked(updateStripeSubscription);
+const mockFindOwnedActiveStripeSubscription = jest.mocked(stripePaymentRepository.findOwnedActiveStripeSubscription);
 const audit = {
 	actor: { type: 'contributor' as const, id: 'contributor_1', name: 'Ada Lovelace' },
 	source: 'website' as const,

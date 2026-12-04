@@ -11,12 +11,21 @@ export default [
 			'eslint.config.mjs',
 			'eslint-rules/**',
 			'prettier.config.cjs',
+			'jest.config.cjs',
+			'knip.config.ts',
 			'storybook-static/**',
 			'playwright-report/**',
 			'test-results/**',
 		],
 	},
 	...config('react'),
+	{
+		// Inline comments could switch rules off, so there are no exceptions.
+		linterOptions: { noInlineConfig: true },
+		rules: {
+			'@typescript-eslint/no-unsafe-type-assertion': 'error',
+		},
+	},
 	{
 		plugins: {
 			'@typescript-eslint': tseslint.plugin,

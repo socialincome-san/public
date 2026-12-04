@@ -1,4 +1,4 @@
-const mockGet = jest.fn();
+const mockGet = jest.fn<Promise<unknown>, [string, StoryblokRequestParams]>();
 const mockStoryblokClient = jest.fn().mockImplementation(() => ({ get: mockGet, getAll: jest.fn() }));
 
 jest.mock('@storyblok/js', () => ({
@@ -51,7 +51,7 @@ describe('fetchPublishedStoryblokArticles', () => {
 				cache: { type: 'none', cv: 'manual' },
 			}),
 		);
-		const requests = mockGet.mock.calls as unknown as [string, StoryblokRequestParams][];
+		const requests = mockGet.mock.calls;
 		expect(requests[0]?.[1]).toEqual(
 			expect.objectContaining({ language: 'en', version: 'published', content_type: 'article' }),
 		);
