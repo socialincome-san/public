@@ -4,6 +4,14 @@
 	},
 	"overview": {
 		"all": "Alle",
+		"type-nav-label": "Artikeltyp",
+		"type-descriptions": {
+			"all": "Alles, das Neueste zuerst",
+			"perspectives": "Essays und Meinungen aus unserem Team",
+			"field-notes": "Berichte aus Sierra Leone, Ghana und Liberia",
+			"news-analysis": "Was es für Cash Transfers bedeutet",
+			"resources": "Leitfäden, Daten und Downloads"
+		},
 		"title": "Journal",
 		"description": "News, Insights und Einblicke in die Arbeit von Social Income.",
 		"editors": "Mitwirkende Redakteure",

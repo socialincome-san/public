@@ -4,6 +4,14 @@
 	},
 	"overview": {
 		"all": "Tutti",
+		"type-nav-label": "Tipo di articolo",
+		"type-descriptions": {
+			"all": "Tutto, dal più recente",
+			"perspectives": "Saggi e opinioni del nostro team",
+			"field-notes": "Resoconti da Sierra Leone, Ghana e Liberia",
+			"news-analysis": "Cosa significa per i trasferimenti di denaro",
+			"resources": "Guide, dati e download"
+		},
 		"title": "Giornale",
 		"description": "Storie e aggiornamenti sul nostro percorso per creare un impatto.",
 		"editors": "Redattori collaboratori",

@@ -4,6 +4,14 @@
 	},
 	"overview": {
 		"all": "All",
+		"type-nav-label": "Article type",
+		"type-descriptions": {
+			"all": "Everything, newest first",
+			"perspectives": "Essays and opinions from our team",
+			"field-notes": "Reports from Sierra Leone, Ghana and Liberia",
+			"news-analysis": "What it means for cash transfers",
+			"resources": "Guides, data and downloads"
+		},
 		"title": "Journal",
 		"description": "Stories, insights and updates on our journey to create impact.",
 		"editors": "Contributing Editors",
