@@ -54,6 +54,7 @@ jest.mock('@/integrations/stripe/stripe.integration', () => ({
 			interval: 'monthly',
 		};
 	},
+	resolveStripeCheckoutSessionIdForCharge: jest.fn(),
 	resolveStripeResourceId: (value: string | { id: string } | null | undefined) =>
 		typeof value === 'string' ? value : (value?.id ?? null),
 	retrieveStripeCharge: jest.fn(),
