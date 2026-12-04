@@ -6,9 +6,16 @@ import Image from 'next/image';
 import NextLink from 'next/link';
 import { type PointerEvent } from 'react';
 import { cn } from '../../../cn';
-import { Badge } from '../../data-display/badge/badge';
 import { CountryFlag } from '../../data-display/country-flag/country-flag';
-import { type SiteMenuEntry, type SiteMenuFooter, type SiteMenuGroup, type SiteMenuLink } from './site-header';
+import {
+	currentLineStyles,
+	entryContainsCurrent,
+	isCurrentHref,
+	type SiteMenuEntry,
+	type SiteMenuFooter,
+	type SiteMenuGroup,
+	type SiteMenuLink,
+} from './site-header';
 
 // Dropdowns open on click only, so pointer movement must not toggle them
 const preventHoverOpen = (event: PointerEvent) => {
@@ -16,20 +23,31 @@ const preventHoverOpen = (event: PointerEvent) => {
 };
 
 const itemClassName =
-	'hover:bg-muted data-[state=open]:bg-muted flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-bold transition-colors';
+	'hover:bg-muted data-[state=open]:bg-muted flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-bold whitespace-nowrap transition-colors';
 
 const columnSurfaces = ['bg-card', 'bg-backstage', 'bg-banner-yellow'];
 
 const linkTarget = ({ newTab }: Pick<SiteMenuLink, 'newTab'>) =>
 	newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {};
 
-const ArrowLink = ({ label, href, muted = false }: { label: string; href: string; muted?: boolean }) => (
-	<NavigationMenu.Link asChild>
+const ArrowLink = ({
+	label,
+	href,
+	muted = false,
+	currentHref,
+}: {
+	label: string;
+	href: string;
+	muted?: boolean;
+	currentHref?: string;
+}) => (
+	<NavigationMenu.Link asChild active={isCurrentHref(href, currentHref)}>
 		<NextLink
 			href={href}
 			className={cn(
 				'hover:text-foreground group inline-flex items-center gap-1.5 text-sm font-bold transition-colors',
 				muted && 'text-muted-foreground',
+				isCurrentHref(href, currentHref) && currentLineStyles.inline,
 			)}
 		>
 			{label}
@@ -38,12 +56,15 @@ const ArrowLink = ({ label, href, muted = false }: { label: string; href: string
 	</NavigationMenu.Link>
 );
 
-const RowLink = ({ link }: { link: SiteMenuLink }) => (
-	<NavigationMenu.Link asChild>
+const RowLink = ({ link, currentHref }: { link: SiteMenuLink; currentHref?: string }) => (
+	<NavigationMenu.Link asChild active={isCurrentHref(link.href, currentHref)}>
 		<NextLink
 			href={link.href}
 			{...linkTarget(link)}
-			className="group flex items-center justify-between gap-2 py-2 text-sm font-bold"
+			className={cn(
+				'group flex items-center justify-between gap-2 py-2 text-sm font-bold',
+				isCurrentHref(link.href, currentHref) && currentLineStyles.row,
+			)}
 		>
 			{link.label}
 			<ArrowRight className="size-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -51,12 +72,13 @@ const RowLink = ({ link }: { link: SiteMenuLink }) => (
 	</NavigationMenu.Link>
 );
 
-const GroupColumn = ({ group, surface }: { group: SiteMenuGroup; surface?: string }) => (
+const GroupColumn = ({ group, surface, currentHref }: { group: SiteMenuGroup; surface?: string; currentHref?: string }) => (
 	<section className={cn('flex flex-col gap-4 p-8', surface)}>
 		<div className="flex justify-between gap-4">
-			<div className="flex flex-col items-start gap-4">
+			<div>
 				<h3 className="text-primary text-2xl">{group.label}</h3>
-				{group.badge && <Badge variant="primary-outline">{group.badge}</Badge>}
+				{/* Not muted: grey falls short of the contrast minimum on the coloured columns */}
+				{group.note && <p className="mt-1 text-sm">{group.note}</p>}
 			</div>
 			{group.illustrationSrc && (
 				<Image src={group.illustrationSrc} alt="" width={112} height={112} className="size-28 object-contain" />
@@ -65,30 +87,33 @@ const GroupColumn = ({ group, surface }: { group: SiteMenuGroup; surface?: strin
 		<ul className="divide-foreground/12 border-foreground/12 divide-y border-y">
 			{group.links.map((link) => (
 				<li key={link.id}>
-					<RowLink link={link} />
+					<RowLink link={link} currentHref={currentHref} />
 				</li>
 			))}
 		</ul>
 		{group.overview && (
 			<div className="mt-2">
-				<ArrowLink {...group.overview} />
+				<ArrowLink {...group.overview} currentHref={currentHref} />
 			</div>
 		)}
 	</section>
 );
 
-const DropdownFooter = ({ footer }: { footer: SiteMenuFooter }) => (
+const DropdownFooter = ({ footer, currentHref }: { footer: SiteMenuFooter; currentHref?: string }) => (
 	<div className="flex items-center gap-3 px-8 py-4">
 		{footer.label && <span className="text-sm font-bold">{footer.label}</span>}
 		{footer.links && footer.links.length > 0 && (
 			<ul className="flex flex-1 items-center gap-6">
 				{footer.links.map((link) => (
 					<li key={link.id}>
-						<NavigationMenu.Link asChild>
+						<NavigationMenu.Link asChild active={isCurrentHref(link.href, currentHref)}>
 							<NextLink
 								href={link.href}
 								{...linkTarget(link)}
-								className="text-muted-foreground hover:text-foreground flex items-center gap-2 text-sm font-bold transition-colors"
+								className={cn(
+									'text-muted-foreground hover:text-foreground flex items-center gap-2 text-sm font-bold transition-colors',
+									isCurrentHref(link.href, currentHref) && currentLineStyles.inline,
+								)}
 							>
 								{link.country && <CountryFlag country={link.country} size="sm" decorative />}
 								{link.label}
@@ -98,23 +123,24 @@ const DropdownFooter = ({ footer }: { footer: SiteMenuFooter }) => (
 				))}
 			</ul>
 		)}
-		{footer.overview && <ArrowLink {...footer.overview} muted />}
+		{footer.overview && <ArrowLink {...footer.overview} muted currentHref={currentHref} />}
 	</div>
 );
 
 type SiteMenuDesktopProps = {
 	entries: SiteMenuEntry[];
+	currentHref?: string;
 };
 
-export const SiteMenuDesktop = ({ entries }: SiteMenuDesktopProps) => (
+export const SiteMenuDesktop = ({ entries, currentHref }: SiteMenuDesktopProps) => (
 	<NavigationMenu.Root>
 		<NavigationMenu.List className="flex items-center gap-1">
 			{entries.map((entry) =>
 				entry.type === 'link' ? (
 					<NavigationMenu.Item key={entry.id}>
-						<NavigationMenu.Link asChild>
+						<NavigationMenu.Link asChild active={isCurrentHref(entry.href, currentHref)}>
 							<NextLink href={entry.href} {...linkTarget(entry)} className={itemClassName}>
-								{entry.label}
+								<span className={cn(isCurrentHref(entry.href, currentHref) && currentLineStyles.inline)}>{entry.label}</span>
 							</NextLink>
 						</NavigationMenu.Link>
 					</NavigationMenu.Item>
@@ -123,9 +149,10 @@ export const SiteMenuDesktop = ({ entries }: SiteMenuDesktopProps) => (
 						<NavigationMenu.Trigger
 							onPointerMove={preventHoverOpen}
 							onPointerLeave={preventHoverOpen}
+							aria-current={entryContainsCurrent(entry, currentHref) ? 'true' : undefined}
 							className={cn('group', itemClassName)}
 						>
-							{entry.label}
+							<span className={cn(entryContainsCurrent(entry, currentHref) && currentLineStyles.inline)}>{entry.label}</span>
 							<ChevronDown className="size-3.5 transition-transform duration-150 group-data-[state=open]:rotate-180" />
 						</NavigationMenu.Trigger>
 
@@ -144,10 +171,15 @@ export const SiteMenuDesktop = ({ entries }: SiteMenuDesktopProps) => (
 									)}
 								>
 									{entry.groups.map((group, index) => (
-										<GroupColumn key={group.id} group={group} surface={columnSurfaces[index % columnSurfaces.length]} />
+										<GroupColumn
+											key={group.id}
+											group={group}
+											surface={columnSurfaces[index % columnSurfaces.length]}
+											currentHref={currentHref}
+										/>
 									))}
 								</div>
-								{entry.footer && <DropdownFooter footer={entry.footer} />}
+								{entry.footer && <DropdownFooter footer={entry.footer} currentHref={currentHref} />}
 							</div>
 						</NavigationMenu.Content>
 					</NavigationMenu.Item>

@@ -9,7 +9,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Desktop main navigation. Dropdowns open on click and show up to three coloured columns, each with an optional badge, illustration and overview link, above an optional footer bar.',
+					'Desktop main navigation. Dropdowns open on click and show up to three coloured columns, each with an optional note, illustration and overview link, above an optional footer bar.',
 			},
 		},
 	},
@@ -39,7 +39,6 @@ export const Default: Story = {
 					{
 						id: 'programs',
 						label: 'Programs',
-						badge: '19 active programs',
 						links: [
 							{ id: 'mothers', label: 'Mothers and Newborns', href: '/en/usd/programs/mothers' },
 							{ id: 'skills', label: 'Skills for Sustainability', href: '/en/usd/programs/skills' },
@@ -49,14 +48,12 @@ export const Default: Story = {
 					{
 						id: 'focuses',
 						label: 'Our focus areas',
-						badge: '16 focus areas',
 						links: [{ id: 'poverty', label: 'Poverty', href: '/en/usd/focuses/poverty' }],
 						overview: { label: 'Show all 16', href: '/en/usd/focuses' },
 					},
 					{
 						id: 'local-partners',
 						label: 'Local Partners',
-						badge: '16 partners',
 						links: [{ id: 'aurora', label: 'Aurora Foundation', href: '/en/usd/local-partners/aurora' }],
 						overview: { label: 'Show all 16', href: '/en/usd/local-partners' },
 					},
@@ -78,7 +75,7 @@ export const Default: Story = {
 					{
 						id: 'individual',
 						label: 'For individuals',
-						badge: '7,148 donors',
+						note: '7,148 donors',
 						illustrationSrc,
 						links: [
 							{ id: 'campaigns', label: 'Current campaigns', href: '/en/usd/campaigns' },
@@ -94,6 +91,7 @@ export const Default: Story = {
 					{
 						id: 'ngo',
 						label: 'For NGOs',
+						note: '16 NGOs',
 						illustrationSrc,
 						links: [{ id: 'partner', label: 'Become a local partner', href: '/en/usd/local-partners' }],
 					},
@@ -108,7 +106,7 @@ export const Default: Story = {
 					{
 						id: 'organisation',
 						label: 'Social Income',
-						badge: '65 volunteers',
+						note: '65 volunteers',
 						links: [{ id: 'team', label: 'Our Team', href: '/en/usd/people' }],
 					},
 				],
