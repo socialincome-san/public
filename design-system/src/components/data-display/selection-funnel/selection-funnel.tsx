@@ -176,7 +176,10 @@ export const SelectionFunnel = ({
 
 	const [selectedStep, setSelectedStep] = useState(firstStep);
 	// The list may have got shorter since the step was chosen
-	const step = Math.min(selectedStep, total - 1);
+	const step = Math.max(0, Math.min(selectedStep, total - 1));
+	if (selectedStep !== step) {
+		setSelectedStep(step);
+	}
 	// Restarts the progress line each time the step changes
 	const [run, setRun] = useState(0);
 	const [stopped, setStopped] = useState(false);
@@ -197,7 +200,7 @@ export const SelectionFunnel = ({
 	const swipeRef = useRef<{ x: number; y: number; swiped: boolean } | null>(null);
 	const { canvasRef, isInView, isRunning, showStep, redraw } = useSelectionFunnelMap({
 		rootRef,
-		initialStep: firstStep,
+		step,
 		reducedMotion,
 		labels,
 	});

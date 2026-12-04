@@ -52,7 +52,8 @@ const DOTS_RETRY_MS = 3000;
 type Options = {
 	// Watched to load the dots when it comes close and to run the map only while it is on screen
 	rootRef: RefObject<HTMLElement | null>;
-	initialStep: number;
+	// The map starts on this step; later it follows `showStep`, and this only when the two differ
+	step: number;
 	reducedMotion: boolean;
 	// Under the pool, and under the two circles of the last step
 	labels: { pool: string; candidates: string; recipients: string };
@@ -62,7 +63,7 @@ type Options = {
  * Draws the selection funnel's map on a canvas and animates it from step to step. Everything per frame lives in refs,
  * so the map never re-renders the card; the card only tells it which step to show.
  */
-export const useSelectionFunnelMap = ({ rootRef, initialStep, reducedMotion, labels }: Options) => {
+export const useSelectionFunnelMap = ({ rootRef, step, reducedMotion, labels }: Options) => {
 	const [scene, setScene] = useState<Scene | null>(null);
 	const [isNear, setIsNear] = useState(false);
 	// null until the browser has looked
@@ -71,20 +72,20 @@ export const useSelectionFunnelMap = ({ rootRef, initialStep, reducedMotion, lab
 	const [loadAttempt, setLoadAttempt] = useState(0);
 
 	const canvasRef = useRef<HTMLCanvasElement>(null);
-	const stepRef = useRef(initialStep);
+	const stepRef = useRef(step);
 	const reducedMotionRef = useRef(reducedMotion);
 	const animationRef = useRef<Animation>({
 		clock: 0,
-		camera: { camera: STEP_CAMERAS[initialStep], velocity: STILL },
-		previousStep: initialStep,
+		camera: { camera: STEP_CAMERAS[step], velocity: STILL },
+		previousStep: step,
 		stepChangedAt: -CROSSFADE_MS,
 		introStart: null,
-		introPending: initialStep === 0,
-		gather: initialStep >= POOL_STEP ? 1 : 0,
+		introPending: step === 0,
+		gather: step >= POOL_STEP ? 1 : 0,
 		drawStart: 0,
 		drawMs: 0,
 		drawSeed: newSeed(),
-		drawVisibility: initialStep === DRAW_STEP ? 1 : 0,
+		drawVisibility: step === DRAW_STEP ? 1 : 0,
 		nextDrawSeed: null,
 	});
 
@@ -174,6 +175,13 @@ export const useSelectionFunnelMap = ({ rootRef, initialStep, reducedMotion, lab
 		}
 		stepRef.current = next;
 	};
+
+	// The card moved to a step without `showStep`, as when its list got shorter than the step on the map
+	useEffect(() => {
+		if (stepRef.current !== step) {
+			showStep(step);
+		}
+	});
 
 	// Picks other people from the same pool, once the recipients of the last draw are back in it
 	const redraw = () => {
