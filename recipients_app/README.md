@@ -8,7 +8,7 @@ Mobile App for Recipients of a Social Income.
 - Java JDK 21
 - Android Studio LadyBug or later
 - Latest vscode
-- Xcode 26.x
+- Xcode 27.x
 
 ## Configure the Apple Silicon Mac environment to build our app
 
