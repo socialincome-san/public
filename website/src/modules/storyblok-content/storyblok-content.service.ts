@@ -5,6 +5,7 @@ import type {
 	CampaignGlobals,
 	CommunityGlobals,
 	Country,
+	Document,
 	Focus,
 	LocalPartner,
 	Page,
@@ -62,6 +63,7 @@ const CONTENT_TYPE = {
 	articleType: 'articleType',
 	campaign: 'Campaign',
 	country: 'Country',
+	document: 'document',
 	focus: 'Focus',
 	localPartner: 'Local Partner',
 	person: 'person',
@@ -242,6 +244,12 @@ export const getAllPersons = async (language: string): Promise<Result<ISbStoryDa
 	fetchStoryblokStories<ISbStoryData<Person>>({
 		...(await getStoryParams(language)),
 		content_type: CONTENT_TYPE.person,
+	});
+
+export const getDocuments = async (language: string): Promise<Result<ISbStoryData<Document>[]>> =>
+	fetchStoryblokStories<ISbStoryData<Document>>({
+		...(await getStoryParams(language)),
+		content_type: CONTENT_TYPE.document,
 	});
 
 export const getCommunityPages = async (language: string): Promise<Result<ISbStoryData<CommunityPageContent>[]>> => {

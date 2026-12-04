@@ -46,4 +46,9 @@ export type PersonContribution = {
 	roles: string[];
 };
 
+// A document on the downloads page that credits the person as an author
+export type PersonDocument = {
+	title: string;
+};
+
 export const COMMUNITY_CACHE_TAG = 'community';

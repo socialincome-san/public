@@ -7,6 +7,7 @@ import { type WebsiteCurrency, type WebsiteLanguage } from '@/lib/i18n/utils';
 import {
 	createWebsitePeoplePath,
 	createWebsitePersonLink,
+	getDocumentAuthorUuids,
 	getPersonAvatarSrc,
 	getPersonDisplayName,
 	resolveStoryblokLink,
@@ -28,11 +29,6 @@ type Props = {
 
 const YEAR_QUERY_KEY = 'year';
 const DOCUMENT_QUERY_KEY = 'document';
-
-// Storyblok doesn't resolve relations nested inside resolved relations, so authors arrive as uuids and the people are
-// loaded separately
-const getAuthorUuids = (document: ISbStoryData<Document>) =>
-	document.content.authors?.filter((author) => typeof author === 'string').slice(0, 3) ?? [];
 
 type DocumentAuthor = DownloadDocument['authors'][number];
 
@@ -76,7 +72,7 @@ export const DownloadsBlock = async ({ blok, lang, currency, searchParams }: Pro
 	}
 
 	const fixedYear = nonEmpty(blok.year?.trim());
-	const authorUuids = [...new Set(storyDocuments.flatMap(getAuthorUuids))];
+	const authorUuids = [...new Set(storyDocuments.flatMap(getDocumentAuthorUuids))];
 	const [t, resolvedSearchParams, personsResult] = await Promise.all([
 		getTranslations('website-common'),
 		searchParams,
@@ -89,7 +85,7 @@ export const DownloadsBlock = async ({ blok, lang, currency, searchParams }: Pro
 		.map((document) =>
 			toDownloadDocument(
 				document,
-				getAuthorUuids(document)
+				getDocumentAuthorUuids(document)
 					.map((uuid) => authorsByUuid.get(uuid))
 					.filter((author) => author !== undefined),
 			),

@@ -1,4 +1,5 @@
 import { CountryFlag } from '@/components/country-flag';
+import { SEARCH_QUERY_KEY } from '@/components/filters/filter-query';
 import { JournalArticleCard } from '@/components/storyblok/journal/article-card';
 import { JournalPageShell } from '@/components/storyblok/journal/journal-page-shell';
 import { MoreArticlesButton } from '@/components/storyblok/journal/more-articles-button';
@@ -7,6 +8,7 @@ import { PersonHero } from '@/components/storyblok/journal/person-hero';
 import { PersonCarousel } from '@/components/storyblok/shared/person-carousel';
 import type { WebsiteCurrency } from '@/lib/i18n/utils';
 import { getBioSegments } from '@/lib/storyblok/person-bio';
+import { getWebsitePublicPath } from '@/lib/storyblok/storyblok-paths';
 import { getPersonAvatarSrc, getPersonDisplayName, getPersonFirstName } from '@/lib/storyblok/storyblok-utils';
 import type { JournalPersonPageData } from '@/modules/journal/journal.types';
 import { ShowMoreToggle } from '@socialincome/design-system/actions/show-more-toggle/show-more-toggle';
@@ -27,6 +29,7 @@ type Props = Pick<
 	| 'articles'
 	| 'contributions'
 	| 'assessments'
+	| 'documents'
 	| 'otherPersons'
 	| 'neighbors'
 	| 'activePeopleCount'
@@ -55,6 +58,7 @@ export const PersonProfile = ({
 	articles,
 	contributions,
 	assessments,
+	documents,
 	otherPersons,
 	neighbors,
 	activePeopleCount,
@@ -81,7 +85,8 @@ export const PersonProfile = ({
 		showMoreLabel: t('person.contributions-show-more', { count: '{count}' }),
 		counterLabel: t('person.contributions-counter', { shown: '{shown}', total: '{total}' }),
 	};
-	const hasContributions = contributions.length > 0 || assessments.length > 0;
+	const hasContributions = contributions.length > 0 || assessments.length > 0 || documents.length > 0;
+	const downloadsPath = getWebsitePublicPath(lang, currency, 'downloads');
 	const hasArticles = articles.length > 0;
 
 	return (
@@ -135,6 +140,21 @@ export const PersonProfile = ({
 												<CountryFlag country={assessment.countryCode} size="md" decorative />
 											) : undefined,
 											badges: assessment.roles.map((role) => t(`person.contributions-assessment-${role}`)),
+										}))}
+										{...contributionCardLabels}
+									/>
+								)}
+								{documents.length > 0 && (
+									<ContributionCard
+										summary={t.rich('person.contributions-documents', {
+											count: documents.length,
+											person: contributionPerson,
+											b: bold,
+										})}
+										items={documents.map((document) => ({
+											title: document.title,
+											// The downloads page, narrowed down to this document
+											href: `${downloadsPath}?${new URLSearchParams({ [SEARCH_QUERY_KEY]: document.title })}`,
 										}))}
 										{...contributionCardLabels}
 									/>

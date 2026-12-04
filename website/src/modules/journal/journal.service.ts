@@ -233,6 +233,7 @@ export const getJournalPersonPageData = async (
 			personsResult,
 			contributionsResult,
 			assessmentsResult,
+			documentsResult,
 		] = await Promise.all([
 			storyblokContent.getArticlesByAuthor(person.uuid, lang),
 			storyblokContent.getPrimaryRoleLabels(lang),
@@ -241,6 +242,7 @@ export const getJournalPersonPageData = async (
 			storyblokContent.getAllPersons(lang),
 			community.getPersonContributions(person.uuid, lang, currency),
 			community.getPersonAssessments(person.uuid, lang, currency),
+			community.getPersonDocuments(person.uuid, lang),
 		]);
 		const articles = articlesResult.success ? articlesResult.data : [];
 		const roleLabels = roleLabelsResult.success ? roleLabelsResult.data : {};
@@ -266,6 +268,7 @@ export const getJournalPersonPageData = async (
 			workStyleLabels: workStyleLabelsResult.success ? workStyleLabelsResult.data : {},
 			contributions: contributionsResult.success ? contributionsResult.data : [],
 			assessments: assessmentsResult.success ? assessmentsResult.data : [],
+			documents: documentsResult.success ? documentsResult.data : [],
 			otherPersons: pickOtherPersons(person, persons),
 		});
 	} catch (error) {
