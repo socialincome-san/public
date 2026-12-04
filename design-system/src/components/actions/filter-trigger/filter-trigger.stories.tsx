@@ -12,8 +12,7 @@ const meta = {
 	parameters: {
 		docs: {
 			description: {
-				component:
-					'Pill-shaped trigger for filter dropdowns. Fills the width of its container. The `field` variant is taller and sits below a label, e.g. in a grid of filters.',
+				component: 'Pill-shaped trigger for filter dropdowns. Fills the width of its container.',
 			},
 		},
 	},
@@ -34,20 +33,6 @@ export const Default: Story = {};
 
 export const Active: Story = {
 	args: {
-		active: true,
-		children: 'Sierra Leone',
-	},
-};
-
-export const Field: Story = {
-	args: {
-		variant: 'field',
-	},
-};
-
-export const FieldActive: Story = {
-	args: {
-		variant: 'field',
 		active: true,
 		children: 'Sierra Leone',
 	},

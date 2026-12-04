@@ -1,17 +1,19 @@
 import type { FocusStory } from '@/components/storyblok/focus/focus.types';
-import { Gender, SurveyQuestionnaire } from '@/generated/prisma/client';
+import { SurveyQuestionnaire } from '@/generated/prisma/client';
 import { isMessageKey } from '@/lib/i18n/message-keys';
 import { getFocuses } from '@/modules/storyblok-content/storyblok-content.cache';
 import { RECIPIENT_AGE_GROUPS } from '@/modules/surveys/survey-age-groups.types';
 import { getSurveyImpactFilterOptions } from '@/modules/surveys/survey.cache';
+import { type MultiSelectOption } from '@socialincome/design-system/forms/multi-select/multi-select';
 import { getMessages, getTranslations } from 'next-intl/server';
 import { questionnaireLabelKeys } from './config';
-import { FilterPanel, type FilterPanelFilter } from './filter-panel';
-import { IMPACT_FILTER_QUERY_KEYS } from './filters.constants';
-import { isEnumValue } from './filters.server';
+import { ImpactMeasurementFilters } from './filters';
+import { FILTER_PREFIX, ImpactFilterQueryParams } from './filters.constants';
+import { isEnumValue, toSelectedFilterTokens } from './filters.server';
 
 type ImpactMeasurementFilterSectionProps = {
 	lang: string;
+	searchParams: ImpactFilterQueryParams;
 };
 
 const getFocusTitleBySlug = (focuses: FocusStory[]) => {
@@ -29,7 +31,7 @@ const getFocusTitleBySlug = (focuses: FocusStory[]) => {
 	return focusTitleBySlug;
 };
 
-export const ImpactMeasurementFilterSection = async ({ lang }: ImpactMeasurementFilterSectionProps) => {
+export const ImpactMeasurementFilterSection = async ({ lang, searchParams }: ImpactMeasurementFilterSectionProps) => {
 	const [t, tCountries, messages, filterOptionsResult, storyblokFocusesResult] = await Promise.all([
 		getTranslations('website-survey'),
 		getTranslations('countries'),
@@ -43,15 +45,7 @@ export const ImpactMeasurementFilterSection = async ({ lang }: ImpactMeasurement
 	const storyblokFocuses = (storyblokFocusesResult.success ? storyblokFocusesResult.data : []) as FocusStory[];
 	const focusTitleBySlug = getFocusTitleBySlug(storyblokFocuses);
 
-	const countryOptions = filterOptions.countries.map((country) => ({
-		value: country.value,
-		label: isMessageKey(messages, 'countries', country.value) ? tCountries(country.value) : country.label,
-	}));
-	const focusOptions = filterOptions.focuses.map((focus) => ({
-		value: focus.value,
-		label: focusTitleBySlug.get(focus.label) ?? focus.label,
-	}));
-	const questionnaireOptions = filterOptions.questionnaires.map((questionnaire) => ({
+	const localizedQuestionnaireOptions = filterOptions.questionnaires.map((questionnaire) => ({
 		value: questionnaire.value,
 		label: t(
 			isEnumValue(SurveyQuestionnaire, questionnaire.value)
@@ -59,53 +53,71 @@ export const ImpactMeasurementFilterSection = async ({ lang }: ImpactMeasurement
 				: 'survey.impactMeasurement.questionnaires.fallback',
 		),
 	}));
-	const genderOptions = [Gender.male, Gender.female].map((gender) => ({
-		value: gender,
-		label: t(`survey.impactMeasurement.recipientsFilter.gender.${gender}`),
-	}));
-	const ageOptions = RECIPIENT_AGE_GROUPS.map((ageGroup) => ({
-		value: ageGroup,
-		label: t(`survey.impactMeasurement.recipientsFilter.age.${ageGroup}`),
+	const localizedCountryOptions = filterOptions.countries.map((country) => ({
+		value: country.value,
+		label: isMessageKey(messages, 'countries', country.value) ? tCountries(country.value) : country.label,
 	}));
 
-	const filters: FilterPanelFilter[] = [
+	const recipientFilterGroups = [
 		{
-			key: IMPACT_FILTER_QUERY_KEYS.country,
-			label: t('survey.impactMeasurement.countryHeading'),
-			options: countryOptions,
-			allLabel: t('survey.impactMeasurement.filters.allCountries', { count: countryOptions.length }),
+			heading: t('survey.impactMeasurement.recipientsFilter.genderHeading'),
+			options: [
+				{
+					value: `${FILTER_PREFIX.recipient}male`,
+					label: t('survey.impactMeasurement.recipientsFilter.gender.male'),
+				},
+				{
+					value: `${FILTER_PREFIX.recipient}female`,
+					label: t('survey.impactMeasurement.recipientsFilter.gender.female'),
+				},
+			],
 		},
 		{
-			key: IMPACT_FILTER_QUERY_KEYS.program,
-			label: t('survey.impactMeasurement.filters.program'),
-			options: filterOptions.programs,
-			allLabel: t('survey.impactMeasurement.filters.allPrograms', { count: filterOptions.programs.length }),
-		},
-		{
-			key: IMPACT_FILTER_QUERY_KEYS.focus,
-			label: t('survey.impactMeasurement.filters.focus'),
-			options: focusOptions,
-			allLabel: t('survey.impactMeasurement.filters.allFocuses', { count: focusOptions.length }),
-		},
-		{
-			key: IMPACT_FILTER_QUERY_KEYS.questionnaire,
-			label: t('survey.impactMeasurement.filters.survey'),
-			options: questionnaireOptions,
-			allLabel: t('survey.impactMeasurement.filters.allSurveys', { count: questionnaireOptions.length }),
-		},
-		{
-			key: IMPACT_FILTER_QUERY_KEYS.gender,
-			label: t('survey.impactMeasurement.genderHeading'),
-			options: genderOptions,
-			allLabel: t('survey.impactMeasurement.filters.allGenders', { count: genderOptions.length }),
-		},
-		{
-			key: IMPACT_FILTER_QUERY_KEYS.age,
-			label: t('survey.impactMeasurement.filters.ageGroup'),
-			options: ageOptions,
-			allLabel: t('survey.impactMeasurement.filters.allAges', { count: ageOptions.length }),
+			heading: t('survey.impactMeasurement.recipientsFilter.ageHeading'),
+			options: RECIPIENT_AGE_GROUPS.map((ageGroup) => ({
+				value: `${FILTER_PREFIX.recipient}${ageGroup}`,
+				label: t(`survey.impactMeasurement.recipientsFilter.age.${ageGroup}`),
+			})),
 		},
 	];
 
-	return <FilterPanel filters={filters} />;
+	const filterGroups: { heading: string; options: MultiSelectOption[] }[] = [
+		{
+			heading: t('survey.impactMeasurement.filters.allCountries'),
+			options: localizedCountryOptions.map((option) => ({
+				value: `${FILTER_PREFIX.country}${option.value}`,
+				label: option.label,
+			})),
+		},
+		{
+			heading: t('survey.impactMeasurement.filters.allPrograms'),
+			options: filterOptions.programs.map((option) => ({
+				value: `${FILTER_PREFIX.program}${option.value}`,
+				label: option.label,
+			})),
+		},
+		{
+			heading: t('survey.impactMeasurement.filters.allFocuses'),
+			options: filterOptions.focuses.map((option) => ({
+				value: `${FILTER_PREFIX.focus}${option.value}`,
+				label: focusTitleBySlug.get(option.label) ?? option.label,
+			})),
+		},
+		{
+			heading: t('survey.impactMeasurement.filters.allSurveys'),
+			options: localizedQuestionnaireOptions.map((option) => ({
+				value: `${FILTER_PREFIX.questionnaire}${option.value}`,
+				label: option.label,
+			})),
+		},
+		...recipientFilterGroups,
+	];
+
+	return (
+		<ImpactMeasurementFilters
+			allFiltersPlaceholder={t('survey.impactMeasurement.filters.filter')}
+			filterGroups={filterGroups}
+			selectedFilters={toSelectedFilterTokens(searchParams)}
+		/>
+	);
 };

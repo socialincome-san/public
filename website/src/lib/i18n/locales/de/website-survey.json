@@ -105,20 +105,11 @@
 			"loadError": "Die Wirkungsdaten konnten derzeit nicht geladen werden.",
 			"notAvailable": "N/A",
 			"filters": {
-				"allCountries": "Alle Länder ({count})",
-				"allPrograms": "Alle Programme ({count})",
-				"allFocuses": "Alle Schwerpunkte ({count})",
-				"allSurveys": "Alle Umfragen ({count})",
-				"allGenders": "Alle Geschlechter ({count})",
-				"allAges": "Alle Altersgruppen ({count})",
-				"toggle": "{count, plural, =0 {Filter} other {Filter (#)}}",
-				"reset": "Filter zurücksetzen",
-				"done": "Fertig",
-				"remove": "Filter {label} entfernen",
-				"program": "Programm",
-				"focus": "Schwerpunkt",
-				"survey": "Umfrage",
-				"ageGroup": "Altersgruppe"
+				"allCountries": "Alle Länder",
+				"allPrograms": "Alle Programme",
+				"allFocuses": "Alle Schwerpunkte",
+				"allSurveys": "Alle Umfragen",
+				"filter": "Filter"
 			},
 			"countryHeading": "Land",
 			"ageHeading": "Alter",
@@ -157,6 +148,8 @@
 				"selectedMoreThanOneCategory": "die mehr als eine Kategorie ausgewählt haben"
 			},
 			"recipientsFilter": {
+				"genderHeading": "Geschlecht",
+				"ageHeading": "Alter",
 				"gender": {
 					"male": "Männlich",
 					"female": "Weiblich"
