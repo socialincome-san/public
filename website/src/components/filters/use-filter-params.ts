@@ -13,11 +13,17 @@ type UseFilterParamsOptions = {
 	defaultOpen?: boolean;
 };
 
-const getValues = (params: URLSearchParams, key: string) =>
-	(params.get(key) ?? '')
-		.split(VALUE_SEPARATOR)
-		.map((value) => value.trim())
-		.filter(Boolean);
+// A repeated key (?country=GH&country=SL) counts as not set: the server ignores it too
+const getValues = (params: URLSearchParams, key: string) => {
+	const entries = params.getAll(key);
+
+	return entries.length === 1
+		? entries[0]
+				.split(VALUE_SEPARATOR)
+				.map((value) => value.trim())
+				.filter(Boolean)
+		: [];
+};
 
 export const useFilterParams = ({ keys, defaultOpen = false }: UseFilterParamsOptions) => {
 	const router = useRouter();
