@@ -49,9 +49,26 @@ means not proofread yet). Building from an unproofread draft is fine, but say so
 
 ## 3. Numbers
 
-Leave every number in the country cards (`573 Recipients`, `753 candidates
-ready for a program`) and "this email took me Xh Ymin to write" exactly as
-they are in the template. The user updates them by hand.
+Update the country card numbers (`573 Recipients`, `753 candidates ready for
+a program`) from the live country pages, e.g.
+`https://www.socialincome.org/en/int/countries/sierra-leone` (also `liberia`,
+`ghana`, and any other country with a card). The stats at the top of each
+page read like "12 active programs 646 recipients 784 candidates":
+
+```bash
+for c in sierra-leone liberia ghana; do
+  stats=$(curl -sL -A 'Mozilla/5.0' "https://www.socialincome.org/en/int/countries/$c" \
+    | sed 's/<[^>]*>/ /g' | tr -s ' \n' ' ' \
+    | grep -oE '[0-9,]+ active programs [0-9,]+ recipients [0-9,]+ candidates' | head -1)
+  echo "$c: ${stats:-FAILED}"
+done
+```
+
+If a page can't be read, leave that card's numbers unchanged and say so in
+the report. List the old and new numbers in the report.
+
+Leave "this email took me Xh Ymin to write" as it is in the template. The
+user updates it by hand.
 
 ## 4. Map the doc to the HTML
 
@@ -105,6 +122,13 @@ House style in the HTML that the doc doesn't show:
   or `footer-website`. Keep any existing path (`/journal/...`) and put the
   parameters after it. This includes the donate button and footer links.
   External links (news sources) get no UTM.
+- **No language or currency in our paths.** Drop the `/<lang>/<currency>/`
+  prefix from every socialincome.org link (`/en/chf/journal/x` →
+  `/journal/x`, `/de/usd/programs` → `/programs`), so the site sends each
+  reader to the language and currency it detects for them. The doc often has
+  the prefix in pasted links; strip it anyway. The main donate button goes to
+  `/get-involved/individuals/donate` (`/donate/one-time` only redirects to
+  the homepage).
 - **Titles in Title Case**, always: the `<h1>`, every `<h2>` section title
   and journal article titles ("Mango Season", "Before You Go", "Money Without
   Banks"), even when the doc writes them in sentence case. Small words stay
@@ -180,7 +204,7 @@ so the user can add a link to the photo if they want one.
 End with a short report the user can act on:
 
 - Which doc entry was used, and its proofreading status
-- A reminder to update the recipient and candidate numbers by hand
+- The recipient and candidate numbers, old → new, and a reminder to update "this email took me Xh Ymin" by hand
 - Every placeholder still in the file, with line numbers
 - Anything in the draft that didn't fit and how you handled it
 - Possible typos in the doc text (quote them; don't fix them)
