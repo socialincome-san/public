@@ -1,9 +1,44 @@
-import { fetchGithubData } from '@/integrations/github/github.integration';
+import { fetchGithubData, fetchGithubGraphql, GITHUB_REPOSITORY } from '@/integrations/github/github.integration';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { now } from '@/lib/utils/now';
-import type { GithubContributor, GithubIssue, GithubOpenSourceIssuesData, GithubRepoStats } from './github.types';
+import type {
+	GithubContributor,
+	GithubIssue,
+	GithubOpenSourceIssuesData,
+	GithubPullRequestContribution,
+	GithubPullRequestContributions,
+	GithubRepoStats,
+} from './github.types';
 
 const HIDDEN_CONTRIBUTOR_LOGINS = new Set(['renovate[bot]', 'dependabot[bot]', 'Copilot']);
+
+// Approving a dependency update is no code contribution
+const DEPENDENCY_UPDATE_APPS = ['renovate', 'dependabot'];
+const GITHUB_USERNAME_PATTERN = /^[a-z\d](?:[a-z\d-]{0,38})$/i;
+const PULL_REQUEST_CONTRIBUTIONS_LIMIT = 100;
+
+// Both searches in one request. GraphQL counts it against the hourly limit of the token, while the REST search
+// allows 30 requests per minute, too few for a build that renders every person.
+const PULL_REQUEST_CONTRIBUTIONS_QUERY = `
+	query ($authored: String!, $reviewed: String!, $first: Int!) {
+		authored: search(type: ISSUE, query: $authored, first: $first) {
+			...pullRequests
+		}
+		reviewed: search(type: ISSUE, query: $reviewed, first: $first) {
+			...pullRequests
+		}
+	}
+	fragment pullRequests on SearchResultItemConnection {
+		issueCount
+		nodes {
+			... on PullRequest {
+				number
+				title
+				url
+			}
+		}
+	}
+`;
 
 export const getOpenSourceStats = async (): Promise<Result<GithubRepoStats>> => {
 	const repoResult = await fetchGithubData('');
@@ -102,6 +137,48 @@ export const getOpenSourceIssues = async (): Promise<Result<GithubOpenSourceIssu
 	return resultOk({ issues, labels: [...labels] });
 };
 
+/**
+ * The merged pull requests of this repository that the person wrote or reviewed, newest first. `total` counts all
+ * of them, `items` holds the latest. A pull request the person wrote counts once, as written.
+ */
+export const getPullRequestContributions = async (username: string): Promise<Result<GithubPullRequestContributions>> => {
+	const login = username.trim().toLowerCase();
+	// The name becomes part of a search query, so anything that is no GitHub username stops here
+	if (!GITHUB_USERNAME_PATTERN.test(login)) {
+		return resultFail('GitHub username is invalid');
+	}
+
+	const mergedPullRequests = `repo:${GITHUB_REPOSITORY} is:pr is:merged`;
+	const result = await fetchGithubGraphql(PULL_REQUEST_CONTRIBUTIONS_QUERY, {
+		authored: `${mergedPullRequests} author:${login} sort:created-desc`,
+		reviewed: [
+			mergedPullRequests,
+			`reviewed-by:${login}`,
+			`-author:${login}`,
+			...DEPENDENCY_UPDATE_APPS.map((app) => `-author:app/${app}`),
+			'sort:created-desc',
+		].join(' '),
+		first: PULL_REQUEST_CONTRIBUTIONS_LIMIT,
+	});
+	if (!result.success) {
+		return resultFail(result.error);
+	}
+	const { data } = result;
+	if (!isRecord(data) || !isPullRequestSearch(data.authored) || !isPullRequestSearch(data.reviewed)) {
+		console.error('GitHub pull request data is invalid');
+
+		return resultFail('GitHub pull request data is invalid');
+	}
+
+	return resultOk({
+		total: data.authored.issueCount + data.reviewed.issueCount,
+		items: [...toPullRequestContributions(data.authored, 'author'), ...toPullRequestContributions(data.reviewed, 'reviewer')]
+			// Numbers are given in the order the pull requests were opened
+			.sort((left, right) => right.number - left.number)
+			.slice(0, PULL_REQUEST_CONTRIBUTIONS_LIMIT),
+	});
+};
+
 const loadCommitStats = async (): Promise<Result<{ totalCommits: number; newCommits: number }>> => {
 	const endDate = now().toISOString();
 	const startDate = now();
@@ -195,3 +272,17 @@ const isIssueResponse = (
 
 const isForkResponse = (value: unknown): value is { created_at: string }[] =>
 	Array.isArray(value) && value.every((item) => isRecord(item) && typeof item.created_at === 'string');
+
+type PullRequestSearch = { issueCount: number; nodes: unknown[] };
+
+const isPullRequestSearch = (value: unknown): value is PullRequestSearch =>
+	isRecord(value) && typeof value.issueCount === 'number' && Array.isArray(value.nodes);
+
+const isPullRequestNode = (value: unknown): value is { number: number; title: string; url: string } =>
+	isRecord(value) && typeof value.number === 'number' && typeof value.title === 'string' && typeof value.url === 'string';
+
+const toPullRequestContributions = (
+	search: PullRequestSearch,
+	role: GithubPullRequestContribution['role'],
+): GithubPullRequestContribution[] =>
+	search.nodes.filter(isPullRequestNode).map(({ number, title, url }) => ({ number, title: title.trim(), url, role }));
