@@ -73,12 +73,10 @@ export const TileNav = ({ label, items }: TileNavProps) => {
 		const listRect = list.getBoundingClientRect();
 		const activeRect = active.getBoundingClientRect();
 		const gutter = parseFloat(getComputedStyle(list).scrollPaddingLeft) || 0;
-		const hiddenLeft = listRect.left + gutter - activeRect.left;
-		const hiddenRight = activeRect.right - (listRect.right - gutter);
-		if (hiddenLeft > 0) {
-			list.scrollLeft -= hiddenLeft;
-		} else if (hiddenRight > 0) {
-			list.scrollLeft += hiddenRight;
+		const snapLeft = listRect.left + gutter;
+		// To the tile's own snap position: from anywhere else the row would snap again and could cut the tile off
+		if (activeRect.left < snapLeft || activeRect.right > listRect.right - gutter) {
+			list.scrollLeft += activeRect.left - snapLeft;
 		}
 	}, [activeHref]);
 
@@ -128,9 +126,10 @@ export const TileNav = ({ label, items }: TileNavProps) => {
 										</span>
 									)}
 								</span>
-								{/* The faces are decorative and their names only show on hover */}
+								{/* The faces are decorative and their names only show on hover. Hidden, so the names describe the
+								    link without also joining its name. */}
 								{peopleId ? (
-									<span id={peopleId} className="sr-only">
+									<span id={peopleId} hidden>
 										{people.map((person) => person.name).join(', ')}
 									</span>
 								) : null}
