@@ -6,6 +6,7 @@ import {
 	GITHUB_CACHE_TAG,
 	type GithubContributor,
 	type GithubOpenSourceIssuesData,
+	type GithubPullRequestContributions,
 	type GithubRepoStats,
 } from './github.types';
 
@@ -28,4 +29,11 @@ export const getOpenSourceIssues = async (): Promise<Result<GithubOpenSourceIssu
 	cacheTag(GITHUB_CACHE_TAG);
 
 	return cacheResult(service.getOpenSourceIssues());
+};
+
+export const getPullRequestContributions = async (username: string): Promise<Result<GithubPullRequestContributions>> => {
+	'use cache';
+	cacheTag(GITHUB_CACHE_TAG);
+
+	return cacheResult(service.getPullRequestContributions(username));
 };

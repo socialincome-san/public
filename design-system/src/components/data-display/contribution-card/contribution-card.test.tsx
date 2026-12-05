@@ -22,7 +22,7 @@ describe('ContributionCard', () => {
 	let container: HTMLDivElement;
 	let root: Root;
 
-	const renderCard = (count: number) =>
+	const renderCard = (count: number, props: Partial<ComponentProps<typeof ContributionCard>> = {}) =>
 		act(() =>
 			root.render(
 				<ContributionCard
@@ -30,11 +30,13 @@ describe('ContributionCard', () => {
 					items={makeItems(count)}
 					showMoreLabel="Show {count} more"
 					counterLabel="{shown} of {total}"
+					{...props}
 				/>,
 			),
 		);
 	const rows = () => container.querySelectorAll('li');
 	const button = () => container.querySelector('button');
+	const counter = () => container.querySelector('ul')?.nextElementSibling?.lastElementChild;
 	const clickShowMore = () => act(() => button()?.click());
 
 	beforeEach(() => {
@@ -61,7 +63,7 @@ describe('ContributionCard', () => {
 			true,
 		]);
 		expect(button()?.textContent).toBe('Show 6 moreShow 6 more');
-		expect(button()?.nextElementSibling?.textContent).toBe('2 of 306 of 30');
+		expect(counter()?.textContent).toBe('2 of 306 of 30');
 	});
 
 	it('reveals six more rows per click on a wide screen', () => {
@@ -72,7 +74,7 @@ describe('ContributionCard', () => {
 		expect(rows()).toHaveLength(12);
 		expect([...rows()].some((row) => row.className.includes('max-sm:hidden'))).toBe(false);
 		expect(button()?.textContent).toBe('Show 6 more');
-		expect(button()?.nextElementSibling?.textContent).toBe('12 of 30');
+		expect(counter()?.textContent).toBe('12 of 30');
 	});
 
 	it('counts on from two rows on a phone', () => {
@@ -81,7 +83,7 @@ describe('ContributionCard', () => {
 		clickShowMore();
 
 		expect(rows()).toHaveLength(8);
-		expect(button()?.nextElementSibling?.textContent).toBe('8 of 30');
+		expect(counter()?.textContent).toBe('8 of 30');
 	});
 
 	it('names the rows that are left when they are fewer than six, then moves the focus to the first new row', () => {
@@ -94,7 +96,7 @@ describe('ContributionCard', () => {
 
 		expect(rows()).toHaveLength(8);
 		expect(button()).toBeNull();
-		expect(document.activeElement?.textContent).toBe('Page 7');
+		expect(document.activeElement?.getAttribute('href')).toBe('/page-7');
 	});
 
 	it('has no button for two items', () => {
@@ -107,7 +109,52 @@ describe('ContributionCard', () => {
 	it('shows the button only on phones when a wide screen already shows every item', () => {
 		renderCard(4);
 
-		expect(button()?.parentElement?.className).toContain('sm:hidden');
+		expect(container.querySelector('ul')?.nextElementSibling?.className).toContain('sm:hidden');
 		expect(button()?.textContent).toContain('Show 2 more');
+	});
+
+	it('counts against all items when only the first of them are listed, and keeps the counter below the last row', () => {
+		setViewport(true);
+		renderCard(8, { totalCount: 40 });
+
+		expect(button()?.textContent).toContain('Show 2 more');
+		expect(counter()?.textContent).toBe('2 of 406 of 40');
+
+		clickShowMore();
+
+		expect(rows()).toHaveLength(8);
+		expect(button()).toBeNull();
+		expect(counter()?.textContent).toBe('8 of 40');
+	});
+
+	it('shows the counter on a wide screen that has nothing left to reveal', () => {
+		renderCard(4, { totalCount: 40 });
+
+		expect(container.querySelector('ul')?.nextElementSibling?.className).not.toContain('sm:hidden');
+		expect(button()?.parentElement?.className).toContain('sm:hidden');
+		expect(counter()?.textContent).toBe('2 of 404 of 40');
+	});
+
+	it('ignores a total that is smaller than the list', () => {
+		renderCard(8, { totalCount: 3 });
+
+		expect(counter()?.textContent).toBe('2 of 86 of 8');
+	});
+
+	it('opens external items in a new tab and says so to screen readers', () => {
+		renderCard(0, {
+			items: [
+				{ title: 'Pull request', href: 'https://example.org/1', external: true },
+				{ title: 'Page', href: '/page' },
+			],
+			externalLinkLabel: '(opens in a new tab)',
+		});
+		const [external, internal] = container.querySelectorAll('a');
+
+		expect(external.target).toBe('_blank');
+		expect(external.rel).toBe('noopener noreferrer');
+		expect(external.textContent).toContain('(opens in a new tab)');
+		expect(internal.target).toBe('');
+		expect(internal.textContent).not.toContain('(opens in a new tab)');
 	});
 });
