@@ -2,7 +2,7 @@
 
 import { cva } from 'class-variance-authority';
 import NextLink from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { cn } from '../../../cn';
 import { AvatarStack, type AvatarStackPerson } from '../../data-display/avatar-stack/avatar-stack';
 
@@ -14,7 +14,8 @@ export type TileNavItem = {
 	count?: number;
 	// Read out instead of the bare number, e.g. "12 articles"
 	countLabel?: string;
-	people?: AvatarStackPerson[];
+	// Never linked: the whole tile is one link
+	people?: Omit<AvatarStackPerson, 'href'>[];
 	active?: boolean;
 };
 
@@ -43,6 +44,7 @@ export const TileNav = ({ label, items }: TileNavProps) => {
 	const listRef = useRef<HTMLUListElement>(null);
 	const [hasMoreToScroll, setHasMoreToScroll] = useState(false);
 	const activeHref = items.find((item) => item.active)?.href;
+	const id = useId();
 
 	useEffect(() => {
 		const list = listRef.current;
@@ -61,8 +63,23 @@ export const TileNav = ({ label, items }: TileNavProps) => {
 		};
 	}, []);
 
+	// Moves only the row: scrollIntoView would also scroll the page to the navigation
 	useEffect(() => {
-		listRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+		const list = listRef.current;
+		const active = list?.querySelector('[aria-current="page"]');
+		if (!list || !active) {
+			return;
+		}
+		const listRect = list.getBoundingClientRect();
+		const activeRect = active.getBoundingClientRect();
+		const gutter = parseFloat(getComputedStyle(list).scrollPaddingLeft) || 0;
+		const hiddenLeft = listRect.left + gutter - activeRect.left;
+		const hiddenRight = activeRect.right - (listRect.right - gutter);
+		if (hiddenLeft > 0) {
+			list.scrollLeft -= hiddenLeft;
+		} else if (hiddenRight > 0) {
+			list.scrollLeft += hiddenRight;
+		}
 	}, [activeHref]);
 
 	return (
@@ -77,12 +94,20 @@ export const TileNav = ({ label, items }: TileNavProps) => {
 						'[mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)] lg:[mask-image:none]',
 				)}
 			>
-				{items.map(({ href, title, description, count, countLabel, people = [], active = false }) => {
+				{items.map(({ href, title, description, count, countLabel, people: linkablePeople = [], active = false }, index) => {
 					const ring = active ? 'foreground' : 'card';
+					// A profile link inside the tile would nest one link in another
+					const people = linkablePeople.map(({ name, imageSrc }) => ({ name, imageSrc }));
+					const peopleId = people.length > 0 ? `${id}-people-${index}` : undefined;
 
 					return (
 						<li key={href} className="shrink-0 snap-start md:w-56 lg:w-auto">
-							<NextLink href={href} aria-current={active ? 'page' : undefined} className={tileVariants({ active })}>
+							<NextLink
+								href={href}
+								aria-current={active ? 'page' : undefined}
+								aria-describedby={peopleId}
+								className={tileVariants({ active })}
+							>
 								{people.length > 0 ? (
 									<span className="md:hidden">
 										<AvatarStack people={people} size="xs" ring={ring} showNamesOnHover />
@@ -103,6 +128,12 @@ export const TileNav = ({ label, items }: TileNavProps) => {
 										</span>
 									)}
 								</span>
+								{/* The faces are decorative and their names only show on hover */}
+								{peopleId ? (
+									<span id={peopleId} className="sr-only">
+										{people.map((person) => person.name).join(', ')}
+									</span>
+								) : null}
 							</NextLink>
 						</li>
 					);

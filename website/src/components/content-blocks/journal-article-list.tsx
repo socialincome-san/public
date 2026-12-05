@@ -53,10 +53,14 @@ const ListForSearchParams = async ({ lang, currency, searchParams }: Omit<Props,
 	);
 };
 
-export const JournalArticleListBlock = ({ blok, lang, currency, searchParams }: Props) => (
-	<BlockWrapper {...blockMargins(blok)} {...storyblokEditable(blok)}>
-		<Suspense fallback={<AppLoadingSkeleton />}>
-			<ListForSearchParams lang={lang} currency={currency} searchParams={searchParams} />
-		</Suspense>
-	</BlockWrapper>
-);
+export const JournalArticleListBlock = async ({ blok, lang, currency, searchParams }: Props) => {
+	const t = await getTranslations('website-journal');
+
+	return (
+		<BlockWrapper {...blockMargins(blok)} {...storyblokEditable(blok)}>
+			<Suspense fallback={<AppLoadingSkeleton message={t('overview.loading')} />}>
+				<ListForSearchParams lang={lang} currency={currency} searchParams={searchParams} />
+			</Suspense>
+		</BlockWrapper>
+	);
+};

@@ -109,6 +109,16 @@ test.each([
 	]);
 });
 
+test('adds an intro to a filtered view when the story has none', async () => {
+	const withoutIntro = blocks.filter((block) => block.component !== 'pageIntro');
+	await renderPage(story(withoutIntro), { tag: 'impact' }, { ...pageData, pageTitle: 'Impact', pageDescription: undefined });
+
+	expect(renderedBlocks()).toEqual([
+		expect.objectContaining({ component: 'pageIntro', title: 'Impact', description: undefined }),
+		...withoutIntro,
+	]);
+});
+
 test('answers 404 for an unknown tag or article type', async () => {
 	jest.mocked(loadJournalOverview).mockResolvedValue(resultFail('Journal tag not found', 404));
 

@@ -41,9 +41,15 @@ type Props = {
 	searchParams: Promise<AnySearchParams>;
 };
 
-// A filtered view is introduced by the article type or tag instead of the journal
-const withFilterIntro = (blocks: PageBlock[], title: string, description: string | undefined) => {
+// A filtered view is introduced by the article type or tag instead of the journal, also when the story has no intro
+const withFilterIntro = (blocks: PageBlock[], title: string, description: string | undefined): PageBlock[] => {
 	const introIndex = blocks.findIndex((block) => block.component === 'pageIntro');
+	if (introIndex === -1) {
+		return [
+			{ component: 'pageIntro', _uid: 'journal-filter-intro', title, description, marginTop: 'none', marginBottom: 'md' },
+			...blocks,
+		];
+	}
 
 	return blocks.map((block, index) =>
 		index === introIndex && block.component === 'pageIntro' ? { ...block, title, description } : block,

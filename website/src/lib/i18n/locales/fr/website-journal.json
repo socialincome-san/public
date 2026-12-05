@@ -19,6 +19,7 @@
 		"article-count": "{count, plural, one {{count} article} other {{count} articles}}",
 		"article-count-filtered": "{count} sur {total, plural, one {# article} other {# articles}}",
 		"search": "Rechercher des articles",
+		"loading": "Chargement des articles…",
 		"no-results": "Aucun article ne correspond à « {query} ».",
 		"clear-search": "Effacer la recherche",
 		"search-count": "Rechercher parmi {count, plural, one {# article} other {# articles}}"
