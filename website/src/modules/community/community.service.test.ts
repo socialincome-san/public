@@ -245,6 +245,30 @@ describe('getPersonDocuments', () => {
 		});
 	});
 
+	it('sorts a document without a year by its publish date', async () => {
+		mockGetDocuments.mockResolvedValue({
+			success: true,
+			data: [
+				{
+					...document('A first published 2021', { year: '', authors: ['p1'] }),
+					first_published_at: '2021-03-01T09:00:00.000Z',
+				},
+				{
+					...document('B published 2023', { year: '', publishedAt: '2023-04-01 00:00', authors: ['p1'] }),
+					first_published_at: '2020-01-01T09:00:00.000Z',
+				},
+				document('C year 2022', { year: '2022', authors: ['p1'] }),
+			],
+		});
+
+		const result = await getPersonDocuments('p1', 'en');
+
+		expect(result).toEqual({
+			success: true,
+			data: [{ title: 'B published 2023' }, { title: 'C year 2022' }, { title: 'A first published 2021' }],
+		});
+	});
+
 	it('fails when the documents cannot be loaded', async () => {
 		mockGetDocuments.mockResolvedValue({ success: false, error: 'Could not fetch Storyblok stories' });
 

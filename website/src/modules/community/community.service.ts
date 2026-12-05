@@ -11,6 +11,7 @@ import {
 	getArticleAuthors,
 	getArticleTitle,
 	getDocumentAuthorUuids,
+	getDocumentYear,
 	getPersonAvatarSrc,
 	getPersonDisplayName,
 	getRoleLabel,
@@ -257,8 +258,8 @@ export const getPersonDocuments = async (personUuid: string, language: string): 
 					// The downloads page leaves out documents without a file
 					story.content.files?.some(({ file }) => file.filename) && getDocumentAuthorUuids(story).includes(personUuid),
 			)
-			.map((story) => ({ title: story.content.title ?? story.name, year: story.content.year ?? '' }))
-			.sort((a, b) => b.year.localeCompare(a.year) || a.title.localeCompare(b.title))
+			.map((story) => ({ title: story.content.title ?? story.name, year: getDocumentYear(story) }))
+			.sort((a, b) => b.year - a.year || a.title.localeCompare(b.title))
 			.map(({ title }) => ({ title })),
 	);
 };
