@@ -233,6 +233,7 @@ const auditEntityTypes: Record<string, AuditEntityType> = {
 			amountOfRecipientsForStart: 'Recipients at start',
 			coveredByReserves: 'Covered by reserves',
 			isConcluded: 'Concluded',
+			hideDonationForm: 'Hide donation form',
 			programDurationInMonths: 'Duration (months)',
 			payoutPerInterval: 'Payout per interval',
 			payoutInterval: 'Payout interval',
