@@ -4,6 +4,7 @@ import { resultFail, type Result } from '@/lib/result';
 import type { Session } from '@/modules/auth/auth.types';
 import { getSessionByType } from '@/modules/auth/session.service';
 import type {
+	BulkRecipientUpdateResult,
 	PublicRecipientTableView,
 	RecipientFormOptions,
 	RecipientPaginatedTableView,
@@ -13,6 +14,8 @@ import type {
 import { revalidatePath } from 'next/cache';
 import { getRecipientStatusBreakdown } from './recipient.cache';
 import {
+	bulkUpdateRecipientGenderSchema,
+	bulkUpdateRecipientStartDateSchema,
 	publicRecipientProgramIdSchema,
 	recipientCreateSchema,
 	recipientCsvFileSchema,
@@ -23,6 +26,8 @@ import {
 	recipientUpdateSchema,
 } from './recipient.schemas';
 import {
+	bulkUpdateRecipientGenders,
+	bulkUpdateRecipientStartDates,
 	createRecipient,
 	deleteRecipient,
 	exportRecipientsCsv,
@@ -65,6 +70,46 @@ export const createRecipientAction = async (
 	}
 
 	const result = await createRecipient(sessionResult.data, inputResult.data);
+	revalidateRecipientPaths(sessionResult.data.type);
+
+	return result;
+};
+
+export const bulkUpdateRecipientStartDatesAction = async (
+	input: unknown,
+	sessionType: unknown = 'user',
+): Promise<Result<BulkRecipientUpdateResult>> => {
+	const sessionResult = await getRecipientActionSession(sessionType);
+	if (!sessionResult.success) {
+		return sessionResult;
+	}
+
+	const inputResult = bulkUpdateRecipientStartDateSchema.safeParse(input);
+	if (!inputResult.success) {
+		return resultFail('Invalid input.');
+	}
+
+	const result = await bulkUpdateRecipientStartDates(sessionResult.data, inputResult.data);
+	revalidateRecipientPaths(sessionResult.data.type);
+
+	return result;
+};
+
+export const bulkUpdateRecipientGendersAction = async (
+	input: unknown,
+	sessionType: unknown = 'user',
+): Promise<Result<BulkRecipientUpdateResult>> => {
+	const sessionResult = await getRecipientActionSession(sessionType);
+	if (!sessionResult.success) {
+		return sessionResult;
+	}
+
+	const inputResult = bulkUpdateRecipientGenderSchema.safeParse(input);
+	if (!inputResult.success) {
+		return resultFail('Invalid input.');
+	}
+
+	const result = await bulkUpdateRecipientGenders(sessionResult.data, inputResult.data);
 	revalidateRecipientPaths(sessionResult.data.type);
 
 	return result;
