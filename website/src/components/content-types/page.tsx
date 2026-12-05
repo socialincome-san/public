@@ -18,6 +18,11 @@ import { ImageGeneratorGalleryBlock } from '@/components/content-blocks/image-ge
 import { ImageTextBlock } from '@/components/content-blocks/image-text';
 import { ImpactMeasurementBlock } from '@/components/content-blocks/impact-measurement';
 import { InflowsBlock } from '@/components/content-blocks/inflows-block';
+import { JournalArticleListBlock, type JournalArticleListBlok } from '@/components/content-blocks/journal-article-list';
+import {
+	JournalArticleTypeFilterBlock,
+	type JournalArticleTypeFilterBlok,
+} from '@/components/content-blocks/journal-article-type-filter';
 import { JournalTeasersBlock } from '@/components/content-blocks/journal-teasers';
 import { LinkCardsBlock } from '@/components/content-blocks/link-cards';
 import { LocalPartnerGridBlock } from '@/components/content-blocks/local-partner-grid';
@@ -56,8 +61,9 @@ import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
 import { Fragment, type ReactNode } from 'react';
 
-// CountryEligibilityBlok joins the generated union the next time the Storyblok types are regenerated
-type PageBlock = Page['content'][number] | CountryEligibilityBlok;
+// The hand-written bloks join the generated union the next time the Storyblok types are regenerated
+export type PageBlock =
+	Page['content'][number] | CountryEligibilityBlok | JournalArticleListBlok | JournalArticleTypeFilterBlok;
 type NestedPageBlock = TwoColumn['leftColumn'][number];
 
 type PageContentTypeProps = {
@@ -123,6 +129,10 @@ const renderPageBlock = (
 			return <ImpactMeasurementBlock blok={block} lang={lang} searchParams={searchParams} />;
 		case 'inflows':
 			return <InflowsBlock blok={block} lang={lang} currency={currency} />;
+		case 'journalArticleList':
+			return <JournalArticleListBlock blok={block} lang={lang} currency={currency} searchParams={searchParams} />;
+		case 'journalArticleTypeFilter':
+			return <JournalArticleTypeFilterBlock blok={block} lang={lang} currency={currency} searchParams={searchParams} />;
 		case 'journalTeasers':
 			return <JournalTeasersBlock blok={block} lang={lang} currency={currency} />;
 		case 'linkCards':

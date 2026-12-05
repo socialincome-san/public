@@ -9,13 +9,11 @@ import { Button } from '@socialincome/design-system/actions/button/button';
 import { SearchInput } from '@socialincome/design-system/forms/search-input/search-input';
 import type { ISbStoryData } from '@storyblok/js';
 import { useTranslations } from 'next-intl';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 
 const SEARCH_PARAM = 'q';
 
 type Props = {
-	// The article type links, shown in the same row as the count and the search
-	filters: ReactNode;
 	articles: ISbStoryData<JournalArticle>[];
 	initialQuery: string;
 	lang: string;
@@ -23,7 +21,7 @@ type Props = {
 	videoLabel: string;
 };
 
-export const JournalArticleList = ({ filters, articles, initialQuery, lang, currency, videoLabel }: Props) => {
+export const JournalArticleList = ({ articles, initialQuery, lang, currency, videoLabel }: Props) => {
 	const t = useTranslations('website-journal');
 	const isMobile = useIsMobile();
 	const [query, setQuery] = useState(initialQuery);
@@ -46,11 +44,6 @@ export const JournalArticleList = ({ filters, articles, initialQuery, lang, curr
 	return (
 		<>
 			<section className="flex flex-wrap items-center gap-x-2 gap-y-4">
-				{/* On mobile the filters stay on one line and scroll sideways; the fade on the right hints at more, and the
-				    padding lets the last filter scroll clear of it */}
-				<div className="flex w-full min-w-0 items-center gap-2 overflow-x-auto pr-10 max-md:[scrollbar-width:none] max-md:[mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] md:w-auto md:flex-1 md:flex-wrap md:overflow-visible md:pr-0">
-					{filters}
-				</div>
 				{/* On mobile the search placeholder carries the count instead */}
 				<span
 					aria-live="polite"

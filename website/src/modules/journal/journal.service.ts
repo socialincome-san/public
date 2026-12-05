@@ -14,6 +14,7 @@ import {
 	getArticleTitle,
 	getArticleTypeLabel,
 	getPersonAvatarSrc,
+	getPersonDisplayName,
 	toStringArray,
 } from '@/lib/storyblok/storyblok-utils';
 import * as community from '@/modules/community/community.cache';
@@ -22,6 +23,7 @@ import type { ISbStoryData } from '@storyblok/js';
 import type {
 	JournalArticle,
 	JournalArticlePageData,
+	JournalArticlesSummary,
 	JournalBreadcrumbLink,
 	JournalOverviewPageData,
 	JournalOverviewRequest,
@@ -33,6 +35,46 @@ import type {
 
 const JOURNAL_RELATED_ARTICLES_COUNT = 3;
 const OTHER_PERSONS_COUNT = 8;
+const LATEST_AUTHORS_COUNT = 3;
+// The shared byline of the team is no person, so it is not shown as one of the faces behind the articles
+const TEAM_AUTHOR_SLUG = 'team';
+
+// Expects the articles newest first
+const summarizeArticles = (articles: ISbStoryData<JournalArticle>[]): JournalArticlesSummary => {
+	const authors = new Map<string, ISbStoryData<Person>>();
+	for (const author of articles.flatMap((article) => getArticleAuthors(article.content))) {
+		if (author.slug !== TEAM_AUTHOR_SLUG && !authors.has(author.uuid)) {
+			authors.set(author.uuid, author);
+		}
+	}
+
+	return {
+		count: articles.length,
+		latestAuthors: [...authors.values()].slice(0, LATEST_AUTHORS_COUNT).map((author) => ({
+			name: getPersonDisplayName(author),
+			avatarSrc: getPersonAvatarSrc(author) ?? undefined,
+		})),
+	};
+};
+
+// The same lists a visitor gets without a filter and for each article type, so the numbers match
+const getArticleSummaries = async (lang: string, articleTypes: JournalOverviewPageData['articleTypes']) => {
+	const [overviewResult, ...articleTypeResults] = await Promise.all([
+		storyblokContent.getOverviewArticles(lang),
+		...articleTypes.map((articleType) => storyblokContent.getArticlesByArticleType(articleType.uuid, lang)),
+	]);
+
+	return {
+		allArticlesSummary: summarizeArticles(overviewResult.success ? overviewResult.data : []),
+		articleTypeSummaries: Object.fromEntries(
+			articleTypes.map((articleType, index) => {
+				const result = articleTypeResults[index];
+
+				return [articleType.slug, summarizeArticles(result?.success ? result.data : [])];
+			}),
+		),
+	};
+};
 
 // Active volunteers with a portrait, those sharing a circle with the person first
 const pickOtherPersons = (person: ISbStoryData<Person>, persons: ISbStoryData<Person>[]) => {
@@ -64,6 +106,7 @@ export const getJournalOverviewPageData = async (
 		const authors = authorsResult.success ? authorsResult.data : [];
 		const articleTypes = articleTypesResult.success ? articleTypesResult.data : [];
 		const roleLabels = roleLabelsResult.success ? roleLabelsResult.data : {};
+		const summaries = await getArticleSummaries(lang, articleTypes);
 
 		if (filter?.tagSlug) {
 			const tagResult = await storyblokContent.getTag(filter.tagSlug, lang);
@@ -80,6 +123,7 @@ export const getJournalOverviewPageData = async (
 				articles,
 				authors,
 				articleTypes,
+				...summaries,
 				showMoreArticlesLink: totalInDefault > articles.length,
 				pageTitle: tagResult.data.content.value,
 				pageDescription: tagResult.data.content.description?.trim(),
@@ -111,6 +155,7 @@ export const getJournalOverviewPageData = async (
 				articles,
 				authors,
 				articleTypes,
+				...summaries,
 				showMoreArticlesLink: totalInDefault > articles.length,
 				pageTitle: articleTypeLabel,
 				pageDescription: articleType.content.description?.trim(),
@@ -135,6 +180,7 @@ export const getJournalOverviewPageData = async (
 			articles,
 			authors,
 			articleTypes,
+			...summaries,
 			showMoreArticlesLink: totalInDefault > articles.length,
 			pageTitle: labels.overviewTitle,
 			pageDescription: labels.overviewDescription,
