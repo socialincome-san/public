@@ -1,4 +1,4 @@
-import { getOpenSourceContributors, getOpenSourceIssues } from './github.service';
+import { getOpenSourceContributors } from './github.service';
 
 describe('getOpenSourceContributors', () => {
 	afterEach(() => {
@@ -51,57 +51,6 @@ describe('getOpenSourceContributors', () => {
 					avatarUrl: 'https://avatars.githubusercontent.com/u/37732078',
 				},
 			],
-		});
-	});
-});
-
-describe('getOpenSourceIssues', () => {
-	afterEach(() => {
-		jest.restoreAllMocks();
-	});
-
-	const issue = (id: number, extra: Record<string, unknown> = {}) => ({
-		id,
-		html_url: `https://github.com/socialincome-san/public/issues/${id}`,
-		title: `Issue ${id}`,
-		labels: [{ name: 'Good first issue' }],
-		...extra,
-	});
-
-	it('lists open issues and counts the completed ones per featured label', async () => {
-		jest.spyOn(global, 'fetch').mockImplementation((input) => {
-			const url = typeof input === 'string' ? input : '';
-			const issues = url.includes('state=open')
-				? [issue(1), issue(2, { pull_request: {} })]
-				: url.includes('labels=good%20first%20issue')
-					? [
-							issue(3, { state_reason: 'completed' }),
-							issue(4, { state_reason: 'not_planned' }),
-							issue(5, { state_reason: 'completed', pull_request: {} }),
-						]
-					: [];
-
-			return Promise.resolve(
-				new Response(JSON.stringify(issues), { status: 200, headers: { 'Content-Type': 'application/json' } }),
-			);
-		});
-
-		const result = await getOpenSourceIssues();
-
-		expect(result).toEqual({
-			success: true,
-			status: undefined,
-			data: {
-				issues: [
-					{
-						id: 1,
-						url: 'https://github.com/socialincome-san/public/issues/1',
-						title: 'Issue 1',
-						labels: ['Good first issue'],
-					},
-				],
-				completedCounts: { 'good first issue': 1, 'help wanted': 0 },
-			},
 		});
 	});
 });

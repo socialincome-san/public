@@ -21,13 +21,11 @@
 		"commitPlural": "commit"
 	},
 	"issues": {
-		"goodFirstIssues": "Issue per iniziare",
-		"helpWanted": "Cercasi aiuto",
-		"startCoding": "Inizia a programmare",
-		"startCodingShort": "Inizia",
-		"startCodingLabel": "Inizia a programmare: {title}",
-		"completedCount": "{count, plural, one {# issue con questo label è già stata risolta} other {# issue con questo label sono già state risolte}}.",
-		"reviewLink": "Conosci il tuo team di revisione",
+		"title": "Issue per iniziare",
+		"header": "Issue",
+		"link": "Visualizza issue",
+		"filter": "Tutti i label",
+		"showAll": "Mostra tutte le {count} issue",
 		"empty": "Nessuna issue trovata."
 	},
 	"error": {

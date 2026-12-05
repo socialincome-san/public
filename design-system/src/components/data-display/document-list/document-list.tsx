@@ -5,24 +5,20 @@ import { Fragment, type ReactNode } from 'react';
 import { Button } from '../../actions/button/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../overlays/tool-tip/tool-tip';
 import { AvatarStack } from '../avatar-stack/avatar-stack';
-import { Badge } from '../badge/badge';
 import { Card } from '../card/card';
 
 type DocumentListGroupProps = {
 	title: ReactNode;
-	/** Shown as a badge at the end of the header, e.g. what the documents of the group have in common */
-	tag?: string;
 	children: ReactNode;
 	footer?: ReactNode;
 };
 
-export const DocumentListGroup = ({ title, tag, children, footer }: DocumentListGroupProps) => (
+export const DocumentListGroup = ({ title, children, footer }: DocumentListGroupProps) => (
 	<Card padding="none" elevation="soft">
 		<section>
-			<div className="bg-muted/40 border-border flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-4 sm:px-6 sm:py-5">
-				<h3 className="text-foreground text-2xl font-semibold">{title}</h3>
-				{tag ? <Badge size="lg">{tag}</Badge> : null}
-			</div>
+			<h3 className="text-foreground bg-muted/40 border-border border-b px-4 py-4 text-2xl font-semibold sm:px-6 sm:py-5">
+				{title}
+			</h3>
 			<ul className="@container/document-list">{children}</ul>
 			{footer}
 		</section>
@@ -33,26 +29,19 @@ type DocumentListGroupFooterProps = {
 	message: ReactNode;
 	linkLabel: string;
 	linkHref: string;
-	/** Shown as stacked avatars before the link, e.g. the people it leads to */
-	linkPeople?: { name: string; avatarSrc?: string }[];
 };
 
-export const DocumentListGroupFooter = ({ message, linkLabel, linkHref, linkPeople = [] }: DocumentListGroupFooterProps) => (
+export const DocumentListGroupFooter = ({ message, linkLabel, linkHref }: DocumentListGroupFooterProps) => (
 	<div className="border-border text-muted-foreground flex flex-wrap items-center gap-1.5 border-t px-4 py-3.5 text-sm sm:px-6">
 		<BadgeCheckIcon className="text-confirm size-4 shrink-0" strokeWidth={1.7} aria-hidden />
 		<p className="min-w-0 flex-1">{message}</p>
-		<div className="flex basis-full items-center gap-2 pl-5.5 sm:ml-auto sm:basis-auto sm:pl-0">
-			{linkPeople.length > 0 ? (
-				<AvatarStack size="xs" people={linkPeople.map((person) => ({ name: person.name, imageSrc: person.avatarSrc }))} />
-			) : null}
-			<NextLink
-				href={linkHref}
-				className="text-foreground hover:text-primary focus-visible:ring-ring inline-flex items-center gap-1 rounded-sm font-medium underline underline-offset-3 transition-colors focus-visible:ring-2 focus-visible:outline-none"
-			>
-				{linkLabel}
-				<ArrowRightIcon className="size-3.5" aria-hidden />
-			</NextLink>
-		</div>
+		<NextLink
+			href={linkHref}
+			className="text-foreground hover:text-primary focus-visible:ring-ring inline-flex basis-full items-center gap-1 rounded-sm pl-5.5 font-medium underline underline-offset-3 transition-colors focus-visible:ring-2 focus-visible:outline-none sm:ml-auto sm:basis-auto sm:pl-0"
+		>
+			{linkLabel}
+			<ArrowRightIcon className="size-3.5" aria-hidden />
+		</NextLink>
 	</div>
 );
 
@@ -71,20 +60,14 @@ type DocumentListDownload = {
 	href: string;
 	ariaLabel: string;
 	tooltip?: string;
-	/** Replaces the download icon, e.g. on a link that opens a page */
-	icon?: ReactNode;
 };
 
 type DocumentListItemProps = {
 	title: string;
 	thumbnailSrc?: string;
-	/** Shown in place of the file icon while there is no thumbnail */
-	icon?: ReactNode;
 	/** Up to three authors */
 	authors?: DocumentListAuthor[];
 	note?: string;
-	/** Shown as small badges next to the note */
-	tags?: string[];
 	/** Marks the document with a tick, e.g. approved; the label is read out and shown on hover */
 	checkLabel?: string;
 	downloads: DocumentListDownload[];
@@ -106,10 +89,8 @@ const AuthorName = ({ author, shorten }: { author: DocumentListAuthor; shorten: 
 export const DocumentListItem = ({
 	title,
 	thumbnailSrc,
-	icon,
 	authors = [],
 	note,
-	tags = [],
 	checkLabel,
 	downloads,
 }: DocumentListItemProps) => {
@@ -122,7 +103,7 @@ export const DocumentListItem = ({
 				{thumbnailSrc ? (
 					<NextImage src={thumbnailSrc} alt="" fill sizes="48px" className="object-cover" />
 				) : (
-					(icon ?? <FileTextIcon className="size-5" aria-hidden />)
+					<FileTextIcon className="size-5" aria-hidden />
 				)}
 			</div>
 			<div className="@container/document min-w-0 space-y-1">
@@ -145,7 +126,7 @@ export const DocumentListItem = ({
 						</span>
 					) : null}
 				</p>
-				{visibleAuthors.length > 0 || note || tags.length > 0 ? (
+				{visibleAuthors.length > 0 || note ? (
 					<div className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-sm">
 						{visibleAuthors.length > 0 ? (
 							<>
@@ -179,11 +160,6 @@ export const DocumentListItem = ({
 							</span>
 						) : null}
 						{note ? <span>{note}</span> : null}
-						{tags.map((tag) => (
-							<Badge key={tag} size="sm">
-								{tag}
-							</Badge>
-						))}
 					</div>
 				) : null}
 			</div>
@@ -197,7 +173,7 @@ export const DocumentListItem = ({
 							aria-label={download.ariaLabel}
 							title={download.tooltip}
 						>
-							{download.icon ?? <DownloadIcon aria-hidden />}
+							<DownloadIcon aria-hidden />
 							{download.shortLabel ? (
 								<>
 									<span className="@lg/document-list:hidden">{download.shortLabel}</span>
