@@ -45,7 +45,6 @@ export const CountryStatisticsSkeleton = async () => {
 										</div>
 									</div>
 								</div>
-								<div className="bg-muted absolute top-16 left-1/2 z-20 size-5 -translate-x-1/2 rounded-full" />
 							</div>
 						</div>
 						<div className="hidden lg:block">
@@ -91,7 +90,6 @@ export const CountryStatisticsSkeleton = async () => {
 										</div>
 									</div>
 								</div>
-								<div className="bg-muted absolute top-20 left-[calc(50%+160px)] z-20 size-10 -translate-x-1/2 rounded-full" />
 							</div>
 						</div>
 					</div>
