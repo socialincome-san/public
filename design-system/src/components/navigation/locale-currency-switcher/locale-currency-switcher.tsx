@@ -89,7 +89,8 @@ export const LocaleCurrencySwitcher = ({
 	<Popover open={open} onOpenChange={onOpenChange}>
 		<PopoverTrigger asChild>
 			<Button type="button" variant={variant} size={variant === 'nav' ? 'nav' : 'md'} aria-label={ariaLabel}>
-				{icon}
+				{/* Dropped on the narrowest phones, so the switcher fits in one row with the mobile menu's other controls */}
+				<span className="contents max-[22rem]:hidden">{icon}</span>
 				<span>{triggerLabel}</span>
 				<ChevronDown className="text-muted-foreground size-3.5" />
 			</Button>

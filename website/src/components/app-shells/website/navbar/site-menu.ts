@@ -106,13 +106,16 @@ export const getSiteMenuEntries = async (
 	const toGroup = (group: MenuItemGroup): SiteMenuGroup => {
 		const value = group.stat ? figures.stats[group.stat] : undefined;
 
+		const overview = toOverview(group.overviewLabel, group.overviewLink, value);
+
 		return {
 			id: group._uid,
 			label: group.label,
-			badge: fillValue(group.badge, value),
+			// An overview link already names the figure
+			note: overview ? undefined : fillValue(group.badge, value),
 			illustrationSrc: group.illustration?.filename ?? undefined,
 			links: (group.items ?? []).map(toLink),
-			overview: toOverview(group.overviewLabel, group.overviewLink, value),
+			overview,
 		};
 	};
 

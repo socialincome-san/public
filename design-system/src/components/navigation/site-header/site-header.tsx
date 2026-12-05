@@ -1,5 +1,8 @@
+'use client';
+
 import NextLink from 'next/link';
-import { type ReactNode } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
+import { cn } from '../../../cn';
 import { SocialIncomeLogo } from '../../brand/logo/logo';
 
 export type SiteMenuLink = {
@@ -16,7 +19,8 @@ export type SiteMenuGroup = {
 	label: string;
 	links: SiteMenuLink[];
 	overview?: SiteMenuOverview;
-	badge?: string;
+	// Plain secondary text under the label, such as a key figure
+	note?: string;
 	illustrationSrc?: string;
 };
 
@@ -37,6 +41,58 @@ export type SiteMenuEntry =
 			footer?: SiteMenuFooter;
 	  };
 
+// Compares paths only, so a query, hash or trailing slash still marks the current page
+const pathOf = (href: string) => href.split(/[?#]/)[0].replace(/(.)\/$/, '$1');
+
+export const isCurrentHref = (href: string, currentHref?: string) =>
+	currentHref !== undefined && pathOf(href) === pathOf(currentHref);
+
+export const entryContainsCurrent = (entry: SiteMenuEntry, currentHref?: string) => {
+	if (entry.type === 'link') {
+		return isCurrentHref(entry.href, currentHref);
+	}
+	const hrefs = [
+		...entry.groups.flatMap((group) => [group.overview?.href, ...group.links.map((link) => link.href)]),
+		...(entry.footer?.links ?? []).map((link) => link.href),
+		entry.footer?.overview?.href,
+	];
+
+	return hrefs.some((href) => href !== undefined && isCurrentHref(href, currentHref));
+};
+
+// The current page and the menu entry leading to it get a thicker line, so they are not told apart by colour alone.
+// A row's line covers its divider; inline links get it under the label.
+export const currentLineStyles = {
+	row: 'text-foreground relative after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-current',
+	inline: 'text-foreground relative after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:bg-current',
+};
+
+// Below lg the header sticks to the top: it slides away while scrolling down and comes back on the first scroll up,
+// so the menu and the donate button stay one gesture away.
+const SCROLL_THRESHOLD = 8;
+
+const useHiddenWhileScrollingDown = () => {
+	const [hidden, setHidden] = useState(false);
+
+	useEffect(() => {
+		let lastY = window.scrollY;
+		const handleScroll = () => {
+			const y = window.scrollY;
+			if (Math.abs(y - lastY) < SCROLL_THRESHOLD) {
+				return;
+			}
+			// Never hide while the header still covers its own place at the top of the page
+			setHidden(y > lastY && y > 72);
+			lastY = y;
+		};
+		window.addEventListener('scroll', handleScroll, { passive: true });
+
+		return () => window.removeEventListener('scroll', handleScroll);
+	}, []);
+
+	return hidden;
+};
+
 type SiteHeaderProps = {
 	homeHref: string;
 	homeLinkLabel: string;
@@ -55,27 +111,37 @@ export const SiteHeader = ({
 	account,
 	localeSwitcher,
 	donateAction,
-}: SiteHeaderProps) => (
-	<>
-		<nav className="peer bg-card max-w-content lg:w-site-width lg:shadow-card static inset-x-0 top-5 z-50 mx-auto flex h-18 w-full items-center justify-between px-4 py-2 lg:absolute lg:top-5 lg:h-14 lg:rounded-full lg:px-2">
-			<NextLink href={homeHref} className="text-accent-foreground lg:ml-4" aria-label={homeLinkLabel}>
-				<SocialIncomeLogo decorative />
-			</NextLink>
+}: SiteHeaderProps) => {
+	const hiddenOnSmallScreens = useHiddenWhileScrollingDown();
 
-			<div data-desktop-menu className="hidden lg:block">
-				{desktopMenu}
-			</div>
+	return (
+		<>
+			<nav
+				className={cn(
+					'peer bg-card max-w-content lg:w-site-width lg:shadow-card sticky inset-x-0 top-0 z-50 mx-auto flex h-18 w-full items-center justify-between px-4 py-2 transition-transform duration-300 ease-in-out motion-reduce:transition-none lg:absolute lg:top-5 lg:h-14 lg:translate-y-0 lg:rounded-full lg:px-2',
+					hiddenOnSmallScreens && '-translate-y-full',
+				)}
+			>
+				<NextLink href={homeHref} className="text-accent-foreground lg:ml-4" aria-label={homeLinkLabel}>
+					<SocialIncomeLogo decorative />
+				</NextLink>
 
-			<div className="flex items-center gap-2 lg:gap-4">
-				<div className="hidden items-center gap-1 sm:flex">
-					{localeSwitcher}
-					<div className="hidden lg:block">{account}</div>
+				{/* The full menu needs the room of a laptop screen; below that the mobile menu takes over */}
+				<div data-desktop-menu className="hidden xl:block">
+					{desktopMenu}
 				</div>
-				{donateAction}
-				{mobileMenu}
-			</div>
-		</nav>
-		{/* Comes after the nav so it can react to the open desktop menu via peer-has */}
-		<div className="bg-foreground/55 pointer-events-none fixed inset-0 z-40 hidden opacity-0 backdrop-blur-[2px] transition-opacity duration-200 peer-has-[[data-desktop-menu]_[data-state=open]]:opacity-100 motion-reduce:transition-none lg:block" />
-	</>
-);
+
+				<div className="flex items-center gap-2 lg:gap-4">
+					<div className="hidden items-center gap-1 sm:flex">
+						{localeSwitcher}
+						<div className="hidden xl:block">{account}</div>
+					</div>
+					{donateAction}
+					{mobileMenu}
+				</div>
+			</nav>
+			{/* Comes after the nav so it can react to the open desktop menu via peer-has */}
+			<div className="bg-foreground/55 pointer-events-none fixed inset-0 z-40 hidden opacity-0 backdrop-blur-[2px] transition-opacity duration-200 peer-has-[[data-desktop-menu]_[data-state=open]]:opacity-100 motion-reduce:transition-none xl:block" />
+		</>
+	);
+};
