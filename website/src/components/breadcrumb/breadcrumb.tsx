@@ -27,7 +27,10 @@ export const Breadcrumb = ({ links: rawLinks, layout = 'page', aside }: Props) =
 	const links = rawLinks.map((link) => ({ ...link, label: formatLabel(link.label, locale) }));
 	const nav = aside ? (
 		<div className="flex flex-wrap items-center justify-between gap-4">
-			<BreadcrumbNav links={links} />
+			{/* A flex item cannot get narrower than its content, so a long title would never be shortened */}
+			<div className="min-w-0">
+				<BreadcrumbNav links={links} />
+			</div>
 			{aside}
 		</div>
 	) : (
