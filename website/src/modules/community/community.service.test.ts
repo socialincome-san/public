@@ -4,6 +4,7 @@ const mockGetPrimaryRoleLabels = jest.fn();
 const mockGetArticlesByUuids = jest.fn();
 const mockGetCommunityPages = jest.fn();
 const mockGetContributionAreaLabels = jest.fn();
+const mockGetDocuments = jest.fn();
 const mockGetLocalPartners = jest.fn();
 
 jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({
@@ -13,11 +14,17 @@ jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({
 	getArticlesByUuids: mockGetArticlesByUuids,
 	getCommunityPages: mockGetCommunityPages,
 	getContributionAreaLabels: mockGetContributionAreaLabels,
+	getDocuments: mockGetDocuments,
 	getLocalPartners: mockGetLocalPartners,
 }));
 
 import type { CommunityPage } from './community.schemas';
-import { getCommunityPanelData, getPersonAssessments, getPersonContributions } from './community.service';
+import {
+	getCommunityPanelData,
+	getPersonAssessments,
+	getPersonContributions,
+	getPersonDocuments,
+} from './community.service';
 
 const person = (uuid: string, firstName: string, volunteerStatus: string, country: string) => ({
 	uuid,
@@ -209,5 +216,68 @@ describe('getPersonAssessments', () => {
 		mockGetLocalPartners.mockResolvedValue({ success: false, error: 'Could not fetch Storyblok local partners' });
 
 		expect((await getPersonAssessments('p1', 'en', 'USD')).success).toBe(false);
+	});
+});
+
+describe('getPersonDocuments', () => {
+	const file = { file: { filename: 'https://a.storyblok.com/report.pdf' }, language: 'en' };
+	const document = (name: string, content: Record<string, unknown>) => ({ name, content: { files: [file], ...content } });
+
+	it('lists the documents that credit the person, newest first', async () => {
+		mockGetDocuments.mockResolvedValue({
+			success: true,
+			data: [
+				document('annual-report-2023', { title: 'Annual Report 2023', year: '2023', authors: ['p2', 'p1'] }),
+				document('Financial Statement 2025', { year: '2025', authors: ['p1'] }),
+				document('Annual Report 2025', { year: '2025', authors: ['p1'] }),
+				document('Fourth author', { year: '2024', authors: ['p2', 'p3', 'p4', 'p1'] }),
+				document('Without a file', { year: '2024', authors: ['p1'], files: [{ file: { filename: '' }, language: 'de' }] }),
+				document('Others', { year: '2024', authors: ['p2'] }),
+				document('No authors', { year: '2024' }),
+			],
+		});
+
+		const result = await getPersonDocuments('p1', 'en');
+
+		expect(result).toEqual({
+			success: true,
+			data: [{ title: 'Annual Report 2025' }, { title: 'Financial Statement 2025' }, { title: 'Annual Report 2023' }],
+		});
+	});
+
+	it('sorts a document without a usable year by its publish date', async () => {
+		mockGetDocuments.mockResolvedValue({
+			success: true,
+			data: [
+				{
+					...document('A first published 2021', { year: '', authors: ['p1'] }),
+					first_published_at: '2021-03-01T09:00:00.000Z',
+				},
+				{
+					...document('B published 2023', { year: '', publishedAt: '2023-04-01 00:00', authors: ['p1'] }),
+					first_published_at: '2020-01-01T09:00:00.000Z',
+				},
+				document('C year 2022', { year: '2022', authors: ['p1'] }),
+				document('D published 2024', { year: 'n/a', publishedAt: '2024-04-01 00:00', authors: ['p1'] }),
+			],
+		});
+
+		const result = await getPersonDocuments('p1', 'en');
+
+		expect(result).toEqual({
+			success: true,
+			data: [
+				{ title: 'D published 2024' },
+				{ title: 'B published 2023' },
+				{ title: 'C year 2022' },
+				{ title: 'A first published 2021' },
+			],
+		});
+	});
+
+	it('fails when the documents cannot be loaded', async () => {
+		mockGetDocuments.mockResolvedValue({ success: false, error: 'Could not fetch Storyblok stories' });
+
+		expect((await getPersonDocuments('p1', 'en')).success).toBe(false);
 	});
 });

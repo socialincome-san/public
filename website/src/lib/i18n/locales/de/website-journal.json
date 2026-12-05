@@ -43,6 +43,7 @@
 		"contributions-title": "Beiträge",
 		"contributions-pages": "<person></person> betreut <b>{count, plural, one {# Seite} other {# Seiten}}</b> dieser Website.",
 		"contributions-assessments": "<person></person> hat <b>{count, plural, one {# lokalen Partner} other {# lokale Partner}}</b> geprüft.",
+		"contributions-documents": "<person></person> ist bei <b>{count, plural, one {# Dokument} other {# Dokumenten}}</b> als Autor:in genannt.",
 		"contributions-assessment-lead": "Leitung",
 		"contributions-assessment-reviewer": "Gegenprüfung",
 		"contributions-show-more": "{count} weitere anzeigen",

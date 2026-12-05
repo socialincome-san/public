@@ -10,6 +10,8 @@ import {
 	formatStoryblokUrl,
 	getArticleAuthors,
 	getArticleTitle,
+	getDocumentAuthorUuids,
+	getDocumentYear,
 	getPersonAvatarSrc,
 	getPersonDisplayName,
 	getRoleLabel,
@@ -22,6 +24,7 @@ import {
 	getCommunityGlobals,
 	getCommunityPages,
 	getContributionAreaLabels,
+	getDocuments,
 	getLocalPartners,
 	getPrimaryRoleLabels,
 } from '@/modules/storyblok-content/storyblok-content.cache';
@@ -33,6 +36,7 @@ import type {
 	PersonAssessment,
 	PersonAssessmentRole,
 	PersonContribution,
+	PersonDocument,
 } from './community.types';
 
 const ARTICLE_IMAGE_SIZE = 128;
@@ -238,5 +242,24 @@ export const getPersonAssessments = async (
 				},
 			];
 		}),
+	);
+};
+
+export const getPersonDocuments = async (personUuid: string, language: string): Promise<Result<PersonDocument[]>> => {
+	const documentsResult = await getDocuments(language);
+	if (!documentsResult.success) {
+		return resultFail('Could not load the person documents.');
+	}
+
+	return resultOk(
+		documentsResult.data
+			.filter(
+				(story) =>
+					// The downloads page leaves out documents without a file
+					story.content.files?.some(({ file }) => file.filename) && getDocumentAuthorUuids(story).includes(personUuid),
+			)
+			.map((story) => ({ title: story.content.title ?? story.name, year: getDocumentYear(story) }))
+			.sort((a, b) => b.year - a.year || a.title.localeCompare(b.title))
+			.map(({ title }) => ({ title })),
 	);
 };

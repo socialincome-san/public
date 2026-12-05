@@ -43,6 +43,7 @@
 		"contributions-title": "Contributions",
 		"contributions-pages": "<person></person> s’occupe de <b>{count, plural, one {# page} other {# pages}}</b> de ce site.",
 		"contributions-assessments": "<person></person> a évalué <b>{count, plural, one {# partenaire local} other {# partenaires locaux}}</b>.",
+		"contributions-documents": "<person></person> figure parmi les auteur·es de <b>{count, plural, one {# document} other {# documents}}</b>.",
 		"contributions-assessment-lead": "Direction",
 		"contributions-assessment-reviewer": "Relecture",
 		"contributions-show-more": "Afficher {count} de plus",
