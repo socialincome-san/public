@@ -14,9 +14,10 @@ import { SectionTitle } from './section-title';
 type StatsSectionProps = {
 	programId: string;
 	stats: ProgramDashboardStats;
+	showOperationalCards?: boolean;
 };
 
-export const StatsSection = ({ programId, stats }: StatsSectionProps) => {
+export const StatsSection = ({ programId, stats, showOperationalCards = true }: StatsSectionProps) => {
 	const getCreditStatusLabel = (creditsInIntervals: number, totalExpected: number) => {
 		if (creditsInIntervals < 1) {
 			return 'Not secured';
@@ -257,51 +258,61 @@ export const StatsSection = ({ programId, stats }: StatsSectionProps) => {
 						</StatPanel>
 					</div>
 
-					<div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
-						<StatPanel href={`/portal/programs/${programId}/recipients`}>
-							<StatHeadline
-								title="Recipient Status"
-								value={`${formatNumber(stats.recipientsCount)} recipients`}
-								info={{ label: 'Show recipients total explanation', content: recipientsTotalExplanation }}
-							/>
-							<StatGrid>
-								<Stat label="Future" value={formatNumber(stats.futureRecipientsCount)} info={futureRecipientsExplanation} />
-								<Stat label="Active" value={formatNumber(stats.activeRecipientsCount)} info={activeRecipientsExplanation} />
-								<Stat
-									label="Suspended"
-									value={formatNumber(stats.suspendedRecipientsCount)}
-									info={suspendedRecipientsExplanation}
+					{showOperationalCards && (
+						<div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
+							<StatPanel href={`/portal/programs/${programId}/recipients`}>
+								<StatHeadline
+									title="Recipient Status"
+									value={`${formatNumber(stats.recipientsCount)} recipients`}
+									info={{ label: 'Show recipients total explanation', content: recipientsTotalExplanation }}
 								/>
-								<Stat
-									label="Interrupted"
-									value={formatNumber(stats.interruptedRecipientsCount)}
-									info={interruptedRecipientsExplanation}
-								/>
-								<Stat
-									label="Completed"
-									value={formatNumber(stats.completedRecipientsCount)}
-									info={completedRecipientsExplanation}
-								/>
-							</StatGrid>
-						</StatPanel>
+								<StatGrid>
+									<Stat
+										label="Future"
+										value={formatNumber(stats.futureRecipientsCount)}
+										info={futureRecipientsExplanation}
+									/>
+									<Stat
+										label="Active"
+										value={formatNumber(stats.activeRecipientsCount)}
+										info={activeRecipientsExplanation}
+									/>
+									<Stat
+										label="Suspended"
+										value={formatNumber(stats.suspendedRecipientsCount)}
+										info={suspendedRecipientsExplanation}
+									/>
+									<Stat
+										label="Interrupted"
+										value={formatNumber(stats.interruptedRecipientsCount)}
+										info={interruptedRecipientsExplanation}
+									/>
+									<Stat
+										label="Completed"
+										value={formatNumber(stats.completedRecipientsCount)}
+										info={completedRecipientsExplanation}
+									/>
+								</StatGrid>
+							</StatPanel>
 
-						<StatPanel href={`/portal/programs/${programId}/surveys`}>
-							<StatProgress
-								title="Survey Progress"
-								start={{
-									label: 'Completed Surveys',
-									value: formatNumber(stats.completedSurveysCount),
-									info: completedSurveysExplanation,
-								}}
-								end={{
-									label: 'Total Surveys',
-									value: formatNumber(stats.totalSurveysCount),
-									info: totalSurveysExplanation,
-								}}
-								percent={stats.surveyCompletionPercent}
-							/>
-						</StatPanel>
-					</div>
+							<StatPanel href={`/portal/programs/${programId}/surveys`}>
+								<StatProgress
+									title="Survey Progress"
+									start={{
+										label: 'Completed Surveys',
+										value: formatNumber(stats.completedSurveysCount),
+										info: completedSurveysExplanation,
+									}}
+									end={{
+										label: 'Total Surveys',
+										value: formatNumber(stats.totalSurveysCount),
+										info: totalSurveysExplanation,
+									}}
+									percent={stats.surveyCompletionPercent}
+								/>
+							</StatPanel>
+						</div>
+					)}
 				</div>
 			</Card>
 		</div>
