@@ -47,6 +47,8 @@ type DataTableProps<Row extends RowData> = {
 	showEntityIdColumn?: boolean;
 	isLoading?: boolean;
 	toolbarFilters?: TableFilterConfig[];
+	leadingColumns?: ColumnDef<Row>[];
+	isRowSelected?: (row: Row) => boolean;
 };
 
 const formatTableError = (error: string): string => {
@@ -92,11 +94,14 @@ export default function DataTable<Row extends RowData>({
 	showEntityIdColumn = true,
 	isLoading = false,
 	toolbarFilters = [],
+	leadingColumns = [],
+	isRowSelected,
 }: DataTableProps<Row>) {
 	const t = useTranslations('website-me');
 	const baseColumns = makeColumns(hideProgramName, hideLocalPartner, t);
 	const columns = showEntityIdColumn
 		? ([
+				...leadingColumns,
 				{
 					id: 'id',
 					header: 'ID',
@@ -112,7 +117,7 @@ export default function DataTable<Row extends RowData>({
 				},
 				...baseColumns,
 			] as ColumnDef<Row>[])
-		: baseColumns;
+		: [...leadingColumns, ...baseColumns];
 	const activeQuery = query ?? null;
 	const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(
 		showEntityIdColumn
@@ -261,6 +266,7 @@ export default function DataTable<Row extends RowData>({
 					showRowsPerPageSelector={showRowsPerPageSelector}
 					columnVisibility={columnVisibility}
 					onColumnVisibilityChange={setColumnVisibility}
+					isRowSelected={isRowSelected}
 					serverSorting={
 						activeQuery && onQueryChange
 							? {

@@ -157,6 +157,15 @@ export type RecipientStatusBreakdownScope =
 
 export const RECIPIENT_CACHE_TAG = 'recipients';
 
+export type BulkRecipientStartDateUpdate = {
+	recipientId: string;
+	startDate: Date | null;
+};
+
+export type BulkRecipientUpdateResult = {
+	updatedCount: number;
+};
+
 export type RecipientFilterOption = {
 	id: string;
 	name: string;
@@ -170,6 +179,7 @@ export type RecipientTableViewRow = {
 	lastName: string;
 	paymentCode: string | null;
 	dateOfBirth: Date | typeof OBFUSCATED_SENTINEL | null;
+	gender: Gender | null;
 	startDate: Date | null;
 	localPartnerName: string | null;
 	suspendedAt: Date | null;
