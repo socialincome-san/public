@@ -16,7 +16,8 @@ import {
 	type CountryPageStats,
 	type CountryPaginatedTableView,
 	type CountryPayload,
-	type CountryStatisticRow,
+	type CountryStatisticEntry,
+	type CountryStatisticKey,
 	type CountryTableQuery,
 	type CountryTableViewRow,
 	type MobileMoneyProviderRef,
@@ -61,7 +62,6 @@ const COUNTRY_STATISTIC_DEFINITIONS = [
 
 type CountryRecord = NonNullable<Awaited<ReturnType<typeof countryRepository.findCountryById>>>;
 type FeasibilityCountry = Awaited<ReturnType<typeof countryRepository.findCountriesForFeasibility>>[number];
-type CountryStatisticKey = (typeof COUNTRY_STATISTIC_DEFINITIONS)[number]['key'];
 type CountryStatisticValueMap = Record<CountryStatisticKey, number | null>;
 
 export const getCountry = async (userId: string, countryId: string): Promise<Result<CountryPayload>> => {
@@ -253,40 +253,20 @@ export const getPublicCountryStatsByIsoCodes = async (isoCodes: string[]): Promi
 	}
 };
 
-export const getCountryStatisticsComparison = async (
-	countryCode: CountryCode,
-	visitorCountryCode: CountryCode,
-): Promise<Result<CountryStatisticRow[]>> => {
-	const [countryValuesResult, visitorValuesResult] = await Promise.all([
-		loadCountryStatisticValues(countryCode),
-		loadCountryStatisticValues(visitorCountryCode),
-	]);
-	if (!countryValuesResult.success) {
-		return countryValuesResult;
-	}
-	if (!visitorValuesResult.success) {
-		return visitorValuesResult;
+export const getCountryStatistics = async (countryCode: CountryCode): Promise<Result<CountryStatisticEntry[]>> => {
+	const valuesResult = await loadCountryStatisticValues(countryCode);
+	if (!valuesResult.success) {
+		return valuesResult;
 	}
 
-	const rows = COUNTRY_STATISTIC_DEFINITIONS.flatMap((definition) => {
-		const countryValue = countryValuesResult.data[definition.key];
-		const visitorValue = visitorValuesResult.data[definition.key];
-		if (countryValue === null || visitorValue === null) {
-			return [];
-		}
-
-		return [
-			{
-				key: definition.key,
-				labelKey: definition.labelKey,
-				format: definition.format,
-				countryValue,
-				visitorValue,
-			},
-		];
-	});
-
-	return resultOk(rows);
+	return resultOk(
+		COUNTRY_STATISTIC_DEFINITIONS.map((definition) => ({
+			key: definition.key,
+			labelKey: definition.labelKey,
+			format: definition.format,
+			value: valuesResult.data[definition.key],
+		})),
+	);
 };
 
 export const createCountry = async (session: UserSession, input: CountryCreateInput): Promise<Result<CountryPayload>> => {
