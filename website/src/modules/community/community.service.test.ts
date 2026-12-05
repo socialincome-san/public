@@ -245,7 +245,7 @@ describe('getPersonDocuments', () => {
 		});
 	});
 
-	it('sorts a document without a year by its publish date', async () => {
+	it('sorts a document without a usable year by its publish date', async () => {
 		mockGetDocuments.mockResolvedValue({
 			success: true,
 			data: [
@@ -258,6 +258,7 @@ describe('getPersonDocuments', () => {
 					first_published_at: '2020-01-01T09:00:00.000Z',
 				},
 				document('C year 2022', { year: '2022', authors: ['p1'] }),
+				document('D published 2024', { year: 'n/a', publishedAt: '2024-04-01 00:00', authors: ['p1'] }),
 			],
 		});
 
@@ -265,7 +266,12 @@ describe('getPersonDocuments', () => {
 
 		expect(result).toEqual({
 			success: true,
-			data: [{ title: 'B published 2023' }, { title: 'C year 2022' }, { title: 'A first published 2021' }],
+			data: [
+				{ title: 'D published 2024' },
+				{ title: 'B published 2023' },
+				{ title: 'C year 2022' },
+				{ title: 'A first published 2021' },
+			],
 		});
 	});
 
