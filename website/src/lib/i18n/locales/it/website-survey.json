@@ -105,11 +105,20 @@
 			"loadError": "Impossibile caricare i dati di misurazione dell'impatto in questo momento.",
 			"notAvailable": "N/D",
 			"filters": {
-				"allCountries": "Tutti i paesi",
-				"allPrograms": "Tutti i programmi",
-				"allFocuses": "Tutti i focus",
-				"allSurveys": "Tutti i questionari",
-				"filter": "Filtro"
+				"allCountries": "Tutti i paesi ({count})",
+				"allPrograms": "Tutti i programmi ({count})",
+				"allFocuses": "Tutti i focus ({count})",
+				"allSurveys": "Tutti i questionari ({count})",
+				"allGenders": "Tutti i generi ({count})",
+				"allAges": "Tutte le fasce d'età ({count})",
+				"toggle": "{count, plural, =0 {Filtri} other {Filtri (#)}}",
+				"reset": "Reimposta filtri",
+				"done": "Fine",
+				"remove": "Rimuovi il filtro {label}",
+				"program": "Programma",
+				"focus": "Focus",
+				"survey": "Questionario",
+				"ageGroup": "Fascia d'età"
 			},
 			"countryHeading": "Paese",
 			"ageHeading": "Età",
@@ -148,8 +157,6 @@
 				"selectedMoreThanOneCategory": "che hanno selezionato più di una categoria"
 			},
 			"recipientsFilter": {
-				"genderHeading": "Genere",
-				"ageHeading": "Età",
 				"gender": {
 					"male": "Uomo",
 					"female": "Donna"
