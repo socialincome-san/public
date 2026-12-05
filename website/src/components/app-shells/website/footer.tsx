@@ -1,4 +1,5 @@
 import { CookieSettingsButton } from '@/components/analytics/cookie-settings-button';
+import { DonationForm } from '@/components/donation-wizard/donation-form';
 import { Layout } from '@/generated/storyblok/types/109655/storyblok-components';
 import { type WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import { STORYBLOK_LAYOUT_PATH } from '@/lib/storyblok/storyblok-paths';
@@ -13,6 +14,7 @@ import { cacheLife } from 'next/cache';
 type Props = {
 	lang: WebsiteLanguage;
 	currency: WebsiteCurrency;
+	showDonationForm: boolean;
 };
 
 const getCurrentYear = async () => {
@@ -22,7 +24,7 @@ const getCurrentYear = async () => {
 	return Promise.resolve(now().getFullYear());
 };
 
-export const Footer = async ({ lang, currency }: Props) => {
+export const Footer = async ({ lang, currency, showDonationForm }: Props) => {
 	const [t, result, currentYear] = await Promise.all([
 		getTranslations('website-common'),
 		getStoryWithFallbackAction<ISbStoryData<Layout>>({
@@ -68,6 +70,7 @@ export const Footer = async ({ lang, currency }: Props) => {
 			copyright={layoutContent?.copyrightNotice?.replace('%YEAR%', currentYear.toString())}
 			supportedBy={supportedBy}
 			legal={<CookieSettingsButton />}
+			aside={showDonationForm ? <DonationForm /> : undefined}
 			logoAnimationSrc="https://a.storyblok.com/f/109655/x/880b0018b3/social_income_logo_animation_white.json"
 		/>
 	);
