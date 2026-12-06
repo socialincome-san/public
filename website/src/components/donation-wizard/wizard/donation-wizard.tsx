@@ -1,15 +1,17 @@
 'use client';
 
 import { cn } from '@socialincome/design-system/cn';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { DonationInfoCard } from '../shared/donation-info-card';
 import { QrContactHintsPanel } from '../steps/step-qr-contact/qr-contact-hints-panel';
 import { selectWizardShellView } from './donation-machine-selectors';
 import { DonationSteps } from './donation-steps';
 import type { DonationWizardStepProps } from './types';
+import { WizardFooterSlotContext } from './wizard-footer';
 
 export const DonationWizard = ({ state, send, header }: DonationWizardStepProps & { header?: ReactNode }) => {
 	const shell = selectWizardShellView(state);
+	const [footerSlot, setFooterSlot] = useState<HTMLDivElement | null>(null);
 
 	return (
 		<div className="flex min-h-0 flex-1 flex-col overflow-hidden" role="region" aria-label="Donation wizard">
@@ -17,24 +19,28 @@ export const DonationWizard = ({ state, send, header }: DonationWizardStepProps 
 				{header}
 				<div
 					className={cn(
-						'mx-auto flex w-full max-w-[890px] flex-col items-stretch gap-8 md:flex-row',
+						// Two 400px columns on desktop; a step's footer gets its own row below them (see WizardFooter)
+						'mx-auto flex w-full max-w-[890px] flex-col items-stretch gap-6 lg:grid lg:grid-cols-[400px_minmax(0,1fr)]',
 						// The measured content height of the monthly plan step on desktop; re-measure when its tiles or info card change
-						shell.hasSharedHeight ? 'md:min-h-[315px]' : 'md:items-start',
+						shell.hasSharedHeight ? 'lg:min-h-[315px]' : 'lg:items-start',
 					)}
 				>
 					<div className={shell.columnClass}>
-						<DonationSteps state={state} send={send} />
+						<WizardFooterSlotContext value={footerSlot}>
+							<DonationSteps state={state} send={send} />
+						</WizardFooterSlotContext>
 					</div>
 					{shell.showImpactPanel && (
-						<div className="w-full min-w-0 md:flex-1">
+						<div className="order-last w-full min-w-0 lg:order-none">
 							<DonationInfoCard context={state.context} />
 						</div>
 					)}
 					{shell.showQrHintsPanel && (
-						<div className="w-full min-w-0 md:flex-1">
+						<div className="order-last w-full min-w-0 lg:order-none">
 							<QrContactHintsPanel />
 						</div>
 					)}
+					<div ref={setFooterSlot} className="empty:hidden lg:col-span-2" />
 				</div>
 			</div>
 		</div>

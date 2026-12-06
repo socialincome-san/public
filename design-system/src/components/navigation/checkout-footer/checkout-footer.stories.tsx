@@ -21,7 +21,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'The footer of a donation step: back, the primary action and the amount being donated. On small screens the amount moves above the buttons.',
+					'The footer of a donation step: back, the primary action and the amount being donated. On small screens the amount moves above the buttons; from lg up the primary action sits at the right edge with a fixed width, so it stays in one spot across steps.',
 			},
 		},
 	},

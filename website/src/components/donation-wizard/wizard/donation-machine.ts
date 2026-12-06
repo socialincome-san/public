@@ -74,7 +74,6 @@ type DonationMachineTypes = {
 		| { type: 'STRIPE_CHECKOUT_READY'; clientSecret: string; sessionId: string; publishableKey: string }
 		| { type: 'STRIPE_CHECKOUT_ERROR'; message: string }
 		| { type: 'STRIPE_CHECKOUT_RETRY' }
-		| { type: 'STRIPE_CHECKOUT_BACK' }
 		| { type: 'STRIPE_CHECKOUT_COMPLETE' }
 		| { type: 'DONATION_ONBOARDING_PERSONAL_COMPLETE'; email: string }
 		| { type: 'DONATION_ONBOARDING_SKIP_TO_THANK_YOU'; email?: string; isLoggedInDonor?: boolean }
@@ -478,7 +477,7 @@ export const donationWizardMachine = setup({
 						stripePublishableKey: () => null,
 					}),
 				},
-				STRIPE_CHECKOUT_BACK: {
+				BACK: {
 					target: 'stepPayment',
 					actions: assign(resetStripeCheckoutContext),
 				},

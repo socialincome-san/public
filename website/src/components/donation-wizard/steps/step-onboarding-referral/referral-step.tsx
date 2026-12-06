@@ -5,6 +5,7 @@ import { updateContributorReferralAfterWizardQrAction } from '@/modules/qr-bills
 import { updateContributorReferralAfterWizardCheckoutAction } from '@/modules/stripe-payments/stripe-payment.actions';
 import { Button } from '@socialincome/design-system/actions/button/button';
 import { RadioGroup, RadioGroupItem } from '@socialincome/design-system/forms/radio-group/radio-group';
+import { CheckoutFooter } from '@socialincome/design-system/navigation/checkout-footer/checkout-footer';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
@@ -85,14 +86,11 @@ export const ReferralStep = ({ state, send }: DonationWizardStepProps) => {
 	}
 
 	return (
-		<div
-			className="flex w-full flex-col gap-6 px-4 pt-6 pb-8 sm:px-9 sm:pt-6 sm:pb-11"
-			data-testid="donation-wizard-step-referral"
-		>
+		<div className="flex w-full flex-col px-4 pt-5 pb-6 sm:px-6 sm:pb-9 md:px-9" data-testid="donation-wizard-step-referral">
 			<OnboardingSuccessHeader amountLine={amountLine} />
 
-			<div className="bg-background border-border flex flex-col gap-5 overflow-hidden rounded-3xl border px-0 pb-7">
-				<div className="border-border grid gap-6 border-b p-6 sm:grid-cols-[minmax(0,1fr)_minmax(220px,1fr)]">
+			<div className="flex flex-col gap-5">
+				<div className="grid gap-6 pt-5 sm:grid-cols-[minmax(0,1fr)_minmax(220px,1fr)]">
 					<div className="flex flex-col gap-2">
 						<p className="text-foreground text-base leading-none font-medium">{t('onboarding.referral.question')}</p>
 						<p className="text-muted-foreground text-sm leading-normal">{t('onboarding.referral.description')}</p>
@@ -121,24 +119,30 @@ export const ReferralStep = ({ state, send }: DonationWizardStepProps) => {
 					</RadioGroup>
 				</div>
 
-				<div className="flex flex-col-reverse gap-3 px-6 sm:flex-row sm:items-center sm:justify-between">
-					<Button
-						type="button"
-						variant="outline"
-						data-testid="donation-wizard-referral-skip"
-						disabled={submitting}
-						onClick={() => send({ type: 'DONATION_ONBOARDING_SKIP_TO_THANK_YOU' })}
-					>
-						{t('onboarding.referral.skip')}
-					</Button>
-					<Button
-						type="button"
-						data-testid="donation-wizard-referral-submit"
-						disabled={selectedReferral === undefined || submitting}
-						onClick={() => void onSubmit()}
-					>
-						{submitting ? t('onboarding.referral.submitting') : t('onboarding.referral.submit')}
-					</Button>
+				<div className="bg-background border-muted shadow-dock sticky bottom-0 z-10 -mx-4 -mb-6 border-t px-4 pt-4 pb-6 sm:-mx-6 sm:-mb-9 sm:px-6 sm:pt-6 sm:pb-9 md:-mx-9 md:px-9">
+					<CheckoutFooter
+						back={
+							<Button
+								type="button"
+								variant="outline"
+								data-testid="donation-wizard-referral-skip"
+								disabled={submitting}
+								onClick={() => send({ type: 'DONATION_ONBOARDING_SKIP_TO_THANK_YOU' })}
+							>
+								{t('onboarding.referral.skip')}
+							</Button>
+						}
+						primary={
+							<Button
+								type="button"
+								data-testid="donation-wizard-referral-submit"
+								disabled={selectedReferral === undefined || submitting}
+								onClick={() => void onSubmit()}
+							>
+								{submitting ? t('onboarding.referral.submitting') : t('onboarding.referral.submit')}
+							</Button>
+						}
+					/>
 				</div>
 			</div>
 		</div>

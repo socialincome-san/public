@@ -15,7 +15,6 @@ type QrWizardStepFooterProps = {
 	onContinue: () => void;
 	continueLabel: string;
 	continueDisabled?: boolean;
-	continueVariant?: 'default' | 'foreground';
 	continueTestId?: string;
 	summary?: Summary;
 };
@@ -24,7 +23,6 @@ export const QrWizardStepFooter = ({
 	onContinue,
 	continueLabel,
 	continueDisabled = false,
-	continueVariant = 'default',
 	continueTestId = 'donation-wizard-continue',
 	summary,
 }: QrWizardStepFooterProps) => {
@@ -42,13 +40,7 @@ export const QrWizardStepFooter = ({
 					: undefined
 			}
 			primary={
-				<Button
-					type="button"
-					data-testid={continueTestId}
-					variant={continueVariant}
-					disabled={continueDisabled}
-					onClick={onContinue}
-				>
+				<Button type="button" data-testid={continueTestId} disabled={continueDisabled} onClick={onContinue}>
 					{continueLabel}
 				</Button>
 			}
