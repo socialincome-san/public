@@ -119,8 +119,9 @@ export const ReferralStep = ({ state, send }: DonationWizardStepProps) => {
 					</RadioGroup>
 				</div>
 
-				<div className="bg-background border-muted shadow-dock sticky bottom-0 z-10 -mx-4 -mb-6 border-t px-4 pt-4 pb-6 sm:-mx-6 sm:-mb-9 sm:px-6 sm:pt-6 sm:pb-9 md:-mx-9 md:px-9">
+				<div className="sticky bottom-0 z-10 -mx-4 -mb-6 sm:-mx-6 sm:-mb-9 md:-mx-9">
 					<CheckoutFooter
+						surface="dock"
 						back={
 							<Button
 								type="button"

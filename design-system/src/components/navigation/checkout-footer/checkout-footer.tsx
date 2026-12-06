@@ -1,4 +1,5 @@
 import { type ReactNode } from 'react';
+import { cn } from '../../../cn';
 
 type CheckoutFooterSummary = {
 	label: string;
@@ -8,10 +9,12 @@ type CheckoutFooterSummary = {
 	testId?: string;
 };
 
-type CheckoutFooterProps = {
+export type CheckoutFooterProps = {
 	back?: ReactNode;
 	primary: ReactNode;
 	summary?: CheckoutFooterSummary;
+	// dock: a bar pinned to the bottom of a dialog, with the dialog's side padding
+	surface?: 'plain' | 'dock';
 };
 
 const Amount = ({ amount, suffix }: CheckoutFooterSummary) => (
@@ -21,8 +24,13 @@ const Amount = ({ amount, suffix }: CheckoutFooterSummary) => (
 	</>
 );
 
-export const CheckoutFooter = ({ back, primary, summary }: CheckoutFooterProps) => (
-	<div className="flex flex-col gap-3">
+export const CheckoutFooter = ({ back, primary, summary, surface = 'plain' }: CheckoutFooterProps) => (
+	<div
+		className={cn(
+			'flex flex-col gap-3',
+			surface === 'dock' && 'bg-background border-muted shadow-dock border-t px-4 pt-4 pb-6 sm:px-6 sm:pt-6 sm:pb-9 md:px-9',
+		)}
+	>
 		{summary ? (
 			<div
 				className="flex items-baseline justify-between gap-2 py-3 text-sm lg:hidden"

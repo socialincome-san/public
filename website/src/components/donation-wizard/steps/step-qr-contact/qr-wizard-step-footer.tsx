@@ -1,7 +1,10 @@
 'use client';
 
 import { Button } from '@socialincome/design-system/actions/button/button';
-import { CheckoutFooter } from '@socialincome/design-system/navigation/checkout-footer/checkout-footer';
+import {
+	CheckoutFooter,
+	type CheckoutFooterProps,
+} from '@socialincome/design-system/navigation/checkout-footer/checkout-footer';
 import { useTranslations } from 'next-intl';
 import { formatDonationCurrencyAmount } from '../../utils/donation-formatting';
 
@@ -17,6 +20,7 @@ type QrWizardStepFooterProps = {
 	continueDisabled?: boolean;
 	continueTestId?: string;
 	summary?: Summary;
+	surface?: CheckoutFooterProps['surface'];
 };
 
 export const QrWizardStepFooter = ({
@@ -25,11 +29,13 @@ export const QrWizardStepFooter = ({
 	continueDisabled = false,
 	continueTestId = 'donation-wizard-continue',
 	summary,
+	surface,
 }: QrWizardStepFooterProps) => {
 	const t = useTranslations('donation-wizard');
 
 	return (
 		<CheckoutFooter
+			surface={surface}
 			summary={
 				summary
 					? {

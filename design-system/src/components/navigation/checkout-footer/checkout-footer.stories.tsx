@@ -44,6 +44,10 @@ export const WithoutSummary: Story = {
 	args: { summary: undefined },
 };
 
+export const Docked: Story = {
+	args: { surface: 'dock' },
+};
+
 export const PrimaryOnly: Story = {
 	args: { back: undefined, summary: undefined, primary: <Button>Show QR bill</Button> },
 };
