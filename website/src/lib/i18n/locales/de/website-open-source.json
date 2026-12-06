@@ -27,6 +27,7 @@
 		"startCodingShort": "Start",
 		"startCodingLabel": "Jetzt coden: {title}",
 		"completedCount": "{count, plural, one {# Issue mit diesem Label wurde} other {# Issues mit diesem Label wurden}} bereits gelöst.",
+		"reviewNote": "Jeder Pull Request wird vom Team geprüft.",
 		"reviewLink": "Lerne dein Review-Team kennen",
 		"empty": "Keine Issues gefunden."
 	},

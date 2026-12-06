@@ -44,40 +44,43 @@ export const IssuesList = async ({ issues, completedCounts, reviewTeam }: Props)
 		return <DocumentListEmpty message={t('issues.empty')} />;
 	}
 
-	return visibleGroups.map((group) => (
-		<DocumentListGroup
-			key={group.title}
-			title={group.title}
-			tag={group.issues[0].labels.find((name) => isLabel(name, group.label))}
-			footer={
-				completedCounts[group.label] > 0 ? (
+	return visibleGroups.map((group) => {
+		const completedCount = completedCounts[group.label];
+
+		return (
+			<DocumentListGroup
+				key={group.title}
+				title={group.title}
+				tag={group.issues[0].labels.find((name) => isLabel(name, group.label))}
+				footer={
 					<DocumentListGroupFooter
-						message={t('issues.completedCount', { count: completedCounts[group.label] })}
+						// "0 issues solved" would discourage, and a failed count is unknown
+						message={completedCount ? t('issues.completedCount', { count: completedCount }) : t('issues.reviewNote')}
 						linkLabel={t('issues.reviewLink')}
 						linkHref={reviewTeam.href}
 						linkPeople={reviewTeam.people}
 					/>
-				) : null
-			}
-		>
-			{group.issues.map((issue) => (
-				<DocumentListItem
-					key={issue.id}
-					title={issue.title}
-					icon={<GithubIcon />}
-					// The header already shows the label every issue of the group has
-					tags={issue.labels.filter((name) => !isLabel(name, group.label))}
-					downloads={[
-						{
-							label: t('issues.startCoding'),
-							shortLabel: t('issues.startCodingShort'),
-							href: issue.url,
-							ariaLabel: t('issues.startCodingLabel', { title: issue.title }),
-							icon: <ArrowUpRightIcon aria-hidden />,
-						},
-					]}
-				/>
-			))}
-		</DocumentListGroup>
-	));
+				}
+			>
+				{group.issues.map((issue) => (
+					<DocumentListItem
+						key={issue.id}
+						title={issue.title}
+						icon={<GithubIcon />}
+						// The header already shows the label every issue of the group has
+						tags={issue.labels.filter((name) => !isLabel(name, group.label))}
+						downloads={[
+							{
+								label: t('issues.startCoding'),
+								shortLabel: t('issues.startCodingShort'),
+								href: issue.url,
+								ariaLabel: t('issues.startCodingLabel', { title: issue.title }),
+								icon: <ArrowUpRightIcon aria-hidden />,
+							},
+						]}
+					/>
+				))}
+			</DocumentListGroup>
+		);
+	});
 };

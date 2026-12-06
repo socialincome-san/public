@@ -107,18 +107,13 @@ export const getOpenSourceIssues = async (): Promise<Result<GithubOpenSourceIssu
 		countCompletedIssues(GITHUB_GOOD_FIRST_ISSUE_LABEL),
 		countCompletedIssues(GITHUB_HELP_WANTED_LABEL),
 	]);
-	if (!goodFirstIssues.success) {
-		return resultFail(goodFirstIssues.error);
-	}
-	if (!helpWanted.success) {
-		return resultFail(helpWanted.error);
-	}
 
 	return resultOk({
 		issues,
+		// A count that failed is left out, the open issues are still worth showing
 		completedCounts: {
-			[GITHUB_GOOD_FIRST_ISSUE_LABEL]: goodFirstIssues.data,
-			[GITHUB_HELP_WANTED_LABEL]: helpWanted.data,
+			[GITHUB_GOOD_FIRST_ISSUE_LABEL]: goodFirstIssues.success ? goodFirstIssues.data : null,
+			[GITHUB_HELP_WANTED_LABEL]: helpWanted.success ? helpWanted.data : null,
 		},
 	});
 };

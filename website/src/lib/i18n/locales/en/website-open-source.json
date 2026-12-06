@@ -27,6 +27,7 @@
 		"startCodingShort": "Start",
 		"startCodingLabel": "Start coding on: {title}",
 		"completedCount": "{count, plural, one {# issue with this label has} other {# issues with this label have}} already been solved.",
+		"reviewNote": "Every pull request gets a review from the team.",
 		"reviewLink": "Meet your review team",
 		"empty": "No issues found."
 	},

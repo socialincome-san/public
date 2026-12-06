@@ -27,6 +27,7 @@
 		"startCodingShort": "Inizia",
 		"startCodingLabel": "Inizia a programmare: {title}",
 		"completedCount": "{count, plural, one {# issue con questo label è già stata risolta} other {# issue con questo label sono già state risolte}}.",
+		"reviewNote": "Ogni pull request viene esaminata dal team.",
 		"reviewLink": "Conosci il tuo team di revisione",
 		"empty": "Nessuna issue trovata."
 	},

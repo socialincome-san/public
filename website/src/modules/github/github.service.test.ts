@@ -104,4 +104,28 @@ describe('getOpenSourceIssues', () => {
 			},
 		});
 	});
+
+	it('keeps the open issues when a count fails', async () => {
+		jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		jest.spyOn(global, 'fetch').mockImplementation((input) => {
+			const url = typeof input === 'string' ? input : '';
+			if (url.includes('labels=help%20wanted')) {
+				return Promise.resolve(new Response('Server error', { status: 500 }));
+			}
+
+			return Promise.resolve(
+				new Response(JSON.stringify(url.includes('state=open') ? [issue(1)] : [issue(3, { state_reason: 'completed' })]), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				}),
+			);
+		});
+
+		const result = await getOpenSourceIssues();
+
+		expect(result).toMatchObject({
+			success: true,
+			data: { issues: [{ id: 1 }], completedCounts: { 'good first issue': 1, 'help wanted': null } },
+		});
+	});
 });

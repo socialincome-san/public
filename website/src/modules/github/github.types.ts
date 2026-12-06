@@ -29,8 +29,8 @@ export type GithubFeaturedLabel = typeof GITHUB_GOOD_FIRST_ISSUE_LABEL | typeof 
 export type GithubOpenSourceIssuesData = {
 	/** Open issues */
 	issues: GithubIssue[];
-	/** Issues that carried the label and were closed as completed */
-	completedCounts: Record<GithubFeaturedLabel, number>;
+	/** Issues that carried the label and were closed as completed, null when GitHub did not return the count */
+	completedCounts: Record<GithubFeaturedLabel, number | null>;
 };
 
 export const EMPTY_GITHUB_REPO_STATS: GithubRepoStats = {
@@ -43,7 +43,7 @@ export const EMPTY_GITHUB_REPO_STATS: GithubRepoStats = {
 
 export const EMPTY_GITHUB_OPEN_SOURCE_ISSUES_DATA: GithubOpenSourceIssuesData = {
 	issues: [],
-	completedCounts: { [GITHUB_GOOD_FIRST_ISSUE_LABEL]: 0, [GITHUB_HELP_WANTED_LABEL]: 0 },
+	completedCounts: { [GITHUB_GOOD_FIRST_ISSUE_LABEL]: null, [GITHUB_HELP_WANTED_LABEL]: null },
 };
 
 export const GITHUB_CACHE_TAG = 'github';
