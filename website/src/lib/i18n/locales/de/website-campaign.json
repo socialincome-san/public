@@ -13,6 +13,7 @@
 		},
 		"ended": "Die Kampagne ist beendet. Für reguläre Spenden verwende bitte die Hauptspendeseite.",
 		"days-left": "Tage verbleibend",
+		"contributions": "{count, plural, one {# Spende} other {# Spenden}}",
 		"fundraising-pill": {
 			"days-left": "{count, plural, one {Nur noch {count} Tag} other {Nur noch {count} Tage}}",
 			"amount-missing": "Noch {missing} bis zum Ziel von {goal}",
