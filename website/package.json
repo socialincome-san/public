@@ -68,7 +68,7 @@
 		"@sendgrid/mail": "^8.1.6",
 		"@socialincome/design-system": "*",
 		"@storyblok/js": "6.5.0",
-		"@storyblok/react": "7.5.2",
+		"@storyblok/react": "8.1.0",
 		"@stripe/react-stripe-js": "7.1.0",
 		"@stripe/stripe-js": "10.4.0",
 		"@tanstack/react-table": "9.3.1",
