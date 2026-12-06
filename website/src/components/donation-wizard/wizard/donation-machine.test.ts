@@ -50,19 +50,50 @@ describe('donationWizardMachine currency', () => {
 		expect(snapshot.context.currency).toBe('EUR');
 	});
 
-	it('goes back from checkout only once the checkout has loaded', async () => {
-		const actor = await startAtAmountStep();
-		actor.send({ type: 'SUBMIT' });
-		actor.send({ type: 'PROCEED_TO_PAYMENT' });
-		actor.send({ type: 'SET_PAYMENT_METHOD', value: 'online' });
-		actor.send({ type: 'START_STRIPE_CHECKOUT' });
+	describe('a late checkout answer', () => {
+		const startCheckout = (actor: Awaited<ReturnType<typeof startAtAmountStep>>, requestId: string) => {
+			actor.send({ type: 'SUBMIT' });
+			actor.send({ type: 'PROCEED_TO_PAYMENT' });
+			actor.send({ type: 'SET_PAYMENT_METHOD', value: 'online' });
+			actor.send({ type: 'START_STRIPE_CHECKOUT' });
+			actor.send({ type: 'STRIPE_CHECKOUT_REQUESTED', requestId });
+		};
+		const answer = (requestId: string) =>
+			({
+				type: 'STRIPE_CHECKOUT_READY',
+				requestId,
+				clientSecret: requestId,
+				sessionId: requestId,
+				publishableKey: 'pk',
+			}) as const;
 
-		expect(actor.getSnapshot().can({ type: 'BACK' })).toBe(false);
+		it('does not replace the checkout started after going back', async () => {
+			const actor = await startAtAmountStep();
+			startCheckout(actor, 'first');
+			actor.send({ type: 'BACK' });
+			actor.send({ type: 'START_STRIPE_CHECKOUT' });
+			actor.send({ type: 'STRIPE_CHECKOUT_REQUESTED', requestId: 'second' });
+			actor.send(answer('second'));
+			actor.send(answer('first'));
 
-		actor.send({ type: 'STRIPE_CHECKOUT_READY', clientSecret: 'secret', sessionId: 'cs_123', publishableKey: 'pk' });
-		actor.send({ type: 'BACK' });
+			expect(actor.getSnapshot().context.stripeCheckoutSessionId).toBe('second');
+		});
 
-		expect(actor.getSnapshot().matches('stepPayment')).toBe(true);
+		it('does not fill a checkout started after closing the wizard', async () => {
+			const actor = await startAtAmountStep();
+			startCheckout(actor, 'first');
+			actor.send({ type: 'CLOSE' });
+			actor.send({ type: 'OPEN', currency: 'EUR' });
+			await waitFor(actor, (snapshot) => snapshot.matches('stepAmount'));
+			startCheckout(actor, 'second');
+			actor.send(answer('first'));
+			actor.send({ type: 'STRIPE_CHECKOUT_ERROR', requestId: 'first', message: 'Late.' });
+
+			expect(actor.getSnapshot().context).toMatchObject({
+				stripeCheckoutStatus: 'loading',
+				stripeCheckoutSessionId: null,
+			});
+		});
 	});
 
 	it('falls back to the page currency when returning from Stripe without a stored context', () => {
