@@ -134,6 +134,10 @@ export interface CampaignGlobals {
 
 export interface CampaignGrid {
   heading?: string;
+  showFilters?: boolean;
+  status?: "" | "concluded" | "all";
+  sortBy?: "" | "endingSoon" | "contributions" | "alphabetical";
+  maxCampaigns?: "" | "6" | "9" | "all";
   button?: Button[];
   marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
   marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";

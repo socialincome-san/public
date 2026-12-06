@@ -1,4 +1,5 @@
 import { CampaignsGridSection } from '@/components/campaign/campaigns-grid-section';
+import { CampaignsOverview } from '@/components/campaign/campaigns-overview';
 import { getTeaserCampaigns } from '@/components/campaign/get-teaser-campaigns';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import { getWebsiteBasePath } from '@/lib/i18n/utils';
@@ -27,14 +28,13 @@ export const CampaignOtherCampaignsTeaser = async ({ currentCampaignSlug, lang, 
 						<strong>{t('campaign.other-campaigns.heading-emphasis')}</strong>
 					</>
 				}
-				data={data}
-				lang={lang}
-				currency={currency}
 				cta={{
 					href: `${getWebsiteBasePath(lang, currency)}/campaigns`,
 					label: t('campaign.other-campaigns.show-all'),
 				}}
-			/>
+			>
+				<CampaignsOverview campaigns={data.campaigns} statsById={data.statsById} lang={lang} currency={currency} />
+			</CampaignsGridSection>
 		</BlockWrapper>
 	);
 };

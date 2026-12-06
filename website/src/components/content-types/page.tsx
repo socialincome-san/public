@@ -86,7 +86,7 @@ const renderPageBlock = (
 		case 'africaMap':
 			return <AfricaMapBlock blok={block} lang={lang} currency={currency} />;
 		case 'campaignGrid':
-			return <CampaignGridBlock blok={block} lang={lang} currency={currency} />;
+			return <CampaignGridBlock blok={block} lang={lang} currency={currency} searchParams={searchParams} />;
 		case 'circleGrid':
 			return <CircleGridBlock blok={block} lang={lang} currency={currency} />;
 		case 'countryEligibility':

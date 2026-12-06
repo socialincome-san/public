@@ -1,8 +1,6 @@
 import type { AnySearchParams } from '@/app/page-props';
-import { buildCampaignSubmissionLabels } from '@/components/campaign/build-campaign-submission-labels';
 import { CampaignPreviewWallet } from '@/components/campaign/campaign-preview-wallet';
 import { campaignMatchesSearchQuery } from '@/components/campaign/campaigns-overview.server';
-import { CreateCampaignButton } from '@/components/campaign/create-campaign-button';
 import { getSearchQuery } from '@/components/filters/filter-query';
 import { OverviewFilterBar } from '@/components/filters/overview-filter-bar';
 import { type FilterStatus, getStatusQuery, StatusFilter } from '@/components/filters/status-filter';
@@ -16,7 +14,7 @@ type Props = {
 	statsById: PublicCampaignStatsMap;
 	lang: WebsiteLanguage;
 	currency: WebsiteCurrency;
-	/** The campaigns page, filtered by these params; without them it's a teaser grid of active campaigns */
+	/** Adds the filter bar and filters by these params; without them it's only the grid */
 	searchParams?: AnySearchParams;
 	showFilters?: boolean;
 };
@@ -51,29 +49,19 @@ export const CampaignsOverview = async ({ campaigns, statsById, lang, currency, 
 	}
 
 	return (
-		<div className="flex w-full flex-col gap-8">
-			<div className="flex justify-end">
-				<CreateCampaignButton
-					label={t('campaigns-page.create-campaign')}
-					labels={buildCampaignSubmissionLabels(t)}
-					lang={lang}
-					currency={currency}
-				/>
-			</div>
-			<OverviewFilterBar
-				filters={<StatusFilter statuses={statuses} selectedStatus={selectedStatus} defaultStatus="active" />}
-				totalCount={campaigns.length}
-				showFilters={showFilters}
-				countLabel={t('campaigns-page.campaign-count', { count: filteredCampaigns.length })}
-				search={{
-					label: t('campaigns-page.search-label'),
-					placeholder: t('campaigns-page.search-placeholder'),
-					compactPlaceholder: t('campaigns-page.search-placeholder-count', { count: filteredCampaigns.length }),
-					query: searchQuery,
-				}}
-			>
-				{grid}
-			</OverviewFilterBar>
-		</div>
+		<OverviewFilterBar
+			filters={<StatusFilter statuses={statuses} selectedStatus={selectedStatus} defaultStatus="active" />}
+			totalCount={campaigns.length}
+			showFilters={showFilters}
+			countLabel={t('campaigns-page.campaign-count', { count: filteredCampaigns.length })}
+			search={{
+				label: t('campaigns-page.search-label'),
+				placeholder: t('campaigns-page.search-placeholder'),
+				compactPlaceholder: t('campaigns-page.search-placeholder-count', { count: filteredCampaigns.length }),
+				query: searchQuery,
+			}}
+		>
+			{grid}
+		</OverviewFilterBar>
 	);
 };

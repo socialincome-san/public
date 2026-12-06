@@ -1,6 +1,3 @@
-import { CampaignsOverview } from '@/components/campaign/campaigns-overview';
-import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
-import type { PublicCampaignsWithStats } from '@/modules/campaigns/campaign.types';
 import { Button } from '@socialincome/design-system/actions/button/button';
 import { SectionHeading } from '@socialincome/design-system/layout/section-heading/section-heading';
 import NextLink from 'next/link';
@@ -13,20 +10,18 @@ type Cta = {
 
 type Props = {
 	heading?: ReactNode;
-	data: PublicCampaignsWithStats;
-	lang: WebsiteLanguage;
-	currency: WebsiteCurrency;
 	cta?: Cta;
+	children: ReactNode;
 };
 
-export const CampaignsGridSection = ({ heading, data, lang, currency, cta }: Props) => (
+export const CampaignsGridSection = ({ heading, cta, children }: Props) => (
 	<>
 		{heading ? (
 			<div className="mb-8 md:mb-10">
 				<SectionHeading>{heading}</SectionHeading>
 			</div>
 		) : null}
-		<CampaignsOverview campaigns={data.campaigns} statsById={data.statsById} lang={lang} currency={currency} />
+		{children}
 		{cta && (
 			<div className="mt-10 flex justify-center">
 				<Button variant="outline" asChild>
