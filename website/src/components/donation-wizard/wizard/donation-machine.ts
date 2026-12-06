@@ -478,6 +478,8 @@ export const donationWizardMachine = setup({
 					}),
 				},
 				BACK: {
+					// The pending request cannot be cancelled, and its late answer would replace the next checkout
+					guard: ({ context }) => context.stripeCheckoutStatus !== 'loading',
 					target: 'stepPayment',
 					actions: assign(resetStripeCheckoutContext),
 				},

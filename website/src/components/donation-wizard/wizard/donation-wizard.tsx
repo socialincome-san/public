@@ -30,17 +30,18 @@ export const DonationWizard = ({ state, send, header }: DonationWizardStepProps 
 							<DonationSteps state={state} send={send} />
 						</WizardFooterSlotContext>
 					</div>
+					{/* Before the side panels, so the tab order matches the mobile layout, where the panel comes last */}
+					<div ref={setFooterSlot} className="empty:hidden lg:col-span-2 lg:row-start-2" />
 					{shell.showImpactPanel && (
-						<div className="order-last w-full min-w-0 lg:order-none">
+						<div className="w-full min-w-0 lg:col-start-2 lg:row-start-1">
 							<DonationInfoCard context={state.context} />
 						</div>
 					)}
 					{shell.showQrHintsPanel && (
-						<div className="order-last w-full min-w-0 lg:order-none">
+						<div className="w-full min-w-0 lg:col-start-2 lg:row-start-1">
 							<QrContactHintsPanel />
 						</div>
 					)}
-					<div ref={setFooterSlot} className="empty:hidden lg:col-span-2" />
 				</div>
 			</div>
 		</div>
