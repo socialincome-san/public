@@ -8,7 +8,7 @@
  *   DATABASE_URL=... STRIPE_SECRET_KEY=sk_live_... npm run db:backfill:checkout-session-ids -- --limit=10 --apply
  */
 
-import { PaymentEventType, type Prisma } from '@/generated/prisma/client';
+import { PaymentEventType, Prisma } from '@/generated/prisma/client';
 import {
 	resolveStripeCheckoutSessionIdForCharge,
 	retrieveStripeCharge,
@@ -94,10 +94,14 @@ const mergeCheckoutSessionId = async (paymentEventId: string, checkoutSessionId:
 		throw new Error('metadata is not a JSON object');
 	}
 
-	await prisma.paymentEvent.update({
-		where: { id: paymentEventId },
+	// Write only while the metadata is still what was read, so a webhook write in between is never overwritten.
+	const { count } = await prisma.paymentEvent.updateMany({
+		where: { id: paymentEventId, metadata: { equals: metadata ?? Prisma.AnyNull } },
 		data: { metadata: { ...metadata, checkoutSessionId } },
 	});
+	if (count === 0) {
+		throw new Error('metadata changed while it was being updated; run the backfill again');
+	}
 };
 
 const processPaymentEvent = async (apply: boolean, summary: Summary, paymentEvent: PaymentEventRow) => {
