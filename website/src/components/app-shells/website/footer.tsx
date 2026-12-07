@@ -5,11 +5,15 @@ import { type WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import { STORYBLOK_LAYOUT_PATH } from '@/lib/storyblok/storyblok-paths';
 import { resolveStoryblokLink } from '@/lib/storyblok/storyblok-utils';
 import { now } from '@/lib/utils/now';
-import { getStoryWithFallbackAction } from '@/modules/storyblok-content/storyblok-content.actions';
+import {
+	getPathsWithoutFooterDonationFormAction,
+	getStoryWithFallbackAction,
+} from '@/modules/storyblok-content/storyblok-content.actions';
 import { SiteFooter, type SiteFooterSupportedBy } from '@socialincome/design-system/navigation/site-footer/site-footer';
 import { ISbStoryData } from '@storyblok/js';
 import { getTranslations } from 'next-intl/server';
 import { cacheLife } from 'next/cache';
+import { FooterWithDonationForm } from './footer-with-donation-form';
 
 type Props = {
 	lang: WebsiteLanguage;
@@ -25,14 +29,17 @@ const getCurrentYear = async () => {
 };
 
 export const Footer = async ({ lang, currency, showDonationForm }: Props) => {
-	const [t, result, currentYear] = await Promise.all([
+	const [t, result, currentYear, hiddenFormResult] = await Promise.all([
 		getTranslations('website-common'),
 		getStoryWithFallbackAction<ISbStoryData<Layout>>({
 			storyPath: STORYBLOK_LAYOUT_PATH,
 			language: lang,
 		}),
 		getCurrentYear(),
+		showDonationForm ? getPathsWithoutFooterDonationFormAction(lang) : null,
 	]);
+	// Editors hide the form per page with "hideFooterDonationForm"; if that list is unavailable, every page shows it.
+	const pathsWithoutDonationForm = hiddenFormResult?.success ? hiddenFormResult.data : [];
 	const layoutContent = result.success ? result.data.content : undefined;
 	const supportedByLogo = layoutContent?.supportedByLogo;
 	const supportedByLink = layoutContent?.supportedByUrl;
@@ -54,24 +61,35 @@ export const Footer = async ({ lang, currency, showDonationForm }: Props) => {
 				}
 			: undefined;
 
-	return (
-		<SiteFooter
-			groups={(layoutContent?.footerMenu ?? []).map((group) => ({
-				id: group._uid,
-				label: group.label,
-				links: (group.items ?? []).map((item) => ({
-					id: item._uid,
-					label: item.label,
-					href: resolveStoryblokLink(item.link, lang, currency),
-					newTab: item.newTab,
-					icon: item.icon === '' ? undefined : item.icon,
-				})),
-			}))}
-			copyright={layoutContent?.copyrightNotice?.replace('%YEAR%', currentYear.toString())}
-			supportedBy={supportedBy}
-			legal={<CookieSettingsButton />}
-			aside={showDonationForm ? <DonationForm /> : undefined}
-			logoAnimationSrc="https://a.storyblok.com/f/109655/x/880b0018b3/social_income_logo_animation_white.json"
+	const footerProps = {
+		groups: (layoutContent?.footerMenu ?? []).map((group) => ({
+			id: group._uid,
+			label: group.label,
+			links: (group.items ?? []).map((item) => ({
+				id: item._uid,
+				label: item.label,
+				href: resolveStoryblokLink(item.link, lang, currency),
+				newTab: item.newTab,
+				icon: item.icon === '' ? undefined : item.icon,
+			})),
+		})),
+		copyright: layoutContent?.copyrightNotice?.replace('%YEAR%', currentYear.toString()),
+		supportedBy,
+		legal: <CookieSettingsButton />,
+		logoAnimationSrc: 'https://a.storyblok.com/f/109655/x/880b0018b3/social_income_logo_animation_white.json',
+	};
+
+	if (!showDonationForm) {
+		return <SiteFooter {...footerProps} />;
+	}
+
+	return pathsWithoutDonationForm.length > 0 ? (
+		<FooterWithDonationForm
+			{...footerProps}
+			donationForm={<DonationForm />}
+			pathsWithoutDonationForm={pathsWithoutDonationForm}
 		/>
+	) : (
+		<SiteFooter {...footerProps} aside={<DonationForm />} />
 	);
 };
