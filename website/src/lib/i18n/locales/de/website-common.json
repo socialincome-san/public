@@ -576,5 +576,14 @@
 	"people-pill": {
 		"volunteer-since": "Freiwillig seit {date}",
 		"circle-more": "{circle} und {count, plural, one {# weiterer Kreis} other {# weitere Kreise}}"
+	},
+	"selection-funnel": {
+		"previous": "Vorheriger Schritt",
+		"next-step": "Nächster Schritt",
+		"next": "Weiter: {name}",
+		"start-over": "Von vorne",
+		"pool": "Pool für die Verlosung",
+		"candidates": "Kandidat:innen",
+		"recipients": "Empfänger:innen"
 	}
 }
