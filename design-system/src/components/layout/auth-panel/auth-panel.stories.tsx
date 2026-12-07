@@ -62,7 +62,7 @@ const MagicLinkDemo = () => {
 				title="No account yet?"
 				description="Make a donation and we’ll create your account automatically."
 				action={
-					<Button variant="outline" size="sm">
+					<Button variant="outline" size="md">
 						Donate now
 					</Button>
 				}

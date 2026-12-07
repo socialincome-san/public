@@ -42,6 +42,8 @@
 		"impact-tooltip-aria": "Cosa significano diretto e indiretto"
 	},
 	"stepStripeCheckout": {
+		"errorTitle": "Impossibile caricare il modulo di pagamento",
+		"errorDescription": "Riprova. Se ancora non funziona, scegli un altro metodo di pagamento.",
 		"loading": "Caricamento del modulo di pagamento…",
 		"try-again": "Riprova"
 	},
@@ -68,8 +70,8 @@
 		"paymentTypeLabel": "Tipo di pagamento",
 		"paymentTypeStandingOrder": "Ordine permanente (mensile)",
 		"paymentTypeOneTime": "Pagamento una tantum",
-		"confirmStandingOrder": "Conferma ordine permanente",
-		"confirmOneTime": "Conferma pagamento",
+		"confirmStandingOrder": "Ho impostato l'ordine permanente",
+		"confirmOneTime": "Ho effettuato il pagamento",
 		"confirming": "Elaborazione…",
 		"confirmError": "Impossibile confermare il pagamento. Riprova.",
 		"downloadPdf": "Scarica PDF",
@@ -94,7 +96,7 @@
 		"message": "Grazie per il tuo aiuto!",
 		"loginPrompt": {
 			"title": "Il tuo account è pronto",
-			"description": "Vai alla pagina di accesso per entrare nel tuo account.",
+			"description": "Accedi per vedere le tue donazioni.",
 			"loginButton": "Accedi",
 			"supportPrefix": "Domande? Contatta"
 		},
