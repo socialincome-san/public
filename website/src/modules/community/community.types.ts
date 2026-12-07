@@ -48,7 +48,10 @@ export type PersonContribution = {
 
 // A document on the downloads page that credits the person as an author
 export type PersonDocument = {
+	id: string;
 	title: string;
+	// The document's file, in the page language where there is one
+	href: string;
 };
 
 export const COMMUNITY_CACHE_TAG = 'community';

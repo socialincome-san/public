@@ -71,7 +71,9 @@ export const getDocumentAuthorUuids = (document: ISbStoryData<Document>) =>
 // Year is meant to be required; until every document has one, the publish date stands in. The field is free text:
 // Storyblok sends an empty one as "", and a value that doesn't start with a year counts as missing too
 export const getDocumentYear = ({ content, first_published_at }: ISbStoryData<Document>) => {
-	const date = [content.year, content.publishedAt, first_published_at].find((value) => /^\d{4}/.test(value ?? ''));
+	const date = [content.year, content.publishedAt, first_published_at]
+		.map((value) => value?.trim() ?? '')
+		.find((value) => /^\d{4}/.test(value));
 
 	return Number((date ?? '').slice(0, 4));
 };

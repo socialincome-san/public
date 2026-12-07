@@ -253,13 +253,24 @@ export const getPersonDocuments = async (personUuid: string, language: string): 
 
 	return resultOk(
 		documentsResult.data
-			.filter(
-				(story) =>
-					// The downloads page leaves out documents without a file
-					story.content.files?.some(({ file }) => file.filename) && getDocumentAuthorUuids(story).includes(personUuid),
-			)
-			.map((story) => ({ title: story.content.title ?? story.name, year: getDocumentYear(story) }))
+			.flatMap((story) => {
+				// Like the downloads page, leave out documents without a file: there is nothing to link to
+				const files = story.content.files?.filter(({ file }) => file.filename) ?? [];
+				const file = files.find((documentFile) => documentFile.language.split('+').includes(language)) ?? files[0];
+				if (!file?.file.filename || !getDocumentAuthorUuids(story).includes(personUuid)) {
+					return [];
+				}
+
+				return [
+					{
+						id: story.uuid,
+						title: story.content.title ?? story.name,
+						href: file.file.filename,
+						year: getDocumentYear(story),
+					},
+				];
+			})
 			.sort((a, b) => b.year - a.year || a.title.localeCompare(b.title))
-			.map(({ title }) => ({ title })),
+			.map(({ id, title, href }) => ({ id, title, href })),
 	);
 };
