@@ -5,7 +5,7 @@
 import { act, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 jest.mock('@vercel/analytics', () => ({ track: jest.fn() }));
 jest.mock('next-intl', () => ({ useTranslations: () => Object.assign(() => '', { rich: () => '' }) }));
@@ -29,13 +29,11 @@ process.env.NEXT_PUBLIC_VERCEL_ENV = 'production';
 // Required after setting the env variables, which the modules read on load.
 const { CookieConsent } = jest.requireActual<typeof import('./cookie-consent')>('./cookie-consent');
 
+const isArguments = (entry: unknown): entry is IArguments => Object.prototype.toString.call(entry) === '[object Arguments]';
+
 const commandIndex = (command: string, type: string) =>
 	(window.dataLayer ?? []).findIndex(
-		(entry) =>
-			Object.prototype.toString.call(entry) === '[object Arguments]' &&
-			Array.from(entry as IArguments)
-				.slice(0, 2)
-				.join() === `${command},${type}`,
+		(entry) => isArguments(entry) && Array.from(entry).slice(0, 2).join() === `${command},${type}`,
 	);
 const gtmIndex = () =>
 	(window.dataLayer ?? []).findIndex((entry) => typeof entry === 'object' && Reflect.get(entry, 'event') === 'gtm.js');

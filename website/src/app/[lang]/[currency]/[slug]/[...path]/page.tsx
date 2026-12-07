@@ -2,7 +2,7 @@ import { DefaultLayoutProps, DefaultParams } from '@/app/[lang]/[currency]';
 import { ContentPage, getContentPageMetadata } from '@/app/[lang]/[currency]/content-page';
 import { getPublishedNestedSlugParams } from '@/app/[lang]/[currency]/published-slug-params';
 import { StoryblokPreviewPage } from '@/components/storyblok/storyblok-preview-page';
-import { getWebsiteBasePath, toWebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
+import { getWebsiteBasePath, toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
 import {
 	getPageStoryPath,
 	getWebsitePathTailFromStoryblokSlug,
@@ -29,7 +29,7 @@ export const generateMetadata = async ({ params }: Props) => {
 
 	const storyPath = getPageStoryPath(pathTail);
 
-	return getContentPageMetadata(storyPath, lang as WebsiteLanguage, getCanonicalPathTail(storyPath, pathTail));
+	return getContentPageMetadata(storyPath, toWebsiteLanguage(lang), getCanonicalPathTail(storyPath, pathTail));
 };
 
 // The preview API redirects to "<page path>/preview", which this catch-all receives as its last segment
@@ -53,7 +53,7 @@ export default async function NestedContentPageRoute({ params, searchParams }: P
 		return (
 			<StoryblokPreviewPage
 				storyPath={storyPath}
-				lang={lang as WebsiteLanguage}
+				lang={toWebsiteLanguage(lang)}
 				currency={toWebsiteCurrency(currency)}
 				previewRoutePath={`${getWebsiteBasePath(lang, toWebsiteCurrency(currency))}/${pathTail}/${PREVIEW_SEGMENT}`}
 				searchParams={await searchParams}

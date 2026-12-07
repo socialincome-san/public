@@ -13,7 +13,7 @@ export const getLocalPartnerIsoCode = (localPartner: LocalPartner) => {
 };
 
 const getLocalPartnerId = (localPartner: LocalPartner) => {
-	const id = (localPartner as { id?: unknown }).id;
+	const { id } = localPartner;
 
 	return typeof id === 'string' ? id.trim() : '';
 };

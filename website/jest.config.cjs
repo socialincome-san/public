@@ -11,6 +11,8 @@ module.exports = {
 	moduleNameMapper: {
 		'^@/(.*)$': '<rootDir>/src/$1',
 		// The node entry reads its data via import.meta.url, which Jest cannot run as CommonJS.
+		// v8 exposes only an `import` export condition, which Jest's CommonJS resolver does not match.
+		'^@storyblok/react$': '<rootDir>/../node_modules/@storyblok/react/dist/index.mjs',
 		'^#binary-trie$': '<rootDir>/../node_modules/unicode-properties/binaryTrie.browser.js',
 	},
 };

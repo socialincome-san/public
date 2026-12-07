@@ -1,4 +1,10 @@
-import { defaultCurrency, defaultLanguage, mainWebsiteLanguages, type WebsiteLanguage } from '@/lib/i18n/utils';
+import {
+	defaultCurrency,
+	defaultLanguage,
+	isMainWebsiteLanguage,
+	mainWebsiteLanguages,
+	type WebsiteLanguage,
+} from '@/lib/i18n/utils';
 import {
 	getWebsitePathTailFromStoryblokSlug,
 	getWebsitePublicPath,
@@ -44,13 +50,14 @@ export const getLinkPathTails = (link: StoryblokPublishedLink): LanguagePathTail
 	}
 
 	for (const alternate of link.alternates ?? []) {
-		if (!mainWebsiteLanguages.includes(alternate.lang as WebsiteLanguage) || alternate.published !== true) {
+		const { lang } = alternate;
+		if (!isMainWebsiteLanguage(lang) || alternate.published !== true) {
 			continue;
 		}
 
 		const pathTail = toPathTail(alternate.translated_slug);
 		if (pathTail !== undefined) {
-			languages.set(alternate.lang as WebsiteLanguage, pathTail);
+			languages.set(lang, pathTail);
 		}
 	}
 

@@ -1,16 +1,32 @@
+import { assetFixture, createStoryFixture, richTextFixture } from '@/lib/storyblok/story-fixture';
 import type { JournalArticle } from '@/modules/journal/journal.types';
-import type { ISbStoryData } from '@storyblok/js';
 import { getArticleSearchText, matchesArticleSearch } from './article-search';
 
-const article = {
+const article = createStoryFixture<JournalArticle>({
 	content: {
 		title: 'Cash Transfers in Sénégal',
 		leadText: 'What we learned before they’re gone.',
-		author: { content: { firstName: 'Ada', lastName: 'Okafor', fullName: 'Ada Okafor' } },
-		type: { name: 'report', content: { value: 'Field Report' } },
-		tags: [{ content: { value: 'Mobile Money' } }],
+		image: assetFixture,
+		content: richTextFixture,
+		component: 'article',
+		_uid: 'article',
+		author: createStoryFixture({
+			content: {
+				firstName: 'Ada',
+				lastName: 'Okafor',
+				fullName: 'Ada Okafor',
+				avatar: assetFixture,
+				component: 'person',
+				_uid: 'author',
+			},
+		}),
+		type: createStoryFixture({
+			name: 'report',
+			content: { value: 'Field Report', component: 'articleType', _uid: 'type' },
+		}),
+		tags: [createStoryFixture({ content: { value: 'Mobile Money', component: 'tag', _uid: 'tag' } })],
 	},
-} as unknown as ISbStoryData<JournalArticle>;
+});
 
 describe('article search', () => {
 	const searchText = getArticleSearchText(article);

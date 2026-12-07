@@ -5,8 +5,7 @@ import { pickCommunityPage } from '@/components/community/pick-community-page';
 import { LocalPartnerDetail } from '@/components/storyblok/local-partner/local-partner-detail';
 import { getLocalPartnerDescription, getLocalPartnerTitle } from '@/components/storyblok/local-partner/local-partner.utils';
 import { JsonLd } from '@/components/structured-data/json-ld';
-import type { WebsiteLanguage } from '@/lib/i18n/utils';
-import { toWebsiteCurrency } from '@/lib/i18n/utils';
+import { toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
 import { getStoryblokMetadataImage } from '@/lib/storyblok/storyblok-utils';
 import { getCommunityPanelData } from '@/modules/community/community.cache';
 import { getLocalPartnerDashboardStats } from '@/modules/local-partners/local-partner.cache';
@@ -22,7 +21,7 @@ export const generateMetadata = async ({ params }: DefaultLayoutPropsWithSlug) =
 	const localPartner = localPartnerResult.success ? localPartnerResult.data.content : undefined;
 
 	return getPageMetadata(
-		lang as WebsiteLanguage,
+		toWebsiteLanguage(lang),
 		`local-partners/${slug}`,
 		localPartner
 			? {
@@ -46,7 +45,7 @@ export default async function LocalPartnerPage({ params }: DefaultLayoutPropsWit
 	const [statsResult, communityResult, structuredData] = await Promise.all([
 		getLocalPartnerDashboardStats(localPartner.portalSlug),
 		getCommunityPanelData(pickCommunityPage(localPartner), lang, toWebsiteCurrency(currency)),
-		getPageStructuredData(lang as WebsiteLanguage, `local-partners/${slug}`, {
+		getPageStructuredData(toWebsiteLanguage(lang), `local-partners/${slug}`, {
 			title: getLocalPartnerTitle(localPartner),
 			description: getLocalPartnerDescription(localPartner),
 		}),
@@ -60,7 +59,7 @@ export default async function LocalPartnerPage({ params }: DefaultLayoutPropsWit
 			<JsonLd data={structuredData} />
 			<LocalPartnerDetail
 				localPartner={localPartnerResult.data}
-				lang={lang as WebsiteLanguage}
+				lang={toWebsiteLanguage(lang)}
 				currency={toWebsiteCurrency(currency)}
 				recipientsCount={recipientsCount}
 				completedSurveysCount={completedSurveysCount}

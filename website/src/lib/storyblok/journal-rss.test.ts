@@ -1,5 +1,21 @@
+import type { Person } from '@/generated/storyblok/types/109655/storyblok-components';
+import { assetFixture, createStoryFixture } from '@/lib/storyblok/story-fixture';
 import { DOMParser } from '@xmldom/xmldom';
 import { buildJournalRssFeed, type JournalRssArticle } from './journal-rss';
+
+const person = (uuid: string, names: Partial<Pick<Person, 'firstName' | 'lastName' | 'fullName'>>) =>
+	createStoryFixture<Person>({
+		uuid,
+		content: {
+			firstName: '',
+			lastName: '',
+			fullName: '',
+			avatar: assetFixture,
+			component: 'person',
+			_uid: uuid,
+			...names,
+		},
+	});
 
 const article = (
 	slug: string,
@@ -7,20 +23,18 @@ const article = (
 	firstPublishedAt: string,
 	publishedAt: string,
 	leadText: string,
-): JournalRssArticle =>
-	({
-		slug,
-		first_published_at: firstPublishedAt,
-		published_at: publishedAt,
-		created_at: firstPublishedAt,
-		updated_at: '2026-12-01T00:00:00.000Z',
-		content: {
-			component: 'article',
-			title,
-			leadText,
-			author: { uuid: 'a-author', content: { fullName: 'A. Author' } },
-		},
-	}) as unknown as JournalRssArticle;
+): JournalRssArticle & { updated_at: string } => ({
+	slug,
+	first_published_at: firstPublishedAt,
+	published_at: publishedAt,
+	created_at: firstPublishedAt,
+	updated_at: '2026-12-01T00:00:00.000Z',
+	content: {
+		title,
+		leadText,
+		author: person('a-author', { fullName: 'A. Author' }),
+	},
+});
 
 describe('buildJournalRssFeed', () => {
 	it('uses the language path and produces identical feeds for every currency', () => {
@@ -44,12 +58,9 @@ describe('buildJournalRssFeed', () => {
 		const coAuthored = article('co', 'Co', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', 'Lead');
 		const content = {
 			...coAuthored.content,
-			coAuthors: [{ uuid: 'b-author', content: { fullName: 'B. Author' } }, 'unpublished-uuid'],
+			coAuthors: [person('b-author', { fullName: 'B. Author' }), 'unpublished-uuid'],
 		};
-		const document = new DOMParser().parseFromString(
-			buildJournalRssFeed([{ ...coAuthored, content } as unknown as JournalRssArticle]),
-			'text/xml',
-		);
+		const document = new DOMParser().parseFromString(buildJournalRssFeed([{ ...coAuthored, content }]), 'text/xml');
 
 		expect([...document.getElementsByTagName('dc:creator')].map((creator) => creator.textContent)).toEqual([
 			'A. Author',
@@ -62,12 +73,9 @@ describe('buildJournalRssFeed', () => {
 		const content = {
 			...coAuthored.content,
 			author: 'lead',
-			coAuthors: [{ uuid: 'lead', content: { firstName: 'Ada', lastName: 'Lovelace' } }],
+			coAuthors: [person('lead', { firstName: 'Ada', lastName: 'Lovelace' })],
 		};
-		const document = new DOMParser().parseFromString(
-			buildJournalRssFeed([{ ...coAuthored, content } as unknown as JournalRssArticle]),
-			'text/xml',
-		);
+		const document = new DOMParser().parseFromString(buildJournalRssFeed([{ ...coAuthored, content }]), 'text/xml');
 
 		expect([...document.getElementsByTagName('dc:creator')].map((creator) => creator.textContent)).toEqual(['Ada Lovelace']);
 	});
@@ -75,10 +83,7 @@ describe('buildJournalRssFeed', () => {
 	it('falls back to Social Income when the article has no author', () => {
 		const authorless = article('none', 'None', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', 'Lead');
 		const content = { ...authorless.content, author: null };
-		const document = new DOMParser().parseFromString(
-			buildJournalRssFeed([{ ...authorless, content } as unknown as JournalRssArticle]),
-			'text/xml',
-		);
+		const document = new DOMParser().parseFromString(buildJournalRssFeed([{ ...authorless, content }]), 'text/xml');
 
 		expect([...document.getElementsByTagName('dc:creator')].map((creator) => creator.textContent)).toEqual([
 			'Social Income',
@@ -86,13 +91,10 @@ describe('buildJournalRssFeed', () => {
 	});
 
 	it('names each author once, preferring first and last name', () => {
-		const lead = { uuid: 'lead', content: { firstName: 'Ada', lastName: 'Lovelace', fullName: 'Ada King' } };
+		const lead = person('lead', { firstName: 'Ada', lastName: 'Lovelace', fullName: 'Ada King' });
 		const coAuthored = article('dup', 'Dup', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', 'Lead');
 		const content = { ...coAuthored.content, author: lead, coAuthors: [{ ...lead, content: { ...lead.content } }] };
-		const document = new DOMParser().parseFromString(
-			buildJournalRssFeed([{ ...coAuthored, content } as unknown as JournalRssArticle]),
-			'text/xml',
-		);
+		const document = new DOMParser().parseFromString(buildJournalRssFeed([{ ...coAuthored, content }]), 'text/xml');
 
 		expect([...document.getElementsByTagName('dc:creator')].map((creator) => creator.textContent)).toEqual(['Ada Lovelace']);
 	});

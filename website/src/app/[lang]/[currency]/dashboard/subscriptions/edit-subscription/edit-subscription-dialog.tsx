@@ -1,6 +1,5 @@
 'use client';
 
-import { type SubscriptionCancellationReason } from '@/generated/prisma/enums';
 import { createUpdatePaymentMethodSessionAction } from '@/modules/subscriptions/subscription.actions';
 import { SUBSCRIPTION_CANCEL_REASONS } from '@/modules/subscriptions/subscription.types';
 import {
@@ -84,9 +83,10 @@ export const EditSubscriptionDialog = ({ state, send, onDismissAndRefresh, canDo
 	const isSuccessStep = state.matches('success') || isCanceledSuccess;
 	const isOpen = !state.matches('closed');
 
-	const reasonLabels = Object.fromEntries(
-		SUBSCRIPTION_CANCEL_REASONS.map((reason) => [reason, t(`subscriptions.edit-dialog.cancel-reasons.${reason}`)]),
-	) as Record<SubscriptionCancellationReason, string>;
+	const cancelReasons = SUBSCRIPTION_CANCEL_REASONS.map((reason) => ({
+		value: reason,
+		label: t(`subscriptions.edit-dialog.cancel-reasons.${reason}`),
+	}));
 
 	const dialogTitle = isCanceledSuccess
 		? t('subscriptions.edit-dialog.cancel-success-title')
@@ -175,7 +175,7 @@ export const EditSubscriptionDialog = ({ state, send, onDismissAndRefresh, canDo
 				) : state.matches('reason') || state.matches('canceling') ? (
 					<CancelReasonStep
 						selectedReason={state.context.cancellationReason}
-						reasonLabels={reasonLabels}
+						reasons={cancelReasons}
 						labels={{
 							heading: t('subscriptions.edit-dialog.cancel-reason-heading'),
 							confirm: t('subscriptions.edit-dialog.cancel-reason-confirm'),

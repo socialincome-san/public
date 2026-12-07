@@ -2,7 +2,7 @@ import { type DefaultLayoutPropsWithSlug } from '@/app/[lang]/[currency]';
 import { getPageMetadata } from '@/app/[lang]/[currency]/page-metadata';
 import { CampaignDetail } from '@/components/campaign/campaign-detail';
 import { loadCampaignDetailData } from '@/components/storyblok/campaign/load-campaign-detail-data';
-import { toWebsiteCurrency, type WebsiteLanguage } from '@/lib/i18n/utils';
+import { toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
 import { markdownToPlainText } from '@/lib/storyblok/storyblok-richtext';
 import { getStoryblokMetadataImage } from '@/lib/storyblok/storyblok-utils';
 import { getCommunityPanelData } from '@/modules/community/community.cache';
@@ -13,7 +13,7 @@ export const generateMetadata = async ({ params }: DefaultLayoutPropsWithSlug) =
 	const data = await loadCampaignDetailData(slug, lang);
 
 	return getPageMetadata(
-		lang as WebsiteLanguage,
+		toWebsiteLanguage(lang),
 		`campaigns/${slug}`,
 		data
 			? {
@@ -52,7 +52,7 @@ export default async function CampaignPage({ params }: DefaultLayoutPropsWithSlu
 			linkWebsite={data.linkWebsite}
 			faq={data.faq}
 			campaignSlug={slug}
-			lang={lang as WebsiteLanguage}
+			lang={toWebsiteLanguage(lang)}
 			currency={toWebsiteCurrency(currency)}
 			community={communityResult.success ? communityResult.data : null}
 		/>

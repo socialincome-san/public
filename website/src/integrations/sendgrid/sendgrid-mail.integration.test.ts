@@ -9,11 +9,13 @@ jest.mock('@sendgrid/mail', () => ({
 	},
 }));
 
-// SendGrid's methods are replaced by Jest mocks above.
-// eslint-disable-next-line @typescript-eslint/unbound-method
-const mockSetApiKey = sgMail.setApiKey as unknown as jest.Mock;
-// eslint-disable-next-line @typescript-eslint/unbound-method
-const mockSend = sgMail.send as unknown as jest.Mock;
+// spyOn returns the Jest mocks installed above.
+const mockSetApiKey = jest.spyOn(sgMail, 'setApiKey');
+const mockSend = jest.spyOn(sgMail, 'send');
+const sendResponse: Awaited<ReturnType<typeof sgMail.send>> = [
+	{ statusCode: 202, body: {}, headers: {}, toString: () => '' },
+	{},
+];
 
 describe('sendSendgridEmail', () => {
 	const originalApiKey = process.env.SENDGRID_API_KEY;
@@ -39,7 +41,7 @@ describe('sendSendgridEmail', () => {
 
 	test('sends an email through SendGrid', async () => {
 		process.env.SENDGRID_API_KEY = 'test-api-key';
-		mockSend.mockResolvedValue([] as never);
+		mockSend.mockResolvedValue(sendResponse);
 
 		await expect(
 			sendSendgridEmail({
@@ -60,7 +62,7 @@ describe('sendSendgridEmail', () => {
 
 	test('sends a dynamic template instead of the text when a template is given', async () => {
 		process.env.SENDGRID_API_KEY = 'test-api-key';
-		mockSend.mockResolvedValue([] as never);
+		mockSend.mockResolvedValue(sendResponse);
 
 		await expect(
 			sendSendgridEmail({

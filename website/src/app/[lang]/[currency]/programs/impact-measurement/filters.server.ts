@@ -2,7 +2,7 @@ import { CountryCode, Gender, SurveyQuestionnaire } from '@/generated/prisma/cli
 import { RECIPIENT_AGE_GROUPS, RecipientAgeGroup } from '@/modules/surveys/survey-age-groups.types';
 import { FILTER_PREFIX, ImpactFilterQueryParams, parseCsvParam } from './filters.constants';
 
-const isEnumValue = <T extends Record<string, string>>(enumObj: T, value: string): value is T[keyof T] =>
+export const isEnumValue = <T extends Record<string, string>>(enumObj: T, value: string): value is T[keyof T] =>
 	Object.values(enumObj).includes(value);
 
 const toTypedImpactFilters = (searchParams: ImpactFilterQueryParams) => {
@@ -19,7 +19,7 @@ const toTypedImpactFilters = (searchParams: ImpactFilterQueryParams) => {
 		(value): value is Gender => value === Gender.male || value === Gender.female,
 	);
 	const selectedRecipientAgeGroups = selectedRecipientFilters.filter((value): value is RecipientAgeGroup =>
-		RECIPIENT_AGE_GROUPS.includes(value as RecipientAgeGroup),
+		RECIPIENT_AGE_GROUPS.some((group) => group === value),
 	);
 
 	return {
