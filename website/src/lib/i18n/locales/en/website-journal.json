@@ -4,6 +4,14 @@
 	},
 	"overview": {
 		"all": "All",
+		"type-nav-label": "Article type",
+		"type-descriptions": {
+			"all": "Everything, newest first",
+			"perspectives": "Essays and opinions from our team",
+			"field-notes": "Reports from Sierra Leone, Ghana and Liberia",
+			"news-analysis": "What it means for cash transfers",
+			"resources": "Guides, data and downloads"
+		},
 		"title": "Journal",
 		"description": "Stories, insights and updates on our journey to create impact.",
 		"editors": "Contributing Editors",
@@ -11,6 +19,7 @@
 		"article-count": "{count, plural, one {{count} article} other {{count} articles}}",
 		"article-count-filtered": "{count} of {total, plural, one {# article} other {# articles}}",
 		"search": "Search articles",
+		"loading": "Loading articles…",
 		"no-results": "No articles match “{query}”.",
 		"clear-search": "Clear search",
 		"search-count": "Search {count, plural, one {# article} other {# articles}}"
@@ -43,8 +52,12 @@
 		"contributions-title": "Contributions",
 		"contributions-pages": "<person></person> looks after <b>{count, plural, one {# page} other {# pages}}</b> on this website.",
 		"contributions-assessments": "<person></person> assessed <b>{count, plural, one {# local partner} other {# local partners}}</b>.",
+		"contributions-documents": "<person></person> is credited as an author on <b>{count, plural, one {# document} other {# documents}}</b>.",
 		"contributions-assessment-lead": "Lead",
 		"contributions-assessment-reviewer": "Reviewer",
+		"contributions-code": "<person></person> made <b>{count, plural, one {# contribution} other {# contributions}}</b> to our open source code.",
+		"contributions-code-author": "Author",
+		"contributions-code-reviewer": "Reviewer",
 		"contributions-show-more": "Show {count} more",
 		"contributions-counter": "{shown} of {total}",
 		"more-people": "More people behind Social Income",

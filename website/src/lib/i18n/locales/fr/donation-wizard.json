@@ -42,6 +42,8 @@
 		"impact-tooltip-aria": "Ce que signifient direct et indirect"
 	},
 	"stepStripeCheckout": {
+		"errorTitle": "Impossible de charger le formulaire de paiement",
+		"errorDescription": "Merci de réessayer. Si cela ne fonctionne toujours pas, choisis un autre mode de paiement.",
 		"loading": "Chargement du formulaire de paiement…",
 		"try-again": "Réessayer"
 	},
@@ -68,8 +70,8 @@
 		"paymentTypeLabel": "Type de paiement",
 		"paymentTypeStandingOrder": "Ordre permanent (mensuel)",
 		"paymentTypeOneTime": "Paiement unique",
-		"confirmStandingOrder": "Confirmer l'ordre permanent",
-		"confirmOneTime": "Confirmer le paiement",
+		"confirmStandingOrder": "J'ai mis en place l'ordre permanent",
+		"confirmOneTime": "J'ai effectué le paiement",
 		"confirming": "Traitement…",
 		"confirmError": "Impossible de confirmer le paiement. Réessaie.",
 		"downloadPdf": "Télécharger le PDF",
@@ -94,7 +96,7 @@
 		"message": "Merci pour ton aide !",
 		"loginPrompt": {
 			"title": "Ton compte est prêt",
-			"description": "Va sur la page de connexion pour accéder à ton compte.",
+			"description": "Connecte-toi pour voir tes dons.",
 			"loginButton": "Se connecter",
 			"supportPrefix": "Des questions ? Contacte"
 		},

@@ -89,7 +89,7 @@ jobs:
       matrix:
         shard: [1, 2, 3]
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-jammy@sha256:b0ee5ce5e14ac42c394c0564a0a30adbda052153c611561bb2d31263593d6dd8
+      image: mcr.microsoft.com/playwright:v1.65.2-jammy@sha256:8f1abdf2c107803994031a9e15192ff02442ac4a37897712e8e88b7e35a4d6c3
     env:
       HOME: /root
       SKIP_SNAPSHOT_UPDATE: ${{ github.event_name != 'pull_request' || github.actor == 'renovate[bot]' || github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.full_name != github.repository }}
@@ -150,7 +150,7 @@ jobs:
       - story-tests-shard
     if: ${{ !cancelled() }}
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-jammy@sha256:b0ee5ce5e14ac42c394c0564a0a30adbda052153c611561bb2d31263593d6dd8
+      image: mcr.microsoft.com/playwright:v1.65.2-jammy@sha256:8f1abdf2c107803994031a9e15192ff02442ac4a37897712e8e88b7e35a4d6c3
     env:
       HOME: /root
       SKIP_SNAPSHOT_UPDATE: ${{ github.event_name != 'pull_request' || github.actor == 'renovate[bot]' || github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.full_name != github.repository }}

@@ -5,7 +5,7 @@ import { assetFixture, createStoryFixture } from '@/lib/storyblok/story-fixture'
 import { WEBSITE_ORIGIN } from '@/lib/utils/metadata-image';
 import { getCampaigns, getPublishedPageLinks } from '@/modules/storyblok-content/storyblok-content.cache';
 import type { StoryblokPublishedLink } from '@/modules/storyblok-content/storyblok-content.types';
-import sitemap from './sitemap';
+import sitemap, * as sitemapModule from './sitemap';
 
 jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({
 	getPublishedPageLinks: jest.fn(),
@@ -40,11 +40,57 @@ const links: StoryblokPublishedLink[] = [
 	page('pages/journal/dad', { de: 'pages/journal/Länder', fr: false, it: false }),
 	page('pages/journal/english-only', { de: false, fr: false, it: false }),
 	page('pages/persons/jane'),
+	// A name, not a test page
+	page('pages/persons/testa-maria'),
 	page('pages/campaigns/campaigns'),
 	page('pages/campaigns/listed', { de: 'pages/campaigns/listed', fr: false, it: false }),
 	page('pages/campaigns/unlisted'),
 	{ uuid: 'folder', slug: 'pages/journal', is_folder: true, published: false },
 	{ ...page('pages/draft'), published: false },
+	...['true', 'false', 'right', 'wrong', 'test-raphi', 'transparencytest', 'portal', 'test-landing'].map((slug) =>
+		page(`pages/${slug}`),
+	),
+	page('pages/programs/test-program'),
+	// Real words that start with "test", not test pages
+	page('pages/journal/testimonials', { de: 'pages/journal/testament', fr: false, it: false }),
+	// Excluded in one language only
+	page('pages/answer', { de: 'pages/test-antwort', fr: 'pages/reponse', it: 'pages/risposta' }),
+	...['login', 'auth', 'dashboard', 'dashboard/contributions'].map((slug) => page(`pages/${slug}`)),
+];
+
+const campaign = (slug: string, content: Pick<Campaign, 'public' | 'approved'> & { portalSlug?: string }) =>
+	createStoryFixture<Campaign>({
+		slug,
+		full_slug: `pages/campaigns/${slug}`,
+		content: {
+			portalSlug: slug,
+			title: slug,
+			description: 'Description',
+			primaryImage: assetFixture,
+			creatorName: 'Creator',
+			quote: 'Quote',
+			component: 'Campaign',
+			_uid: slug,
+			...content,
+		},
+	});
+
+const campaigns = [
+	campaign('listed', { public: true, approved: true }),
+	campaign('private', { public: false, approved: true }),
+	campaign('pending', { public: true, approved: false }),
+	campaign('unflagged', {}),
+	campaign('no-portal', { public: true, approved: true, portalSlug: ' ' }),
+	campaign('test-campaign', { public: true, approved: true }),
+];
+
+const excludedPathTails = [
+	...['true', 'false', 'right', 'wrong', 'test-raphi', 'transparencytest', 'portal', 'test-landing'],
+	'programs/test-program',
+	...['answer', 'test-antwort', 'reponse', 'risposta'],
+	...['login', 'auth', 'dashboard', 'dashboard/contributions'],
+	...['campaigns/private', 'campaigns/pending', 'campaigns/unflagged', 'campaigns/no-portal'],
+	'campaigns/test-campaign',
 ];
 
 const url = (path: string) => `${WEBSITE_ORIGIN}${path}`;
@@ -53,22 +99,7 @@ const getSitemap = async () => {
 	jest.mocked(getPublishedPageLinks).mockResolvedValue({ success: true, data: links });
 	jest.mocked(getCampaigns).mockResolvedValue({
 		success: true,
-		data: [
-			createStoryFixture<Campaign>({
-				slug: 'listed',
-				full_slug: 'pages/campaigns/listed',
-				content: {
-					portalSlug: 'listed',
-					title: 'Listed',
-					description: 'Description',
-					primaryImage: assetFixture,
-					creatorName: 'Creator',
-					quote: 'Quote',
-					component: 'Campaign',
-					_uid: 'listed',
-				},
-			}),
-		],
+		data: campaigns,
 	});
 
 	return sitemap();
@@ -108,11 +139,25 @@ describe('sitemap', () => {
 				'/en/usd/journal/dad',
 				'/en/usd/journal/english-only',
 				'/de/usd/journal/L%C3%A4nder',
+				...['/de/usd/journal/testament', '/en/usd/journal/testimonials'],
 				...['/en/usd/open-research/country-eligibility', '/de/usd/open-research/country-eligibility'],
 				...['/fr/usd/open-research/country-eligibility', '/it/usd/open-research/country-eligibility'],
 				...['/en/usd/person/jane', '/de/usd/person/jane', '/fr/usd/person/jane', '/it/usd/person/jane'],
+				...['/en/usd/person/testa-maria', '/de/usd/person/testa-maria'],
+				...['/fr/usd/person/testa-maria', '/it/usd/person/testa-maria'],
 			].map(url),
 		);
+	});
+
+	it('lists the journal once per language when its overview story is published', async () => {
+		links.push(page('pages/journal/journal'));
+		const locs = (await getSitemap()).map((entry) => entry.url);
+		links.pop();
+
+		expect(locs.filter((loc) => loc.endsWith('/journal'))).toEqual(
+			['/en/usd/journal', '/de/usd/journal', '/fr/usd/journal', '/it/usd/journal'].map(url),
+		);
+		expect(locs.filter((loc) => loc.includes('/journal/journal'))).toEqual([]);
 	});
 
 	it('gives every entry a reciprocal alternate set with x-default and the entry itself', async () => {
@@ -168,6 +213,37 @@ describe('sitemap', () => {
 				getAlternates(entry),
 			);
 		}
+	});
+
+	it('lists no excluded slug, sign-in route or non-public campaign, as URL or alternate', async () => {
+		const entries = await getSitemap();
+		const listedUrls = entries.flatMap((entry) => [entry.url, ...Object.values(getAlternates(entry)).map(String)]);
+		const listedPathTails = new Set(listedUrls.map((listedUrl) => splitPath(listedUrl)[1]));
+
+		for (const pathTail of excludedPathTails) {
+			expect(listedPathTails).not.toContain(pathTail);
+		}
+	});
+
+	it('still lists every person page in every language', async () => {
+		const locs = (await getSitemap()).map((entry) => entry.url);
+
+		for (const person of ['jane', 'testa-maria']) {
+			for (const lang of mainWebsiteLanguages) {
+				expect(locs).toContain(url(`/${lang}/usd/person/${person}`));
+			}
+		}
+	});
+
+	it('sets neither changefreq nor priority', async () => {
+		for (const entry of await getSitemap()) {
+			expect(entry).not.toHaveProperty('changeFrequency');
+			expect(entry).not.toHaveProperty('priority');
+		}
+	});
+
+	it('stays a single sitemap.xml, not a sitemap index', () => {
+		expect(sitemapModule).not.toHaveProperty('generateSitemaps');
 	});
 
 	it('is empty when the links cannot be loaded', async () => {

@@ -56,6 +56,11 @@ export const CampaignHero = async ({ campaign, title, creatorName, quote, primar
 		creatorName,
 		profilePicture,
 	};
+	const raisedLabel = hasGoal
+		? tCommon('campaigns-page.raised-percentage', { percentage: raisedPercent, currency: campaign.currency })
+		: tCommon('campaigns-page.raised-currency', { currency: campaign.currency });
+	const contributionsLabel =
+		campaign.numberOfContributions > 0 ? t('campaign.contributions', { count: campaign.numberOfContributions }) : null;
 	const fundraisingPillLabels = isActive ? buildCampaignFundraisingPillLabels(campaign, remainingDays, t, locale) : [];
 
 	return (
@@ -70,19 +75,15 @@ export const CampaignHero = async ({ campaign, title, creatorName, quote, primar
 			<MediaHeroIntro title={title} kicker={t('campaign.by', { creator: creatorName })} shadow />
 			<MediaHeroStats>
 				<MediaHeroStat
-					label={
-						hasGoal
-							? tCommon('campaigns-page.raised-percentage', { percentage: raisedPercent, currency: campaign.currency })
-							: tCommon('campaigns-page.raised-currency', { currency: campaign.currency })
-					}
+					label={contributionsLabel ? `${raisedLabel} · ${contributionsLabel}` : raisedLabel}
 					value={formatNumberLocale(campaign.amountCollected ?? 0, locale)}
 					target={hasGoal ? formatNumberLocale(campaign.goal ?? 0, locale) : undefined}
-					progress={raisedPercent}
+					progress={hasGoal ? raisedPercent : undefined}
 				/>
 				<MediaHeroStat
 					label={t('campaign.days-left')}
 					value={formatNumberLocale(remainingDays, locale)}
-					progress={daysProgress}
+					progress={hasGoal ? daysProgress : undefined}
 				/>
 			</MediaHeroStats>
 		</MediaHero>

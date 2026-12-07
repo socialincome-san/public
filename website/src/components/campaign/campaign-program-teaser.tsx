@@ -188,7 +188,8 @@ export const CampaignProgramTeaser = async ({ programId, lang, currency }: Props
 						</div>
 					) : null}
 				</div>
-				<div className="flex h-full w-full min-w-0 flex-col md:max-h-[32rem]">
+				{/* Grid, not flex: only a grid lets min-h-min grow past the cap when the wallet content is taller */}
+				<div className="grid h-full w-full min-w-0 md:max-h-[32rem] md:min-h-min">
 					<ProgramWallet
 						program={program}
 						stats={stats}

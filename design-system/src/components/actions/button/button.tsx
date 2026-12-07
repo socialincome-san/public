@@ -40,6 +40,8 @@ const buttonVariants = cva(
 				'icon-sm': 'size-8',
 				icon: 'size-9',
 				'icon-lg': 'size-10',
+				// As tall as a default button, for an icon button next to one
+				'icon-xl': 'size-11',
 				inline: 'p-0 whitespace-nowrap',
 			},
 			fullWidth: {

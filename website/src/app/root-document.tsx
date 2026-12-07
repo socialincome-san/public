@@ -1,5 +1,6 @@
 import { FirebaseAppProvider } from '@/lib/firebase/firebase-app-provider';
 import { pickClientMessages } from '@/lib/i18n/messages';
+import { ZodLocaleProvider } from '@/lib/i18n/zod-locale-provider';
 import { AppLoadingSkeleton } from '@socialincome/design-system/feedback/app-loading-skeleton/app-loading-skeleton';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
@@ -36,6 +37,7 @@ export const RootDocument = ({ lang, children }: PropsWithChildren<{ lang: strin
 		</head>
 		<FirebaseAppProvider>
 			<body>
+				<ZodLocaleProvider lang={lang} />
 				<Toaster />
 				<Suspense fallback={<AppLoadingSkeleton message="Loading Social Income..." variant="page" />}>
 					<IntlProvider>{children}</IntlProvider>

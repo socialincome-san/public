@@ -181,7 +181,7 @@ export const DonationModalProvider = ({ children }: Props) => {
 				}}
 			>
 				<DialogContent
-					size={isThankYou ? 'sm' : 'lg'}
+					size="lg"
 					padding="none"
 					onBack={showWizardHeader && canGoBack ? () => send({ type: 'BACK' }) : undefined}
 					backLabel={t('stepPlan.back')}
@@ -199,15 +199,15 @@ export const DonationModalProvider = ({ children }: Props) => {
 							/>
 						) : undefined
 					}
-					toolbarStart={showWizardHeader ? title : undefined}
+					toolbarStart={title}
 					toolbarEnd={showWizardHeader ? currencySelect : undefined}
 					data-testid="donation-wizard-modal"
 					data-clarity-mask="true"
 				>
 					{isPostCheckoutStep ? (
 						<>
-							<DialogTitle visuallyHidden>{t('thankYou.message')}</DialogTitle>
 							<div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+								<div className="px-4 pt-5 pr-12 sm:hidden">{title}</div>
 								<DonationSteps state={state} send={send} />
 							</div>
 						</>
@@ -220,7 +220,7 @@ export const DonationModalProvider = ({ children }: Props) => {
 									// Scrolls with the content in the drawer; the centered dialog shows it in the toolbar
 									<div
 										className={cn(
-											'flex flex-col gap-1 pb-5 sm:pt-0 sm:pb-9',
+											'flex flex-col gap-1 pb-5 sm:pt-0',
 											canGoBack || showCadenceToggle ? 'pt-6' : 'pt-4 pr-12',
 										)}
 									>

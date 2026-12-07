@@ -86,7 +86,7 @@
 		"recipient-waiting-singular": "Empfänger:in wartet",
 		"recipient-waiting-plural": "Empfänger:\u200binnen warten",
 		"candidates-ready-to-enroll": "{count, plural, one {{count} Kandidat:in für ein Programm} other {{count} Kandidat:innen für ein Programm}}",
-		"no-candidates": "Derzeit gibt es keine Kandidat:innen",
+		"no-candidates": "Keine Kandidat:innen warten auf Finanzierung",
 		"about": "Über",
 		"view-details": "Details anzeigen",
 		"teaser-title": "Lokal verwurzelt.",
@@ -562,6 +562,10 @@
 		"decline": "Ablehnen",
 		"settings": "Cookie-Einstellungen"
 	},
+	"announcement": {
+		"label": "Mitteilung",
+		"dismiss": "Mitteilung schließen"
+	},
 	"video-carousel": {
 		"show-video": "Video {index} anzeigen"
 	},
@@ -572,5 +576,14 @@
 	"people-pill": {
 		"volunteer-since": "Freiwillig seit {date}",
 		"circle-more": "{circle} und {count, plural, one {# weiterer Kreis} other {# weitere Kreise}}"
+	},
+	"selection-funnel": {
+		"previous": "Vorheriger Schritt",
+		"next-step": "Nächster Schritt",
+		"next": "Weiter: {name}",
+		"start-over": "Von vorne",
+		"pool": "Pool für die Verlosung",
+		"candidates": "Kandidat:innen",
+		"recipients": "Empfänger:innen"
 	}
 }

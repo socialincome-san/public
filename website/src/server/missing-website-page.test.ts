@@ -73,6 +73,17 @@ describe('isMissingWebsitePage', () => {
 		expect(getLatestPublishedPageLinks).toHaveBeenCalledTimes(1);
 	});
 
+	test('does not serve the journal overview story as an article', async () => {
+		jest.mocked(getLatestPublishedPageLinks).mockResolvedValue({
+			success: true,
+			data: [page('pages/journal/journal'), page('pages/journal/cash-works')],
+		});
+		const { isMissingWebsitePage } = loadModule();
+
+		expect(await isMissingWebsitePage('journal', waitUntil)).toBe(false);
+		expect(await isMissingWebsitePage('journal/journal', waitUntil)).toBe(true);
+	});
+
 	test('never reports routes that are not Storyblok pages', async () => {
 		const { isMissingWebsitePage } = loadModule();
 
