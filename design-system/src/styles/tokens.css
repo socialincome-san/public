@@ -35,6 +35,10 @@
 		--banner-yellow: 45 89% 65%;
 		--backstage: 202 42% 91%;
 		--highlight: 37 87% 96%;
+		/* Highlights on dark surfaces, e.g. the dots of SelectionFunnel */
+		--cream: 40 85% 90%;
+		--gold: 39 75% 64%;
+		--sand: 33 38% 74%;
 		--confirm: 142 72% 29%;
 		--confirm-foreground: 141 84% 93%;
 		--warning: 38 92% 50%;

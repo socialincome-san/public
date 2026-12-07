@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { ArrowUpRightIcon } from 'lucide-react';
+import { GithubIcon } from '../../icons/social-icons/social-icons';
 import { DocumentListEmpty, DocumentListGroup, DocumentListGroupFooter, DocumentListItem } from './document-list';
 
 const sara = { name: 'Sara Brunner', firstName: 'Sara', href: '#sara-brunner' };
@@ -36,7 +38,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Downloadable documents grouped in cards, for example by year. Each row shows a thumbnail, up to three authors with stacked avatars, an optional note and one download per file. On narrow rows, several authors shorten to first names and downloads to their short label (e.g. EN). Documents can carry a tick (e.g. approved), and a group can end with a footer that explains it.',
+					'Downloadable documents grouped in cards, for example by year. Each row shows a thumbnail, up to three authors with stacked avatars, an optional note and one download per file. On narrow rows, several authors shorten to first names and downloads to their short label (e.g. EN). Documents can carry a tick (e.g. approved), and a group can end with a footer that explains it. A row can also show an icon of its own, tags and a link in place of a download.',
 			},
 		},
 	},
@@ -85,6 +87,53 @@ export const WithThumbnail: Story = {
 
 export const WithoutAuthors: Story = {
 	args: { authors: undefined },
+};
+
+const issueLink = (title: string) => ({
+	label: 'Start coding',
+	href: `#${title}`,
+	ariaLabel: `Start coding on ${title}`,
+	icon: <ArrowUpRightIcon aria-hidden />,
+});
+
+export const LinksWithTags: Story = {
+	parameters: {
+		standalone: true,
+		docs: {
+			description: {
+				story:
+					'A group of things to open rather than download: the group names what its rows share, each row has an icon of its own, tags and a link button. The footer link shows the people it leads to.',
+			},
+		},
+	},
+	render: () => (
+		<div className="w-160 max-w-full">
+			<DocumentListGroup
+				title="Good first issues"
+				tag="Good first issue"
+				footer={
+					<DocumentListGroupFooter
+						message="23 issues with this label have already been solved."
+						linkLabel="Meet your review team"
+						linkHref="#team"
+						linkPeople={[sara, kerstin, lukas]}
+					/>
+				}
+			>
+				<DocumentListItem
+					title="Add candidate count pill to country page"
+					icon={<GithubIcon />}
+					tags={['Help wanted', 'Website']}
+					downloads={[issueLink('Add candidate count pill to country page')]}
+				/>
+				<DocumentListItem
+					title="Keep search field expanded on larger screens"
+					icon={<GithubIcon />}
+					downloads={[issueLink('Keep search field expanded on larger screens')]}
+				/>
+			</DocumentListGroup>
+		</div>
+	),
 };
 
 export const Group: Story = {

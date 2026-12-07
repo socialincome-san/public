@@ -88,7 +88,7 @@ export const MagicLinkLoginForm = ({ prefilledEmail = '' }: Props) => {
 					<OpenDonationWizardButton
 						label={tDonate('donation-form.donate-now')}
 						variant="outline"
-						size="sm"
+						size="md"
 						analyticsEvent="donate_login_page_click"
 					/>
 				}

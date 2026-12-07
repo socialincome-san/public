@@ -25,6 +25,8 @@ export type QrDonorContext = {
 
 export type DonationWizardContext = DonationAmountContext & {
 	communityStats: ContributorCommunityStats | null;
+	// Only the answer to this request may fill the checkout: earlier requests cannot be cancelled and may answer late
+	stripeCheckoutRequestId: string | null;
 	stripeCheckoutSessionId: string | null;
 	stripeClientSecret: string | null;
 	stripePublishableKey: string | null;
@@ -43,6 +45,7 @@ export type DonationWizardContext = DonationAmountContext & {
 };
 
 export const resetStripeCheckoutContext = {
+	stripeCheckoutRequestId: null,
 	stripeCheckoutSessionId: null,
 	stripeClientSecret: null,
 	stripePublishableKey: null,

@@ -71,10 +71,16 @@ type DonationMachineTypes = {
 		| { type: 'QR_BILL_ERROR'; message: string }
 		| { type: 'QR_PAYMENT_CONFIRMED' }
 		| { type: 'START_STRIPE_CHECKOUT' }
-		| { type: 'STRIPE_CHECKOUT_READY'; clientSecret: string; sessionId: string; publishableKey: string }
-		| { type: 'STRIPE_CHECKOUT_ERROR'; message: string }
+		| { type: 'STRIPE_CHECKOUT_REQUESTED'; requestId: string }
+		| {
+				type: 'STRIPE_CHECKOUT_READY';
+				requestId: string;
+				clientSecret: string;
+				sessionId: string;
+				publishableKey: string;
+		  }
+		| { type: 'STRIPE_CHECKOUT_ERROR'; requestId: string; message: string }
 		| { type: 'STRIPE_CHECKOUT_RETRY' }
-		| { type: 'STRIPE_CHECKOUT_BACK' }
 		| { type: 'STRIPE_CHECKOUT_COMPLETE' }
 		| { type: 'DONATION_ONBOARDING_PERSONAL_COMPLETE'; email: string }
 		| { type: 'DONATION_ONBOARDING_SKIP_TO_THANK_YOU'; email?: string; isLoggedInDonor?: boolean }
@@ -452,7 +458,11 @@ export const donationWizardMachine = setup({
 		},
 		stepStripeCheckout: {
 			on: {
+				STRIPE_CHECKOUT_REQUESTED: {
+					actions: assign({ stripeCheckoutRequestId: ({ event }) => event.requestId }),
+				},
 				STRIPE_CHECKOUT_READY: {
+					guard: ({ context, event }) => event.requestId === context.stripeCheckoutRequestId,
 					actions: assign({
 						stripeClientSecret: ({ event }) => event.clientSecret,
 						stripeCheckoutSessionId: ({ event }) => event.sessionId,
@@ -462,6 +472,7 @@ export const donationWizardMachine = setup({
 					}),
 				},
 				STRIPE_CHECKOUT_ERROR: {
+					guard: ({ context, event }) => event.requestId === context.stripeCheckoutRequestId,
 					actions: assign({
 						stripeCheckoutStatus: () => 'error' as const,
 						stripeCheckoutError: ({ event }) => event.message,
@@ -478,7 +489,7 @@ export const donationWizardMachine = setup({
 						stripePublishableKey: () => null,
 					}),
 				},
-				STRIPE_CHECKOUT_BACK: {
+				BACK: {
 					target: 'stepPayment',
 					actions: assign(resetStripeCheckoutContext),
 				},

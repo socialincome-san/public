@@ -1,16 +1,17 @@
 import { cn } from '@socialincome/design-system/cn';
 import type { ActiveDonationWizardStep } from '../wizard/get-active-wizard-step';
 
-const COLUMN_NARROW = 'w-full min-w-0 md:w-[400px] md:shrink-0';
-const COLUMN_FULL = 'w-full min-w-0';
+const COLUMN_NARROW = 'w-full min-w-0 lg:w-[400px] lg:shrink-0';
+const COLUMN_FULL = 'w-full min-w-0 lg:col-span-2';
 
 const CARD_BASE = cn('border-input bg-card rounded-3xl border shadow-xs', 'px-4 pt-4 pb-6 sm:px-6 sm:pt-5 sm:pb-7');
 
 const CARD_NARROW = cn(CARD_BASE, 'mx-auto w-full max-w-[400px]');
 // The plan options are cards themselves, so they sit on the dialog without another frame
-const PLAIN_NARROW = 'mx-auto flex h-full w-full max-w-[400px] flex-col';
+const PLAIN_NARROW = 'mx-auto flex h-full w-full flex-col lg:max-w-[400px]';
 const CARD_FULL = cn(CARD_BASE, 'mx-0 w-full max-w-none');
-// Unframed like the plan step, so moving between the two keeps the dialog at a similar height
+// Unframed like the plan step, so moving between the two keeps the dialog at a similar height. The payment steps that
+// follow stay unframed too: the QR bill and Stripe's form bring their own frame, and a second one adds nothing.
 const PLAIN_FULL = 'h-full w-full';
 
 /** Full-width column: payment method, Stripe checkout, QR bill. */
@@ -42,7 +43,7 @@ export const getDonationWizardLayout = (step: ActiveDonationWizardStep | null) =
 			? PLAIN_NARROW
 			: step === 'stepAmount'
 				? CARD_NARROW
-				: step === 'stepPayment'
+				: step === 'stepPayment' || step === 'stepStripeCheckout' || step === 'stepQrContact' || step === 'stepQrBill'
 					? PLAIN_FULL
 					: CARD_FULL,
 		isPlanStep,

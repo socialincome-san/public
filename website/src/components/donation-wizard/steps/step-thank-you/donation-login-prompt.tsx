@@ -3,6 +3,7 @@
 import { useWebsiteBasePath } from '@/lib/i18n/website-currency';
 import { Button } from '@socialincome/design-system/actions/button/button';
 import { ThankYouPanel } from '@socialincome/design-system/feedback/thank-you-panel/thank-you-panel';
+import { CheckoutFooter } from '@socialincome/design-system/navigation/checkout-footer/checkout-footer';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
@@ -21,16 +22,21 @@ export const DonationLoginPrompt = ({ prefilledEmail, onLoginClick }: Props) => 
 	return (
 		<ThankYouPanel
 			data-testid="donation-wizard-step-thank-you"
-			message={t('thankYou.message')}
+			padding="none"
+			align="start"
 			title={t('thankYou.loginPrompt.title')}
 			description={t('thankYou.loginPrompt.description')}
 			support={{ prefix: t('thankYou.loginPrompt.supportPrefix'), email: SUPPORT_EMAIL }}
 			action={
-				<Button asChild>
-					<Link href={loginHref} onClick={onLoginClick} data-testid="donation-wizard-login-link">
-						{t('thankYou.loginPrompt.loginButton')}
-					</Link>
-				</Button>
+				<CheckoutFooter
+					primary={
+						<Button asChild>
+							<Link href={loginHref} onClick={onLoginClick} data-testid="donation-wizard-login-link">
+								{t('thankYou.loginPrompt.loginButton')}
+							</Link>
+						</Button>
+					}
+				/>
 			}
 		/>
 	);
