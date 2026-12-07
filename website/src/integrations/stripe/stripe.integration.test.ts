@@ -1,5 +1,6 @@
 import { DonationInterval, SubscriptionStatus } from '@/generated/prisma/enums';
 import {
+	listStripeCheckoutSessionsByPaymentIntent,
 	mapStripePriceAmount,
 	mapStripeRecurringInterval,
 	mapStripeSubscriptionFields,
@@ -10,13 +11,14 @@ import {
 	resolveStripeResourceId,
 	resolveStripeSubscriptionCanceledAt,
 	resolveStripeSubscriptionIdFromInvoice,
+	retrieveStripeCharge,
 	retrieveStripeSubscriptionForCharge,
 	shouldSkipStripeSubscriptionStatus,
 	type StripeApiCharge,
-	type StripeApiCheckoutSession,
 } from './stripe.integration';
 
 const mockListCheckoutSessions = jest.fn();
+const mockRetrieveCharge = jest.fn();
 const mockListInvoicePayments = jest.fn();
 const mockRetrieveInvoice = jest.fn();
 const mockRetrieveSubscription = jest.fn();
@@ -24,12 +26,24 @@ const mockRetrieveSubscription = jest.fn();
 jest.mock('stripe', () => ({
 	__esModule: true,
 	default: jest.fn(() => ({
+		charges: { retrieve: mockRetrieveCharge },
 		checkout: { sessions: { list: mockListCheckoutSessions } },
 		invoicePayments: { list: mockListInvoicePayments },
 		invoices: { retrieve: mockRetrieveInvoice },
 		subscriptions: { retrieve: mockRetrieveSubscription },
 	})),
 }));
+
+// Goes through the mocked SDK so the fixture gets the SDK type without a cast.
+const loadCharge = async (fields: Record<string, unknown>): Promise<StripeApiCharge> => {
+	mockRetrieveCharge.mockResolvedValueOnce(fields);
+	const result = await retrieveStripeCharge('ch_fixture');
+	if (!result.success) {
+		throw new Error(result.error);
+	}
+
+	return result.data;
+};
 
 describe('resolveStripeResourceId', () => {
 	test('returns string ids, object ids, and null', () => {
@@ -165,11 +179,12 @@ describe('stripe subscription mapping', () => {
 
 describe('resolveStripeCheckoutSessionIdForCharge', () => {
 	const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
-	const charge = { id: 'ch_1', payment_intent: 'pi_1' } as StripeApiCharge;
+	let charge: StripeApiCharge;
 	const listFailure = { success: false, error: 'Could not list Stripe checkout sessions' };
 
-	beforeAll(() => {
+	beforeAll(async () => {
 		process.env.STRIPE_SECRET_KEY = 'sk_test_123';
+		charge = await loadCharge({ id: 'ch_1', payment_intent: 'pi_1' });
 	});
 
 	beforeEach(() => {
@@ -231,7 +246,13 @@ describe('resolveStripeCheckoutSessionIdForCharge', () => {
 	});
 
 	test('does not list the payment intent sessions again when the caller passes them', async () => {
-		const listed = [{ id: 'cs_listed', status: 'complete' }] as StripeApiCheckoutSession[];
+		mockListCheckoutSessions.mockResolvedValueOnce({ data: [{ id: 'cs_listed', status: 'complete' }] });
+		const listedResult = await listStripeCheckoutSessionsByPaymentIntent('pi_1');
+		if (!listedResult.success) {
+			throw new Error(listedResult.error);
+		}
+		const listed = listedResult.data;
+		mockListCheckoutSessions.mockClear();
 
 		expect(await resolveStripeCheckoutSessionIdForCharge(charge, 'sub_1', listed)).toEqual({
 			success: true,
@@ -252,13 +273,15 @@ describe('resolveStripeCheckoutSessionIdForCharge', () => {
 
 describe('retrieveStripeSubscriptionForCharge', () => {
 	let consoleError: jest.SpyInstance;
-	const charge = { id: 'ch_1', payment_intent: 'pi_1' } as StripeApiCharge;
-	// Charges from before the invoice payments API still carry `invoice`, which the SDK type no longer has.
-	const legacyCharge = { ...charge, id: 'ch_2', payment_intent: 'pi_2', invoice: 'in_legacy' };
+	let charge: StripeApiCharge;
+	let legacyCharge: StripeApiCharge;
 
-	beforeAll(() => {
+	beforeAll(async () => {
 		process.env.STRIPE_SECRET_KEY = 'sk_test_123';
 		consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		charge = await loadCharge({ id: 'ch_1', payment_intent: 'pi_1' });
+		// Charges from before the invoice payments API still carry `invoice`, which the SDK type no longer has.
+		legacyCharge = await loadCharge({ id: 'ch_2', payment_intent: 'pi_2', invoice: 'in_legacy' });
 	});
 
 	beforeEach(() => {

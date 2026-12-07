@@ -76,15 +76,15 @@ jest.mock('@/modules/users/user.service', () => ({
 	getUserStripeCheckoutContext: jest.fn(),
 }));
 
-const mockConstructStripeWebhookEvent = constructStripeWebhookEvent as jest.Mock;
-const mockRetrieveStripeCharge = retrieveStripeCharge as jest.Mock;
-const mockRetrieveStripeCustomer = retrieveStripeCustomer as jest.Mock;
-const mockListStripeCheckoutSessionsByPaymentIntent = listStripeCheckoutSessionsByPaymentIntent as jest.Mock;
-const mockRetrieveStripeSubscriptionForCharge = retrieveStripeSubscriptionForCharge as jest.Mock;
-const mockResolveStripeCheckoutSessionIdForCharge = resolveStripeCheckoutSessionIdForCharge as jest.Mock;
-const mockGetOrCreateContributorWithFirebaseAuth = getOrCreateContributorWithFirebaseAuth as jest.Mock;
-const mockGetFallbackCampaign = getFallbackCampaign as jest.Mock;
-const mockSyncStripeSubscription = syncStripeSubscription as jest.Mock;
+const mockConstructStripeWebhookEvent: jest.Mock = jest.mocked(constructStripeWebhookEvent);
+const mockRetrieveStripeCharge: jest.Mock = jest.mocked(retrieveStripeCharge);
+const mockRetrieveStripeCustomer: jest.Mock = jest.mocked(retrieveStripeCustomer);
+const mockListStripeCheckoutSessionsByPaymentIntent: jest.Mock = jest.mocked(listStripeCheckoutSessionsByPaymentIntent);
+const mockRetrieveStripeSubscriptionForCharge: jest.Mock = jest.mocked(retrieveStripeSubscriptionForCharge);
+const mockResolveStripeCheckoutSessionIdForCharge: jest.Mock = jest.mocked(resolveStripeCheckoutSessionIdForCharge);
+const mockGetOrCreateContributorWithFirebaseAuth: jest.Mock = jest.mocked(getOrCreateContributorWithFirebaseAuth);
+const mockGetFallbackCampaign: jest.Mock = jest.mocked(getFallbackCampaign);
+const mockSyncStripeSubscription: jest.Mock = jest.mocked(syncStripeSubscription);
 const mockUpsertFromStripeEvent = jest.mocked(upsertFromStripeEvent);
 
 const oneTimeCharge = {
