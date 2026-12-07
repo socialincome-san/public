@@ -96,11 +96,33 @@ export const Campaign: Story = {
 			<>
 				<MediaHeroIntro title="Run for Social Income" kicker="by Jane Doe" shadow />
 				<MediaHeroStats>
-					<MediaHeroStat label="62% raised in CHF" value="6’200" target="10’000" progress={62} />
+					<MediaHeroStat label="62% raised (CHF) · 12 contributions" value="6’200" target="10’000" progress={62} />
 					<MediaHeroStat label="Days left" value="18" progress={40} />
 				</MediaHeroStats>
 			</>
 		),
+	},
+};
+
+export const CampaignWithoutGoal: Story = {
+	args: {
+		...Campaign.args,
+		children: (
+			<>
+				<MediaHeroIntro title="Run for Social Income" kicker="by Jane Doe" shadow />
+				<MediaHeroStats>
+					<MediaHeroStat label="CHF raised · 12 contributions" value="6’200" />
+					<MediaHeroStat label="Days left" value="18" />
+				</MediaHeroStats>
+			</>
+		),
+	},
+	parameters: {
+		docs: {
+			description: {
+				story: 'Without a goal there is nothing to measure against, so the stats show their values without progress bars.',
+			},
+		},
 	},
 };
 

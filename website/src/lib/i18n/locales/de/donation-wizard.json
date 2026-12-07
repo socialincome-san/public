@@ -42,6 +42,8 @@
 		"impact-tooltip-aria": "Was direkt und indirekt bedeutet"
 	},
 	"stepStripeCheckout": {
+		"errorTitle": "Zahlungsformular konnte nicht geladen werden",
+		"errorDescription": "Bitte versuche es nochmals. Wenn es wieder nicht klappt, wähle eine andere Zahlungsart.",
 		"loading": "Zahlungsformular wird geladen…",
 		"try-again": "Erneut versuchen"
 	},
@@ -68,8 +70,8 @@
 		"paymentTypeLabel": "Zahlungsart",
 		"paymentTypeStandingOrder": "Dauerauftrag (monatlich)",
 		"paymentTypeOneTime": "Einmalzahlung",
-		"confirmStandingOrder": "Dauerauftrag bestätigen",
-		"confirmOneTime": "Zahlung bestätigen",
+		"confirmStandingOrder": "Ich habe den Dauerauftrag eingerichtet",
+		"confirmOneTime": "Ich habe die Zahlung ausgelöst",
 		"confirming": "Wird verarbeitet…",
 		"confirmError": "Zahlung konnte nicht bestätigt werden. Bitte erneut versuchen.",
 		"downloadPdf": "PDF herunterladen",
@@ -94,7 +96,7 @@
 		"message": "Danke für deine Hilfe!",
 		"loginPrompt": {
 			"title": "Dein Konto ist bereit",
-			"description": "Gehe zur Anmeldeseite, um auf dein Konto zuzugreifen.",
+			"description": "Logge dich ein, um deine Spenden zu sehen.",
 			"loginButton": "Einloggen",
 			"supportPrefix": "Fragen? Kontaktiere"
 		},

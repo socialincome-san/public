@@ -641,7 +641,7 @@ export const upsertFromStripeEvent = async (
 					audit,
 					existing.contribution.id,
 					contributionData,
-					paymentEventData,
+					keepStoredCheckoutSessionId(paymentEventData, existing.metadata),
 				)
 			: await contributionWriteRepository.createContributionFromStripe(audit, contributionData, paymentEventData);
 
@@ -673,6 +673,27 @@ export const upsertFromBankTransfer = async (
 
 		return resultFail('Could not create payment events with contributions');
 	}
+};
+
+// The update replaces the stored metadata, so a later charge event whose session lookup failed would erase the ID.
+const keepStoredCheckoutSessionId = (
+	paymentEventData: PaymentEventCreateData,
+	storedMetadata: unknown,
+): PaymentEventCreateData => {
+	if (
+		paymentEventData.metadata?.checkoutSessionId ||
+		typeof storedMetadata !== 'object' ||
+		storedMetadata === null ||
+		!('checkoutSessionId' in storedMetadata) ||
+		typeof storedMetadata.checkoutSessionId !== 'string'
+	) {
+		return paymentEventData;
+	}
+
+	return {
+		...paymentEventData,
+		metadata: { ...paymentEventData.metadata, checkoutSessionId: storedMetadata.checkoutSessionId },
+	};
 };
 
 const validateCreateInput = (input: CreateContributionInput): Result<CreateContributionInput> => {

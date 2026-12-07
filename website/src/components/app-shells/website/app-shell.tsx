@@ -14,27 +14,33 @@ type WebsiteAppShellProps = {
 	lang: WebsiteLanguage;
 	currency: WebsiteCurrency;
 	scope: Scope;
+	// Shown above the header
+	announcement?: ReactNode;
 };
 
-export const WebsiteAppShell = ({ children, sessions, lang, currency, scope }: WebsiteAppShellProps) => {
+export const WebsiteAppShell = ({ children, sessions, lang, currency, scope, announcement }: WebsiteAppShellProps) => {
 	const isContained = scope === 'dashboard' || scope === 'partner-space';
 
 	return (
 		<DonationModalProvider>
 			<div className="bg-website-gradient text-primary flex min-h-screen w-full flex-col antialiased">
-				<Navbar sessions={sessions} lang={lang} currency={currency} scope={scope} />
-				{/* Next.js keeps previously visited pages in the DOM, hidden with an inline `display: none`, so only a
-				    visible hero may remove the space below the floating header. */}
-				<main
-					className={
-						isContained
-							? 'w-site-width max-w-content mx-auto mt-20 flex-1 overflow-x-clip pb-8'
-							: "overflow-x-clip [&:not(:has(>.full-bleed-hero:not([style*='display:_none'])))]:lg:mt-20"
-					}
-				>
-					{children}
-				</main>
-				<Footer lang={lang} currency={currency} />
+				{announcement}
+				{/* `relative`: the floating header is placed from here, so it stays below the announcement. */}
+				<div className="relative flex flex-1 flex-col">
+					<Navbar sessions={sessions} lang={lang} currency={currency} scope={scope} />
+					{/* Next.js keeps previously visited pages in the DOM, hidden with an inline `display: none`, so only a
+					    visible hero may remove the space below the floating header. */}
+					<main
+						className={
+							isContained
+								? 'w-site-width max-w-content mx-auto mt-20 flex-1 overflow-x-clip pb-8'
+								: "overflow-x-clip [&:not(:has(>.full-bleed-hero:not([style*='display:_none'])))]:lg:mt-20"
+						}
+					>
+						{children}
+					</main>
+					<Footer lang={lang} currency={currency} />
+				</div>
 				<CookieConsent privacyPolicyHref={`${getWebsiteBasePath(lang, currency)}/legal`} />
 				<Clarity />
 			</div>

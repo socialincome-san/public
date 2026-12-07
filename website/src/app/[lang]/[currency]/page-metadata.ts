@@ -1,11 +1,25 @@
-import { defaultLanguage, isMainWebsiteLanguage, mainWebsiteLanguages, type WebsiteLanguage } from '@/lib/i18n/utils';
-import { getWebsitePathTailFromStoryblokSlug, isRoutableWebsiteStoryblokSlug } from '@/lib/storyblok/storyblok-paths';
 import {
+	defaultCurrency,
+	defaultLanguage,
+	isMainWebsiteLanguage,
+	mainWebsiteLanguages,
+	type WebsiteLanguage,
+} from '@/lib/i18n/utils';
+import {
+	getWebsitePathTailFromStoryblokSlug,
+	getWebsitePublicPath,
+	isRoutableWebsiteStoryblokSlug,
+} from '@/lib/storyblok/storyblok-paths';
+import {
+	formatPageDescription,
 	getCanonicalPath,
+	getContentLanguage,
 	getWebsitePageMetadata,
 	type LanguagePathTails,
 	type WebsitePageMetadata,
 } from '@/lib/utils/metadata';
+import { WEBSITE_ORIGIN } from '@/lib/utils/metadata-image';
+import { getWebPageStructuredData } from '@/lib/utils/structured-data';
 import { getPublishedPageLinks } from '@/modules/storyblok-content/storyblok-content.cache';
 import type { StoryblokPublishedLink } from '@/modules/storyblok-content/storyblok-content.types';
 
@@ -55,9 +69,15 @@ const isLinkAt = (link: StoryblokPublishedLink, pathTail: string) =>
 		(slug) => toPathTail(slug) === pathTail,
 	);
 
+// Pages rendered by code whose story in Storyblok only makes them linkable. The story's translations say
+// nothing about the page, which the i18n files translate into every language.
+const LINK_ONLY_STORY_PATH_TAILS = new Set(['open-research/country-eligibility']);
+
 /** Paths without a published Storyblok page, such as the journal index, are translated through the i18n files. */
 export const findPathTails = (links: StoryblokPublishedLink[], pathTail: string): LanguagePathTails => {
-	const link = links.find((candidate) => !candidate.is_folder && candidate.published && isLinkAt(candidate, pathTail));
+	const link = LINK_ONLY_STORY_PATH_TAILS.has(pathTail)
+		? undefined
+		: links.find((candidate) => !candidate.is_folder && candidate.published && isLinkAt(candidate, pathTail));
 	const pathTails = link ? getLinkPathTails(link) : new Map<WebsiteLanguage, string>();
 
 	return pathTails.size > 0 ? pathTails : new Map(mainWebsiteLanguages.map((language) => [language, pathTail]));
@@ -74,3 +94,20 @@ export const getPageCanonicalPath = async (lang: WebsiteLanguage, pathTail: stri
 
 export const getPageMetadata = async (lang: WebsiteLanguage, pathTail: string, page: WebsitePageMetadata) =>
 	getWebsitePageMetadata(lang, await getPagePathTails(pathTail), page);
+
+/** WebPage data with the canonical URL and content language that `getPageMetadata` gives the same page. */
+export const getPageStructuredData = async (
+	lang: WebsiteLanguage,
+	pathTail: string,
+	page: { title: string; description?: string | null },
+) => {
+	const pathTails = await getPagePathTails(pathTail);
+	const canonicalPath = getCanonicalPath(lang, pathTails) ?? getWebsitePublicPath(lang, defaultCurrency, pathTail);
+
+	return getWebPageStructuredData({
+		url: `${WEBSITE_ORIGIN}${canonicalPath}`,
+		name: page.title,
+		description: formatPageDescription(page.description),
+		inLanguage: getContentLanguage(lang, pathTails) ?? lang,
+	});
+};

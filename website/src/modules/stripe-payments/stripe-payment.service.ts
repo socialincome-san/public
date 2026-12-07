@@ -20,6 +20,7 @@ import {
 	mapStripeSubscriptionFields,
 	mapStripeSubscriptionLifecycle,
 	mapStripeSubscriptionPriceFields,
+	resolveStripeCheckoutSessionIdForCharge,
 	resolveStripeResourceId,
 	resolveStripeSubscriptionCanceledAt,
 	retrieveStripeCharge,
@@ -756,7 +757,8 @@ const processChargeEvent = async (charge: StripeApiCharge): Promise<Result<Strip
 		}
 
 		const stripeCustomer = stripeCustomerResult.data;
-		const checkoutMetadata = await getCheckoutMetadata(fullCharge);
+		const checkoutSessions = await listCheckoutSessionsForCharge(fullCharge);
+		const checkoutMetadata = getCheckoutMetadata(checkoutSessions);
 		const contributorResult = await resolveContributorForCharge(fullCharge, stripeCustomer, checkoutMetadata);
 		if (!contributorResult.success) {
 			return contributorResult;
@@ -829,6 +831,18 @@ const processChargeEvent = async (charge: StripeApiCharge): Promise<Result<Strip
 			campaignId,
 			createdAt: new Date(fullCharge.created * 1000),
 		};
+		const checkoutSessionResult = await resolveStripeCheckoutSessionIdForCharge(
+			fullCharge,
+			stripeSubscription?.id ?? null,
+			checkoutSessions,
+		);
+		if (!checkoutSessionResult.success) {
+			console.warn('Could not resolve checkout session for charge; continuing with contribution write', {
+				chargeId: fullCharge.id,
+				error: checkoutSessionResult.error,
+			});
+		}
+		const checkoutSessionId = checkoutSessionResult.success ? checkoutSessionResult.data : null;
 		const balanceTransaction = getStripeBalanceTransaction(fullCharge.balance_transaction);
 		const paymentEventData: PaymentEventCreateData = {
 			type: PaymentEventType.stripe,
@@ -838,6 +852,7 @@ const processChargeEvent = async (charge: StripeApiCharge): Promise<Result<Strip
 				customerId: fullCharge.customer,
 				paymentIntentId: fullCharge.payment_intent,
 				balanceTransactionId: balanceTransaction?.id,
+				...(checkoutSessionId ? { checkoutSessionId } : {}),
 			},
 		};
 		const contributionResult = await upsertFromStripeEvent(stripeWebhookAudit, contributionData, paymentEventData);
@@ -1307,34 +1322,36 @@ const createCheckoutSession = async (input: {
 	});
 };
 
-const getCheckoutMetadata = async (charge: StripeApiCharge): Promise<CheckoutMetadata | null> => {
+// undefined when the charge has no payment intent or Stripe could not list its sessions.
+const listCheckoutSessionsForCharge = async (charge: StripeApiCharge): Promise<StripeApiCheckoutSession[] | undefined> => {
 	try {
 		const paymentIntentId = resolveStripeResourceId(charge.payment_intent);
 		if (!paymentIntentId) {
-			return null;
+			return undefined;
 		}
 
 		const sessionsResult = await listStripeCheckoutSessionsByPaymentIntent(paymentIntentId);
-		if (!sessionsResult.success) {
-			return null;
-		}
 
-		const metadata = sessionsResult.data[0]?.metadata;
-		if (!metadata) {
-			return null;
-		}
-
-		return {
-			campaignId: metadata.campaignId,
-			accountId: metadata.accountId,
-			source: metadata.source,
-			coverTransactionCosts: metadata.coverTransactionCosts,
-		};
+		return sessionsResult.success ? sessionsResult.data : undefined;
 	} catch (error) {
 		console.error(error);
 
+		return undefined;
+	}
+};
+
+const getCheckoutMetadata = (sessions: StripeApiCheckoutSession[] | undefined): CheckoutMetadata | null => {
+	const metadata = sessions?.[0]?.metadata;
+	if (!metadata) {
 		return null;
 	}
+
+	return {
+		campaignId: metadata.campaignId,
+		accountId: metadata.accountId,
+		source: metadata.source,
+		coverTransactionCosts: metadata.coverTransactionCosts,
+	};
 };
 
 const extractAmountChf = (charge: StripeApiCharge): number => {

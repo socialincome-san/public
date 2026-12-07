@@ -22,7 +22,7 @@ const CommandInput = (props: WithoutClassName<React.ComponentProps<typeof Comman
 			<SearchIcon className="size-4 shrink-0 opacity-50" />
 			<CommandPrimitive.Input
 				data-slot="command-input"
-				className="placeholder:text-muted-foreground flex h-full w-full bg-transparent text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50"
+				className="placeholder:text-muted-foreground flex h-full w-full bg-transparent text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:text-base"
 				{...props}
 			/>
 		</div>

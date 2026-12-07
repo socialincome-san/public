@@ -251,6 +251,7 @@ export const findPaymentEventByTransactionId = async (transactionId: string) =>
 		where: { transactionId },
 		select: {
 			id: true,
+			metadata: true,
 			contribution: { select: { id: true, status: true, contributorId: true } },
 		},
 	});

@@ -43,10 +43,19 @@ export type JournalPageRequest = {
 	homeLabel: string;
 };
 
+export type JournalArticlesSummary = {
+	count: number;
+	// The newest distinct authors, at most three
+	latestAuthors: { name: string; avatarSrc?: string }[];
+};
+
 export type JournalOverviewPageData = {
 	articles: ISbStoryData<JournalArticle>[];
 	authors: ISbStoryData<Person>[];
 	articleTypes: ISbStoryData<ArticleType>[];
+	// What the unfiltered journal and each article type lists, whichever filter is active
+	allArticlesSummary: JournalArticlesSummary;
+	articleTypeSummaries: Record<string, JournalArticlesSummary>;
 	showMoreArticlesLink: boolean;
 	pageTitle: string;
 	pageDescription?: string;
