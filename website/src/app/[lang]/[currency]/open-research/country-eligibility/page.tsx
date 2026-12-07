@@ -56,7 +56,7 @@ export default async function CountryEligibilityPage({ params }: DefaultPageProp
 				/>
 				{result.success ? (
 					<>
-						<CountryEligibilityIntro rows={result.data} contact={contact} />
+						<CountryEligibilityIntro rows={result.data} contact={contact} headingLevel={1} />
 						<CountryEligibilityTable rows={result.data} countryPageHrefs={countryPageHrefs} />
 					</>
 				) : (
