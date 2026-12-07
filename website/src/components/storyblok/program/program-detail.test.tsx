@@ -2,6 +2,7 @@
 
 import { Breadcrumb } from '@/components/breadcrumb/breadcrumb';
 import { Community } from '@/components/community/community';
+import { DonationForm } from '@/components/donation-wizard/donation-form';
 import { resolveProgramCountry, type ResolvedProgramCountry } from '@/components/storyblok/country/resolve-country-name';
 import type { ProgramDetailData } from '@/components/storyblok/program/load-program-detail-data';
 import { ProgramAbout } from '@/components/storyblok/program/program-about';
@@ -10,6 +11,7 @@ import { ProgramFinances } from '@/components/storyblok/program/program-finances
 import { ProgramPayoutsTotal } from '@/components/storyblok/program/program-payouts-total';
 import { ProgramRecipients } from '@/components/storyblok/program/program-recipients';
 import { ProgramSurveys } from '@/components/storyblok/program/program-surveys';
+import { HeroHeader } from '@/components/storyblok/shared/hero-header';
 import { Currency, PayoutInterval } from '@/generated/prisma/enums';
 import type { CommunityPanelData } from '@/modules/community/community.types';
 import { resolveProgramFinancesDisplayAmountsAction } from '@/modules/programs/program.actions';
@@ -49,11 +51,11 @@ jest.mock('@/modules/recipients/recipient.actions', () => ({
 }));
 
 jest.mock('@/components/storyblok/shared/hero-header', () => ({
-	HeroHeader: () => <div />,
+	HeroHeader: jest.fn(() => <div />),
 }));
 
 jest.mock('@/components/donation-wizard/donation-form', () => ({
-	DonationForm: () => <div />,
+	DonationForm: jest.fn(() => <div />),
 }));
 
 jest.mock('@/components/campaign/campaign-journal-teaser', () => ({
@@ -116,6 +118,7 @@ const programDetails: PublicProgramDetails = {
 	payoutPerInterval: 20,
 	payoutCurrency: Currency.SLE,
 	payoutInterval: PayoutInterval.monthly,
+	hideDonationForm: false,
 	recipientsCount: 12,
 	totalPayoutsCount: 0,
 	totalPayoutsSum: 0,
@@ -298,6 +301,33 @@ describe('ProgramDetail', () => {
 				expect(ProgramSurveys).not.toHaveBeenCalled();
 			}
 			expect(recipients?.parentElement?.classList.contains('sm:grid-cols-2')).toBe(completedSurveysCount > 0);
+		} finally {
+			act(() => root.unmount());
+		}
+	});
+
+	test('hides the donation form in hero header and mobile slot when hideDonationForm is true', async () => {
+		const container = document.createElement('div');
+		const root = createRoot(container);
+
+		try {
+			await act(async () => {
+				root.render(
+					await ProgramDetail({
+						programDetailData: {
+							...programDetailData,
+							campaignId: 'campaign-1',
+							programDetails: { ...programDetails, hideDonationForm: true },
+						},
+						lang: 'en',
+						currency: 'CHF',
+						community: null,
+					}),
+				);
+			});
+
+			expect(HeroHeader).toHaveBeenCalledWith(expect.objectContaining({ showDonationForm: false }), undefined);
+			expect(DonationForm).not.toHaveBeenCalled();
 		} finally {
 			act(() => root.unmount());
 		}
