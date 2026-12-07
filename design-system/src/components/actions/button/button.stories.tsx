@@ -40,7 +40,7 @@ const meta = {
 		},
 		size: {
 			control: 'select',
-			options: ['default', 'sm', 'md', 'nav', 'lg', 'icon-sm', 'icon', 'icon-lg', 'inline'],
+			options: ['default', 'sm', 'md', 'nav', 'lg', 'icon-sm', 'icon', 'icon-lg', 'icon-xl', 'inline'],
 		},
 		fullWidth: {
 			control: 'boolean',
@@ -87,6 +87,9 @@ export const Sizes: Story = {
 				<span aria-hidden="true">+</span>
 			</Button>
 			<Button aria-label="Favorite" size="icon-lg">
+				<span aria-hidden="true">+</span>
+			</Button>
+			<Button aria-label="Favorite" size="icon-xl">
 				<span aria-hidden="true">+</span>
 			</Button>
 		</div>

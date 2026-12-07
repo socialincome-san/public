@@ -1,22 +1,20 @@
 'use client';
 
-import { CircleCheck } from 'lucide-react';
+import { SuccessBanner } from '@socialincome/design-system/feedback/success-banner/success-banner';
 import { useTranslations } from 'next-intl';
 
 type OnboardingSuccessHeaderProps = {
 	amountLine: string | undefined;
+	accountCreated?: boolean;
 };
 
-export const OnboardingSuccessHeader = ({ amountLine }: OnboardingSuccessHeaderProps) => {
+export const OnboardingSuccessHeader = ({ amountLine, accountCreated = true }: OnboardingSuccessHeaderProps) => {
 	const t = useTranslations('donation-wizard');
 
 	return (
-		<div className="flex items-center gap-2 px-4">
-			<CircleCheck className="text-foreground size-11 shrink-0" strokeWidth={1.5} aria-hidden />
-			<div className="flex min-w-0 flex-col gap-1">
-				<p className="text-foreground text-base leading-normal font-bold">{amountLine ?? t('thankYou.message')}</p>
-				<p className="text-foreground text-sm leading-normal">{t('onboarding.accountCreatedDescription')}</p>
-			</div>
-		</div>
+		<SuccessBanner
+			title={amountLine ?? t('thankYou.message')}
+			description={accountCreated ? t('onboarding.accountCreatedDescription') : undefined}
+		/>
 	);
 };
