@@ -37,7 +37,7 @@ services:
   # servers on the host through Playwright's connection (exposeNetwork in playwright.config.ts).
   playwright-browser:
     profiles: ["e2e"]
-    image: mcr.microsoft.com/playwright:v1.65.1-jammy@sha256:b0ee5ce5e14ac42c394c0564a0a30adbda052153c611561bb2d31263593d6dd8
+    image: mcr.microsoft.com/playwright:v1.65.2-jammy@sha256:8f1abdf2c107803994031a9e15192ff02442ac4a37897712e8e88b7e35a4d6c3
     command: npx -y playwright@1.65.1 run-server --port 3910 --host 0.0.0.0
     init: true
     ipc: host

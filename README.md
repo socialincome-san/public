@@ -283,23 +283,17 @@ The cron jobs in `website/vercel.json` only run on production. To run one
 on staging, call it with `Authorization: Bearer $CRON_SECRET`.
 Production releases are handled by maintainers.
 
-Useful local checks for website changes:
+Before opening a PR, run from the root:
 
 ```bash
-cd website
-npm run lint
-npm run typecheck
-npm run test:unit
-npm run test:e2e
+npm run check:changed
 ```
 
-Useful local checks for design system changes:
+It runs typecheck, lint, format, unused-code and related unit tests for
+every workspace your branch changed. E2E tests are separate:
 
 ```bash
-cd design-system
-npm run lint
-npm run typecheck
-npm run test:unit
+cd website # or design-system
 npm run test:e2e
 ```
 
@@ -312,9 +306,8 @@ screenshots match CI. See `website/test/e2e/README.md`. In CI, the E2E job
 reads Stripe test keys and tokens from the `E2E_*` repository secrets (see
 `.github/workflows/website.yml`).
 
-For many small UI or content changes, `lint` and `typecheck` are a good
-minimum before opening a PR. Run the broader test suite when touching shared
-logic, authentication, database behavior, or user flows.
+Run the E2E tests when touching shared logic, authentication, database
+behavior, or user flows.
 
 ## Storyblok Development
 
