@@ -25,6 +25,7 @@ const baseProgramDetailData: ProgramDetailData = {
 		payoutPerInterval: 800,
 		payoutCurrency: 'SLE',
 		payoutInterval: 'monthly',
+		hideDonationForm: false,
 		recipientsCount: 10,
 		totalPayoutsCount: 5,
 		totalPayoutsSum: 4000,
