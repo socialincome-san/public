@@ -1,11 +1,25 @@
-import { defaultLanguage, isMainWebsiteLanguage, mainWebsiteLanguages, type WebsiteLanguage } from '@/lib/i18n/utils';
-import { getWebsitePathTailFromStoryblokSlug, isRoutableWebsiteStoryblokSlug } from '@/lib/storyblok/storyblok-paths';
 import {
+	defaultCurrency,
+	defaultLanguage,
+	isMainWebsiteLanguage,
+	mainWebsiteLanguages,
+	type WebsiteLanguage,
+} from '@/lib/i18n/utils';
+import {
+	getWebsitePathTailFromStoryblokSlug,
+	getWebsitePublicPath,
+	isRoutableWebsiteStoryblokSlug,
+} from '@/lib/storyblok/storyblok-paths';
+import {
+	formatPageDescription,
 	getCanonicalPath,
+	getContentLanguage,
 	getWebsitePageMetadata,
 	type LanguagePathTails,
 	type WebsitePageMetadata,
 } from '@/lib/utils/metadata';
+import { WEBSITE_ORIGIN } from '@/lib/utils/metadata-image';
+import { getWebPageStructuredData } from '@/lib/utils/structured-data';
 import { getPublishedPageLinks } from '@/modules/storyblok-content/storyblok-content.cache';
 import type { StoryblokPublishedLink } from '@/modules/storyblok-content/storyblok-content.types';
 
@@ -80,3 +94,20 @@ export const getPageCanonicalPath = async (lang: WebsiteLanguage, pathTail: stri
 
 export const getPageMetadata = async (lang: WebsiteLanguage, pathTail: string, page: WebsitePageMetadata) =>
 	getWebsitePageMetadata(lang, await getPagePathTails(pathTail), page);
+
+/** WebPage data with the canonical URL and content language that `getPageMetadata` gives the same page. */
+export const getPageStructuredData = async (
+	lang: WebsiteLanguage,
+	pathTail: string,
+	page: { title: string; description?: string | null },
+) => {
+	const pathTails = await getPagePathTails(pathTail);
+	const canonicalPath = getCanonicalPath(lang, pathTails) ?? getWebsitePublicPath(lang, defaultCurrency, pathTail);
+
+	return getWebPageStructuredData({
+		url: `${WEBSITE_ORIGIN}${canonicalPath}`,
+		name: page.title,
+		description: formatPageDescription(page.description),
+		inLanguage: getContentLanguage(lang, pathTails) ?? lang,
+	});
+};
