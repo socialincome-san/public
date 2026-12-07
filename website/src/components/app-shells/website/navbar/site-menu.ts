@@ -111,8 +111,8 @@ export const getSiteMenuEntries = async (
 		return {
 			id: group._uid,
 			label: group.label,
-			// An overview link already names the figure
-			note: overview ? undefined : fillValue(group.badge, value),
+			// An overview link whose label shows the figure makes the note redundant
+			note: overview && group.overviewLabel?.includes('{value}') ? undefined : fillValue(group.badge, value),
 			illustrationSrc: group.illustration?.filename ?? undefined,
 			links: (group.items ?? []).map(toLink),
 			overview,

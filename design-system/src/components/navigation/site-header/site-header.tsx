@@ -119,7 +119,8 @@ export const SiteHeader = ({
 			<nav
 				className={cn(
 					'peer bg-card max-w-content lg:w-site-width lg:shadow-card sticky inset-x-0 top-0 z-50 mx-auto flex h-18 w-full items-center justify-between px-4 py-2 transition-transform duration-300 ease-in-out motion-reduce:transition-none lg:absolute lg:top-5 lg:h-14 lg:translate-y-0 lg:rounded-full lg:px-2',
-					hiddenOnSmallScreens && '-translate-y-full',
+					// A header that holds keyboard focus must stay visible (WCAG 2.4.11)
+					hiddenOnSmallScreens && '-translate-y-full focus-within:translate-y-0',
 				)}
 			>
 				<NextLink href={homeHref} className="text-accent-foreground lg:ml-4" aria-label={homeLinkLabel}>
