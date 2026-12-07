@@ -3,6 +3,8 @@ import { WEBSITE_PERSON_PATH_SEGMENT } from '@/lib/storyblok/storyblok-paths';
 /**
  * Pages that stay published but are never listed in sitemap.xml, in any language or currency. Paths are matched
  * segment by segment after `/{lang}/{currency}/`, so `portal` excludes `/en/usd/portal` but not `/en/usd/portal-guide`.
+ * Test pages are the segment `test` or a slug starting with `test-` or `test_`, so real words such as `testimonials`
+ * or the German `testament` stay listed.
  */
 const SITEMAP_EXCLUDED_SLUGS: ReadonlySet<string> = new Set([
 	'true',
@@ -14,7 +16,11 @@ const SITEMAP_EXCLUDED_SLUGS: ReadonlySet<string> = new Set([
 	'portal',
 ]);
 
-const SITEMAP_EXCLUDED_SLUG_PREFIX = 'test';
+const TEST_SLUG = 'test';
+const TEST_SLUG_PREFIXES = ['test-', 'test_'];
+
+const isTestSlug = (segment: string) =>
+	segment === TEST_SLUG || TEST_SLUG_PREFIXES.some((prefix) => segment.startsWith(prefix));
 
 const SITEMAP_EXCLUDED_ROUTES: ReadonlySet<string> = new Set(['login', 'auth', 'dashboard']);
 
@@ -34,5 +40,5 @@ export const isExcludedFromSitemap = (pathTail: string): boolean => {
 		return false;
 	}
 
-	return segments.some((segment) => SITEMAP_EXCLUDED_SLUGS.has(segment) || segment.startsWith(SITEMAP_EXCLUDED_SLUG_PREFIX));
+	return segments.some((segment) => SITEMAP_EXCLUDED_SLUGS.has(segment) || isTestSlug(segment));
 };

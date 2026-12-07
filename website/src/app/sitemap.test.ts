@@ -51,6 +51,8 @@ const links: StoryblokPublishedLink[] = [
 		page(`pages/${slug}`),
 	),
 	page('pages/programs/test-program'),
+	// Real words that start with "test", not test pages
+	page('pages/journal/testimonials', { de: 'pages/journal/testament', fr: false, it: false }),
 	// Excluded in one language only
 	page('pages/answer', { de: 'pages/test-antwort', fr: 'pages/reponse', it: 'pages/risposta' }),
 	...['login', 'auth', 'dashboard', 'dashboard/contributions'].map((slug) => page(`pages/${slug}`)),
@@ -137,6 +139,7 @@ describe('sitemap', () => {
 				'/en/usd/journal/dad',
 				'/en/usd/journal/english-only',
 				'/de/usd/journal/L%C3%A4nder',
+				...['/de/usd/journal/testament', '/en/usd/journal/testimonials'],
 				...['/en/usd/open-research/country-eligibility', '/de/usd/open-research/country-eligibility'],
 				...['/fr/usd/open-research/country-eligibility', '/it/usd/open-research/country-eligibility'],
 				...['/en/usd/person/jane', '/de/usd/person/jane', '/fr/usd/person/jane', '/it/usd/person/jane'],

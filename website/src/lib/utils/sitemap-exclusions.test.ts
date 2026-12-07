@@ -9,8 +9,8 @@ describe('isExcludedFromSitemap', () => {
 		},
 	);
 
-	it.each(['test', 'test-landing', 'testing/page', 'programs/test-program', 'Test-Page'])(
-		'excludes any slug starting with test (%s)',
+	it.each(['test', 'test-landing', 'test_landing', 'test/page', 'programs/test-program', 'Test-Page'])(
+		'excludes the test slug or a slug starting with test- or test_ (%s)',
 		(pathTail) => {
 			expect(isExcludedFromSitemap(pathTail)).toBe(true);
 		},
@@ -23,10 +23,20 @@ describe('isExcludedFromSitemap', () => {
 		},
 	);
 
-	it.each(['', 'about', 'portal-guide', 'journal/truth', 'programs/contest', 'person/jane', 'person/testa-maria'])(
-		'keeps %s',
-		(pathTail) => {
-			expect(isExcludedFromSitemap(pathTail)).toBe(false);
-		},
-	);
+	it.each([
+		'',
+		'about',
+		'portal-guide',
+		'journal/truth',
+		'programs/contest',
+		'testimonials',
+		'journal/testimonials',
+		'testament',
+		'testing/page',
+		'contest-test',
+		'person/jane',
+		'person/testa-maria',
+	])('keeps %s', (pathTail) => {
+		expect(isExcludedFromSitemap(pathTail)).toBe(false);
+	});
 });
