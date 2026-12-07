@@ -8,6 +8,7 @@ import type {
 	RichTextLinkProps,
 	RichTextTableCellProps,
 } from '@/components/storyblok/rich-text/rich-text.types';
+import type { StoryblokRichTextDoc } from '@/generated/storyblok/types/storyblok';
 import { cn } from '@socialincome/design-system/cn';
 import { Table, TableBody, TableCell, TableHead, TableRow } from '@socialincome/design-system/data-display/table/table';
 import { headingStyles } from '@socialincome/design-system/layout/section-heading/heading-styles';
@@ -23,6 +24,8 @@ import {
 	NODE_TABLE_HEADER,
 	NODE_TABLE_ROW,
 	NODE_UL,
+	render,
+	type RenderOptions,
 } from 'storyblok-rich-text-react-renderer';
 
 const alignmentClassNames: Record<RichTextAlignment, string> = {
@@ -94,3 +97,15 @@ export const storyblokRichTextNodeResolvers = {
 	...storyblokRichTextBasicNodeResolvers,
 	...storyblokRichTextTableNodeResolvers,
 };
+
+// The library declares no return type for render
+export const renderRichText: (document: StoryblokRichTextDoc, options: RenderOptions) => ReactNode = render;
+
+type RichTextBlok = Record<string, unknown> & { component: string };
+
+// The renderer drops `component` from the props it hands to `blokResolvers`, so bloks are resolved by name in
+// `defaultBlokResolver` and narrowed with this guard.
+export const isRichTextBlok = <T extends { component: string }>(
+	blok: RichTextBlok,
+	component: T['component'],
+): blok is RichTextBlok & T => blok.component === component;

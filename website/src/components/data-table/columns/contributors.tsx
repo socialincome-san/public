@@ -32,7 +32,7 @@ export const makeContributorColumns = (): ColumnDef<ContributorTableViewRow>[] =
 		{
 			accessorKey: 'country',
 			header: (ctx) => <SortableHeader ctx={ctx}>Country</SortableHeader>,
-			cell: (ctx) => <CountryFlagCell country={ctx.getValue() as ContributorTableViewRow['country']} />,
+			cell: (ctx) => <CountryFlagCell country={ctx.row.original.country} />,
 		},
 		{
 			id: 'totalContributedChf',

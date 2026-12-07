@@ -1,7 +1,7 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import { APIResponse, Browser, expect } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import z from 'zod';
 import { serverUrl, workerCount } from '../stack';
 
 const ACTORS = {
@@ -34,16 +34,16 @@ const ACTORS = {
 
 export type Actor = keyof typeof ACTORS;
 
-type FirebaseOobCode = {
-	email: string;
-	requestType: string;
-	oobCode: string;
-	oobLink: string;
-};
-
-type FirebaseOobCodesResponse = {
-	oobCodes: FirebaseOobCode[];
-};
+const firebaseOobCodesResponseSchema = z.object({
+	oobCodes: z.array(
+		z.object({
+			email: z.string(),
+			requestType: z.string(),
+			oobCode: z.string(),
+			oobLink: z.string(),
+		}),
+	),
+});
 
 const EMULATOR_API = 'http://127.0.0.1:9099/emulator/v1/projects/demo-social-income-local/oobCodes';
 
@@ -63,7 +63,7 @@ export const loginAs = async (browser: Browser, actor: Actor): Promise<void> => 
 		.poll(
 			async () => {
 				const response: APIResponse = await page.request.get(EMULATOR_API);
-				const json: FirebaseOobCodesResponse = await response.json();
+				const json = firebaseOobCodesResponseSchema.parse(await response.json());
 
 				return json.oobCodes.some((x) => x.email === email && x.requestType === 'EMAIL_SIGNIN');
 			},
@@ -72,7 +72,7 @@ export const loginAs = async (browser: Browser, actor: Actor): Promise<void> => 
 		.toBeTruthy();
 
 	const response: APIResponse = await page.request.get(EMULATOR_API);
-	const json: FirebaseOobCodesResponse = await response.json();
+	const json = firebaseOobCodesResponseSchema.parse(await response.json());
 
 	const latest = json.oobCodes.filter((x) => x.email === email && x.requestType === 'EMAIL_SIGNIN').pop();
 
@@ -119,3 +119,6 @@ export const loginAs = async (browser: Browser, actor: Actor): Promise<void> => 
 };
 
 export const storageStateOf = (actor: Actor) => ACTORS[actor].state;
+
+/** Where the actor lands after the login, and when a signed-in actor opens the login page. */
+export const homePathOf = (actor: Actor) => ACTORS[actor].expectedPath;

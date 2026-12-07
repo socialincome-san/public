@@ -20,9 +20,9 @@ export const ImpactMeasurementView = ({
 	showStudyDetails = true,
 	variant = 'standalone',
 }: ImpactMeasurementViewProps) => {
-	const normalizedSearchParams = Object.fromEntries(
-		Object.entries(searchParams).filter(([, value]) => typeof value === 'string'),
-	) as Record<string, string | undefined>;
+	const normalizedSearchParams: Record<string, string | undefined> = Object.fromEntries(
+		Object.entries(searchParams).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+	);
 	const suspenseKey = Object.entries(normalizedSearchParams)
 		.filter(([, value]) => typeof value === 'string' && value.length > 0)
 		.sort(([leftKey], [rightKey]) => leftKey.localeCompare(rightKey))

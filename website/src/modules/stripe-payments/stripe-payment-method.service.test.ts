@@ -71,11 +71,11 @@ jest.mock('@/modules/users/user.service', () => ({
 	getUserStripeCheckoutContext: jest.fn(),
 }));
 
-const mockFindOwnedActiveStripeSubscription = stripePaymentRepository.findOwnedActiveStripeSubscription as jest.Mock;
-const mockRetrieveStripeCustomer = retrieveStripeCustomer as jest.Mock;
-const mockListStripeSubscriptions = listStripeSubscriptions as jest.Mock;
-const mockUpdateStripeSubscription = updateStripeSubscription as jest.Mock;
-const mockCreateStripeBillingPortalSession = createStripeBillingPortalSession as jest.Mock;
+const mockFindOwnedActiveStripeSubscription = jest.mocked(stripePaymentRepository.findOwnedActiveStripeSubscription);
+const mockRetrieveStripeCustomer: jest.Mock = jest.mocked(retrieveStripeCustomer);
+const mockListStripeSubscriptions: jest.Mock = jest.mocked(listStripeSubscriptions);
+const mockUpdateStripeSubscription: jest.Mock = jest.mocked(updateStripeSubscription);
+const mockCreateStripeBillingPortalSession = jest.mocked(createStripeBillingPortalSession);
 
 describe('Stripe payment method update', () => {
 	beforeEach(() => {

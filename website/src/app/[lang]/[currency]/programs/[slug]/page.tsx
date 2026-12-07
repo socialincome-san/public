@@ -3,7 +3,7 @@ import { getPageMetadata } from '@/app/[lang]/[currency]/page-metadata';
 import { getPublishedSlugParams } from '@/app/[lang]/[currency]/published-slug-params';
 import { loadProgramDetailData } from '@/components/storyblok/program/load-program-detail-data';
 import { ProgramDetail } from '@/components/storyblok/program/program-detail';
-import { toWebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
+import { toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
 import { getStoryblokMetadataImage } from '@/lib/storyblok/storyblok-utils';
 import { getCommunityPanelData } from '@/modules/community/community.cache';
 import { notFound } from 'next/navigation';
@@ -18,7 +18,7 @@ export const generateMetadata = async ({ params }: DefaultLayoutPropsWithSlug) =
 	const programDetailData = await getProgramDetailData(slug, lang);
 
 	return getPageMetadata(
-		lang as WebsiteLanguage,
+		toWebsiteLanguage(lang),
 		`programs/${slug}`,
 		programDetailData
 			? {
@@ -46,7 +46,7 @@ export default async function ProgramPage({ params }: DefaultLayoutPropsWithSlug
 	return (
 		<ProgramDetail
 			programDetailData={programDetailData}
-			lang={lang as WebsiteLanguage}
+			lang={toWebsiteLanguage(lang)}
 			currency={toWebsiteCurrency(currency)}
 			community={communityResult.success ? communityResult.data : null}
 		/>

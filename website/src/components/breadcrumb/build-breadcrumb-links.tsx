@@ -1,5 +1,3 @@
-import { getCountryTitle } from '@/components/storyblok/country/country.utils';
-import type { Country } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import {
 	getPageStoryPath,
@@ -27,8 +25,9 @@ type BuildBreadcrumbLinksParams = {
 const humanizeSlugSegment = (segment: string) => segment.replaceAll('-', ' ');
 
 const getStoryLabel = (story: StoryTitleData, lang: WebsiteLanguage, fallbackSegment: string) => {
-	if (story.content?.component === 'Country') {
-		return getCountryTitle(story.content as Country);
+	const { content } = story;
+	if (content?.component === 'Country') {
+		return content.title?.trim() ?? content.isoCode?.toString().trim() ?? humanizeSlugSegment(fallbackSegment);
 	}
 
 	return getTranslatedStoryName(story, lang) ?? humanizeSlugSegment(fallbackSegment);

@@ -1,4 +1,6 @@
 import type { LocalPartnerStory } from '@/components/storyblok/local-partner/local-partner.types';
+import type { Focus, LocalPartner } from '@/generated/storyblok/types/109655/storyblok-components';
+import { assetFixture, createStoryFixture, richTextFixture } from '@/lib/storyblok/story-fixture';
 import type { PublicLocalPartnerOverviewStatsMap } from '@/modules/local-partners/local-partner.types';
 import {
 	hasActiveRecipients,
@@ -13,14 +15,23 @@ const createLocalPartner = (
 	countryIsoCode: string,
 	focuses: LocalPartnerStory['content']['focuses'],
 	firstPublishedAt: string,
-) =>
-	({
+): LocalPartnerStory =>
+	createStoryFixture<LocalPartner>({
 		uuid: portalSlug,
 		slug: portalSlug,
 		created_at: '2020-01-01T00:00:00.000Z',
 		first_published_at: firstPublishedAt,
-		content: { portalSlug, title, countryIsoCode, focuses, component: 'Local Partner', _uid: portalSlug },
-	}) as LocalPartnerStory;
+		content: {
+			portalSlug,
+			title,
+			countryIsoCode,
+			focuses,
+			heroImage: assetFixture,
+			description: richTextFixture,
+			component: 'Local Partner',
+			_uid: portalSlug,
+		},
+	});
 
 const aurora = createLocalPartner('aurora', 'Aurora', 'SL', ['focus-health'], '2024-05-01T00:00:00.000Z');
 const baobab = createLocalPartner('baobab', 'Baobab', 'KE', ['focus-education'], '2025-02-01T00:00:00.000Z');
@@ -28,7 +39,12 @@ const cedar = createLocalPartner(
 	'cedar',
 	'Cedar',
 	'SL',
-	[{ uuid: 'focus-education' } as NonNullable<LocalPartnerStory['content']['focuses']>[number]],
+	[
+		createStoryFixture<Focus>({
+			uuid: 'focus-education',
+			content: { portalSlug: 'education', title: 'Education', component: 'Focus', _uid: 'focus-education' },
+		}),
+	],
 	'2023-01-01T00:00:00.000Z',
 );
 const localPartners = [aurora, baobab, cedar];

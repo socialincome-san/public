@@ -1,6 +1,6 @@
 import { PageBlocks } from '@/components/content-types/page';
 import type { ProgramOverview } from '@/generated/storyblok/types/109655/storyblok-components';
-import type { ISbStoryData } from '@storyblok/js';
+import { assetFixture, createStoryFixture } from '@/lib/storyblok/story-fixture';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ProgramsOverviewPage } from './programs-overview-page';
 import { ProgramsOverviewSection } from './programs-overview-section';
@@ -16,12 +16,18 @@ jest.mock('@/components/breadcrumb/build-breadcrumb-links', () => ({
 }));
 
 const renderPage = async (content: Partial<ProgramOverview>) => {
-	const overview = {
+	const overview = createStoryFixture<ProgramOverview>({
 		name: 'Programs',
 		uuid: 'overview-uuid',
 		full_slug: 'programs',
-		content: { component: 'programOverview', _uid: 'overview', ...content },
-	} as ISbStoryData<ProgramOverview>;
+		content: {
+			component: 'programOverview',
+			_uid: 'overview',
+			content: [],
+			programDefaultImage: assetFixture,
+			...content,
+		},
+	});
 	const searchParams = Promise.resolve({});
 
 	return renderToStaticMarkup(await ProgramsOverviewPage({ overview, lang: 'en', currency: 'USD', searchParams }));

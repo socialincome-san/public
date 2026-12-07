@@ -134,6 +134,13 @@ export default [
 	},
 	...smartiveNextConfig,
 	{
+		// Inline comments could switch rules off, so there are no exceptions.
+		linterOptions: { noInlineConfig: true },
+		rules: {
+			'@typescript-eslint/no-unsafe-type-assertion': 'error',
+		},
+	},
+	{
 		plugins: {
 			'@typescript-eslint': tseslint.plugin,
 			react: reactPlugin,
@@ -149,6 +156,11 @@ export default [
 			'class-name/no-class-name-prop': 'error',
 			'design-tokens/no-arbitrary-design-values': 'error',
 		},
+	},
+	{
+		// gtag.js only treats a real arguments object in the data layer as a command; a rest array is ignored.
+		files: ['src/lib/analytics/analytics.ts'],
+		rules: { 'prefer-rest-params': 'off' },
 	},
 	{
 		files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
