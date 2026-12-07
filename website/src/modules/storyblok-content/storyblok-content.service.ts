@@ -572,6 +572,10 @@ export const getArticle = async (language: string, slug: string): Promise<Result
 	if (!result.success) {
 		return resultFail(result.error, result.status);
 	}
+	// The journal overview story lives in the same folder as the articles
+	if (!isArticleStory(result.data)) {
+		return resultFail('Article not found', 404);
+	}
 	if (!isResolvedArticle(result.data)) {
 		return resultFail('Article relations are unresolved');
 	}

@@ -1,7 +1,14 @@
 import { fetchGithubData } from '@/integrations/github/github.integration';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { now } from '@/lib/utils/now';
-import type { GithubContributor, GithubIssue, GithubOpenSourceIssuesData, GithubRepoStats } from './github.types';
+import {
+	GITHUB_GOOD_FIRST_ISSUE_LABEL,
+	GITHUB_HELP_WANTED_LABEL,
+	type GithubContributor,
+	type GithubIssue,
+	type GithubOpenSourceIssuesData,
+	type GithubRepoStats,
+} from './github.types';
 
 const HIDDEN_CONTRIBUTOR_LOGINS = new Set(['renovate[bot]', 'dependabot[bot]', 'Copilot']);
 
@@ -69,7 +76,6 @@ export const getOpenSourceContributors = async (): Promise<Result<GithubContribu
 
 export const getOpenSourceIssues = async (): Promise<Result<GithubOpenSourceIssuesData>> => {
 	const issues: GithubIssue[] = [];
-	const labels = new Set<string>();
 	let page = 1;
 	let hasMore = true;
 
@@ -86,20 +92,55 @@ export const getOpenSourceIssues = async (): Promise<Result<GithubOpenSourceIssu
 		}
 
 		for (const issue of result.data.data.filter((item) => !item.pull_request)) {
-			const issueLabels = issue.labels.map(({ name }) => name);
-			issueLabels.forEach((label) => labels.add(label));
 			issues.push({
 				id: issue.id,
 				url: issue.html_url,
 				title: issue.title,
-				labels: issueLabels,
+				labels: issue.labels.map(({ name }) => name),
 			});
 		}
 		hasMore = result.data.data.length === 100;
 		page++;
 	}
 
-	return resultOk({ issues, labels: [...labels] });
+	const [goodFirstIssues, helpWanted] = await Promise.all([
+		countCompletedIssues(GITHUB_GOOD_FIRST_ISSUE_LABEL),
+		countCompletedIssues(GITHUB_HELP_WANTED_LABEL),
+	]);
+
+	return resultOk({
+		issues,
+		// A count that failed is left out, the open issues are still worth showing
+		completedCounts: {
+			[GITHUB_GOOD_FIRST_ISSUE_LABEL]: goodFirstIssues.success ? goodFirstIssues.data : null,
+			[GITHUB_HELP_WANTED_LABEL]: helpWanted.success ? helpWanted.data : null,
+		},
+	});
+};
+
+const countCompletedIssues = async (label: string): Promise<Result<number>> => {
+	let count = 0;
+	let page = 1;
+	let hasMore = true;
+
+	while (hasMore) {
+		const result = await fetchGithubData(
+			`/issues?state=closed&labels=${encodeURIComponent(label)}&per_page=100&page=${page}`,
+		);
+		if (!result.success) {
+			return resultFail(result.error);
+		}
+		if (!isIssueResponse(result.data.data)) {
+			return resultFail('GitHub issue data is invalid');
+		}
+
+		// Issues closed as "not planned" or as duplicates were not worked on
+		count += result.data.data.filter((item) => !item.pull_request && item.state_reason === 'completed').length;
+		hasMore = result.data.data.length === 100;
+		page++;
+	}
+
+	return resultOk(count);
 };
 
 const loadCommitStats = async (): Promise<Result<{ totalCommits: number; newCommits: number }>> => {
@@ -181,6 +222,7 @@ const isIssueResponse = (
 	title: string;
 	labels: { name: string }[];
 	pull_request?: unknown;
+	state_reason?: unknown;
 }[] =>
 	Array.isArray(value) &&
 	value.every(

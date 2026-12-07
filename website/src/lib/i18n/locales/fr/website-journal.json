@@ -4,6 +4,14 @@
 	},
 	"overview": {
 		"all": "Tous",
+		"type-nav-label": "Type d’article",
+		"type-descriptions": {
+			"all": "Tout, du plus récent au plus ancien",
+			"perspectives": "Essais et opinions de notre équipe",
+			"field-notes": "Reportages de Sierra Leone, du Ghana et du Liberia",
+			"news-analysis": "Ce que cela signifie pour les transferts monétaires",
+			"resources": "Guides, données et téléchargements"
+		},
 		"title": "Journal",
 		"description": "Histoires, réflexions et nouvelles de notre parcours pour créer un impact.",
 		"editors": "Rédacteurs contributeurs",
@@ -11,6 +19,7 @@
 		"article-count": "{count, plural, one {{count} article} other {{count} articles}}",
 		"article-count-filtered": "{count} sur {total, plural, one {# article} other {# articles}}",
 		"search": "Rechercher des articles",
+		"loading": "Chargement des articles…",
 		"no-results": "Aucun article ne correspond à « {query} ».",
 		"clear-search": "Effacer la recherche",
 		"search-count": "Rechercher parmi {count, plural, one {# article} other {# articles}}"
