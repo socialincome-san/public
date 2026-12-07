@@ -105,11 +105,20 @@
 			"loadError": "Unable to load impact measurement data right now.",
 			"notAvailable": "N/A",
 			"filters": {
-				"allCountries": "All countries",
-				"allPrograms": "All programs",
-				"allFocuses": "All focuses",
-				"allSurveys": "All surveys",
-				"filter": "Filter"
+				"allCountries": "All countries ({count})",
+				"allPrograms": "All programs ({count})",
+				"allFocuses": "All focuses ({count})",
+				"allSurveys": "All surveys ({count})",
+				"allGenders": "All genders ({count})",
+				"allAges": "All age groups ({count})",
+				"toggle": "{count, plural, =0 {Filters} other {Filters (#)}}",
+				"reset": "Reset filters",
+				"done": "Done",
+				"remove": "Remove filter {label}",
+				"program": "Program",
+				"focus": "Focus",
+				"survey": "Survey",
+				"ageGroup": "Age group"
 			},
 			"countryHeading": "Country",
 			"ageHeading": "Age",
@@ -148,8 +157,6 @@
 				"selectedMoreThanOneCategory": "who selected more than one category"
 			},
 			"recipientsFilter": {
-				"genderHeading": "Gender",
-				"ageHeading": "Age",
 				"gender": {
 					"male": "Male",
 					"female": "Female"
