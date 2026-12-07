@@ -13,6 +13,7 @@
 		},
 		"ended": "La campagna è terminata. Per donazioni regolari, si prega di utilizzare la pagina principale delle donazioni.",
 		"days-left": "Giorni rimanenti",
+		"contributions": "{count, plural, one {# contributo} other {# contributi}}",
 		"fundraising-pill": {
 			"days-left": "{count, plural, one {Solo {count} giorno rimasto} other {Solo {count} giorni rimasti}}",
 			"amount-missing": "Mancano {missing} per raggiungere {goal}",

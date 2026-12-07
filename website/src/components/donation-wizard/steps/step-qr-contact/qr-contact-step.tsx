@@ -11,6 +11,7 @@ import toast from 'react-hot-toast';
 import { getDonationWizardCardClass } from '../../utils/donation-wizard-layout';
 import { isQrContactValid, type QrContactFields } from '../../utils/donation-wizard-validation';
 import type { DonationWizardStepProps } from '../../wizard/types';
+import { WizardFooter } from '../../wizard/wizard-footer';
 import { QrWizardStepFooter } from './qr-wizard-step-footer';
 import { requestQrBillGeneration } from './request-qr-bill-generation';
 
@@ -116,12 +117,14 @@ export const QrContactStep = ({ state, send }: DonationWizardStepProps) => {
 						/>
 					</div>
 
-					<QrWizardStepFooter
-						onContinue={() => void form.handleSubmit(onSubmit)()}
-						continueLabel={isLoading ? t('stepQrContact.generating') : t('stepQrContact.generateCta')}
-						continueDisabled={isLoading || !canSubmit}
-						continueTestId="donation-wizard-qr-generate"
-					/>
+					<WizardFooter>
+						<QrWizardStepFooter
+							onContinue={() => void form.handleSubmit(onSubmit)()}
+							continueLabel={isLoading ? t('stepQrContact.generating') : t('stepQrContact.generateCta')}
+							continueDisabled={isLoading || !canSubmit}
+							continueTestId="donation-wizard-qr-generate"
+						/>
+					</WizardFooter>
 				</form>
 			</Form>
 		</div>

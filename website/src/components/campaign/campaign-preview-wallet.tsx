@@ -1,5 +1,5 @@
-import { createWalletImageFromStoryblokAsset } from '@/components/wallet/wallet-image-utils';
 import { getSafeNumberFormatLocale, getWebsiteBasePath, type WebsiteCurrency, type WebsiteLanguage } from '@/lib/i18n/utils';
+import { formatStoryblokUrl } from '@/lib/storyblok/storyblok-utils';
 import { formatNumberLocale } from '@/lib/utils/string-utils';
 import type { PublicCampaignCard, PublicCampaignStats } from '@/modules/campaigns/campaign.types';
 import { cn } from '@socialincome/design-system/cn';
@@ -8,6 +8,10 @@ import { Progress } from '@socialincome/design-system/feedback/progress/progress
 import { getTranslations } from 'next-intl/server';
 import NextImage from 'next/image';
 import Link from 'next/link';
+
+// The card is taller than wide. A wide crop would be cut again from its centre, which loses the focus point.
+const CARD_IMAGE_WIDTH = 4;
+const CARD_IMAGE_HEIGHT = 5;
 
 type Props = {
 	campaign: PublicCampaignCard;
@@ -24,7 +28,13 @@ export const CampaignPreviewWallet = async ({ campaign, stats, lang, currency }:
 	const contributionLabel =
 		stats?.contributionsCount === 1 ? t('campaigns-page.contribution-singular') : t('campaigns-page.contribution-plural');
 	const daysLabel = stats?.daysLeft === 1 ? t('campaigns-page.day-left-singular') : t('campaigns-page.day-left-plural');
-	const image = createWalletImageFromStoryblokAsset(campaign.primaryImage ?? undefined, campaign.title);
+	const primaryImage = campaign.primaryImage;
+	const image = primaryImage?.filename
+		? {
+				src: formatStoryblokUrl(primaryImage.filename, CARD_IMAGE_WIDTH, CARD_IMAGE_HEIGHT, primaryImage.focus),
+				alt: primaryImage.alt ?? campaign.title,
+			}
+		: null;
 
 	const content = (
 		<article
