@@ -79,7 +79,8 @@ export const AnnouncementBanner = ({ announcement, labels }: Props) => {
 	const ended = useHasEnded(endsAt);
 	const isHydrating = useIsHydrating();
 
-	if (isExcludedPage || dismissed || ended) {
+	// A closing counts only while it can be closed: editors may make the same announcement one every visitor must see
+	if (isExcludedPage || (dismissible && dismissed) || ended) {
 		return null;
 	}
 

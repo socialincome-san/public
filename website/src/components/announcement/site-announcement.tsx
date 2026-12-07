@@ -46,7 +46,7 @@ const getScheduleTime = async (startsAt: number | undefined, endsAt: number | un
 // a cached page after the end, would see it until the page is interactive and then watch the page jump.
 // What it compares comes from the attributes of its tag, so no value of an announcement is ever part of the code.
 const HIDE_BEFORE_PAINT_SCRIPT =
-	"(function(){var s=document.currentScript,e=s.getAttribute('data-ends-at'),h=e!==null&&(s.getAttribute('data-now')||Date.now())>=+e;try{h=h||localStorage.getItem(s.getAttribute('data-storage-key'))===s.getAttribute('data-id')}catch(x){}if(h)document.documentElement.setAttribute('data-announcement-hidden','')})()";
+	"(function(){var s=document.currentScript,e=s.getAttribute('data-ends-at'),h=e!==null&&(s.getAttribute('data-now')||Date.now())>=+e,i=s.getAttribute('data-id');try{h=h||i!==null&&localStorage.getItem(s.getAttribute('data-storage-key'))===i}catch(x){}if(h)document.documentElement.setAttribute('data-announcement-hidden','')})()";
 
 /** The announcement editors set in Storyblok (globals/layout › Announcement), above the header of public pages. */
 export const SiteAnnouncement = async ({ lang, currency }: Props) => {
@@ -77,8 +77,9 @@ export const SiteAnnouncement = async ({ lang, currency }: Props) => {
 		<>
 			{(dismissible || endsAt !== undefined) && (
 				<script
-					data-storage-key={ANNOUNCEMENT_DISMISSED_STORAGE_KEY}
-					data-id={id}
+					// Only one that can be closed is hidden for the visitors who closed it
+					data-storage-key={dismissible ? ANNOUNCEMENT_DISMISSED_STORAGE_KEY : undefined}
+					data-id={dismissible ? id : undefined}
 					data-ends-at={endsAt}
 					// As in `now()`, so the script and React agree where the time is fixed
 					data-now={process.env.NEXT_PUBLIC_FIXED_TIME ? nowMs() : undefined}

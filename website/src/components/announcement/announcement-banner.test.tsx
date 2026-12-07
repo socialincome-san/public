@@ -203,6 +203,14 @@ describe('AnnouncementBanner', () => {
 		expect(loadPage({ id: 'f6e5d4c3b2a1' }).bar()).not.toBeNull();
 	});
 
+	it('is shown again to visitors who closed it once editors made it one that cannot be closed', () => {
+		const page = loadPage();
+		page.click(DISMISS_BUTTON);
+		page.close();
+
+		expect(loadPage({ dismissible: false }).bar()).not.toBeNull();
+	});
+
 	it('is not hidden by the mark the script left for the announcement the page was loaded with', () => {
 		expect(loadPage().bar()?.closest('[class*="announcement-hidden"]')).toBeNull();
 	});

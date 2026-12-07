@@ -175,6 +175,16 @@ describe('SiteAnnouncement', () => {
 		expect(hidesBeforePaint(page, startsAt, blockedStorage)).toBe(false);
 	});
 
+	it('does not hide it before the first paint for visitors who closed it before editors made it one that cannot be closed', async () => {
+		const closable = await renderPage(startsAt, window);
+		const id = bannerId(renderToStaticMarkup(closable)) ?? '';
+		const page = await renderPage(startsAt, { ...window, announcementDismissible: false });
+
+		expect(bannerId(renderToStaticMarkup(page))).toBe(id);
+		expect(hidesBeforePaint(page, startsAt, () => id)).toBe(false);
+		expect(hidesBeforePaint(page, endsAt, () => id)).toBe(true);
+	});
+
 	it('hides it before the first paint on a cached page that arrives after the end', async () => {
 		const page = await renderPage(endsAt - 1, window);
 
