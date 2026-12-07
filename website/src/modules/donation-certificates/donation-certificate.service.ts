@@ -385,7 +385,9 @@ const writeDonationCertificatePdf = async (
 				currencyContributions.forEach(([currency, amount]) => {
 					pdfDocument.text(
 						`– ${t('contribution', {
-							amount: new Intl.NumberFormat('de-CH', { style: 'currency', currency }).format(amount),
+							amount: new Intl.NumberFormat('de-CH', { style: 'currency', currency, currencyDisplay: 'code' }).format(
+								amount,
+							),
 						})}`,
 					);
 				});
@@ -400,8 +402,13 @@ const writeDonationCertificatePdf = async (
 			pdfDocument.moveDown(2);
 			pdfDocument.text(text5);
 			pdfDocument.moveDown(1);
-			pdfDocument.image(path.join(ASSET_DIR, 'signatures', 'signature_kerrin.png'), 45, pdfDocument.y, { width: 200 });
-			pdfDocument.moveDown(1);
+			// pdfkit does not advance the cursor for images placed at explicit coordinates,
+			// so move below the signature manually to keep the name from overlapping it
+			const signatureTop = pdfDocument.y;
+			pdfDocument.image(path.join(ASSET_DIR, 'signatures', 'signature_kerrin.png'), 45, signatureTop, {
+				width: SIGNATURE_WIDTH,
+			});
+			pdfDocument.y = signatureTop + SIGNATURE_WIDTH * SIGNATURE_ASPECT_RATIO + 6;
 			pdfDocument.text('Kerrin Dieckmann', 45, pdfDocument.y);
 			pdfDocument.text(titleKerrin, 45, pdfDocument.y);
 			pdfDocument.fontSize(10).text(footerLeftLine1, 45, pdfDocument.page.height - 70, { lineBreak: false });
@@ -439,6 +446,9 @@ const groupContributionsByCurrency = (contributions: ContributionDonationEntry[]
 	}, {});
 
 const ASSET_DIR = path.join(process.cwd(), 'public', 'assets');
+const SIGNATURE_WIDTH = 200;
+// signature_kerrin.png is 520 × 140 px
+const SIGNATURE_ASPECT_RATIO = 140 / 520;
 const DONATION_CERTIFICATE_TECHNICAL_ERROR: DonationCertificateError = 'technicalError';
 const DONATION_CERTIFICATE_BUCKET_MISSING: DonationCertificateError = 'bucketMissing';
 const DONATION_CERTIFICATE_NO_CONTRIBUTIONS: DonationCertificateError = 'noContributions';

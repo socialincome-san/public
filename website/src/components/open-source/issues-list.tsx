@@ -1,104 +1,86 @@
-'use client';
-
-import { IssueRow } from '@/components/open-source/issue-row';
-import type { GithubIssue } from '@/modules/github/github.types';
-import { Button } from '@socialincome/design-system/actions/button/button';
 import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from '@socialincome/design-system/forms/select/select';
-import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+	GITHUB_GOOD_FIRST_ISSUE_LABEL,
+	GITHUB_HELP_WANTED_LABEL,
+	type GithubFeaturedLabel,
+	type GithubIssue,
+	type GithubOpenSourceIssuesData,
+} from '@/modules/github/github.types';
+import {
+	DocumentListEmpty,
+	DocumentListGroup,
+	DocumentListGroupFooter,
+	DocumentListItem,
+} from '@socialincome/design-system/data-display/document-list/document-list';
+import { GithubIcon } from '@socialincome/design-system/icons/social-icons/social-icons';
+import { ArrowUpRightIcon } from 'lucide-react';
+import { getTranslations } from 'next-intl/server';
 
-const INITIAL_VISIBLE_COUNT = 6;
-const ALL_FILTER_VALUE = '__all__';
-
-type Props = {
-	title: string;
-	issues: GithubIssue[];
-	labels: string[];
-	tableHeaderLabel: string;
-	issueLinkLabel: string;
-	filterAllLabel: string;
-	emptyLabel: string;
+type Props = GithubOpenSourceIssuesData & {
+	reviewTeam: {
+		href: string;
+		people: { name: string; avatarSrc?: string }[];
+	};
 };
 
-export const IssuesList = ({
-	title,
-	issues,
-	labels,
-	tableHeaderLabel,
-	issueLinkLabel,
-	filterAllLabel,
-	emptyLabel,
-}: Props) => {
-	const t = useTranslations('website-open-source');
-	const [filteredLabel, setFilteredLabel] = useState(ALL_FILTER_VALUE);
-	const [showAll, setShowAll] = useState(false);
+// GitHub label names keep the case they were created with
+const isLabel = (name: string, label: string) => name.toLowerCase() === label;
+const hasLabel = (issue: GithubIssue, label: string) => issue.labels.some((name) => isLabel(name, label));
 
-	const filteredIssues =
-		filteredLabel === ALL_FILTER_VALUE ? issues : issues.filter((issue) => issue.labels.includes(filteredLabel));
-	const displayedIssues = showAll ? filteredIssues : filteredIssues.slice(0, INITIAL_VISIBLE_COUNT);
+export const IssuesList = async ({ issues, completedCounts, reviewTeam }: Props) => {
+	const t = await getTranslations('website-open-source');
+	const goodFirstIssues = issues.filter((issue) => hasLabel(issue, GITHUB_GOOD_FIRST_ISSUE_LABEL));
+	const groups: { label: GithubFeaturedLabel; title: string; issues: GithubIssue[] }[] = [
+		{ label: GITHUB_GOOD_FIRST_ISSUE_LABEL, title: t('issues.goodFirstIssues'), issues: goodFirstIssues },
+		{
+			label: GITHUB_HELP_WANTED_LABEL,
+			title: t('issues.helpWanted'),
+			// An issue with both labels is listed once, as a good first issue
+			issues: issues.filter((issue) => hasLabel(issue, GITHUB_HELP_WANTED_LABEL) && !goodFirstIssues.includes(issue)),
+		},
+	];
+	const visibleGroups = groups.filter((group) => group.issues.length > 0);
 
-	const handleFilterChange = (label: string) => {
-		if (label === ALL_FILTER_VALUE) {
-			setFilteredLabel(ALL_FILTER_VALUE);
-			setShowAll(true);
+	if (visibleGroups.length === 0) {
+		return <DocumentListEmpty message={t('issues.empty')} />;
+	}
 
-			return;
-		}
+	return visibleGroups.map((group) => {
+		const completedCount = completedCounts[group.label];
 
-		setFilteredLabel(label);
-		setShowAll(false);
-	};
-
-	return (
-		<section>
-			<h2 className="mb-6 text-2xl font-bold">{title}</h2>
-
-			{issues.length > 0 ? (
-				<div className="mb-6 max-w-44">
-					<Select value={filteredLabel} onValueChange={handleFilterChange}>
-						<SelectTrigger aria-label="Filter issues by label">
-							<SelectValue placeholder={filterAllLabel} />
-						</SelectTrigger>
-						<SelectContent>
-							<SelectItem value={ALL_FILTER_VALUE}>{filterAllLabel}</SelectItem>
-							{labels.map((label) => (
-								<SelectItem key={label} value={label}>
-									{label}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
-				</div>
-			) : null}
-
-			<div className="border-border overflow-hidden rounded-md border">
-				<div className="border-border bg-muted/50 hidden border-b px-4 py-3 text-sm font-medium md:grid md:grid-cols-[minmax(0,1fr)_auto] md:gap-12">
-					<div>{tableHeaderLabel}</div>
-				</div>
-				{displayedIssues.length > 0 ? (
-					<div className="divide-border divide-y">
-						{displayedIssues.map((issue) => (
-							<IssueRow key={issue.id} title={issue.title} url={issue.url} issueLinkLabel={issueLinkLabel} />
-						))}
-					</div>
-				) : (
-					<p className="text-muted-foreground px-4 py-6 text-sm">{emptyLabel}</p>
-				)}
-			</div>
-
-			{!showAll && filteredIssues.length > INITIAL_VISIBLE_COUNT ? (
-				<div className="mt-6 flex justify-center">
-					<Button variant="link" onClick={() => setShowAll(true)}>
-						{t('issues.showAll', { count: filteredIssues.length })}
-					</Button>
-				</div>
-			) : null}
-		</section>
-	);
+		return (
+			<DocumentListGroup
+				key={group.title}
+				title={group.title}
+				tag={group.issues[0].labels.find((name) => isLabel(name, group.label))}
+				footer={
+					<DocumentListGroupFooter
+						// "0 issues solved" would discourage, and a failed count is unknown
+						message={completedCount ? t('issues.completedCount', { count: completedCount }) : t('issues.reviewNote')}
+						linkLabel={t('issues.reviewLink')}
+						linkHref={reviewTeam.href}
+						linkPeople={reviewTeam.people}
+					/>
+				}
+			>
+				{group.issues.map((issue) => (
+					<DocumentListItem
+						key={issue.id}
+						title={issue.title}
+						icon={<GithubIcon />}
+						// The header already shows the label every issue of the group has
+						tags={issue.labels.filter((name) => !isLabel(name, group.label))}
+						downloads={[
+							{
+								label: t('issues.startCoding'),
+								shortLabel: t('issues.startCodingShort'),
+								href: issue.url,
+								ariaLabel: t('issues.startCodingLabel', { title: issue.title }),
+								icon: <ArrowUpRightIcon aria-hidden />,
+							},
+						]}
+					/>
+				))}
+			</DocumentListGroup>
+		);
+	});
 };

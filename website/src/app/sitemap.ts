@@ -43,7 +43,7 @@ const collectCampaignPathTails = async () => {
 	});
 };
 
-// Pages without a Storyblok story
+// Pages rendered by code, not from a Storyblok story
 const STATIC_PATH_TAILS = [WEBSITE_JOURNAL_PATH_SEGMENT, 'open-research/country-eligibility'];
 
 /**

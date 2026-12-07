@@ -2,6 +2,8 @@
 
 import { Button } from '@socialincome/design-system/actions/button/button';
 import { cn } from '@socialincome/design-system/cn';
+import { Alert, AlertDescription, AlertTitle } from '@socialincome/design-system/feedback/alert/alert';
+import { CheckoutFooter } from '@socialincome/design-system/navigation/checkout-footer/checkout-footer';
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js/pure';
 import { useTranslations } from 'next-intl';
@@ -31,15 +33,18 @@ export const StripeCheckoutStep = ({ state, send }: DonationWizardStepProps) => 
 			data-testid="donation-wizard-step-stripe-checkout"
 		>
 			{stripeCheckoutStatus === 'error' && (
-				<div className="flex flex-col gap-4 p-4">
-					<div className="flex flex-col-reverse gap-2 sm:flex-row">
-						<Button type="button" variant="outline" onClick={() => send({ type: 'STRIPE_CHECKOUT_BACK' })}>
-							{t('stepPlan.back')}
-						</Button>
-						<Button type="button" onClick={retryCheckout}>
-							{t('stepStripeCheckout.try-again')}
-						</Button>
-					</div>
+				<div className="flex flex-col gap-4">
+					<Alert variant="destructive">
+						<AlertTitle>{t('stepStripeCheckout.errorTitle')}</AlertTitle>
+						<AlertDescription>{t('stepStripeCheckout.errorDescription')}</AlertDescription>
+					</Alert>
+					<CheckoutFooter
+						primary={
+							<Button type="button" onClick={retryCheckout}>
+								{t('stepStripeCheckout.try-again')}
+							</Button>
+						}
+					/>
 				</div>
 			)}
 
@@ -65,19 +70,6 @@ export const StripeCheckoutStep = ({ state, send }: DonationWizardStepProps) => 
 							</EmbeddedCheckoutProvider>
 						</div>
 					)}
-				</div>
-			)}
-
-			{stripeCheckoutStatus !== 'error' && (
-				<div className="border-border flex justify-start border-t px-4 py-3 sm:px-6">
-					<Button
-						type="button"
-						variant="outline"
-						disabled={isLoading}
-						onClick={() => send({ type: 'STRIPE_CHECKOUT_BACK' })}
-					>
-						{t('stepPlan.back')}
-					</Button>
 				</div>
 			)}
 		</div>

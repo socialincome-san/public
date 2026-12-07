@@ -146,6 +146,17 @@ describe('sitemap', () => {
 		);
 	});
 
+	it('lists the journal once per language when its overview story is published', async () => {
+		links.push(page('pages/journal/journal'));
+		const locs = (await getSitemap()).map((entry) => entry.url);
+		links.pop();
+
+		expect(locs.filter((loc) => loc.endsWith('/journal'))).toEqual(
+			['/en/usd/journal', '/de/usd/journal', '/fr/usd/journal', '/it/usd/journal'].map(url),
+		);
+		expect(locs.filter((loc) => loc.includes('/journal/journal'))).toEqual([]);
+	});
+
 	it('gives every entry a reciprocal alternate set with x-default and the entry itself', async () => {
 		const entries = await getSitemap();
 		const alternatesByLoc = new Map(entries.map((entry) => [entry.url, getAlternates(entry)]));

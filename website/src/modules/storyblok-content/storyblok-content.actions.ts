@@ -24,6 +24,7 @@ import {
 	getFocuses,
 	getLocalPartners,
 	getPagelessFolderName,
+	getPerson,
 	getPersonsByCountryOffice,
 	getPersonsByUuids,
 	getPrimaryRoleLabels,
@@ -125,6 +126,12 @@ export const getFocusBySlugAction = async (input: unknown): Promise<Result<ISbSt
 	return parsed.success
 		? getFocusBySlug(parsed.data.slug, parsed.data.language)
 		: resultFail('Invalid Storyblok focus request');
+};
+
+export const getPersonAction = async (input: unknown): Promise<Result<ISbStoryData<Person>>> => {
+	const parsed = storyblokSlugInputSchema.safeParse(input);
+
+	return parsed.success ? getPerson(parsed.data.slug, parsed.data.language) : resultFail('Invalid Storyblok slug');
 };
 
 export const getPersonsByUuidsAction = async (input: unknown): Promise<Result<ISbStoryData<Person>[]>> => {
