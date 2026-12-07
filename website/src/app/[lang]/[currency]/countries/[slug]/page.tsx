@@ -3,7 +3,7 @@ import { getPageMetadata } from '@/app/[lang]/[currency]/page-metadata';
 import { getPublishedSlugParams } from '@/app/[lang]/[currency]/published-slug-params';
 import { pickCommunityPage } from '@/components/community/pick-community-page';
 import { CountryDetail } from '@/components/storyblok/country/country-detail';
-import { toWebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
+import { toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
 import { storyblokRichtextToPlainText } from '@/lib/storyblok/storyblok-richtext';
 import { getStoryblokMetadataImage } from '@/lib/storyblok/storyblok-utils';
 import { getCommunityPanelData } from '@/modules/community/community.cache';
@@ -20,7 +20,7 @@ export const generateMetadata = async ({ params }: DefaultLayoutPropsWithSlug) =
 	const country = countryResult.success ? countryResult.data.content : undefined;
 
 	return getPageMetadata(
-		lang as WebsiteLanguage,
+		toWebsiteLanguage(lang),
 		`countries/${slug}`,
 		country
 			? {
@@ -51,7 +51,7 @@ export default async function CountryPage({ params }: DefaultLayoutPropsWithSlug
 	return (
 		<CountryDetail
 			country={countryResult.data}
-			lang={lang as WebsiteLanguage}
+			lang={toWebsiteLanguage(lang)}
 			currency={toWebsiteCurrency(currency)}
 			activeProgramsCount={activeProgramsCount}
 			recipientsCount={recipientsCount}

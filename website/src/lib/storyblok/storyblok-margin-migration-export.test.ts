@@ -238,11 +238,9 @@ describe('exportAndRunStoryblokMarginMigration', () => {
 		});
 
 		expect(result.manifest.spaceLanguages).toEqual(['en', 'de', 'fr']);
-		const transformedContent = result.proposedStories[0]?.story?.content as { body: Record<string, unknown>[] };
-		expect(transformedContent.body[0].marginTop).toBe('none');
-		expect(transformedContent.body[0].marginBottom).toBe('none');
-		expect(transformedContent.body[0].headline__i18n__de).toBe('Hallo');
-		expect(transformedContent.body[0].headline__i18n__fr).toBe('Bonjour');
+		expect(result.proposedStories[0]?.story?.content).toMatchObject({
+			body: [{ marginTop: 'none', marginBottom: 'none', headline__i18n__de: 'Hallo', headline__i18n__fr: 'Bonjour' }],
+		});
 	});
 
 	it('marks coverage as unproven when a published story with unpublished changes has no published snapshot', async () => {
@@ -652,8 +650,7 @@ describe('exportAndRunStoryblokMarginMigration', () => {
 					stories: [{ id: 1, uuid: 'u1', slug: 'home', isPublished: false, hasUnpublishedChanges: false }],
 					total: 1,
 				}),
-			getStoryDraft: () =>
-				Promise.resolve(null as unknown as { story: Record<string, unknown>; metadata: { storyId: number; uuid: string } }),
+			getStoryDraft: () => Promise.resolve(null),
 		};
 		await expect(exportAndRunStoryblokMarginMigration({ client: invalidStory, runId: 'invalid-story' })).rejects.toThrow(
 			'invalid draft story response',

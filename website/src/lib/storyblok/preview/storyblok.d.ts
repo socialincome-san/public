@@ -1,7 +1,6 @@
-import type { ISbStoryData } from '@storyblok/js';
-
 type StoryblokBridgeEvent = {
-	story?: ISbStoryData;
+	// The editor's unsaved story, only validated by the server action it is sent to.
+	story?: unknown;
 };
 
 type StoryblokBridgeInstance = {

@@ -1,6 +1,6 @@
 'use client';
 
-import { Currency } from '@/generated/prisma/enums';
+import { isValidCurrency } from '@/lib/types/currency';
 import { useTranslations } from 'next-intl';
 import { CountrySelectionStep } from '../step-1/country-selection-step';
 import { ProgramSetupStep } from '../step-2/program-setup-step';
@@ -89,7 +89,11 @@ export const CreateProgramSteps = ({ state, send, onGoToLogin }: Props) => {
 					onIntervalChange: (v) => send({ type: 'SET_PAYOUT_INTERVAL', value: v }),
 				}}
 				onRecipientsChange={(v) => send({ type: 'SET_AMOUNT_OF_RECIPIENTS', value: v })}
-				onCurrencyChange={(v) => send({ type: 'SET_CURRENCY', value: v as Currency })}
+				onCurrencyChange={(v) => {
+					if (isValidCurrency(v)) {
+						send({ type: 'SET_CURRENCY', value: v });
+					}
+				}}
 			/>
 		);
 	}

@@ -1,6 +1,6 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import { CountryCode, Gender } from '@/generated/prisma/enums';
-import { FormField } from './dynamic-form';
+import { isValidCountryCode } from '@/lib/types/country';
+import type { ContactFormFields } from './contact-form-schemas';
 
 type ContactFormInputBase = {
 	firstName: string;
@@ -45,24 +45,18 @@ export const normalizeOptionalString = (value: unknown): string | undefined => {
 	return trimmedValue === '' ? undefined : trimmedValue;
 };
 
-type MapContactFormFields = {
-	(contactFields: Record<string, FormField>, options: { email: 'required' }): ContactFormInputWithRequiredEmail;
-	(contactFields: Record<string, FormField>, options: { email: 'nullable' }): ContactFormInputWithNullableEmail;
-};
+const toString = (value: unknown) => (typeof value === 'string' ? value : '');
 
-const mapContactFormFieldsImpl = (
-	contactFields: Record<string, FormField>,
-	options: { email: 'required' | 'nullable' },
-): ContactFormInputWithRequiredEmail | ContactFormInputWithNullableEmail => {
-	const toString = (value: unknown) => (typeof value === 'string' ? value : '');
+const mapContactFormFieldsBase = (contactFields: ContactFormFields): ContactFormInputBase => {
+	const country = contactFields.country.value;
 
-	const base: ContactFormInputBase = {
+	return {
 		firstName: toString(contactFields.firstName.value),
 		lastName: toString(contactFields.lastName.value),
 		callingName: normalizeNullableString(contactFields.callingName.value),
 		gender: contactFields.gender.value ?? null,
 		language: normalizeNullableString(contactFields.language.value),
-		dateOfBirth: (contactFields.dateOfBirth.value as Date | null | undefined) ?? null,
+		dateOfBirth: contactFields.dateOfBirth.value ?? null,
 		profession: normalizeNullableString(contactFields.profession.value),
 		phone: normalizeOptionalString(contactFields.phone.value),
 		hasWhatsApp: !!contactFields.hasWhatsApp.value,
@@ -70,20 +64,20 @@ const mapContactFormFieldsImpl = (
 		number: normalizeNullableString(contactFields.number.value),
 		city: normalizeNullableString(contactFields.city.value),
 		zip: normalizeNullableString(contactFields.zip.value),
-		country: contactFields.country.value ?? null,
-	};
-
-	if (options.email === 'required') {
-		return {
-			...base,
-			email: toString(contactFields.email.value),
-		};
-	}
-
-	return {
-		...base,
-		email: normalizeNullableString(contactFields.email.value),
+		country: country && isValidCountryCode(country) ? country : null,
 	};
 };
 
-export const mapContactFormFields = mapContactFormFieldsImpl as MapContactFormFields;
+export const mapContactFormFieldsWithRequiredEmail = (
+	contactFields: ContactFormFields,
+): ContactFormInputWithRequiredEmail => ({
+	...mapContactFormFieldsBase(contactFields),
+	email: toString(contactFields.email.value),
+});
+
+export const mapContactFormFieldsWithNullableEmail = (
+	contactFields: ContactFormFields,
+): ContactFormInputWithNullableEmail => ({
+	...mapContactFormFieldsBase(contactFields),
+	email: normalizeNullableString(contactFields.email.value),
+});

@@ -16,15 +16,26 @@ import {
 	journalRichTextMarkResolvers as storyblokRichTextMarkResolvers,
 	journalRichTextNodeResolvers as storyblokRichTextNodeResolvers,
 } from '@/components/storyblok/rich-text/journal-resolvers';
-import type { IframeEmbed, Lottie } from '@/generated/storyblok/types/109655/storyblok-components';
+import { isRichTextBlok, renderRichText } from '@/components/storyblok/rich-text/shared-resolvers';
+import type {
+	ActionButton,
+	BannerSection,
+	EmbeddedVideo,
+	IframeEmbed,
+	ImageWithCaption as ImageWithCaptionBlok,
+	Lottie,
+	QuotedText as QuotedTextBlok,
+	ReferencesGroup,
+	Table,
+} from '@/generated/storyblok/types/109655/storyblok-components';
+import type { StoryblokRichTextDoc } from '@/generated/storyblok/types/storyblok';
 import type { WebsiteLanguage } from '@/lib/i18n/utils';
-import { ComponentProps, ReactElement, ReactNode } from 'react';
-import { render, type StoryblokRichtext } from 'storyblok-rich-text-react-renderer';
+import { ReactElement, ReactNode } from 'react';
 
 type StoryblokBlockProps = Record<string, unknown>;
 
 type Props = {
-	document: StoryblokRichtext;
+	document: StoryblokRichTextDoc;
 	lang: WebsiteLanguage;
 	donationForm: ReactNode;
 	// Blocks that load data on the server come in already rendered, by the `_uid` of their block
@@ -36,38 +47,54 @@ export const ArticleRichText = ({ document, lang, donationForm, serverBloks = {}
 	const isFootnotes = variant === 'footnotes';
 	const serverBlok = ({ _uid }: StoryblokBlockProps) => (typeof _uid === 'string' ? (serverBloks[_uid] ?? null) : null);
 
-	return render(document, {
+	return renderRichText(document, {
 		markResolvers: isFootnotes ? footnoteRichTextMarkResolvers : storyblokRichTextMarkResolvers,
 		nodeResolvers: isFootnotes ? footnoteRichTextNodeResolvers : storyblokRichTextNodeResolvers,
-		blokResolvers: {
-			quotedText: (props: StoryblokBlockProps) => <QuotedText {...(props as ComponentProps<typeof QuotedText>)} />,
-			bannerSection: (props: StoryblokBlockProps) => (
-				<BannerSectionBlock {...(props as ComponentProps<typeof BannerSectionBlock>)} />
-			),
-			imageWithCaption: (props: StoryblokBlockProps) => (
-				<ImageWithCaption {...(props as ComponentProps<typeof ImageWithCaption>)} />
-			),
-			embeddedVideo: (props: StoryblokBlockProps) => (
-				<EmbeddedVideoPlayer {...(props as ComponentProps<typeof EmbeddedVideoPlayer>)} />
-			),
-			referencesGroup: (props: StoryblokBlockProps) => (
-				<ReferencesGroupBlock {...(props as ComponentProps<typeof ReferencesGroupBlock>)} lang={lang} />
-			),
-			actionButton: (props: StoryblokBlockProps) => (
-				<ActionButtonBlock {...(props as ComponentProps<typeof ActionButtonBlock>)} />
-			),
-			table: (props: StoryblokBlockProps) => <TableBlock {...(props as ComponentProps<typeof TableBlock>)} />,
-			lottie: (props: StoryblokBlockProps) => <LottieBlock blok={props as Lottie} />,
-			iframeEmbed: (props: StoryblokBlockProps) => (
-				<div className="my-8">
-					<IframeEmbedBlock blok={props as IframeEmbed} />
-				</div>
-			),
-			newsletterSignup: () => <NewsletterSignup lang={lang} />,
-			campaignDonate: () => <div className="my-10">{donationForm}</div>,
-			africaMap: serverBlok,
-			peoplePill: serverBlok,
-			selectionFunnel: serverBlok,
+		defaultBlokResolver: (component, props) => {
+			const blok = { ...props, component };
+			if (isRichTextBlok<QuotedTextBlok>(blok, 'quotedText')) {
+				return <QuotedText {...blok} />;
+			}
+			if (isRichTextBlok<BannerSection>(blok, 'bannerSection')) {
+				return <BannerSectionBlock {...blok} />;
+			}
+			if (isRichTextBlok<ImageWithCaptionBlok>(blok, 'imageWithCaption')) {
+				return <ImageWithCaption {...blok} />;
+			}
+			if (isRichTextBlok<EmbeddedVideo>(blok, 'embeddedVideo')) {
+				return <EmbeddedVideoPlayer {...blok} />;
+			}
+			if (isRichTextBlok<ReferencesGroup>(blok, 'referencesGroup')) {
+				return <ReferencesGroupBlock {...blok} lang={lang} />;
+			}
+			if (isRichTextBlok<ActionButton>(blok, 'actionButton')) {
+				return <ActionButtonBlock {...blok} />;
+			}
+			if (isRichTextBlok<Table>(blok, 'table')) {
+				return <TableBlock {...blok} />;
+			}
+			if (isRichTextBlok<Lottie>(blok, 'lottie')) {
+				return <LottieBlock blok={blok} />;
+			}
+			if (isRichTextBlok<IframeEmbed>(blok, 'iframeEmbed')) {
+				return (
+					<div className="my-8">
+						<IframeEmbedBlock blok={blok} />
+					</div>
+				);
+			}
+			switch (component) {
+				case 'newsletterSignup':
+					return <NewsletterSignup lang={lang} />;
+				case 'campaignDonate':
+					return <div className="my-10">{donationForm}</div>;
+				case 'africaMap':
+				case 'peoplePill':
+				case 'selectionFunnel':
+					return serverBlok(props);
+				default:
+					return null;
+			}
 		},
-	}) as ReactNode;
+	});
 };

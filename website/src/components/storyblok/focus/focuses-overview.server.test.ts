@@ -1,4 +1,5 @@
 import { getSearchQuery } from '@/components/filters/filter-query';
+import { createStoryFixture } from '@/lib/storyblok/story-fixture';
 import type { PublicFocusStatsBySlugMap } from '@/modules/focuses/focus.types';
 import type { FocusStory } from './focus.types';
 import {
@@ -20,20 +21,20 @@ type CreateFocusInput = {
 	sdgs?: (number | string)[];
 };
 
-const createFocus = ({ slug, portalSlug, title, text, sdgs }: CreateFocusInput) =>
-	({
+const createFocus = ({ slug, portalSlug, title, text, sdgs }: CreateFocusInput): FocusStory =>
+	createStoryFixture({
 		uuid: slug,
 		slug,
 		full_slug: `pages/focuses/${slug}`,
 		content: {
-			component: 'focus',
+			component: 'Focus',
 			_uid: slug,
 			portalSlug,
 			title,
 			text,
 			sdgs,
 		},
-	}) as unknown as FocusStory;
+	});
 
 const focuses = [
 	createFocus({

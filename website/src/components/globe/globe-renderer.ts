@@ -179,9 +179,9 @@ export const createGlobeRenderer = async ({
 		.hexPolygonColor(() => GLOBE_COLORS.hexagon)
 		.hexPolygonsTransitionDuration(0)
 		.htmlElementsData(badgeSlots)
-		.htmlLat((d) => (d as BadgeSlot).lat)
-		.htmlLng((d) => (d as BadgeSlot).lng)
-		.htmlElement((d) => (d as BadgeSlot).element)
+		.htmlLat('lat' satisfies keyof BadgeSlot)
+		.htmlLng('lng' satisfies keyof BadgeSlot)
+		.htmlElement('element' satisfies keyof BadgeSlot)
 		.htmlTransitionDuration(0)
 		.htmlElementVisibilityModifier((element, isVisible) => {
 			const slot = badgeSlots.find((entry) => entry.element === element);

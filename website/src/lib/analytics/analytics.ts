@@ -113,7 +113,6 @@ export const updateClarityConsent = (consent: ClarityConsentState) => {
 };
 
 const gtag: (...args: unknown[]) => void = function () {
-	// eslint-disable-next-line prefer-rest-params -- gtag.js requires the arguments object
 	(window.dataLayer ??= []).push(arguments);
 };
 

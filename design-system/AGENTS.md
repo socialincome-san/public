@@ -131,5 +131,6 @@ language:
   (Storybook) and in `website/public/assets`. Keep both in sync; never
   point Storybook at the website.
 - `npm run storybook` serves http://localhost:6006. CI also runs
-  `npm run build-storybook`. After changing a component, run `lint` and
-  `typecheck` in `website/` too.
+  `npm run storybook:build`. `npm run check:changed` (root) also
+  typechecks `website/` and `image-generator/` after a design-system
+  change.

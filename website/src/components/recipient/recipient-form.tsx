@@ -1,9 +1,13 @@
 'use client';
 
-import { getFormSchema as getContactFormSchema } from '@/components/dynamic-form/contact-form-schemas';
-import DynamicForm, { FormField, FormSchema } from '@/components/dynamic-form/dynamic-form';
+import {
+	type ContactFormSchema,
+	getFormSchema as getContactFormSchema,
+} from '@/components/dynamic-form/contact-form-schemas';
+import DynamicForm, { type FormField } from '@/components/dynamic-form/dynamic-form';
 import {
 	clearFormSchemaValues,
+	cloneFormSchema,
 	getContactValuesFromPayload,
 	getOptionalDropdownFieldConfig,
 	getZodEnum,
@@ -39,24 +43,24 @@ type RecipientFormProps = {
 export type RecipientFormSchema = {
 	label: string;
 	fields: {
-		startDate: FormField;
-		suspendedAt: FormField;
-		suspensionReason: FormField;
-		interrupted: FormField;
-		interruptionComment: FormField;
-		successorName: FormField;
-		termsAccepted: FormField;
+		startDate: FormField<Date | null | undefined>;
+		suspendedAt: FormField<Date | null | undefined>;
+		suspensionReason: FormField<string | null | undefined>;
+		interrupted: FormField<boolean | undefined>;
+		interruptionComment: FormField<string | null | undefined>;
+		successorName: FormField<string | null>;
+		termsAccepted: FormField<boolean | undefined>;
 		paymentInformation: {
 			label: string;
 			fields: {
-				provider: FormField;
-				code: FormField;
-				phone: FormField;
+				provider: FormField<string | undefined>;
+				code: FormField<string | null>;
+				phone: FormField<string | undefined>;
 			};
 		};
-		program?: FormField;
-		localPartner?: FormField;
-		contact: FormSchema;
+		program?: FormField<string>;
+		localPartner?: FormField<string>;
+		contact: ContactFormSchema;
 	};
 };
 
@@ -156,7 +160,7 @@ export const RecipientForm = ({
 			if (recipientId && recipient?.id !== recipientId) {
 				return onError?.('Recipient is still loading. Please try again.');
 			}
-			const contactFields = schema.fields.contact.fields as Record<string, FormField>;
+			const contactFields = schema.fields.contact.fields;
 			const result =
 				recipientId && recipient
 					? await updateRecipientAction(buildUpdateRecipientInput(schema, recipient, contactFields), sessionType)
@@ -207,10 +211,10 @@ export const RecipientForm = ({
 						setRecipient(data);
 						setFormSchema((previousSchema) => {
 							const nextSchema = clearFormSchemaValues(previousSchema);
-							const clonedContactFields = Object.fromEntries(
-								Object.entries(nextSchema.fields.contact.fields).map(([key, field]) => [key, { ...field }]),
+							const contactValues = getContactValuesFromPayload(
+								data.contact,
+								cloneFormSchema(nextSchema.fields.contact).fields,
 							);
-							const contactValues = getContactValuesFromPayload(data.contact, clonedContactFields);
 
 							const updatedSchema: RecipientFormSchema = {
 								...nextSchema,

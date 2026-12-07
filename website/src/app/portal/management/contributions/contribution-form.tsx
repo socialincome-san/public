@@ -3,7 +3,7 @@
 import DynamicForm, { type FormField } from '@/components/dynamic-form/dynamic-form';
 import { clearFormSchemaValues, cloneFormSchema, getZodEnum } from '@/components/dynamic-form/helper';
 
-import { ContributionSourceType, ContributionStatus } from '@/generated/prisma/enums';
+import { ContributionSourceType, ContributionStatus, type Currency } from '@/generated/prisma/enums';
 import { useEffect, useState, useTransition } from 'react';
 import z from 'zod';
 
@@ -30,14 +30,14 @@ type ContributionFormProps = {
 export type ContributionFormSchema = {
 	label: string;
 	fields: {
-		amount: FormField;
-		currency: FormField;
-		amountChf: FormField;
-		feesChf: FormField;
-		contributor: FormField;
-		status: FormField;
-		sourceType: FormField;
-		campaign: FormField;
+		amount: FormField<number>;
+		currency: FormField<Currency>;
+		amountChf: FormField<number>;
+		feesChf: FormField<number>;
+		contributor: FormField<string>;
+		status: FormField<ContributionStatus>;
+		sourceType: FormField<ContributionSourceType>;
+		campaign: FormField<string>;
 	};
 };
 
@@ -52,7 +52,7 @@ const initialFormSchema: ContributionFormSchema = {
 		currency: {
 			placeholder: 'Select currency',
 			label: 'Currency Code',
-			zodSchema: z.nativeEnum(getZodEnum(allCurrencies.map((c) => ({ id: c, label: c })))),
+			zodSchema: z.enum(allCurrencies),
 			useCombobox: true,
 		},
 		amountChf: {
