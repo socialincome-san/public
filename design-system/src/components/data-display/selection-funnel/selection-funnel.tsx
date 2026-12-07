@@ -298,8 +298,18 @@ export const SelectionFunnel = ({
 		action();
 	};
 
-	// The arrow keys move a step from anywhere in the card
+	// The arrow keys move a step from anywhere in the card. Not with a modifier (Alt+Arrow goes back in the browser), and
+	// not from a dialog a step's action opens: React passes its keys up through the portal, though it is not in the card.
 	const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+		if (
+			event.altKey ||
+			event.ctrlKey ||
+			event.metaKey ||
+			event.shiftKey ||
+			!(event.target instanceof Node && event.currentTarget.contains(event.target))
+		) {
+			return;
+		}
 		const next = step + (event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0);
 		if (next !== step && next >= 0 && next < total) {
 			event.preventDefault();
