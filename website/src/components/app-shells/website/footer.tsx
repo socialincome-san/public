@@ -83,13 +83,11 @@ export const Footer = async ({ lang, currency, showDonationForm }: Props) => {
 		return <SiteFooter {...footerProps} />;
 	}
 
-	return pathsWithoutDonationForm.length > 0 ? (
+	return (
 		<FooterWithDonationForm
 			{...footerProps}
 			donationForm={<DonationForm />}
 			pathsWithoutDonationForm={pathsWithoutDonationForm}
 		/>
-	) : (
-		<SiteFooter {...footerProps} aside={<DonationForm />} />
 	);
 };
