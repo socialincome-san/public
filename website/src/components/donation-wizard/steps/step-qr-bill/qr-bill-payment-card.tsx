@@ -26,10 +26,7 @@ export const QrBillPaymentCard = ({ display, paymentTypeLabel }: QrBillPaymentCa
 	].join('\n');
 
 	return (
-		<div
-			className="border-border relative mx-auto w-full max-w-[771px] rounded-lg border"
-			data-testid="donation-wizard-qr-code"
-		>
+		<div className="border-border relative w-full rounded-lg border" data-testid="donation-wizard-qr-code">
 			<Image
 				src="/assets/postfinance.svg"
 				alt="PostFinance"

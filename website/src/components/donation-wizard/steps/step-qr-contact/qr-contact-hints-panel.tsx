@@ -12,8 +12,8 @@ export const QrContactHintsPanel = () => {
 	const { contributorSession } = useContributorSession();
 
 	return (
-		<div className="flex w-full flex-col gap-4 md:gap-5 md:px-6 md:pt-5">
-			<h3 className="text-left text-lg leading-none font-medium md:text-xl">{t('stepQrContact.hintsTitle')}</h3>
+		<div className="flex w-full flex-col gap-4 lg:gap-5 lg:px-6 lg:pt-5">
+			<h3 className="text-left text-lg leading-none font-medium lg:text-xl">{t('stepQrContact.hintsTitle')}</h3>
 			<ul className="flex flex-col gap-4">
 				{!contributorSession ? (
 					<li className={hintItemClass}>

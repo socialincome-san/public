@@ -33,6 +33,8 @@ const badgeVariants = cva(
 				ghost: 'bg-primary-foreground/10 border-primary-foreground/30 text-primary-foreground scheme-dark',
 				frosted: 'bg-white/80 border-white/40 text-foreground whitespace-nowrap backdrop-blur-sm scheme-light',
 				primary: 'bg-primary border-primary text-primary-foreground scheme-dark',
+				// Tinted with the text color around it, so it fits light and dark surfaces alike
+				tint: 'bg-current/8 border-current/15',
 				'primary-outline': 'border-primary/40 text-primary bg-transparent',
 				// The surface only: Badge wraps it in gradientOutlineRing, which draws the outline
 				'gradient-outline': 'bg-muted text-foreground relative z-1 border-0 font-medium scheme-light',

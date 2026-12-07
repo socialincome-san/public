@@ -1,67 +1,62 @@
 import type { DefaultLayoutProps, DefaultPageProps } from '@/app/[lang]/[currency]';
 import { getPageMetadata } from '@/app/[lang]/[currency]/page-metadata';
 import { Breadcrumb } from '@/components/breadcrumb/breadcrumb';
+import { buildBreadcrumbLinks } from '@/components/breadcrumb/build-breadcrumb-links';
+import { getCountryEligibilityContact } from '@/components/country-eligibility/country-eligibility-contact';
 import { CountryEligibilityIntro } from '@/components/country-eligibility/country-eligibility-intro';
 import { CountryEligibilityTable } from '@/components/country-eligibility/country-eligibility-table';
 import { getCountryPageHrefs } from '@/components/country-eligibility/country-page-hrefs';
-import { getWebsiteBasePath, toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
-import { createWebsitePersonLink, getPersonAvatarSrc, getPersonDisplayName } from '@/lib/storyblok/storyblok-utils';
+import { toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
+import { getPageStoryPath } from '@/lib/storyblok/storyblok-paths';
 import { getCountryEligibility } from '@/modules/countries/country.cache';
-import { getPerson } from '@/modules/storyblok-content/storyblok-content.cache';
 import { Alert, AlertDescription } from '@socialincome/design-system/feedback/alert/alert';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
 import { getTranslations } from 'next-intl/server';
 
-// The person story of whoever maintains the eligibility data
-const DATA_CONTACT_SLUG = 'marc-werner';
+const PATH_TAIL = 'open-research/country-eligibility';
 
 export const generateMetadata = async ({ params }: DefaultLayoutProps) => {
 	const lang = toWebsiteLanguage((await params).lang);
 	const t = await getTranslations({ locale: lang, namespace: 'create-program-wizard' });
 
-	return getPageMetadata(lang, 'open-research/country-eligibility', {
+	return getPageMetadata(lang, PATH_TAIL, {
 		title: t('country_eligibility_page.title'),
 		description: t('country_eligibility_page.description'),
 	});
 };
 
 export default async function CountryEligibilityPage({ params }: DefaultPageProps) {
-	const { lang, currency } = await params;
+	const { lang: rawLang, currency } = await params;
+	const lang = toWebsiteLanguage(rawLang);
 	const websiteCurrency = toWebsiteCurrency(currency);
-	const [t, tCommon, result, countryPageHrefs, contactResult] = await Promise.all([
-		getTranslations('create-program-wizard'),
-		getTranslations('website-common'),
+	const t = await getTranslations('create-program-wizard');
+	const [result, countryPageHrefs, contact, breadcrumbLinks] = await Promise.all([
 		getCountryEligibility(),
-		getCountryPageHrefs(toWebsiteLanguage(lang), websiteCurrency),
-		getPerson(DATA_CONTACT_SLUG, lang),
+		getCountryPageHrefs(lang, websiteCurrency),
+		getCountryEligibilityContact(lang, websiteCurrency),
+		// The story of this page in Storyblok only makes it linkable; its place in the folder gives the crumbs.
+		// The folder's crumb links to the open research overview once that page is published.
+		buildBreadcrumbLinks({
+			fullSlug: getPageStoryPath(PATH_TAIL),
+			currentLabel: t('country_eligibility_page.title'),
+			lang,
+			currency: websiteCurrency,
+		}),
 	]);
 
 	return (
 		<BlockWrapper marginTop="none">
 			<div className="space-y-10 pt-9">
-				{/* "Open research" has no page of its own yet, so its crumb is plain text */}
 				<Breadcrumb
 					layout="inline"
-					links={[
-						{ href: getWebsiteBasePath(lang, websiteCurrency), label: tCommon('breadcrumb.home') },
-						{ label: t('country_eligibility_page.open_research') },
-						{ label: t('country_eligibility_page.title') },
-					]}
+					// Home, the folder, this page: the folder's name is translated here, not in Storyblok
+					links={breadcrumbLinks.map((link, index) =>
+						index === 1 ? { ...link, label: t('country_eligibility_page.open_research') } : link,
+					)}
 				/>
 				{result.success ? (
 					<>
-						<CountryEligibilityIntro
-							rows={result.data}
-							contact={
-								contactResult.success
-									? {
-											name: getPersonDisplayName(contactResult.data),
-											href: createWebsitePersonLink(contactResult.data.slug, lang, websiteCurrency),
-											imageSrc: getPersonAvatarSrc(contactResult.data) ?? undefined,
-										}
-									: undefined
-							}
-						/>
+						<CountryEligibilityIntro rows={result.data} contact={contact} headingLevel={1} />
 						<CountryEligibilityTable rows={result.data} countryPageHrefs={countryPageHrefs} />
 					</>
 				) : (
