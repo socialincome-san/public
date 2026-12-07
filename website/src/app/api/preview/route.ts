@@ -84,12 +84,12 @@ export const GET = async (request: Request) => {
 	const lang = getLanguage(searchParams.get('slug'), searchParams.get('_storyblok_lang'));
 	const slug = removeLanguagePrefix(searchParams.get('slug'), lang);
 
-	if (!slug || !isAllowedStoryblokPreviewSlug(slug)) {
-		return new Response('Invalid slug', { status: 400 });
-	}
-
 	if (!validateSecret(secret)) {
 		return new Response('Invalid token', { status: 401 });
+	}
+
+	if (!slug || !isAllowedStoryblokPreviewSlug(slug)) {
+		return new Response('Invalid slug', { status: 400 });
 	}
 	await enableDraftModeAndAdaptCookie();
 

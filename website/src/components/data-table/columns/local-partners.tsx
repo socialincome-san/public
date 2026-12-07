@@ -14,7 +14,7 @@ export const makeLocalPartnerColumns = (hideFocuses = false): ColumnDef<LocalPar
 		{
 			accessorKey: 'country',
 			header: (ctx) => <SortableHeader ctx={ctx}>Flag</SortableHeader>,
-			cell: (ctx) => <CountryFlagCell country={ctx.getValue() as LocalPartnerTableViewRow['country']} />,
+			cell: (ctx) => <CountryFlagCell country={ctx.row.original.country} />,
 		},
 		{
 			accessorKey: 'firebaseAuthUserId',

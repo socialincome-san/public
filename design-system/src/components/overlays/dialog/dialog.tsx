@@ -324,7 +324,12 @@ const DialogHeader = ({ divided = true, ...props }: DialogHeaderProps) => {
 DialogHeader.displayName = 'DialogHeader';
 
 const DialogBody = (props: WithoutClassName<React.HTMLAttributes<HTMLDivElement>>) => (
-	<div className="-mx-(--dialog-px) flex min-h-0 flex-1 flex-col overflow-y-auto px-6" {...props} />
+	// Focusable, so keyboard users can scroll long text without links or fields
+	<div
+		tabIndex={0}
+		className="focus-visible:ring-ring -mx-(--dialog-px) flex min-h-0 flex-1 flex-col overflow-y-auto px-6 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+		{...props}
+	/>
 );
 DialogBody.displayName = 'DialogBody';
 

@@ -13,6 +13,11 @@ import { NextRequest, NextResponse } from 'next/server';
  */
 export async function POST(request: NextRequest) {
 	const signature = request.headers.get('x-twilio-signature');
+	if (!signature) {
+		console.warn('Missing Twilio signature');
+
+		return NextResponse.json({ error: 'forbidden' }, { status: 403 });
+	}
 
 	// Twilio signs the exact callback URL, so BASE_URL must be present and free of
 	// a trailing slash — otherwise the reconstructed URL won't match and
@@ -29,12 +34,6 @@ export async function POST(request: NextRequest) {
 	const params: Record<string, string> = {};
 	for (const [key, value] of form.entries()) {
 		params[key] = typeof value === 'string' ? value : '';
-	}
-
-	if (!signature) {
-		console.warn('Missing Twilio signature');
-
-		return NextResponse.json({ error: 'forbidden' }, { status: 403 });
 	}
 
 	const result = await handleTwilioStatusWebhook({ signature, url, params });

@@ -1,4 +1,4 @@
-import { CountryCode, ProgramPermission, UserRole } from '@/generated/prisma/enums';
+import { CountryCode, PayoutInterval, ProgramPermission, UserRole } from '@/generated/prisma/enums';
 
 const mockAssignRandomCandidatesToProgram = jest.fn();
 const mockRemoveRecipientsFromProgram = jest.fn();
@@ -78,7 +78,16 @@ const operator: UserSession = {
 	hasAnyOperatorProgramAccess: true,
 };
 
-const input = { countryId: 'country-1', amountOfRecipientsForStart: 2 } as ProgramCreateInput;
+const input: ProgramCreateInput = {
+	countryId: 'country-1',
+	amountOfRecipientsForStart: 2,
+	programDurationInMonths: 12,
+	payoutPerInterval: 50,
+	payoutInterval: PayoutInterval.monthly,
+	targetFocuses: [],
+	targetProfiles: [],
+	targetLocalPartnerIds: [],
+};
 
 describe('program recipient write attribution', () => {
 	beforeEach(() => {

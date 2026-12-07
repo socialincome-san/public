@@ -12,5 +12,12 @@
 		"isolatedModules": true,
 		"types": ["jest", "node", "react"]
 	},
-	"include": ["src/**/*.ts", "src/**/*.tsx", ".storybook/**/*.ts", ".storybook/**/*.tsx"]
+	"include": [
+		"src/**/*.ts",
+		"src/**/*.tsx",
+		".storybook/**/*.ts",
+		".storybook/**/*.tsx",
+		"test/**/*.ts",
+		"playwright.config.ts"
+	]
 }

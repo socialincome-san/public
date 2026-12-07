@@ -32,13 +32,10 @@ export const AmountSlider = ({
 	inactive = false,
 	onActivate,
 }: AmountSliderProps) => (
-	<div
-		className={cn('flex w-full flex-col gap-6 transition-opacity', inactive && 'opacity-40')}
-		onPointerDown={onActivate}
-		onFocus={onActivate}
-	>
-		<AmountDisplay label={label} currency={currency} value={formattedValue} />
-		<div className="max-w-140">
+	<div className="flex w-full flex-col gap-6" onPointerDown={onActivate} onFocus={onActivate}>
+		{/* Only the slider fades: faded text would be too faint to read */}
+		<AmountDisplay label={label} currency={currency} value={formattedValue} inactive={inactive} />
+		<div className={cn('max-w-140 transition-opacity', inactive && 'opacity-40')}>
 			<Slider
 				size="lg"
 				value={[value]}

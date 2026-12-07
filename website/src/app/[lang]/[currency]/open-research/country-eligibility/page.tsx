@@ -6,7 +6,7 @@ import { getCountryEligibilityContact } from '@/components/country-eligibility/c
 import { CountryEligibilityIntro } from '@/components/country-eligibility/country-eligibility-intro';
 import { CountryEligibilityTable } from '@/components/country-eligibility/country-eligibility-table';
 import { getCountryPageHrefs } from '@/components/country-eligibility/country-page-hrefs';
-import { toWebsiteCurrency, type WebsiteLanguage } from '@/lib/i18n/utils';
+import { toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
 import { getPageStoryPath } from '@/lib/storyblok/storyblok-paths';
 import { getCountryEligibility } from '@/modules/countries/country.cache';
 import { Alert, AlertDescription } from '@socialincome/design-system/feedback/alert/alert';
@@ -16,7 +16,7 @@ import { getTranslations } from 'next-intl/server';
 const PATH_TAIL = 'open-research/country-eligibility';
 
 export const generateMetadata = async ({ params }: DefaultLayoutProps) => {
-	const lang = (await params).lang as WebsiteLanguage;
+	const lang = toWebsiteLanguage((await params).lang);
 	const t = await getTranslations({ locale: lang, namespace: 'create-program-wizard' });
 
 	return getPageMetadata(lang, PATH_TAIL, {
@@ -26,19 +26,20 @@ export const generateMetadata = async ({ params }: DefaultLayoutProps) => {
 };
 
 export default async function CountryEligibilityPage({ params }: DefaultPageProps) {
-	const { lang, currency } = await params;
+	const { lang: rawLang, currency } = await params;
+	const lang = toWebsiteLanguage(rawLang);
 	const websiteCurrency = toWebsiteCurrency(currency);
 	const t = await getTranslations('create-program-wizard');
 	const [result, countryPageHrefs, contact, breadcrumbLinks] = await Promise.all([
 		getCountryEligibility(),
-		getCountryPageHrefs(lang as WebsiteLanguage, websiteCurrency),
-		getCountryEligibilityContact(lang as WebsiteLanguage, websiteCurrency),
+		getCountryPageHrefs(lang, websiteCurrency),
+		getCountryEligibilityContact(lang, websiteCurrency),
 		// The story of this page in Storyblok only makes it linkable; its place in the folder gives the crumbs.
 		// The folder's crumb links to the open research overview once that page is published.
 		buildBreadcrumbLinks({
 			fullSlug: getPageStoryPath(PATH_TAIL),
 			currentLabel: t('country_eligibility_page.title'),
-			lang: lang as WebsiteLanguage,
+			lang,
 			currency: websiteCurrency,
 		}),
 	]);

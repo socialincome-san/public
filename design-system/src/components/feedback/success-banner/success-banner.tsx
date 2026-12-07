@@ -16,7 +16,7 @@ export const SuccessBanner = ({ title, description, action }: Props) => {
 				<div>
 					<p className="text-confirm font-bold">{title}</p>
 
-					{description && <p className="text-confirm/80 text-sm">{description}</p>}
+					{description && <p className="text-confirm text-sm">{description}</p>}
 				</div>
 			</div>
 

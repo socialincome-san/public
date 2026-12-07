@@ -25,7 +25,6 @@ export type QrDonorContext = {
 
 export type DonationWizardContext = DonationAmountContext & {
 	communityStats: ContributorCommunityStats | null;
-	pendingStep: DonationWizardEntry | null;
 	stripeCheckoutSessionId: string | null;
 	stripeClientSecret: string | null;
 	stripePublishableKey: string | null;
@@ -63,7 +62,6 @@ export const resetQrBillContext = {
 export const getInitialWizardContext = (currency: WebsiteCurrency): DonationWizardContext => ({
 	...getInitialDonationContext(currency),
 	communityStats: null,
-	pendingStep: null,
 	...resetStripeCheckoutContext,
 	completedDonationSummary: null,
 	loginEmail: null,

@@ -134,6 +134,13 @@ export default [
 	},
 	...smartiveNextConfig,
 	{
+		// Inline comments could switch rules off, so there are no exceptions.
+		linterOptions: { noInlineConfig: true },
+		rules: {
+			'@typescript-eslint/no-unsafe-type-assertion': 'error',
+		},
+	},
+	{
 		plugins: {
 			'@typescript-eslint': tseslint.plugin,
 			react: reactPlugin,
@@ -151,8 +158,54 @@ export default [
 		},
 	},
 	{
+		// gtag.js only treats a real arguments object in the data layer as a command; a rest array is ignored.
+		files: ['src/lib/analytics/analytics.ts'],
+		rules: { 'prefer-rest-params': 'off' },
+	},
+	{
 		files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
 		...tseslint.configs.disableTypeChecked,
+	},
+	{
+		files: ['test/e2e/**/*.ts'],
+		rules: {
+			// Playwright fixtures that depend on no other fixture take `{}` as their first parameter
+			'no-empty-pattern': ['error', { allowObjectPatternsAsParameters: true }],
+		},
+	},
+	{
+		files: ['test/e2e/projects/**/*.ts'],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector: "CallExpression[callee.property.name='waitForTimeout']",
+					message: 'Wait for a state with expect() or a locator instead of a fixed time.',
+				},
+				{
+					selector: 'Literal[value=/(localhost|127\\.0\\.0\\.1):4000/]',
+					message: 'Check auth users with the firebase fixture of test/e2e/test.ts, not in the emulator UI.',
+				},
+			],
+		},
+	},
+	{
+		files: ['test/e2e/**/*.ts'],
+		ignores: ['test/e2e/test.ts'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					paths: [
+						{
+							name: '@playwright/test',
+							importNames: ['test'],
+							message: "Import test from test/e2e/test.ts: it uses the worker's server and checks for browser errors.",
+						},
+					],
+				},
+			],
+		},
 	},
 	{
 		files: ['src/modules/**/*.{ts,tsx}', 'src/integrations/**/*.{ts,tsx}'],

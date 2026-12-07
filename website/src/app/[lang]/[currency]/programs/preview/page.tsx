@@ -1,6 +1,6 @@
 import { DefaultLayoutProps } from '@/app/[lang]/[currency]';
 import { StoryblokPreviewProgramsOverviewPage } from '@/components/storyblok/storyblok-preview-programs-overview-page';
-import { getWebsiteBasePath, toWebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
+import { getWebsiteBasePath, toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
 import { getProgramsOverviewStoryPath } from '@/lib/storyblok/storyblok-paths';
 
 type PreviewPageProps = DefaultLayoutProps & {
@@ -14,7 +14,7 @@ export default async function ProgramsOverviewPreviewRoute({ params, searchParam
 	return (
 		<StoryblokPreviewProgramsOverviewPage
 			storyPath={getProgramsOverviewStoryPath()}
-			lang={lang as WebsiteLanguage}
+			lang={toWebsiteLanguage(lang)}
 			currency={toWebsiteCurrency(currency)}
 			previewRoutePath={`${getWebsiteBasePath(lang, toWebsiteCurrency(currency))}/programs/preview`}
 			searchParams={resolvedSearchParams}

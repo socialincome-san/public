@@ -6,7 +6,8 @@ export type JournalRssArticle = {
 	first_published_at?: string | null;
 	published_at?: string | null;
 	created_at: string;
-	content: Pick<Article, 'title' | 'leadText' | 'author' | 'coAuthors'>;
+	// Storyblok sends no author at all when the relation is empty, whatever the generated type says.
+	content: Pick<Article, 'title' | 'leadText' | 'coAuthors'> & { author?: Article['author'] | null };
 };
 
 const DEFAULT_FEED_LANGUAGE = 'en';
@@ -64,9 +65,9 @@ const getAuthorName = (author: Article['author']) => {
 
 const getAuthorNames = ({ author, coAuthors }: JournalRssArticle['content']) => {
 	// Unresolved authors are bare uuids, which would otherwise hide the resolved entry for the same person.
-	// Storyblok sends no author at all when the relation is empty, whatever the generated type says.
 	const authors = [author, ...(Array.isArray(coAuthors) ? coAuthors : [])].filter(
-		(person) => person !== null && person !== undefined && typeof person !== 'string',
+		(person): person is Exclude<Article['author'], string> =>
+			person !== null && person !== undefined && typeof person !== 'string',
 	);
 	const names = authors
 		.filter((person, index) => authors.findIndex((other) => other.uuid === person.uuid) === index)

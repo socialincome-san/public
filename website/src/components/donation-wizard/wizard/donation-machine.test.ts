@@ -1,4 +1,6 @@
+import { getContributorCommunityStatsAction } from '@/modules/contributors/contributor.actions';
 import { createActor, waitFor } from 'xstate';
+import { getInitialDonationContext } from '../utils/donation-amount';
 import { donationWizardMachine } from './donation-machine';
 
 jest.mock('@/modules/contributors/contributor.actions', () => ({
@@ -53,5 +55,67 @@ describe('donationWizardMachine currency', () => {
 		actor.send({ type: 'OPEN_FROM_STRIPE_RETURN', context: null, sessionId: 'cs_123', currency: 'CHF' });
 
 		expect(actor.getSnapshot().context.currency).toBe('CHF');
+	});
+});
+
+describe('donationWizardMachine community stats', () => {
+	const stats = { supporterCount: 1200, countryCount: 40 };
+
+	const holdStatsRequest = () => {
+		let resolveStats: ((value: Awaited<ReturnType<typeof getContributorCommunityStatsAction>>) => void) | undefined;
+		jest
+			.mocked(getContributorCommunityStatsAction)
+			.mockImplementationOnce(() => new Promise((resolve) => (resolveStats = resolve)));
+
+		return () => resolveStats?.({ success: true, data: stats });
+	};
+
+	it('shows the amount step at once and adds the stats when they arrive', async () => {
+		const finishLoading = holdStatsRequest();
+		const actor = createActor(donationWizardMachine).start();
+		actor.send({ type: 'OPEN', currency: 'CHF' });
+		actor.send({ type: 'SET_MONTHLY_INCOME', value: 8000 });
+
+		expect(actor.getSnapshot().matches('stepAmount')).toBe(true);
+		expect(actor.getSnapshot().context).toMatchObject({ monthlyIncome: 8000, communityStats: null });
+
+		finishLoading();
+		await waitFor(actor, (snapshot) => snapshot.context.communityStats !== null);
+		expect(actor.getSnapshot().matches('stepAmount')).toBe(true);
+		expect(actor.getSnapshot().context).toMatchObject({ monthlyIncome: 8000, communityStats: stats });
+	});
+
+	it('lets the donor move on before the stats arrive', () => {
+		holdStatsRequest();
+		const actor = createActor(donationWizardMachine).start();
+		actor.send({ type: 'OPEN', currency: 'CHF' });
+		actor.send({ type: 'SET_PRESET_AMOUNT', value: 50 });
+		actor.send({ type: 'SUBMIT' });
+		actor.send({ type: 'PROCEED_TO_PAYMENT' });
+
+		expect(actor.getSnapshot().matches('stepPayment')).toBe(true);
+	});
+
+	it('opens a resumed donation on its step before the stats arrive', () => {
+		holdStatsRequest();
+		const actor = createActor(donationWizardMachine).start();
+		actor.send({
+			type: 'RESUME',
+			context: { ...getInitialDonationContext('CHF'), selectedAmount: 50, paymentMethod: 'online' },
+			step: 'stepStripeCheckout',
+		});
+
+		expect(actor.getSnapshot().matches('stepStripeCheckout')).toBe(true);
+	});
+
+	it('drops stats that arrive after the wizard was closed', async () => {
+		const finishLoading = holdStatsRequest();
+		const actor = createActor(donationWizardMachine).start();
+		actor.send({ type: 'OPEN', currency: 'CHF' });
+		actor.send({ type: 'CLOSE' });
+		finishLoading();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		expect(actor.getSnapshot().context.communityStats).toBeNull();
 	});
 });

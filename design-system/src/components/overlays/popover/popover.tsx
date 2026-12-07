@@ -29,13 +29,33 @@ const PopoverTrigger = ({ ...props }: WithoutClassName<React.ComponentProps<type
 	return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />;
 };
 
+type PopoverContentProps = WithoutClassName<
+	Omit<React.ComponentProps<typeof PopoverPrimitive.Content>, 'asChild' | 'style'>
+> &
+	VariantProps<typeof popoverContentVariants> & {
+		/** CSS length, for example `min(20rem, 85vw)` */
+		maxWidth?: string;
+		/** CSS length, for example `60vh` */
+		maxHeight?: string;
+		/** Open and close animation duration in seconds */
+		animationDuration?: number;
+		/** Open and close animation delay in seconds */
+		animationDelay?: number;
+		touchAction?: React.CSSProperties['touchAction'];
+	};
+
 const PopoverContent = ({
 	variant,
 	align = 'center',
 	sideOffset = 4,
+	maxWidth,
+	maxHeight,
+	animationDuration,
+	animationDelay,
+	touchAction,
+	children,
 	...props
-}: WithoutClassName<React.ComponentProps<typeof PopoverPrimitive.Content>> &
-	VariantProps<typeof popoverContentVariants>) => {
+}: PopoverContentProps) => {
 	return (
 		<PopoverPrimitive.Portal>
 			<PopoverPrimitive.Content
@@ -43,8 +63,21 @@ const PopoverContent = ({
 				align={align}
 				sideOffset={sideOffset}
 				className={popoverContentVariants({ variant })}
+				asChild
 				{...props}
-			/>
+			>
+				<div
+					style={{
+						maxWidth,
+						maxHeight,
+						animationDuration: animationDuration === undefined ? undefined : `${animationDuration}s`,
+						animationDelay: animationDelay === undefined ? undefined : `${animationDelay}s`,
+						touchAction,
+					}}
+				>
+					{children}
+				</div>
+			</PopoverPrimitive.Content>
 		</PopoverPrimitive.Portal>
 	);
 };

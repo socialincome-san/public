@@ -1,17 +1,12 @@
-import { seedDatabase } from '@/lib/database/seed/run-seed';
-import { test } from '@playwright/test';
+import { test } from '../../test';
 import { expectToHaveScreenshot } from '../../utils';
 
-test.beforeEach(async () => {
-	await seedDatabase();
-});
-
-test('portal home-page matches screenshot', async ({ page }) => {
+test('portal home: page matches screenshot', async ({ page }) => {
 	await page.goto('/portal');
 	await expectToHaveScreenshot(page);
 });
 
-test('country list in create program wizard matches screenshot', async ({ page }) => {
+test('portal home: country list of the create program wizard matches screenshot', async ({ page }) => {
 	await page.goto('/portal');
 
 	await page.getByTestId('create-program-modal-trigger').click();
@@ -22,9 +17,10 @@ test('country list in create program wizard matches screenshot', async ({ page }
 	}
 
 	await page.getByRole('dialog').evaluate((element) => {
-		const dialog = element as HTMLElement;
-		dialog.style.maxHeight = 'none';
-		dialog.style.overflow = 'visible';
+		if (element instanceof HTMLElement) {
+			element.style.maxHeight = 'none';
+			element.style.overflow = 'visible';
+		}
 	});
 	// The table scrolls inside a frame of limited height: lifting every limit puts all rows in the screenshot
 	await page.getByTestId('country-table').evaluate((element) => {

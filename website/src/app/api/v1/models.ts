@@ -1,7 +1,7 @@
 import { Currency } from '@/generated/prisma/enums';
 import { z } from 'zod';
 
-const currencyEnum = z.enum(Object.values(Currency) as [string, ...string[]]);
+const currencyEnum = z.enum(Object.values(Currency));
 
 const Phone = z.object({
 	id: z.string(),
