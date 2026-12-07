@@ -26,10 +26,10 @@ export const Breadcrumb = ({ links: rawLinks, layout = 'page', aside }: Props) =
 	const locale = useLocale();
 	const links = rawLinks.map((link) => ({ ...link, label: formatLabel(link.label, locale) }));
 	const nav = aside ? (
-		// On a phone both do not fit on one line: the aside goes below, or the links would shrink to "…"
-		<div className="flex flex-wrap items-center justify-between gap-4 sm:flex-nowrap">
-			{/* A flex item cannot get narrower than its content, so a long title would never be shortened */}
-			<div className="min-w-0">
+		// Below lg the aside (e.g. the Community ticker) leaves too little room on one line: it goes below, or the links would shrink to "…"
+		<div className="flex flex-wrap items-center justify-between gap-4 lg:flex-nowrap">
+			{/* min-w-0 lets a long title shorten; w-full gives the links a width that does not depend on their own, already shortened, labels */}
+			<div className="w-full min-w-0">
 				<BreadcrumbNav links={links} />
 			</div>
 			{aside}
