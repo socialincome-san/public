@@ -821,16 +821,6 @@ const processChargeEvent = async (charge: StripeApiCharge): Promise<Result<Strip
 			return resultFail('Stripe charge has an unsupported currency');
 		}
 
-		const contributionData: StripeContributionCreateData = {
-			contributorId: contributor.id,
-			amount: fullCharge.amount / 100,
-			currency: chargeCurrency,
-			amountChf: extractAmountChf(fullCharge),
-			feesChf: extractFeesChf(fullCharge),
-			status: constructContributionStatus(fullCharge.status),
-			campaignId,
-			createdAt: new Date(fullCharge.created * 1000),
-		};
 		const checkoutSessionResult = await resolveStripeCheckoutSessionIdForCharge(
 			fullCharge,
 			stripeSubscription?.id ?? null,
@@ -842,20 +832,32 @@ const processChargeEvent = async (charge: StripeApiCharge): Promise<Result<Strip
 				error: checkoutSessionResult.error,
 			});
 		}
-		const checkoutSessionId = checkoutSessionResult.success ? checkoutSessionResult.data : null;
-		const balanceTransaction = getStripeBalanceTransaction(fullCharge.balance_transaction);
-		const paymentEventData: PaymentEventCreateData = {
-			type: PaymentEventType.stripe,
-			transactionId: fullCharge.id,
-			metadata: {
-				chargeId: fullCharge.id,
-				customerId: fullCharge.customer,
-				paymentIntentId: fullCharge.payment_intent,
-				balanceTransactionId: balanceTransaction?.id,
-				...(checkoutSessionId ? { checkoutSessionId } : {}),
-			},
+		const writeContext: StripeChargeWriteContext = {
+			contributorId: contributor.id,
+			campaignId,
+			currency: chargeCurrency,
+			checkoutSessionId: checkoutSessionResult.success ? checkoutSessionResult.data : null,
 		};
-		const contributionResult = await upsertFromStripeEvent(stripeWebhookAudit, contributionData, paymentEventData);
+		const writeData = toStripeChargeWriteData(fullCharge, writeContext);
+		let contributionResult = await upsertFromStripeEvent(
+			stripeWebhookAudit,
+			writeData.contributionData,
+			writeData.paymentEventData,
+		);
+		if (!contributionResult.success && contributionResult.status === 409) {
+			// A parallel webhook for this charge (charge.succeeded and charge.updated arrive within seconds) stored it
+			// first, possibly from a newer snapshot than ours. Update from a fresh one so we never overwrite it with stale data.
+			const freshChargeResult = await retrieveStripeCharge(fullCharge.id);
+			if (!freshChargeResult.success) {
+				return freshChargeResult;
+			}
+			const freshWriteData = toStripeChargeWriteData(freshChargeResult.data, writeContext);
+			contributionResult = await upsertFromStripeEvent(
+				stripeWebhookAudit,
+				freshWriteData.contributionData,
+				freshWriteData.paymentEventData,
+			);
+		}
 		if (!contributionResult.success) {
 			console.error(contributionResult.error);
 
@@ -1321,6 +1323,40 @@ const createCheckoutSession = async (input: {
 		url: result.data.url,
 	});
 };
+
+type StripeChargeWriteContext = {
+	contributorId: string;
+	campaignId: string;
+	currency: StripeContributionCreateData['currency'];
+	checkoutSessionId: string | null;
+};
+
+const toStripeChargeWriteData = (
+	charge: StripeApiCharge,
+	{ contributorId, campaignId, currency, checkoutSessionId }: StripeChargeWriteContext,
+): { contributionData: StripeContributionCreateData; paymentEventData: PaymentEventCreateData } => ({
+	contributionData: {
+		contributorId,
+		amount: charge.amount / 100,
+		currency,
+		amountChf: extractAmountChf(charge),
+		feesChf: extractFeesChf(charge),
+		status: constructContributionStatus(charge.status),
+		campaignId,
+		createdAt: new Date(charge.created * 1000),
+	},
+	paymentEventData: {
+		type: PaymentEventType.stripe,
+		transactionId: charge.id,
+		metadata: {
+			chargeId: charge.id,
+			customerId: charge.customer,
+			paymentIntentId: charge.payment_intent,
+			balanceTransactionId: getStripeBalanceTransaction(charge.balance_transaction)?.id,
+			...(checkoutSessionId ? { checkoutSessionId } : {}),
+		},
+	},
+});
 
 // undefined when the charge has no payment intent or Stripe could not list its sessions.
 const listCheckoutSessionsForCharge = async (charge: StripeApiCharge): Promise<StripeApiCheckoutSession[] | undefined> => {

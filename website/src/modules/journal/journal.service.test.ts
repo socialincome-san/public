@@ -26,6 +26,7 @@ const mockGetAllPersons = jest.fn();
 const mockGetPersonContributions = jest.fn();
 const mockGetPersonAssessments = jest.fn();
 const mockGetPullRequestContributions = jest.fn();
+const mockGetPersonDocuments = jest.fn();
 
 jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({
 	getOverviewAuthors: mockGetOverviewAuthors,
@@ -56,6 +57,7 @@ jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({
 jest.mock('@/modules/community/community.cache', () => ({
 	getPersonContributions: mockGetPersonContributions,
 	getPersonAssessments: mockGetPersonAssessments,
+	getPersonDocuments: mockGetPersonDocuments,
 }));
 
 jest.mock('@/modules/github/github.cache', () => ({
@@ -134,6 +136,7 @@ beforeEach(() => {
 	mockGetAllPersons.mockResolvedValue({ success: true, data: [] });
 	mockGetPersonContributions.mockResolvedValue({ success: true, data: [] });
 	mockGetPersonAssessments.mockResolvedValue({ success: true, data: [] });
+	mockGetPersonDocuments.mockResolvedValue({ success: true, data: [] });
 });
 
 describe('getJournalOverviewPageData', () => {

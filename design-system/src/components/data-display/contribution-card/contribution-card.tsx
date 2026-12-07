@@ -14,6 +14,8 @@ const INITIAL_COUNT_PHONE = 2;
 const WIDE_QUERY = '(min-width: 40rem)';
 
 type ContributionCardItem = {
+	// Identifies the item when two share a title and link
+	id?: string;
 	title: string;
 	href: string;
 	// Opens in a new tab
@@ -109,7 +111,7 @@ export const ContributionCard = ({
 			<ul className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,420px),1fr))] gap-x-12 sm:mt-6">
 				{visibleItems.map((item, index) => (
 					<li
-						key={`${item.href}-${item.title}`}
+						key={item.id ?? `${item.href}-${item.title}`}
 						className={cn(
 							'border-border flex items-center justify-between gap-4 border-t py-2.5 sm:py-3.5',
 							isInitial && index >= INITIAL_COUNT_PHONE && 'max-sm:hidden',

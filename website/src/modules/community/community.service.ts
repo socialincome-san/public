@@ -10,6 +10,8 @@ import {
 	formatStoryblokUrl,
 	getArticleAuthors,
 	getArticleTitle,
+	getDocumentAuthorUuids,
+	getDocumentYear,
 	getPersonAvatarSrc,
 	getPersonDisplayName,
 	getRoleLabel,
@@ -22,6 +24,7 @@ import {
 	getCommunityGlobals,
 	getCommunityPages,
 	getContributionAreaLabels,
+	getDocuments,
 	getLocalPartners,
 	getPrimaryRoleLabels,
 } from '@/modules/storyblok-content/storyblok-content.cache';
@@ -33,6 +36,7 @@ import type {
 	PersonAssessment,
 	PersonAssessmentRole,
 	PersonContribution,
+	PersonDocument,
 } from './community.types';
 
 const ARTICLE_IMAGE_SIZE = 128;
@@ -238,5 +242,35 @@ export const getPersonAssessments = async (
 				},
 			];
 		}),
+	);
+};
+
+export const getPersonDocuments = async (personUuid: string, language: string): Promise<Result<PersonDocument[]>> => {
+	const documentsResult = await getDocuments(language);
+	if (!documentsResult.success) {
+		return resultFail('Could not load the person documents.');
+	}
+
+	return resultOk(
+		documentsResult.data
+			.flatMap((story) => {
+				// Like the downloads page, leave out documents without a file: there is nothing to link to
+				const files = story.content.files?.filter(({ file }) => file.filename) ?? [];
+				const file = files.find((documentFile) => documentFile.language.split('+').includes(language)) ?? files[0];
+				if (!file?.file.filename || !getDocumentAuthorUuids(story).includes(personUuid)) {
+					return [];
+				}
+
+				return [
+					{
+						id: story.uuid,
+						title: story.content.title ?? story.name,
+						href: file.file.filename,
+						year: getDocumentYear(story),
+					},
+				];
+			})
+			.sort((a, b) => b.year - a.year || a.title.localeCompare(b.title))
+			.map(({ id, title, href }) => ({ id, title, href })),
 	);
 };

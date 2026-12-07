@@ -1,5 +1,6 @@
 import {
 	constructStripeWebhookEvent,
+	getStripeBalanceTransaction,
 	listStripeCheckoutSessionsByPaymentIntent,
 	resolveStripeCheckoutSessionIdForCharge,
 	retrieveStripeCharge,
@@ -8,7 +9,10 @@ import {
 } from '@/integrations/stripe/stripe.integration';
 import { getFallbackCampaign } from '@/modules/campaigns/campaign.service';
 import { upsertFromStripeEvent } from '@/modules/contributions/contribution.service';
-import { getOrCreateContributorWithFirebaseAuth } from '@/modules/contributors/contributor.service';
+import {
+	findContributorByStripeCustomerOrEmail,
+	getOrCreateContributorWithFirebaseAuth,
+} from '@/modules/contributors/contributor.service';
 import { syncStripeSubscription } from '@/modules/subscriptions/subscription.service';
 import { handleWebhookEvent } from './stripe-payment.service';
 
@@ -78,11 +82,13 @@ jest.mock('@/modules/users/user.service', () => ({
 
 const mockConstructStripeWebhookEvent: jest.Mock = jest.mocked(constructStripeWebhookEvent);
 const mockRetrieveStripeCharge: jest.Mock = jest.mocked(retrieveStripeCharge);
+const mockGetStripeBalanceTransaction: jest.Mock = jest.mocked(getStripeBalanceTransaction);
 const mockRetrieveStripeCustomer: jest.Mock = jest.mocked(retrieveStripeCustomer);
 const mockListStripeCheckoutSessionsByPaymentIntent: jest.Mock = jest.mocked(listStripeCheckoutSessionsByPaymentIntent);
 const mockRetrieveStripeSubscriptionForCharge: jest.Mock = jest.mocked(retrieveStripeSubscriptionForCharge);
 const mockResolveStripeCheckoutSessionIdForCharge: jest.Mock = jest.mocked(resolveStripeCheckoutSessionIdForCharge);
 const mockGetOrCreateContributorWithFirebaseAuth: jest.Mock = jest.mocked(getOrCreateContributorWithFirebaseAuth);
+const mockFindContributorByStripeCustomerOrEmail: jest.Mock = jest.mocked(findContributorByStripeCustomerOrEmail);
 const mockGetFallbackCampaign: jest.Mock = jest.mocked(getFallbackCampaign);
 const mockSyncStripeSubscription: jest.Mock = jest.mocked(syncStripeSubscription);
 const mockUpsertFromStripeEvent = jest.mocked(upsertFromStripeEvent);
@@ -120,6 +126,7 @@ describe('checkout session ID on Stripe payment events', () => {
 
 	beforeEach(() => {
 		jest.clearAllMocks();
+		mockGetStripeBalanceTransaction.mockImplementation((value: unknown) => value ?? undefined);
 		mockRetrieveStripeCustomer.mockResolvedValue({
 			success: true,
 			data: { id: 'cus_1', email: 'donor@example.org', name: 'Ada Lovelace' },
@@ -221,6 +228,45 @@ describe('checkout session ID on Stripe payment events', () => {
 		expect(consoleWarn).toHaveBeenCalledWith(expect.any(String), {
 			chargeId: 'ch_one_time',
 			error: 'Could not list Stripe checkout sessions',
+		});
+	});
+
+	test('updates from a freshly retrieved charge when a parallel webhook stored the charge first', async () => {
+		const staleCharge = { ...oneTimeCharge, status: 'pending', balance_transaction: null };
+		const freshCharge = { ...oneTimeCharge, balance_transaction: { id: 'txn_1', amount: 5000, fee: 175 } };
+		mockFindContributorByStripeCustomerOrEmail.mockResolvedValue({ success: true, data: { id: 'contributor_1' } });
+		mockResolveStripeCheckoutSessionIdForCharge.mockResolvedValue({ success: true, data: 'cs_one_time' });
+		mockUpsertFromStripeEvent.mockResolvedValueOnce({
+			success: false,
+			error: 'Stripe payment event already exists',
+			status: 409,
+		});
+
+		mockConstructStripeWebhookEvent.mockReturnValue({
+			success: true,
+			data: { type: 'charge.updated', data: { object: staleCharge } },
+		});
+		mockRetrieveStripeCharge
+			.mockResolvedValueOnce({ success: true, data: staleCharge })
+			.mockResolvedValueOnce({ success: true, data: freshCharge });
+
+		expect(await handleWebhookEvent('body', 'signature', 'whsec_test')).toEqual(written);
+		expect(mockRetrieveStripeCharge).toHaveBeenCalledTimes(2);
+		expect(mockUpsertFromStripeEvent).toHaveBeenCalledTimes(2);
+		expect(mockUpsertFromStripeEvent.mock.calls[0][1]).toMatchObject({ status: 'pending', feesChf: 0 });
+		expect(mockUpsertFromStripeEvent.mock.calls[1][1]).toMatchObject({
+			status: 'succeeded',
+			amountChf: 50,
+			feesChf: 1.75,
+			contributorId: 'contributor_1',
+			campaignId: 'campaign_1',
+		});
+		expect(mockUpsertFromStripeEvent.mock.calls[1][2].metadata).toEqual({
+			chargeId: 'ch_one_time',
+			customerId: 'cus_1',
+			paymentIntentId: 'pi_one_time',
+			balanceTransactionId: 'txn_1',
+			checkoutSessionId: 'cs_one_time',
 		});
 	});
 });
