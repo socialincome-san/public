@@ -19,7 +19,7 @@ export type SiteMenuGroup = {
 	label: string;
 	links: SiteMenuLink[];
 	overview?: SiteMenuOverview;
-	// Plain secondary text under the label, such as a key figure
+	// Plain secondary text under the label, such as a key figure; only the desktop menu shows it
 	note?: string;
 	illustrationSrc?: string;
 };

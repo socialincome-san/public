@@ -21,7 +21,6 @@ export type SiteMenuMobileLabels = {
 
 // Icons follow one rule: a chevron opens the next menu level, an arrow leads to a page
 const rowLinkStyles = {
-	title: 'justify-between gap-2 text-sm font-bold',
 	item: 'text-muted-foreground justify-between gap-2 font-medium',
 	// Like the inline arrow links of the desktop dropdown footer: the arrow follows the label
 	secondary: 'text-muted-foreground gap-1.5 text-sm font-bold',
@@ -191,21 +190,7 @@ export const SiteMenuMobile = ({
 
 										{activeDropdown.groups.map((group) => (
 											<div key={group.id} className="mb-6">
-												<h3>
-													{group.overview ? (
-														<RowLink
-															href={group.overview.href}
-															onClick={closeMenu}
-															variant="title"
-															current={isCurrentHref(group.overview.href, currentHref)}
-														>
-															{group.label}
-														</RowLink>
-													) : (
-														<span className="flex min-h-11 items-center text-sm font-bold">{group.label}</span>
-													)}
-												</h3>
-												{group.note && <p className="text-muted-foreground mb-2 text-sm">{group.note}</p>}
+												<h3 className="flex min-h-11 items-center text-sm font-bold">{group.label}</h3>
 												<ul className="divide-foreground/12 border-foreground/12 divide-y border-y">
 													{group.links.map((link) => (
 														<li key={link.id}>
@@ -221,6 +206,19 @@ export const SiteMenuMobile = ({
 														</li>
 													))}
 												</ul>
+												{/* Like the desktop dropdown: the overview follows the group's links */}
+												{group.overview && (
+													<div className="mt-2">
+														<RowLink
+															href={group.overview.href}
+															onClick={closeMenu}
+															variant="secondary"
+															current={isCurrentHref(group.overview.href, currentHref)}
+														>
+															{group.overview.label}
+														</RowLink>
+													</div>
+												)}
 											</div>
 										))}
 
