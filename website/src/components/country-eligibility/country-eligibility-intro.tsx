@@ -1,3 +1,4 @@
+import type { CountryEligibilityContact } from '@/components/country-eligibility/country-eligibility-contact';
 import { COUNTRY_CONDITION_KEYS, meetsAllConditions } from '@/components/create-program-wizard/step-1/country-conditions';
 import { CountryCondition, type CountryEligibilityRow } from '@/modules/countries/country.types';
 import { BreakdownList, BreakdownRow } from '@socialincome/design-system/data-display/breakdown-list/breakdown-list';
@@ -16,17 +17,19 @@ const CONDITION_TEXT_KEYS = {
 type Props = {
 	rows: CountryEligibilityRow[];
 	// The person who maintains the data
-	contact?: { name: string; href: string; imageSrc?: string };
+	contact?: CountryEligibilityContact;
+	// 1 on its own page, 2 as a block inside a page that has its own h1
+	headingLevel?: 1 | 2;
 };
 
-export const CountryEligibilityIntro = async ({ rows, contact }: Props) => {
+export const CountryEligibilityIntro = async ({ rows, contact, headingLevel = 2 }: Props) => {
 	const t = await getTranslations('create-program-wizard');
 	const total = rows.length;
 
 	return (
 		<SplitSection
 			headline={t.rich('country_eligibility_page.headline', { b: (chunks) => <strong>{chunks}</strong> })}
-			headingLevel={1}
+			headingLevel={headingLevel}
 			description={`${t('country_eligibility_page.lead')}\n\n${t('country_eligibility_page.note')}`}
 			intro={
 				contact && (
@@ -41,7 +44,7 @@ export const CountryEligibilityIntro = async ({ rows, contact }: Props) => {
 		>
 			<SplitSectionCard
 				title={t('country_eligibility_page.review_title')}
-				headingLevel={2}
+				headingLevel={headingLevel === 1 ? 2 : 3}
 				status={{
 					text: t('country_eligibility_page.eligible_summary', {
 						eligible: rows.filter(meetsAllConditions).length,
