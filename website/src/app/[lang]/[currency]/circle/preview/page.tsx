@@ -1,6 +1,6 @@
 import { DefaultPageProps } from '@/app/[lang]/[currency]';
 import { StoryblokPreviewPage } from '@/components/storyblok/storyblok-preview-page';
-import { getWebsiteBasePath, toWebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
+import { getWebsiteBasePath, toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
 import { getCirclesOverviewStoryPath, WEBSITE_CIRCLE_PATH_SEGMENT } from '@/lib/storyblok/storyblok-paths';
 
 type PreviewPageProps = DefaultPageProps & {
@@ -14,7 +14,7 @@ export default async function CirclesOverviewPreviewRoute({ params, searchParams
 	return (
 		<StoryblokPreviewPage
 			storyPath={getCirclesOverviewStoryPath()}
-			lang={lang as WebsiteLanguage}
+			lang={toWebsiteLanguage(lang)}
 			currency={toWebsiteCurrency(currency)}
 			previewRoutePath={`${getWebsiteBasePath(lang, toWebsiteCurrency(currency))}/${WEBSITE_CIRCLE_PATH_SEGMENT}/preview`}
 			searchParams={resolvedSearchParams}

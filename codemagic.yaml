@@ -5,7 +5,7 @@ definitions:
 
   env_versions: &env_versions
     # Flutter version is managed by FVM (Flutter Version Manager) and specified in .fvmrc
-    xcode: 26.6
+    xcode: 27.2
     java: 21
 
   scripts:

@@ -97,6 +97,9 @@ export const CountriesSectionClient = ({
 				? activeSegmentId
 				: null;
 	const activeSegment = segments.find((segment) => segment.id === resolvedActiveSegmentId);
+	const legendStyle: CSSProperties & Record<'--legend-rows', number> = {
+		'--legend-rows': Math.max(1, Math.ceil(segments.length / 2)),
+	};
 	const hasOtherCountries = otherCountries.length > 0;
 	const unitBars = segments.flatMap((segment) =>
 		Array.from({ length: segment.unitCount }, (_, index) => ({
@@ -183,7 +186,7 @@ export const CountriesSectionClient = ({
 					</div>
 					<ul
 						className="grid grid-cols-1 gap-1 sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-[repeat(var(--legend-rows),auto)] sm:gap-x-8"
-						style={{ '--legend-rows': Math.max(1, Math.ceil(segments.length / 2)) } as CSSProperties}
+						style={legendStyle}
 					>
 						{segments.map((segment) => {
 							const isActive = resolvedActiveSegmentId === segment.id;

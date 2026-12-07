@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import { SurveyStatus } from '@/generated/prisma/enums';
 import { signInWithEmailAndPassword } from '@/lib/firebase/client-auth';
 import { useAuth } from '@/lib/firebase/hooks/use-auth';
@@ -60,13 +59,16 @@ export const useSurvey = () => {
 	};
 
 	const saveSurvey = async (surveyId: string, survey: Model, status: SurveyStatus, retryCount = 0) => {
-		const data = survey.data as Record<string, unknown> & { pageNo?: number };
-		data.pageNo = survey.currentPageNo;
+		const answers: unknown = survey.data;
+		const data = {
+			...(typeof answers === 'object' && answers !== null ? answers : {}),
+			pageNo: survey.currentPageNo,
+		};
 		try {
 			const saveResult = await saveSurveyChangesAction({
 				surveyId,
 				input: {
-					data: data as typeof survey.data,
+					data,
 					status: status,
 					completedAt: status === SurveyStatus.completed ? now() : null,
 				},

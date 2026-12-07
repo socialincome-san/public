@@ -2,7 +2,7 @@ import type { DefaultLayoutProps } from '@/app/[lang]/[currency]';
 import { getPageMetadata } from '@/app/[lang]/[currency]/page-metadata';
 import type { AnySearchParams } from '@/app/page-props';
 import { JournalOverview } from '@/components/storyblok/journal/journal-overview';
-import { toWebsiteCurrency, type WebsiteLanguage } from '@/lib/i18n/utils';
+import { toWebsiteCurrency, toWebsiteLanguage, type WebsiteLanguage } from '@/lib/i18n/utils';
 import { getJournalOverviewPageData } from '@/modules/journal/journal.cache';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -13,7 +13,7 @@ type JournalOverviewPageProps = {
 };
 
 export const generateMetadata = async ({ params }: DefaultLayoutProps) => {
-	const lang = (await params).lang as WebsiteLanguage;
+	const lang = toWebsiteLanguage((await params).lang);
 	const t = await getTranslations({ locale: lang, namespace: 'website-journal' });
 
 	return getPageMetadata(lang, 'journal', {

@@ -53,8 +53,13 @@ const formatTableError = (error: string): string => {
 	const raw = error.replace(DATA_TABLE_FETCH_PREFIX_REGEX, '').trim();
 	if (raw.startsWith('{') && raw.endsWith('}')) {
 		try {
-			const parsed = JSON.parse(raw) as { name?: string };
-			if (parsed.name === 'PrismaClientValidationError') {
+			const parsed: unknown = JSON.parse(raw);
+			if (
+				typeof parsed === 'object' &&
+				parsed !== null &&
+				'name' in parsed &&
+				parsed.name === 'PrismaClientValidationError'
+			) {
 				return 'The current search or filter is invalid. Please adjust your query and try again.';
 			}
 		} catch {
@@ -96,7 +101,7 @@ export default function DataTable<Row extends RowData>({
 					id: 'id',
 					header: 'ID',
 					accessorFn: (row: Row) => {
-						const value = (row as { id?: unknown }).id;
+						const value: unknown = typeof row === 'object' && row !== null && 'id' in row ? row.id : undefined;
 						if (typeof value === 'string' || typeof value === 'number') {
 							return String(value);
 						}
@@ -122,7 +127,7 @@ export default function DataTable<Row extends RowData>({
 	const displayedData = data;
 	const isDatasetEmpty = activeQuery ? activeQuery.totalRows === 0 : data.length === 0;
 	const isEmpty = displayedData.length === 0;
-	const resolvedSearchKeys = (searchKeys as string[] | undefined)?.filter(Boolean) ?? [];
+	const resolvedSearchKeys = searchKeys?.flatMap((key) => (typeof key === 'string' && key.length > 0 ? [key] : [])) ?? [];
 	const showControls = !error;
 
 	const onSearchChange = (value: string) => {
@@ -165,7 +170,7 @@ export default function DataTable<Row extends RowData>({
 					options: filter.options,
 					onChange: (value) => {
 						const patch: Partial<TableQueryState> = { page: 1 };
-						patch[filter.queryKey] = value as never;
+						patch[filter.queryKey] = value;
 						onQueryChange(patch, filter.type === 'text' ? { debounceMs: 300 } : undefined);
 					},
 				}))

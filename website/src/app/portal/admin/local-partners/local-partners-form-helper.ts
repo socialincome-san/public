@@ -1,6 +1,6 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
-import { mapContactFormFields } from '@/components/dynamic-form/contact-form-input-mapper';
-import { FormField } from '@/components/dynamic-form/dynamic-form';
+import { mapContactFormFieldsWithRequiredEmail } from '@/components/dynamic-form/contact-form-input-mapper';
+import type { ContactFormFields } from '@/components/dynamic-form/contact-form-schemas';
+import { requireFormValue } from '@/components/dynamic-form/helper';
 import { type LocalPartnerCreateInput, type LocalPartnerUpdateInput } from '@/modules/local-partners/local-partner.schemas';
 import type { LocalPartnerPayload } from '@/modules/local-partners/local-partner.types';
 import { LocalPartnerFormSchema } from './local-partners-form';
@@ -8,25 +8,25 @@ import { LocalPartnerFormSchema } from './local-partners-form';
 export const buildUpdateLocalPartnerInput = (
 	schema: LocalPartnerFormSchema,
 	localPartner: LocalPartnerPayload,
-	contactFields: Record<string, FormField>,
+	contactFields: ContactFormFields,
 ): LocalPartnerUpdateInput => {
 	return {
 		id: localPartner.id,
-		name: schema.fields.name.value,
-		slug: schema.fields.slug.value,
+		name: requireFormValue(schema.fields.name),
+		slug: requireFormValue(schema.fields.slug),
 		focuses: schema.fields.focuses.value ?? [],
-		contact: mapContactFormFields(contactFields, { email: 'required' }),
+		contact: mapContactFormFieldsWithRequiredEmail(contactFields),
 	};
 };
 
 export const buildCreateLocalPartnerInput = (
 	schema: LocalPartnerFormSchema,
-	contactFields: Record<string, FormField>,
+	contactFields: ContactFormFields,
 ): LocalPartnerCreateInput => {
 	return {
-		name: schema.fields.name.value,
-		slug: schema.fields.slug.value,
+		name: requireFormValue(schema.fields.name),
+		slug: requireFormValue(schema.fields.slug),
 		focuses: schema.fields.focuses.value ?? [],
-		contact: mapContactFormFields(contactFields, { email: 'required' }),
+		contact: mapContactFormFieldsWithRequiredEmail(contactFields),
 	};
 };

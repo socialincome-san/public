@@ -50,7 +50,7 @@ const matchesRole = (person: ISbStoryData<Person>, selectedRoles: string[]) =>
 	selectedRoles.length === 0 || personHasRole(person, selectedRoles);
 
 const matchesStatus = (person: ISbStoryData<Person>, selectedStatuses: PersonStatus[]) =>
-	selectedStatuses.length === 0 || selectedStatuses.includes(person.content.volunteerStatus as PersonStatus);
+	selectedStatuses.length === 0 || selectedStatuses.some((status) => status === person.content.volunteerStatus);
 
 const matchesCountry = (person: ISbStoryData<Person>, selectedCountries: string[]) =>
 	selectedCountries.length === 0 || selectedCountries.includes(getPersonCountryCode(person));

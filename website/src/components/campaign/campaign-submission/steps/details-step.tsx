@@ -307,7 +307,6 @@ export const DetailsStep = ({
 								ariaLabel={labels.campaignBackground}
 							/>
 						) : (
-							/* eslint-disable-next-line @next/next/no-img-element -- Storyblok CDN preview */
 							<img src={previewSrc} alt="" className="size-full object-cover" />
 						)}
 						{imageSelection?.type === 'upload' ? (
@@ -341,7 +340,6 @@ export const DetailsStep = ({
 							onClick={() => inputRef.current?.click()}
 						>
 							{previewUrl && imageSelection?.type === 'upload' ? (
-								/* eslint-disable-next-line @next/next/no-img-element -- local object URL preview */
 								<img src={previewUrl} alt="" className="absolute inset-0 size-full rounded-xl object-cover" />
 							) : (
 								<>
@@ -379,7 +377,6 @@ export const DetailsStep = ({
 								role="radio"
 								onClick={() => onSelectDefaultImage(image.id)}
 							>
-								{/* eslint-disable-next-line @next/next/no-img-element -- Storyblok CDN thumbnail */}
 								<img src={image.url} alt={image.alt ?? ''} className="size-full object-cover" />
 								{selected ? (
 									<span className="bg-primary absolute top-1 right-1 flex size-5 items-center justify-center rounded-full text-white">

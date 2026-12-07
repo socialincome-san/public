@@ -1,5 +1,7 @@
 import { getPageMetadata } from '@/app/[lang]/[currency]/page-metadata';
+import type { Campaign } from '@/generated/storyblok/types/109655/storyblok-components';
 import { mainWebsiteLanguages, type WebsiteLanguage } from '@/lib/i18n/utils';
+import { assetFixture, createStoryFixture } from '@/lib/storyblok/story-fixture';
 import { WEBSITE_ORIGIN } from '@/lib/utils/metadata-image';
 import { getCampaigns, getPublishedPageLinks } from '@/modules/storyblok-content/storyblok-content.cache';
 import type { StoryblokPublishedLink } from '@/modules/storyblok-content/storyblok-content.types';
@@ -54,11 +56,22 @@ const links: StoryblokPublishedLink[] = [
 	...['login', 'auth', 'dashboard', 'dashboard/contributions'].map((slug) => page(`pages/${slug}`)),
 ];
 
-const campaign = (slug: string, content: { public?: boolean; approved?: boolean; portalSlug?: string }) => ({
-	slug,
-	full_slug: `pages/campaigns/${slug}`,
-	content: { portalSlug: slug, ...content },
-});
+const campaign = (slug: string, content: Pick<Campaign, 'public' | 'approved'> & { portalSlug?: string }) =>
+	createStoryFixture<Campaign>({
+		slug,
+		full_slug: `pages/campaigns/${slug}`,
+		content: {
+			portalSlug: slug,
+			title: slug,
+			description: 'Description',
+			primaryImage: assetFixture,
+			creatorName: 'Creator',
+			quote: 'Quote',
+			component: 'Campaign',
+			_uid: slug,
+			...content,
+		},
+	});
 
 const campaigns = [
 	campaign('listed', { public: true, approved: true }),
@@ -84,8 +97,7 @@ const getSitemap = async () => {
 	jest.mocked(getPublishedPageLinks).mockResolvedValue({ success: true, data: links });
 	jest.mocked(getCampaigns).mockResolvedValue({
 		success: true,
-		// Only the slugs and the visibility fields are read
-		data: campaigns as never,
+		data: campaigns,
 	});
 
 	return sitemap();

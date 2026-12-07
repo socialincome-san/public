@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
+import { requireFormValue } from '@/components/dynamic-form/helper';
 import type { SurveyCreateInput, SurveyUpdateInput } from '@/modules/surveys/survey.schemas';
 import type { SurveyPayload } from '@/modules/surveys/survey.types';
 import { SurveyFormSchema } from './survey-form';
@@ -11,13 +11,13 @@ export const buildCreateSurveyInput = (schema: SurveyFormSchema): SurveyCreateIn
 	const dueAtValue = schema.fields.dueAt.value;
 
 	return {
-		name: schema.fields.name.value,
-		recipientId: schema.fields.recipientId.value,
-		questionnaire: schema.fields.questionnaire.value,
-		language: schema.fields.language.value,
+		name: requireFormValue(schema.fields.name),
+		recipientId: requireFormValue(schema.fields.recipientId),
+		questionnaire: requireFormValue(schema.fields.questionnaire),
+		language: requireFormValue(schema.fields.language),
 		dueAt: toDateOrNow(dueAtValue),
-		status: schema.fields.status.value,
-		accessEmail: schema.fields.accessEmail.value,
+		status: requireFormValue(schema.fields.status),
+		accessEmail: requireFormValue(schema.fields.accessEmail),
 		accessPw: `${schema.fields.accessPw.value ?? ''}`.trim(),
 	};
 };
@@ -28,13 +28,13 @@ export const buildUpdateSurveyInput = (schema: SurveyFormSchema, existing: Surve
 
 	return {
 		id: existing.id,
-		name: schema.fields.name.value,
-		recipientId: schema.fields.recipientId.value,
-		questionnaire: schema.fields.questionnaire.value,
-		language: schema.fields.language.value,
+		name: requireFormValue(schema.fields.name),
+		recipientId: requireFormValue(schema.fields.recipientId),
+		questionnaire: requireFormValue(schema.fields.questionnaire),
+		language: requireFormValue(schema.fields.language),
 		dueAt: toDateOrNow(dueAtValue),
-		status: schema.fields.status.value,
-		accessEmail: schema.fields.accessEmail.value,
+		status: requireFormValue(schema.fields.status),
+		accessEmail: requireFormValue(schema.fields.accessEmail),
 		accessPw: nextAccessPassword === '' ? undefined : nextAccessPassword,
 	};
 };

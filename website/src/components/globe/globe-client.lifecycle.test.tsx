@@ -7,7 +7,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { GlobeClient } from './globe-client';
 import { createGlobeRenderer, type GlobeRendererHandle } from './globe-renderer';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 jest.mock('@/lib/hooks/use-prefers-reduced-motion');
 jest.mock('@/lib/country-geojson');
