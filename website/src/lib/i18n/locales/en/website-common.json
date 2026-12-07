@@ -562,6 +562,10 @@
 		"decline": "Decline",
 		"settings": "Cookie settings"
 	},
+	"announcement": {
+		"label": "Announcement",
+		"dismiss": "Close announcement"
+	},
 	"video-carousel": {
 		"show-video": "Show video {index}"
 	},

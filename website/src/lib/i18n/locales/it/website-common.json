@@ -562,6 +562,10 @@
 		"decline": "Rifiuta",
 		"settings": "Impostazioni dei cookie"
 	},
+	"announcement": {
+		"label": "Avviso",
+		"dismiss": "Chiudi l'avviso"
+	},
 	"video-carousel": {
 		"show-video": "Mostra il video {index}"
 	},
