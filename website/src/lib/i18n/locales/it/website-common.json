@@ -86,7 +86,7 @@
 		"recipient-waiting-singular": "beneficiario in attesa",
 		"recipient-waiting-plural": "beneficiari in attesa",
 		"candidates-ready-to-enroll": "{count, plural, one {{count} candidato pronto per l'iscrizione} other {{count} candidati pronti per l'iscrizione}}",
-		"no-candidates": "Al momento non ci sono candidati",
+		"no-candidates": "Nessun candidato in attesa di finanziamento",
 		"about": "Informazioni su",
 		"view-details": "Vedi dettagli",
 		"teaser-title": "Radicati a livello locale.",

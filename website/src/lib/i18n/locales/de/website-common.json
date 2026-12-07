@@ -86,7 +86,7 @@
 		"recipient-waiting-singular": "Empfänger:in wartet",
 		"recipient-waiting-plural": "Empfänger:\u200binnen warten",
 		"candidates-ready-to-enroll": "{count, plural, one {{count} Kandidat:in für ein Programm} other {{count} Kandidat:innen für ein Programm}}",
-		"no-candidates": "Derzeit gibt es keine Kandidat:innen",
+		"no-candidates": "Keine Kandidat:innen warten auf Finanzierung",
 		"about": "Über",
 		"view-details": "Details anzeigen",
 		"teaser-title": "Lokal verwurzelt.",
