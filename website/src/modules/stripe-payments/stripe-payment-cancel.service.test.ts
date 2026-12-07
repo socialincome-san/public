@@ -45,6 +45,7 @@ jest.mock('@/integrations/stripe/stripe.integration', () => ({
 
 		return null;
 	},
+	resolveStripeCheckoutSessionIdForCharge: jest.fn(),
 	resolveStripeResourceId: (value: string | { id: string } | null | undefined) =>
 		typeof value === 'string' ? value : (value?.id ?? null),
 	resolveStripeSubscriptionCanceledAt: (subscription: { canceled_at?: number | null }) =>

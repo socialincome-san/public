@@ -18,6 +18,11 @@ import { ImageGeneratorGalleryBlock } from '@/components/content-blocks/image-ge
 import { ImageTextBlock } from '@/components/content-blocks/image-text';
 import { ImpactMeasurementBlock } from '@/components/content-blocks/impact-measurement';
 import { InflowsBlock } from '@/components/content-blocks/inflows-block';
+import { JournalArticleListBlock, type JournalArticleListBlok } from '@/components/content-blocks/journal-article-list';
+import {
+	JournalArticleTypeFilterBlock,
+	type JournalArticleTypeFilterBlok,
+} from '@/components/content-blocks/journal-article-type-filter';
 import { JournalTeasersBlock } from '@/components/content-blocks/journal-teasers';
 import { LinkCardsBlock } from '@/components/content-blocks/link-cards';
 import { LocalPartnerGridBlock } from '@/components/content-blocks/local-partner-grid';
@@ -36,6 +41,7 @@ import { ProgramGridBlock } from '@/components/content-blocks/program-grid';
 import { ReservesBlock } from '@/components/content-blocks/reserves-block';
 import { RichtextButtonHeaderBlock } from '@/components/content-blocks/richtext-button-header';
 import { RunwayMonthGridBlock } from '@/components/content-blocks/runway-month-grid-block';
+import { SelectionFunnelBlock } from '@/components/content-blocks/selection-funnel';
 import { SpacerBlock } from '@/components/content-blocks/spacer';
 import { TabNavigationBlock } from '@/components/content-blocks/tab-navigation';
 import { TaskCardsBlock } from '@/components/content-blocks/task-cards';
@@ -56,8 +62,9 @@ import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
 import { Fragment, type ReactNode } from 'react';
 
-// CountryEligibilityBlok joins the generated union the next time the Storyblok types are regenerated
-type PageBlock = Page['content'][number] | CountryEligibilityBlok;
+// The hand-written bloks join the generated union the next time the Storyblok types are regenerated
+export type PageBlock =
+	Page['content'][number] | CountryEligibilityBlok | JournalArticleListBlok | JournalArticleTypeFilterBlok;
 type NestedPageBlock = TwoColumn['leftColumn'][number];
 
 type PageContentTypeProps = {
@@ -123,6 +130,10 @@ const renderPageBlock = (
 			return <ImpactMeasurementBlock blok={block} lang={lang} searchParams={searchParams} />;
 		case 'inflows':
 			return <InflowsBlock blok={block} lang={lang} currency={currency} />;
+		case 'journalArticleList':
+			return <JournalArticleListBlock blok={block} lang={lang} currency={currency} searchParams={searchParams} />;
+		case 'journalArticleTypeFilter':
+			return <JournalArticleTypeFilterBlock blok={block} lang={lang} currency={currency} searchParams={searchParams} />;
 		case 'journalTeasers':
 			return <JournalTeasersBlock blok={block} lang={lang} currency={currency} />;
 		case 'linkCards':
@@ -140,7 +151,7 @@ const renderPageBlock = (
 		case 'openSourceContributors':
 			return <OpenSourceContributorsBlock blok={block} />;
 		case 'openSourceIssues':
-			return <OpenSourceIssuesBlock blok={block} />;
+			return <OpenSourceIssuesBlock blok={block} lang={lang} currency={currency} />;
 		case 'outflows':
 			return <OutflowsBlock blok={block} lang={lang} currency={currency} />;
 		case 'pageIntro':
@@ -205,6 +216,8 @@ const renderPageBlock = (
 			return <VideoCarouselBlock blok={block} />;
 		case 'videoText':
 			return <VideoTextBlock blok={block} />;
+		case 'selectionFunnel':
+			return <SelectionFunnelBlock blok={block} lang={lang} currency={currency} />;
 		case 'runwayMonthGrid':
 			return <RunwayMonthGridBlock blok={block} lang={lang} />;
 		default:

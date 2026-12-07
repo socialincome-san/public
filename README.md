@@ -144,6 +144,11 @@ campaign submissions, or schema/type generation:
 - `STORYBLOK_PERSONAL_ACCESS_TOKEN`
 - `STORYBLOK_SPACE_ID`
 
+`GITHUB_PAT` is optional. The open source pages load without it, the code
+contributions on a person's page need it: without the token that card is
+left out. A fine-grained token with read-only access to public repositories
+is enough.
+
 ### 3. Start The Local Environment
 
 ```bash
@@ -283,23 +288,17 @@ The cron jobs in `website/vercel.json` only run on production. To run one
 on staging, call it with `Authorization: Bearer $CRON_SECRET`.
 Production releases are handled by maintainers.
 
-Useful local checks for website changes:
+Before opening a PR, run from the root:
 
 ```bash
-cd website
-npm run lint
-npm run typecheck
-npm run test:unit
-npm run test:e2e
+npm run check:changed
 ```
 
-Useful local checks for design system changes:
+It runs typecheck, lint, format, unused-code and related unit tests for
+every workspace your branch changed. E2E tests are separate:
 
 ```bash
-cd design-system
-npm run lint
-npm run typecheck
-npm run test:unit
+cd website # or design-system
 npm run test:e2e
 ```
 
@@ -312,9 +311,8 @@ screenshots match CI. See `website/test/e2e/README.md`. In CI, the E2E job
 reads Stripe test keys and tokens from the `E2E_*` repository secrets (see
 `.github/workflows/website.yml`).
 
-For many small UI or content changes, `lint` and `typecheck` are a good
-minimum before opening a PR. Run the broader test suite when touching shared
-logic, authentication, database behavior, or user flows.
+Run the E2E tests when touching shared logic, authentication, database
+behavior, or user flows.
 
 ## Storyblok Development
 
@@ -556,6 +554,7 @@ We receive in-kind donations from
 [Storyblok](https://www.storyblok.com),
 [1Password](https://1password.com),
 [Mux](https://www.mux.com),
+[Monday.com](https://www.monday.com),
 [Neon](https://neon.com),
 [Sentry](https://sentry.io), [Make](https://make.com),
 [Lineto](https://www.lineto.com). Our tools also use open-source technologies

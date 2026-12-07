@@ -9,6 +9,7 @@ import {
 	type CommunityPanelData,
 	type PersonAssessment,
 	type PersonContribution,
+	type PersonDocument,
 } from './community.types';
 
 export const getCommunityPanelData = async (
@@ -42,4 +43,11 @@ export const getPersonAssessments = async (
 	cacheTag(COMMUNITY_CACHE_TAG);
 
 	return cacheResult(service.getPersonAssessments(personUuid, language, currency));
+};
+
+export const getPersonDocuments = async (personUuid: string, language: string): Promise<Result<PersonDocument[]>> => {
+	'use cache';
+	cacheTag(COMMUNITY_CACHE_TAG);
+
+	return cacheResult(service.getPersonDocuments(personUuid, language));
 };

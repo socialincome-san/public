@@ -280,7 +280,8 @@ type MediaHeroStatProps = {
 	value: string;
 	// Shown faded next to the value, e.g. a fundraising goal
 	target?: string;
-	progress: number;
+	// Omit when the value has nothing to be measured against, e.g. a campaign without a goal
+	progress?: number;
 };
 
 export const MediaHeroStat = ({ label, value, target, progress }: MediaHeroStatProps) => (
@@ -292,6 +293,6 @@ export const MediaHeroStat = ({ label, value, target, progress }: MediaHeroStatP
 			</div>
 			{target ? <p className="pb-1 text-xl font-medium opacity-70 lg:opacity-40">{target}</p> : null}
 		</div>
-		<Progress value={progress} variant="onDark" />
+		{progress === undefined ? null : <Progress value={progress} variant="onDark" />}
 	</div>
 );

@@ -42,6 +42,8 @@
 		"impact-tooltip-aria": "What direct and indirect mean"
 	},
 	"stepStripeCheckout": {
+		"errorTitle": "Payment form could not be loaded",
+		"errorDescription": "Please try again. If it still does not work, choose another payment method.",
 		"loading": "Loading payment form…",
 		"try-again": "Try again"
 	},
@@ -68,8 +70,8 @@
 		"paymentTypeLabel": "Payment Type",
 		"paymentTypeStandingOrder": "Standing Order (monthly)",
 		"paymentTypeOneTime": "One-time payment",
-		"confirmStandingOrder": "Confirm Standing Order",
-		"confirmOneTime": "Confirm Payment",
+		"confirmStandingOrder": "I've set up the standing order",
+		"confirmOneTime": "I've made the payment",
 		"confirming": "Processing…",
 		"confirmError": "Could not confirm payment. Please try again.",
 		"downloadPdf": "Download PDF",
@@ -94,7 +96,7 @@
 		"message": "Thank you for your help!",
 		"loginPrompt": {
 			"title": "Your account is ready",
-			"description": "Go to the login page to access your account.",
+			"description": "Log in to see your donations.",
 			"loginButton": "Log in",
 			"supportPrefix": "Questions? Reach"
 		},

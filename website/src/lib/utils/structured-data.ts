@@ -14,6 +14,17 @@ export const getOrganizationStructuredData = (sameAs: string[]) => ({
 	...(sameAs.length > 0 ? { sameAs } : {}),
 });
 
+export const getWebPageStructuredData = (page: { url: string; name: string; description?: string; inLanguage: string }) => ({
+	'@context': 'https://schema.org',
+	'@type': 'WebPage',
+	url: page.url,
+	name: page.name,
+	...(page.description ? { description: page.description } : {}),
+	inLanguage: page.inLanguage,
+	// The home page describes the organization, so other pages only point to it.
+	publisher: { '@id': organization['@id'] },
+});
+
 export const getArticleStructuredData = (article: {
 	url: string;
 	headline: string;

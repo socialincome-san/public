@@ -138,6 +138,41 @@ describe('contribution write attribution', () => {
 		);
 	});
 
+	test('reports a payment event stored by a parallel Stripe event instead of overwriting it', async () => {
+		const paymentEvent = { type: PaymentEventType.stripe, transactionId: 'ch_1' };
+		const data = { ...contribution, createdAt: record.createdAt };
+		mockWriteRepository.createContributionFromStripe.mockRejectedValueOnce(
+			Object.assign(new Error('Unique constraint failed'), { code: 'P2002', meta: { modelName: 'PaymentEvent' } }),
+		);
+		mockFindPaymentEventByTransactionId.mockResolvedValueOnce(null);
+
+		const result = await upsertFromStripeEvent(webhook, data, paymentEvent);
+
+		expect(result).toEqual({ success: false, error: 'Stripe payment event already exists', status: 409 });
+		expect(mockWriteRepository.updateContributionFromStripe).not.toHaveBeenCalled();
+	});
+
+	test('fails on other unique constraint violations', async () => {
+		mockWriteRepository.createContributionFromStripe.mockRejectedValueOnce(
+			Object.assign(new Error('Unique constraint failed'), { code: 'P2002', meta: { modelName: 'Contribution' } }),
+		);
+		mockFindPaymentEventByTransactionId.mockResolvedValueOnce(null);
+		const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+		const result = await upsertFromStripeEvent(
+			webhook,
+			{ ...contribution, createdAt: record.createdAt },
+			{ type: PaymentEventType.stripe, transactionId: 'ch_1' },
+		);
+
+		expect(result).toEqual({
+			success: false,
+			error: 'Could not create or update contribution from Stripe event',
+			status: undefined,
+		});
+		consoleError.mockRestore();
+	});
+
 	test('only updates pending bank transfer contributions', async () => {
 		const audit = { actor: { type: 'system' as const, id: 'payment-files-import' }, source: 'system' as const };
 		const input = { type: PaymentEventType.bank_transfer, transactionId: 'ref-1', contribution };

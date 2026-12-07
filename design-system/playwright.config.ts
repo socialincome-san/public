@@ -39,7 +39,7 @@ export default defineConfig({
 			use: { ...devices['Desktop Chrome'] },
 		},
 	],
-	// The static build of `npm run build-storybook`.
+	// The static build of `npm run storybook:build`.
 	webServer: {
 		command: 'http-server storybook-static -p 6106 --silent -c-1',
 		url: storybookUrl,
