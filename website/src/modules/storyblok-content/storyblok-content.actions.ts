@@ -24,6 +24,7 @@ import {
 	getFocuses,
 	getLocalPartners,
 	getPagelessFolderName,
+	getPathsWithoutFooterDonationForm,
 	getPerson,
 	getPersonsByCountryOffice,
 	getPersonsByUuids,
@@ -64,6 +65,12 @@ export const getPagelessFolderNameAction = async (input: unknown): Promise<Resul
 	return parsed.success
 		? getPagelessFolderName(parsed.data.storyPath, parsed.data.language)
 		: resultFail('Invalid Storyblok folder request');
+};
+
+export const getPathsWithoutFooterDonationFormAction = async (input: unknown): Promise<Result<string[]>> => {
+	const parsed = storyblokLanguageSchema.safeParse(input);
+
+	return parsed.success ? getPathsWithoutFooterDonationForm(parsed.data) : resultFail('Invalid Storyblok language');
 };
 
 export const getProgramsAction = async (input: unknown): Promise<Result<ISbStoryData<Program>[]>> => {

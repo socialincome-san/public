@@ -39,7 +39,7 @@ export const WebsiteAppShell = ({ children, sessions, lang, currency, scope, ann
 					>
 						{children}
 					</main>
-					<Footer lang={lang} currency={currency} />
+					<Footer lang={lang} currency={currency} showDonationForm={!isContained} />
 				</div>
 				<CookieConsent privacyPolicyHref={`${getWebsiteBasePath(lang, currency)}/legal`} />
 				<Clarity />

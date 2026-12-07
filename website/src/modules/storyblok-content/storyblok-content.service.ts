@@ -265,6 +265,20 @@ export const getCommunityPages = async (language: string): Promise<Result<ISbSto
 		: result;
 };
 
+/** Path tails (`about`, `programs/foo`) of the pages whose editors hid the donation form in the footer. */
+export const getPathsWithoutFooterDonationForm = async (language: string): Promise<Result<string[]>> => {
+	const result = await fetchStoryblokStories<ISbStoryData<unknown>>({
+		...(await getStoryParams(language)),
+		starts_with: `${STORYBLOK_PAGES_FOLDER}/`,
+		filter_query: { hideFooterDonationForm: { is: true } },
+		excluding_fields: CONTENT_FIELD,
+	});
+
+	return result.success
+		? resultOk(result.data.map((story) => getWebsitePathTailFromStoryblokSlug(story.full_slug)))
+		: result;
+};
+
 export const getOverviewArticleTypes = async (language: string): Promise<Result<ISbStoryData<ArticleType>[]>> => {
 	const result = await fetchStoryblokStories<ISbStoryData<ArticleType>>({
 		...(await getStoryParams(language)),

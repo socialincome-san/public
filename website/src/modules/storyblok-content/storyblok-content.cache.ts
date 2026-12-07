@@ -137,6 +137,12 @@ export const getCommunityPages = async (
 	return withStoryblokCache(service.getCommunityPages(language));
 };
 
+export const getPathsWithoutFooterDonationForm = async (language: string): Promise<Result<string[]>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getPathsWithoutFooterDonationForm(language));
+};
+
 export const getOverviewArticleTypes = async (language: string): Promise<Result<ISbStoryData<ArticleType>[]>> => {
 	'use cache';
 
