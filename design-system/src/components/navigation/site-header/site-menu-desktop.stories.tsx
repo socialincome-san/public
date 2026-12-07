@@ -119,3 +119,7 @@ export const Default: Story = {
 		],
 	},
 };
+
+export const CurrentPage: Story = {
+	args: { ...Default.args, currentHref: '/en/usd/programs/mothers' },
+};

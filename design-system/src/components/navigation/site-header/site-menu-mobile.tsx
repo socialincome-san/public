@@ -130,6 +130,8 @@ export const SiteMenuMobile = ({
 
 						<div className="relative flex-1 overflow-hidden">
 							<div
+								// The top level only slides out of view; without inert, Tab would still reach its hidden links
+								inert={activeDropdown !== null}
 								className={cn(
 									'absolute inset-0 overflow-y-auto px-4 transition-transform duration-300 ease-in-out',
 									activeDropdown ? '-translate-x-full' : 'translate-x-0',
