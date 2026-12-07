@@ -144,6 +144,11 @@ campaign submissions, or schema/type generation:
 - `STORYBLOK_PERSONAL_ACCESS_TOKEN`
 - `STORYBLOK_SPACE_ID`
 
+`GITHUB_PAT` is optional. The open source pages load without it, the code
+contributions on a person's page need it: without the token that card is
+left out. A fine-grained token with read-only access to public repositories
+is enough.
+
 ### 3. Start The Local Environment
 
 ```bash

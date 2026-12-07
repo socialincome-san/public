@@ -1,4 +1,4 @@
-import { getOpenSourceContributors, getOpenSourceIssues } from './github.service';
+import { getOpenSourceContributors, getOpenSourceIssues, getPullRequestContributions } from './github.service';
 
 describe('getOpenSourceContributors', () => {
 	afterEach(() => {
@@ -52,6 +52,133 @@ describe('getOpenSourceContributors', () => {
 				},
 			],
 		});
+	});
+});
+
+describe('getPullRequestContributions', () => {
+	const pullRequest = (number: number) => ({
+		number,
+		title: `Pull request ${number}`,
+		url: `https://github.com/socialincome-san/public/pull/${number}`,
+	});
+	const graphqlResponse = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+	const emptySearch = { issueCount: 0, nodes: [] };
+
+	beforeEach(() => {
+		process.env.GITHUB_PAT = 'test-token';
+		jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+	});
+
+	afterEach(() => {
+		delete process.env.GITHUB_PAT;
+		jest.restoreAllMocks();
+	});
+
+	it('merges written and reviewed pull requests, newest first, and totals both searches', async () => {
+		const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue(
+			graphqlResponse({
+				data: {
+					authored: { issueCount: 301, nodes: [pullRequest(3), { ...pullRequest(1), title: ' Pull request 1 ' }] },
+					// GitHub leaves out a result it cannot resolve
+					reviewed: { issueCount: 40, nodes: [pullRequest(9), null, {}, pullRequest(2)] },
+				},
+			}),
+		);
+
+		const result = await getPullRequestContributions(' Ada-Lovelace ');
+
+		expect(result).toEqual({
+			success: true,
+			status: undefined,
+			data: {
+				total: 341,
+				items: [
+					{ ...pullRequest(9), role: 'reviewer' },
+					{ ...pullRequest(3), role: 'author' },
+					{ ...pullRequest(2), role: 'reviewer' },
+					{ ...pullRequest(1), role: 'author' },
+				],
+			},
+		});
+		expect(fetchSpy).toHaveBeenCalledTimes(1);
+		const [url, init] = fetchSpy.mock.calls[0];
+		expect(url).toBe('https://api.github.com/graphql');
+		expect(new Headers(init?.headers).get('authorization')).toBe('Bearer test-token');
+		const sent: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+		expect(sent).toMatchObject({
+			variables: {
+				authored: 'repo:socialincome-san/public is:pr is:merged author:ada-lovelace sort:created-desc',
+				reviewed:
+					'repo:socialincome-san/public is:pr is:merged reviewed-by:ada-lovelace -author:ada-lovelace -author:app/renovate -author:app/dependabot sort:created-desc',
+				first: 100,
+			},
+		});
+	});
+
+	it('lists the latest hundred of all pull requests', async () => {
+		const numbers = Array.from({ length: 100 }, (_, index) => index + 1);
+		jest.spyOn(global, 'fetch').mockResolvedValue(
+			graphqlResponse({
+				data: {
+					authored: { issueCount: 250, nodes: numbers.map((number) => pullRequest(number * 2)) },
+					reviewed: { issueCount: 180, nodes: numbers.map((number) => pullRequest(number * 2 - 1)) },
+				},
+			}),
+		);
+
+		const result = await getPullRequestContributions('ada-lovelace');
+
+		expect(result.success && result.data.total).toBe(430);
+		expect(result.success && result.data.items.map((item) => item.number)).toEqual(
+			Array.from({ length: 100 }, (_, index) => 200 - index),
+		);
+	});
+
+	it('returns an empty list for a name without pull requests', async () => {
+		jest
+			.spyOn(global, 'fetch')
+			.mockResolvedValue(graphqlResponse({ data: { authored: emptySearch, reviewed: emptySearch } }));
+
+		expect(await getPullRequestContributions('ada-lovelace')).toMatchObject({
+			success: true,
+			data: { total: 0, items: [] },
+		});
+	});
+
+	it('does not ask GitHub without a token', async () => {
+		delete process.env.GITHUB_PAT;
+		const fetchSpy = jest.spyOn(global, 'fetch');
+
+		expect((await getPullRequestContributions('ada-lovelace')).success).toBe(false);
+		expect(fetchSpy).not.toHaveBeenCalled();
+	});
+
+	it.each(['ada author:someone-else', 'ada"', '-ada', 'a'.repeat(40), ''])(
+		'rejects "%s", which is no GitHub username',
+		async (username) => {
+			const fetchSpy = jest.spyOn(global, 'fetch');
+
+			expect((await getPullRequestContributions(username)).success).toBe(false);
+			expect(fetchSpy).not.toHaveBeenCalled();
+		},
+	);
+
+	it.each([
+		['GitHub limits the requests', () => Promise.resolve(new Response('rate limit', { status: 429 }))],
+		['the token is rejected', () => Promise.resolve(new Response('Bad credentials', { status: 401 }))],
+		[
+			'GitHub reports an error with status 200',
+			() => Promise.resolve(graphqlResponse({ data: { authored: emptySearch, reviewed: emptySearch }, errors: [{}] })),
+		],
+		['GitHub answers without data', () => Promise.resolve(graphqlResponse({ data: null }))],
+		['the answer has another shape', () => Promise.resolve(graphqlResponse({ data: { authored: emptySearch } }))],
+		['the answer is no JSON', () => Promise.resolve(new Response('<html>', { status: 200 }))],
+		['the request fails or times out', () => Promise.reject(new Error('timeout'))],
+	])('fails without throwing when %s', async (_case, respond) => {
+		jest.spyOn(global, 'fetch').mockImplementation(respond);
+
+		expect((await getPullRequestContributions('ada-lovelace')).success).toBe(false);
 	});
 });
 

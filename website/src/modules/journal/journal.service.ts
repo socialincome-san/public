@@ -18,6 +18,7 @@ import {
 	toStringArray,
 } from '@/lib/storyblok/storyblok-utils';
 import * as community from '@/modules/community/community.cache';
+import * as github from '@/modules/github/github.cache';
 import * as storyblokContent from '@/modules/storyblok-content/storyblok-content.cache';
 import type { ISbStoryData } from '@storyblok/js';
 import type {
@@ -271,6 +272,7 @@ export const getJournalPersonPageData = async (
 			return resultFail('Journal person not found', personResult.status);
 		}
 		const person = personResult.data;
+		const githubName = person.content.githubName?.trim();
 		const [
 			articlesResult,
 			roleLabelsResult,
@@ -279,6 +281,7 @@ export const getJournalPersonPageData = async (
 			personsResult,
 			contributionsResult,
 			assessmentsResult,
+			codeContributionsResult,
 			documentsResult,
 		] = await Promise.all([
 			storyblokContent.getArticlesByAuthor(person.uuid, lang),
@@ -288,6 +291,7 @@ export const getJournalPersonPageData = async (
 			storyblokContent.getAllPersons(lang),
 			community.getPersonContributions(person.uuid, lang, currency),
 			community.getPersonAssessments(person.uuid, lang, currency),
+			githubName ? github.getPullRequestContributions(githubName) : null,
 			community.getPersonDocuments(person.uuid, lang),
 		]);
 		const articles = articlesResult.success ? articlesResult.data : [];
@@ -314,6 +318,7 @@ export const getJournalPersonPageData = async (
 			workStyleLabels: workStyleLabelsResult.success ? workStyleLabelsResult.data : {},
 			contributions: contributionsResult.success ? contributionsResult.data : [],
 			assessments: assessmentsResult.success ? assessmentsResult.data : [],
+			codeContributions: codeContributionsResult?.success ? codeContributionsResult.data : { total: 0, items: [] },
 			documents: documentsResult.success ? documentsResult.data : [],
 			otherPersons: pickOtherPersons(person, persons),
 		});

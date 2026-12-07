@@ -27,6 +27,7 @@ type Props = Pick<
 	| 'articles'
 	| 'contributions'
 	| 'assessments'
+	| 'codeContributions'
 	| 'documents'
 	| 'otherPersons'
 	| 'neighbors'
@@ -56,6 +57,7 @@ export const PersonProfile = ({
 	articles,
 	contributions,
 	assessments,
+	codeContributions,
 	documents,
 	otherPersons,
 	neighbors,
@@ -83,7 +85,8 @@ export const PersonProfile = ({
 		showMoreLabel: t('person.contributions-show-more', { count: '{count}' }),
 		counterLabel: t('person.contributions-counter', { shown: '{shown}', total: '{total}' }),
 	};
-	const hasContributions = contributions.length > 0 || assessments.length > 0 || documents.length > 0;
+	const hasContributions =
+		contributions.length > 0 || assessments.length > 0 || documents.length > 0 || codeContributions.items.length > 0;
 	const hasArticles = articles.length > 0;
 
 	return (
@@ -149,6 +152,24 @@ export const PersonProfile = ({
 											b: bold,
 										})}
 										items={documents}
+										{...contributionCardLabels}
+									/>
+								)}
+								{codeContributions.items.length > 0 && (
+									<ContributionCard
+										summary={t.rich('person.contributions-code', {
+											count: codeContributions.total,
+											person: contributionPerson,
+											b: bold,
+										})}
+										items={codeContributions.items.map((contribution) => ({
+											title: contribution.title,
+											href: contribution.url,
+											external: true,
+											badges: [t(`person.contributions-code-${contribution.role}`)],
+										}))}
+										totalCount={codeContributions.total}
+										externalLinkLabel={t('person.opens-in-new-tab')}
 										{...contributionCardLabels}
 									/>
 								)}
