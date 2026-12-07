@@ -634,42 +634,41 @@ export const upsertFromStripeEvent = async (
 	contributionData: StripeContributionCreateData,
 	paymentEventData: PaymentEventCreateData,
 ): Promise<Result<ContributionRecord>> => {
-	const writeContribution = async () => {
+	try {
 		const existing = await contributionRepository.findPaymentEventByTransactionId(paymentEventData.transactionId);
-
-		return existing?.contribution
-			? contributionWriteRepository.updateContributionFromStripe(
+		const contribution = existing?.contribution
+			? await contributionWriteRepository.updateContributionFromStripe(
 					audit,
 					existing.contribution.id,
 					contributionData,
 					keepStoredCheckoutSessionId(paymentEventData, existing.metadata),
 				)
-			: contributionWriteRepository.createContributionFromStripe(audit, contributionData, paymentEventData);
-	};
+			: await contributionWriteRepository.createContributionFromStripe(audit, contributionData, paymentEventData);
 
-	try {
-		return resultOk(toContributionRecord(await writeContribution()));
+		return resultOk(toContributionRecord(contribution));
 	} catch (error) {
-		if (!isUniqueConstraintError(error)) {
-			console.error(error);
-
-			return resultFail('Could not create or update contribution from Stripe event');
+		// A parallel webhook stored this charge between our lookup and insert. The caller retries with a fresh charge,
+		// since writing our snapshot as an update could overwrite newer data.
+		if (isDuplicatePaymentEventError(error)) {
+			return resultFail('Stripe payment event already exists', 409);
 		}
-	}
-
-	// Stripe sends charge.succeeded and charge.updated within seconds; a parallel webhook may have
-	// created the payment event between our lookup and insert, so retry once as an update.
-	try {
-		return resultOk(toContributionRecord(await writeContribution()));
-	} catch (error) {
 		console.error(error);
 
 		return resultFail('Could not create or update contribution from Stripe event');
 	}
 };
 
-const isUniqueConstraintError = (error: unknown): boolean =>
-	typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002';
+// Only payment_event.transaction_id can collide here: the contribution and its contribution_id are new.
+const isDuplicatePaymentEventError = (error: unknown): boolean =>
+	typeof error === 'object' &&
+	error !== null &&
+	'code' in error &&
+	error.code === 'P2002' &&
+	'meta' in error &&
+	typeof error.meta === 'object' &&
+	error.meta !== null &&
+	'modelName' in error.meta &&
+	error.meta.modelName === 'PaymentEvent';
 
 export const upsertFromBankTransfer = async (
 	audit: AuditContext,
