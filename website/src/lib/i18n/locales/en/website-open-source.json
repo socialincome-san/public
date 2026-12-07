@@ -21,11 +21,14 @@
 		"commitPlural": "commits"
 	},
 	"issues": {
-		"title": "Good first issues",
-		"header": "Issue",
-		"link": "View issue",
-		"filter": "All labels",
-		"showAll": "Show all {count} issues",
+		"goodFirstIssues": "Good first issues",
+		"helpWanted": "Help wanted",
+		"startCoding": "Start coding",
+		"startCodingShort": "Start",
+		"startCodingLabel": "Start coding on: {title}",
+		"completedCount": "{count, plural, one {# issue with this label has} other {# issues with this label have}} already been solved.",
+		"reviewNote": "Every pull request gets a review from the team.",
+		"reviewLink": "Meet your review team",
 		"empty": "No issues found."
 	},
 	"error": {
