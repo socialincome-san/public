@@ -1,6 +1,6 @@
 import type { ArticleType, Person } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency } from '@/lib/i18n/utils';
-import type { PersonAssessment, PersonContribution } from '@/modules/community/community.types';
+import type { PersonAssessment, PersonContribution, PersonDocument } from '@/modules/community/community.types';
 import type { ResolvedArticle } from '@/modules/storyblok-content/storyblok-content.types';
 import type { ISbStoryData } from '@storyblok/js';
 
@@ -94,6 +94,7 @@ export type JournalPersonPageData = {
 	workStyleLabels: Record<string, string>;
 	contributions: PersonContribution[];
 	assessments: PersonAssessment[];
+	documents: PersonDocument[];
 	otherPersons: ISbStoryData<Person>[];
 };
 

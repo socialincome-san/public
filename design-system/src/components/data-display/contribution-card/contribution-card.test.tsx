@@ -104,6 +104,27 @@ describe('ContributionCard', () => {
 		expect(button()).toBeNull();
 	});
 
+	it('tells items with the same title and link apart by their id', () => {
+		const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		act(() =>
+			root.render(
+				<ContributionCard
+					summary="Summary"
+					items={[
+						{ id: 'first', title: 'Report', href: '/report.pdf' },
+						{ id: 'second', title: 'Report', href: '/report.pdf' },
+					]}
+					showMoreLabel="Show {count} more"
+					counterLabel="{shown} of {total}"
+				/>,
+			),
+		);
+
+		expect(rows()).toHaveLength(2);
+		expect(consoleError).not.toHaveBeenCalled();
+		consoleError.mockRestore();
+	});
+
 	it('shows the button only on phones when a wide screen already shows every item', () => {
 		renderCard(4);
 

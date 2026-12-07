@@ -27,6 +27,7 @@ type Props = Pick<
 	| 'articles'
 	| 'contributions'
 	| 'assessments'
+	| 'documents'
 	| 'otherPersons'
 	| 'neighbors'
 	| 'activePeopleCount'
@@ -55,6 +56,7 @@ export const PersonProfile = ({
 	articles,
 	contributions,
 	assessments,
+	documents,
 	otherPersons,
 	neighbors,
 	activePeopleCount,
@@ -81,7 +83,7 @@ export const PersonProfile = ({
 		showMoreLabel: t('person.contributions-show-more', { count: '{count}' }),
 		counterLabel: t('person.contributions-counter', { shown: '{shown}', total: '{total}' }),
 	};
-	const hasContributions = contributions.length > 0 || assessments.length > 0;
+	const hasContributions = contributions.length > 0 || assessments.length > 0 || documents.length > 0;
 	const hasArticles = articles.length > 0;
 
 	return (
@@ -136,6 +138,17 @@ export const PersonProfile = ({
 											) : undefined,
 											badges: assessment.roles.map((role) => t(`person.contributions-assessment-${role}`)),
 										}))}
+										{...contributionCardLabels}
+									/>
+								)}
+								{documents.length > 0 && (
+									<ContributionCard
+										summary={t.rich('person.contributions-documents', {
+											count: documents.length,
+											person: contributionPerson,
+											b: bold,
+										})}
+										items={documents}
 										{...contributionCardLabels}
 									/>
 								)}

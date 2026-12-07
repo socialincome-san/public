@@ -52,6 +52,7 @@
 		"contributions-title": "Contributions",
 		"contributions-pages": "<person></person> looks after <b>{count, plural, one {# page} other {# pages}}</b> on this website.",
 		"contributions-assessments": "<person></person> assessed <b>{count, plural, one {# local partner} other {# local partners}}</b>.",
+		"contributions-documents": "<person></person> is credited as an author on <b>{count, plural, one {# document} other {# documents}}</b>.",
 		"contributions-assessment-lead": "Lead",
 		"contributions-assessment-reviewer": "Reviewer",
 		"contributions-show-more": "Show {count} more",

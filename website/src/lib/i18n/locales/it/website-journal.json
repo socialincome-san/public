@@ -52,6 +52,7 @@
 		"contributions-title": "Contributi",
 		"contributions-pages": "<person></person> si occupa di <b>{count, plural, one {# pagina} other {# pagine}}</b> di questo sito.",
 		"contributions-assessments": "<person></person> ha valutato <b>{count, plural, one {# partner locale} other {# partner locali}}</b>.",
+		"contributions-documents": "<person></person> figura tra chi ha scritto <b>{count, plural, one {# documento} other {# documenti}}</b>.",
 		"contributions-assessment-lead": "Conduzione",
 		"contributions-assessment-reviewer": "Verifica",
 		"contributions-show-more": "Mostra altre {count}",
