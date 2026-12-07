@@ -169,6 +169,30 @@ describe('getJournalOverviewPageData', () => {
 		expect(mockGetArticlesByTag).toHaveBeenCalledWith('tag-1', 'de');
 	});
 
+	test('summarizes the unfiltered journal and every article type with its newest authors, without the team byline', async () => {
+		const team = { uuid: 'team', slug: 'team', content: { firstName: 'Social Income', lastName: 'Team', fullName: 'Team' } };
+		const coAuthor = { uuid: 'author-2', content: { firstName: 'Grace', lastName: 'Hopper', fullName: 'Grace Hopper' } };
+		const newest = {
+			...article,
+			uuid: 'article-2',
+			content: { ...article.content, author: coAuthor, coAuthors: [author, team] },
+		};
+		mockGetOverviewArticles.mockResolvedValue({ success: true, data: [newest, article, article] });
+
+		const result = await getJournalOverviewPageData({ lang: defaultLanguage, currency: 'CHF', labels });
+
+		expect(result.success && result.data.allArticlesSummary).toEqual({
+			count: 3,
+			latestAuthors: [
+				{ name: 'Grace Hopper', avatarSrc: undefined },
+				{ name: 'Ada Lovelace', avatarSrc: undefined },
+			],
+		});
+		expect(result.success && result.data.articleTypeSummaries).toEqual({
+			interview: { count: 1, latestAuthors: [{ name: 'Ada Lovelace', avatarSrc: undefined }] },
+		});
+	});
+
 	test('does not request a second count in the default language', async () => {
 		await getJournalOverviewPageData({
 			lang: defaultLanguage,

@@ -31,6 +31,18 @@ describe('Storyblok presentation utilities', () => {
 		expect(resolveStoryblokLink(link, 'en', 'USD')).toBe('#');
 	});
 
+	it('resolves a link to the journal overview story to the journal of the visitor', () => {
+		const link: StoryblokMultilink = {
+			id: 'journal-overview',
+			url: '',
+			linktype: 'story',
+			fieldtype: 'multilink',
+			cached_url: 'pages/journal/journal',
+		};
+
+		expect(resolveStoryblokLink(link, 'de', 'CHF')).toBe('/de/chf/journal');
+	});
+
 	it('resolves email links to mailto', () => {
 		const link: StoryblokMultilink = {
 			id: '',
