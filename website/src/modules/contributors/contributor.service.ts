@@ -600,10 +600,10 @@ export const getOrCreateReferenceIdByEmail = async (email: string): Promise<Resu
 	try {
 		const existingContributor = await contributorRepository.findContributorPaymentReferenceByEmail(email);
 		if (existingContributor) {
-			return resultFail('An account already exists for this email. Please sign in.');
+			return resultFail('An account already exists for this email. Please sign in.', 409);
 		}
 
-		return mintPaymentReferenceId();
+		return await mintPaymentReferenceId();
 	} catch (error) {
 		console.error(error);
 

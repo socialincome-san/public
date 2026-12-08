@@ -58,7 +58,20 @@
 		"noBackAfterGenerateHint": "After you generate the QR code, you can't change the amount, payment method, or contact details in this flow.",
 		"generateCta": "Generate QR-Code",
 		"generating": "Generating…",
-		"generateError": "Could not generate QR bill. Please try again."
+		"generateError": "Could not generate QR bill. Please try again.",
+		"existingAccount": {
+			"title": "Welcome back!",
+			"description": "There's already an account for <strong>{email}</strong>. Log in to donate with it: we'll send you a login link and bring you straight back here.",
+			"sendLink": "Send login link",
+			"sending": "Sending…",
+			"useOtherEmail": "Use a different email",
+			"sentTitle": "Check your inbox",
+			"sentDescription": "We sent a login link to <strong>{email}</strong>. Open it to come straight back to this page.",
+			"sentHint": "Nothing arrived? Check your spam folder.",
+			"sendError": "Could not send the login link. Please try again.",
+			"otherAccountTitle": "This email belongs to another account",
+			"otherAccountDescription": "You're logged in with a different account than <strong>{email}</strong>. Use the email of your account to donate."
+		}
 	},
 	"stepQrBill": {
 		"title": "QR-Payment",

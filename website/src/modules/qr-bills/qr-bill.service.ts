@@ -66,7 +66,7 @@ export const createWizardQrBill = async (
 
 	const referencesResult = await getOrCreateQrReferences(input.donor, ownerContributorId);
 	if (!referencesResult.success) {
-		return resultFail(referencesResult.error);
+		return referencesResult;
 	}
 
 	const displayResult = createQrBillDisplay({
@@ -264,7 +264,7 @@ const getOrCreateQrReferences = async (
 ): Promise<Result<QrBillReferenceResult>> => {
 	const referenceResult = await resolveContributorReferenceId(contributorData.email, ownerContributorId);
 	if (!referenceResult.success) {
-		return resultFail(referenceResult.error);
+		return referenceResult;
 	}
 
 	const contributorResult = await getOrCreateContributorByReferenceId(qrBillAudit, {
