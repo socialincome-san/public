@@ -183,16 +183,6 @@ export const getPersonsByUuids = async (
 	});
 };
 
-export const getOverviewAuthors = async (language: string): Promise<Result<ISbStoryData<Person>[]>> => {
-	const result = await fetchStoryblokStories<ISbStoryData<Person>>({
-		...(await getStoryParams(language)),
-		content_type: CONTENT_TYPE.person,
-		filter_query: { displayInOverviewPage: { is: true } },
-	});
-
-	return result.success ? result : resultOk([]);
-};
-
 export const getPersonsByCountryOffice = async (
 	language: string,
 	isoCodes: string[],

@@ -1,16 +1,10 @@
 import type { AnySearchParams } from '@/app/page-props';
 import { Breadcrumb } from '@/components/breadcrumb/breadcrumb';
 import { PageBlocks, type PageBlock } from '@/components/content-types/page';
-import { JournalOverview } from '@/components/storyblok/journal/journal-overview';
-import {
-	getJournalSearchQuery,
-	hasJournalFilter,
-	loadJournalOverview,
-} from '@/components/storyblok/journal/load-journal-overview';
+import { hasJournalFilter, loadJournalOverview } from '@/components/storyblok/journal/load-journal-overview';
 import type { StoryblokAsset } from '@/generated/storyblok/types/storyblok';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import type { ISbStoryData } from '@storyblok/js';
-import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
 // Mirrors the `journalOverview` content type in Storyblok. Replace it with the generated type the next time
@@ -57,31 +51,16 @@ const withFilterIntro = (blocks: PageBlock[], title: string, description: string
 };
 
 export const JournalOverviewPage = async ({ overview, lang, currency, searchParams }: Props) => {
-	const resolvedSearchParams = await searchParams;
-	const [t, pageResult] = await Promise.all([
-		getTranslations('website-journal'),
-		loadJournalOverview(lang, currency, resolvedSearchParams),
-	]);
-
-	if (!pageResult.success) {
+	const blocks = overview && hasJournalOverviewBlocks(overview) ? overview.content.content : undefined;
+	if (!overview || !blocks) {
 		notFound();
 	}
 
-	const blocks = overview && hasJournalOverviewBlocks(overview) ? overview.content.content : undefined;
+	const resolvedSearchParams = await searchParams;
+	const pageResult = await loadJournalOverview(lang, currency, resolvedSearchParams);
 
-	// Remove once the overview story is published with blocks in every language
-	if (!overview || !blocks) {
-		return (
-			<JournalOverview
-				{...pageResult.data}
-				editorsHeading={t('overview.editors')}
-				initialQuery={getJournalSearchQuery(resolvedSearchParams)}
-				moreArticlesLabel={t('overview.more-articles')}
-				videoLabel={t('badge.video')}
-				lang={lang}
-				currency={currency}
-			/>
-		);
+	if (!pageResult.success) {
+		notFound();
 	}
 
 	const { breadcrumbs, pageTitle, pageDescription } = pageResult.data;

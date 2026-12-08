@@ -1,6 +1,5 @@
 import { defaultLanguage } from '@/lib/i18n/utils';
 
-const mockGetOverviewAuthors = jest.fn();
 const mockGetOverviewArticleTypes = jest.fn();
 const mockGetPrimaryRoleLabels = jest.fn();
 const mockGetCircleLabels = jest.fn();
@@ -29,7 +28,6 @@ const mockGetPullRequestContributions = jest.fn();
 const mockGetPersonDocuments = jest.fn();
 
 jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({
-	getOverviewAuthors: mockGetOverviewAuthors,
 	getOverviewArticleTypes: mockGetOverviewArticleTypes,
 	getPrimaryRoleLabels: mockGetPrimaryRoleLabels,
 	getCircleLabels: mockGetCircleLabels,
@@ -115,7 +113,6 @@ const article = {
 
 beforeEach(() => {
 	jest.clearAllMocks();
-	mockGetOverviewAuthors.mockResolvedValue({ success: true, data: [author] });
 	mockGetOverviewArticleTypes.mockResolvedValue({ success: true, data: [articleType] });
 	mockGetPrimaryRoleLabels.mockResolvedValue({ success: true, data: { editor: 'Editor' } });
 	mockGetCircleLabels.mockResolvedValue({ success: true, data: { 'tech-circle': 'tech-circle' } });
@@ -213,7 +210,7 @@ describe('getJournalOverviewPageData', () => {
 
 	test('returns a stable error when loading throws', async () => {
 		const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
-		mockGetOverviewAuthors.mockRejectedValue(new Error('provider details'));
+		mockGetOverviewArticleTypes.mockRejectedValue(new Error('provider details'));
 
 		await expect(getJournalOverviewPageData({ lang: 'de', currency: 'CHF', labels })).resolves.toEqual({
 			success: false,

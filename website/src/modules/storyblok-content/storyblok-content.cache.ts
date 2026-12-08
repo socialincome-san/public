@@ -78,12 +78,6 @@ export const getPersonsByUuids = async (
 	return withStoryblokCache(service.getPersonsByUuids(language, personUuids));
 };
 
-export const getOverviewAuthors = async (language: string): Promise<Result<ISbStoryData<Person>[]>> => {
-	'use cache';
-
-	return withStoryblokCache(service.getOverviewAuthors(language));
-};
-
 export const getPersonsByCountryOffice = async (
 	language: string,
 	isoCodes: string[],

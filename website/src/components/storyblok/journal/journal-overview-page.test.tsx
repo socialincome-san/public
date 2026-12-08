@@ -3,13 +3,10 @@ import { resultFail, resultOk } from '@/lib/result';
 import { createStoryFixture } from '@/lib/storyblok/story-fixture';
 import type { JournalOverviewPageData } from '@/modules/journal/journal.types';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { JournalOverview } from './journal-overview';
 import { JournalOverviewPage, type JournalOverviewContent } from './journal-overview-page';
 import { loadJournalOverview } from './load-journal-overview';
 
 jest.mock('@/components/content-types/page', () => ({ PageBlocks: jest.fn(() => null) }));
-
-jest.mock('./journal-overview', () => ({ JournalOverview: jest.fn(() => null) }));
 
 jest.mock('./load-journal-overview', () => ({
 	...jest.requireActual<typeof import('./load-journal-overview')>('./load-journal-overview'),
@@ -17,8 +14,6 @@ jest.mock('./load-journal-overview', () => ({
 }));
 
 jest.mock('@/components/breadcrumb/breadcrumb', () => ({ Breadcrumb: () => null }));
-
-jest.mock('next-intl/server', () => ({ getTranslations: jest.fn().mockResolvedValue((key: string) => key) }));
 
 jest.mock('next/navigation', () => ({
 	notFound: () => {
@@ -28,7 +23,6 @@ jest.mock('next/navigation', () => ({
 
 const pageData: JournalOverviewPageData = {
 	articles: [],
-	authors: [],
 	articleTypes: [],
 	allArticlesSummary: { count: 0, latestAuthors: [] },
 	articleTypeSummaries: {},
@@ -38,7 +32,6 @@ const pageData: JournalOverviewPageData = {
 	journalPath: '/en/usd/journal',
 	pathname: '/en/usd/journal',
 	breadcrumbs: [],
-	roleLabels: {},
 };
 
 const blocks: PageBlock[] = [
@@ -81,17 +74,14 @@ test.each([
 	['is missing', undefined],
 	['has no blocks field', story(undefined)],
 	['has no blocks', story([])],
-])('renders the journal without a story when the story %s', async (_case, overview) => {
-	await renderPage(overview, { q: 'cash' });
-
+])('answers 404 when the story %s', async (_case, overview) => {
+	await expect(renderPage(overview)).rejects.toThrow('NOT_FOUND');
 	expect(PageBlocks).not.toHaveBeenCalled();
-	expect(jest.mocked(JournalOverview).mock.calls[0]?.[0]).toMatchObject({ pageTitle: 'Journal', initialQuery: 'cash' });
 });
 
 test('renders the blocks of the story as they are without a filter', async () => {
 	await renderPage(story(blocks));
 
-	expect(JournalOverview).not.toHaveBeenCalled();
 	expect(renderedBlocks()).toEqual(blocks);
 });
 
