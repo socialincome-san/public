@@ -565,6 +565,7 @@ describe('upsertFromBankStandingOrder', () => {
 		mockFindBankStandingOrderByReference.mockResolvedValue({
 			id: 'sub-a',
 			contributorId: 'contributor-a',
+			campaignId: 'campaign-id',
 		});
 
 		const result = await upsertFromBankStandingOrder(website, standingOrderInput);
@@ -577,6 +578,7 @@ describe('upsertFromBankStandingOrder', () => {
 		mockFindBankStandingOrderByReference.mockResolvedValue({
 			id: 'sub-b',
 			contributorId: 'contributor-b',
+			campaignId: 'campaign-id',
 		});
 		const updated = {
 			id: 'sub-b',

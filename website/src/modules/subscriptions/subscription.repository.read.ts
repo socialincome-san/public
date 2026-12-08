@@ -94,7 +94,7 @@ export const findSubscriptionIdByStripeId = async (stripeSubscriptionId: string)
 export const findBankStandingOrderByReference = async (bankStandingOrderReference: string) =>
 	prisma.subscription.findUnique({
 		where: { bankStandingOrderReference },
-		select: { id: true, contributorId: true },
+		select: { id: true, contributorId: true, campaignId: true },
 	});
 
 const buildSubscriptionTableWhere = ({

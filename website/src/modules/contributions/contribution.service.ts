@@ -692,6 +692,20 @@ export const upsertFromBankTransfer = async (
 	}
 };
 
+export const getPendingContributionCampaignId = async (transactionId: string): Promise<Result<string | undefined>> => {
+	try {
+		const existing = await contributionRepository.findPaymentEventByTransactionId(transactionId);
+
+		return resultOk(
+			existing?.contribution?.status === ContributionStatus.pending ? existing.contribution.campaignId : undefined,
+		);
+	} catch (error) {
+		console.error(error);
+
+		return resultFail('Could not load pending contribution');
+	}
+};
+
 // The update replaces the stored metadata, so a later charge event whose session lookup failed would erase the ID.
 const keepStoredCheckoutSessionId = (
 	paymentEventData: PaymentEventCreateData,
