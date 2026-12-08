@@ -16,6 +16,7 @@ import * as subscriptionRepository from './subscription.repository.read';
 import * as subscriptionWriteRepository from './subscription.repository.write';
 import {
 	cancelBankTransfer,
+	getBankStandingOrderCampaignId,
 	getDashboardView,
 	getPaginatedTableView,
 	syncStripeSubscription,
@@ -565,6 +566,7 @@ describe('upsertFromBankStandingOrder', () => {
 		mockFindBankStandingOrderByReference.mockResolvedValue({
 			id: 'sub-a',
 			contributorId: 'contributor-a',
+			campaignId: 'campaign-id',
 		});
 
 		const result = await upsertFromBankStandingOrder(website, standingOrderInput);
@@ -577,6 +579,7 @@ describe('upsertFromBankStandingOrder', () => {
 		mockFindBankStandingOrderByReference.mockResolvedValue({
 			id: 'sub-b',
 			contributorId: 'contributor-b',
+			campaignId: 'campaign-id',
 		});
 		const updated = {
 			id: 'sub-b',
@@ -640,5 +643,21 @@ describe('syncStripeSubscription', () => {
 
 		expect(subscriptionWriteRepository.createStripeSubscription).toHaveBeenCalledWith(webhook, input);
 		expect(subscriptionWriteRepository.updateStripeSubscription).toHaveBeenCalledWith(webhook, 'sub-1', input);
+	});
+});
+
+describe('getBankStandingOrderCampaignId', () => {
+	it('returns the campaign of the standing order of the paying contributor only', async () => {
+		mockFindBankStandingOrderByReference.mockResolvedValue({
+			id: 'sub-1',
+			contributorId: 'contributor-1',
+			campaignId: 'campaign-1',
+		});
+
+		expect(await getBankStandingOrderCampaignId('1731700000', 'contributor-1')).toEqual({
+			success: true,
+			data: 'campaign-1',
+		});
+		expect(await getBankStandingOrderCampaignId('1731700000', 'contributor-2')).toEqual({ success: true, data: undefined });
 	});
 });

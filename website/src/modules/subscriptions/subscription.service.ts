@@ -233,6 +233,21 @@ export const upsertFromBankStandingOrder = async (
 	}
 };
 
+export const getBankStandingOrderCampaignId = async (
+	bankStandingOrderReference: string,
+	contributorId: string,
+): Promise<Result<string | undefined>> => {
+	try {
+		const subscription = await subscriptionRepository.findBankStandingOrderByReference(bankStandingOrderReference);
+
+		return resultOk(subscription?.contributorId === contributorId ? subscription.campaignId : undefined);
+	} catch (error) {
+		console.error(error);
+
+		return resultFail('Could not load bank standing-order subscription');
+	}
+};
+
 export const updateBankTransferAmount = async (
 	audit: AuditContext,
 	input: {
