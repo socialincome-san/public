@@ -30,6 +30,19 @@ describe('shared Storyblok content client', () => {
 		delete process.env.STORYBLOK_PREVIEW_TOKEN;
 	});
 
+	// First, before any lookup succeeded on this module instance
+	it('still reads the content when the content version cannot be fetched', async () => {
+		setNow(0);
+		jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		mockGet.mockRejectedValueOnce({ status: 429 }).mockResolvedValueOnce(story);
+
+		await expect(fetchStoryblokStory('pages/mission', { version: 'published' })).resolves.toEqual({
+			success: true,
+			data: { slug: 'mission' },
+		});
+		expect(mockGet).toHaveBeenLastCalledWith('cdn/stories/pages/mission', { version: 'published' });
+	});
+
 	it('requests the latest content version, so reads after a publish get the new content from the CDN cache', async () => {
 		setNow(0);
 		mockGet.mockResolvedValueOnce(spaceVersion(101)).mockResolvedValueOnce(story);
@@ -69,15 +82,25 @@ describe('shared Storyblok content client', () => {
 		]);
 	});
 
-	it('still reads the content when the content version cannot be fetched', async () => {
+	it('keeps the last content version when the lookup fails', async () => {
 		setNow(0);
 		jest.spyOn(console, 'error').mockImplementation(() => undefined);
-		mockGet.mockRejectedValueOnce({ status: 429 }).mockResolvedValueOnce(story);
+		mockGet.mockResolvedValueOnce(spaceVersion(101)).mockResolvedValueOnce(story);
+		await fetchStoryblokStory('pages/mission', { version: 'published' });
 
-		await expect(fetchStoryblokStory('pages/mission', { version: 'published' })).resolves.toEqual({
-			success: true,
-			data: { slug: 'mission' },
-		});
-		expect(mockGet).toHaveBeenLastCalledWith('cdn/stories/pages/mission', { version: 'published' });
+		setNow(5_001);
+		mockGet.mockRejectedValueOnce({ status: 429 }).mockResolvedValueOnce(story);
+		await fetchStoryblokStory('pages/mission', { version: 'published' });
+
+		expect(mockGet).toHaveBeenLastCalledWith('cdn/stories/pages/mission', { version: 'published', cv: 101 });
+	});
+
+	it('reads drafts without looking up the content version', async () => {
+		setNow(0);
+		mockGet.mockResolvedValueOnce(story);
+
+		await fetchStoryblokStory('pages/mission', { version: 'draft' });
+
+		expect(mockGet.mock.calls).toEqual([['cdn/stories/pages/mission', { version: 'draft' }]]);
 	});
 });

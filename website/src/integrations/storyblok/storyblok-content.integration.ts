@@ -230,13 +230,18 @@ const CONTENT_VERSION_MAX_AGE_MS = 5_000;
 let latestContentVersion: { fetchedAt: number; cv: Promise<number | undefined> } | undefined;
 
 const withLatestContentVersion = async (params: ISbStoriesParams): Promise<ISbStoriesParams> => {
-	if (process.env.E2E_STORYBLOK_MOCK === '1') {
+	if (process.env.E2E_STORYBLOK_MOCK === '1' || params.version === 'draft') {
 		return params;
 	}
 
 	const now = Date.now();
 	if (!latestContentVersion || now - latestContentVersion.fetchedAt > CONTENT_VERSION_MAX_AGE_MS) {
-		latestContentVersion = { fetchedAt: now, cv: fetchLatestContentVersion() };
+		const previousCv = latestContentVersion?.cv;
+		// The lookup fails mostly when the rate limit is hit, where reads without a cv would make it worse
+		latestContentVersion = {
+			fetchedAt: now,
+			cv: fetchLatestContentVersion().then(async (cv) => cv ?? (await previousCv)),
+		};
 	}
 	const cv = await latestContentVersion.cv;
 
