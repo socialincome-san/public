@@ -61,6 +61,8 @@
 		"generateError": "Impossibile generare la QR-fattura. Riprova."
 	},
 	"stepQrBill": {
+		"existingAccountTitle": "Hai già un account",
+		"existingAccountDescription": "La tua donazione verrà accreditata sull'account con questa e-mail. Accedi in seguito per vederla.",
 		"title": "Pagamento QR",
 		"scanHint": "Scansiona con la tua app bancaria",
 		"paymentToLabel": "Pagamento a",

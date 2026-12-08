@@ -65,6 +65,37 @@ describe('QR bill actions', () => {
 		expect(mockCreateWizardQrBill).not.toHaveBeenCalled();
 	});
 
+	test('logs a failed wizard QR bill with its context but without donor details', async () => {
+		const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+		mockGetSessionByType.mockResolvedValue({ success: false, error: 'Not authenticated' });
+		mockCreateWizardQrBill.mockResolvedValue({
+			success: false,
+			error: 'Invalid donation amount',
+		});
+
+		const result = await createWizardQrBillAction({
+			wizardContext: {
+				monthlyIncome: 5000,
+				selectedAmount: 50,
+				customAmount: null,
+				cadence: 'one-time',
+				selectedTier: '1x',
+				paymentMethod: 'qr',
+				chargeMonthlyHalfOfOneTimeAmount: false,
+			},
+			donor: { email: 'ueli@test.com', firstName: 'ueli', lastName: 'test', language: 'en' },
+			currency: 'CHF',
+		});
+
+		expect(result).toEqual(expect.objectContaining({ success: false, error: 'Invalid donation amount' }));
+		expect(warn).toHaveBeenCalledWith(
+			'QR bill action failed: createWizardQrBill',
+			expect.objectContaining({ error: 'Invalid donation amount', currency: 'CHF', paymentMethod: 'qr', signedIn: false }),
+		);
+		expect(JSON.stringify(warn.mock.calls)).not.toContain('ueli@test.com');
+		warn.mockRestore();
+	});
+
 	test('requires a contributor session for subscription PDF downloads', async () => {
 		mockGetSessionByType.mockResolvedValue({ success: false, error: 'Not authenticated' });
 

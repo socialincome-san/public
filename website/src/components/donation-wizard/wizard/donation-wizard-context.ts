@@ -39,6 +39,7 @@ export type DonationWizardContext = DonationAmountContext & {
 	qrDonor: QrDonorContext | null;
 	qrContributorReferenceId: string | null;
 	qrContributionReferenceId: string | null;
+	qrExistingAccount: boolean;
 	qrBillDisplay: QrBillDisplay | null;
 	qrBillStatus: QrBillStatus;
 	qrBillError: string | null;
@@ -57,6 +58,7 @@ export const resetQrBillContext = {
 	qrDonor: null,
 	qrContributorReferenceId: null,
 	qrContributionReferenceId: null,
+	qrExistingAccount: false,
 	qrBillDisplay: null,
 	qrBillStatus: 'idle' as const,
 	qrBillError: null,

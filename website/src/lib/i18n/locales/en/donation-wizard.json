@@ -61,6 +61,8 @@
 		"generateError": "Could not generate QR bill. Please try again."
 	},
 	"stepQrBill": {
+		"existingAccountTitle": "You already have an account",
+		"existingAccountDescription": "Your donation will be credited to the account for this email. Log in afterwards to see it.",
 		"title": "QR-Payment",
 		"scanHint": "Scan with your banking app",
 		"paymentToLabel": "Payment to",

@@ -2,6 +2,7 @@
 
 import { createWizardPendingContributionAction } from '@/modules/qr-bills/qr-bill.actions';
 import { cn } from '@socialincome/design-system/cn';
+import { Alert, AlertDescription, AlertTitle } from '@socialincome/design-system/feedback/alert/alert';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
@@ -93,6 +94,13 @@ export const QrBillStep = ({ state, send }: DonationWizardStepProps) => {
 					</div>
 				)}
 			</div>
+
+			{state.context.qrExistingAccount && (
+				<Alert data-testid="donation-wizard-qr-existing-account">
+					<AlertTitle>{t('stepQrBill.existingAccountTitle')}</AlertTitle>
+					<AlertDescription>{t('stepQrBill.existingAccountDescription')}</AlertDescription>
+				</Alert>
+			)}
 
 			<QrBillPaymentCard display={qrBillDisplay} paymentTypeLabel={paymentTypeLabel} />
 

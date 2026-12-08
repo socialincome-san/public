@@ -10,6 +10,7 @@ import type {
 	WizardQrBillResult,
 } from '@/modules/qr-bills/qr-bill.types';
 import { revalidatePath } from 'next/cache';
+import type { z } from 'zod';
 import {
 	createWizardPendingContributionSchema,
 	createWizardQrBillSchema,
@@ -18,6 +19,7 @@ import {
 	subscriptionQrBillSchema,
 	updateContributorAfterQrPaymentSchema,
 	updateContributorReferralAfterQrPaymentSchema,
+	type WizardDonationContextInput,
 } from './qr-bill.schemas';
 import {
 	createPendingContributionFromWizard,
@@ -33,19 +35,34 @@ import {
 export const createWizardQrBillAction = async (input: unknown): Promise<Result<WizardQrBillResult>> => {
 	const parsed = createWizardQrBillSchema.safeParse(input);
 	if (!parsed.success) {
+		logInvalidInput('createWizardQrBill', parsed.error);
+
 		return resultFail('Invalid QR bill request');
 	}
 
-	return createWizardQrBill(parsed.data, await readOptionalContributorId());
+	const contributorId = await readOptionalContributorId();
+
+	return logFailure('createWizardQrBill', await createWizardQrBill(parsed.data, contributorId), {
+		...describeWizardContext(parsed.data.wizardContext),
+		currency: parsed.data.currency,
+		signedIn: contributorId !== undefined,
+	});
 };
 
 export const createWizardPendingContributionAction = async (input: unknown): Promise<Result<string>> => {
 	const parsed = createWizardPendingContributionSchema.safeParse(input);
 	if (!parsed.success) {
+		logInvalidInput('createWizardPendingContribution', parsed.error);
+
 		return resultFail('Invalid pending contribution request');
 	}
 
-	const result = await createPendingContributionFromWizard(parsed.data, await readOptionalContributorId());
+	const result = logFailure('createWizardPendingContribution', await createPendingContributionFromWizard(parsed.data), {
+		...describeWizardContext(parsed.data.wizardContext),
+		currency: parsed.data.currency,
+		contributorReferenceId: parsed.data.userData.paymentReferenceId,
+		contributionReferenceId: parsed.data.contributionReferenceId,
+	});
 	if (result.success) {
 		revalidatePath('/dashboard');
 	}
@@ -56,19 +73,27 @@ export const createWizardPendingContributionAction = async (input: unknown): Pro
 export const getQrOnboardingPrefillAction = async (input: unknown): Promise<Result<QrBillOnboardingPrefill>> => {
 	const parsed = getQrOnboardingPrefillSchema.safeParse(input);
 	if (!parsed.success) {
+		logInvalidInput('getQrOnboardingPrefill', parsed.error);
+
 		return resultFail('Invalid QR onboarding request');
 	}
 
-	return getOnboardingPrefill(parsed.data);
+	return logFailure('getQrOnboardingPrefill', await getOnboardingPrefill(parsed.data), {
+		paymentReferenceId: parsed.data.paymentReferenceId,
+	});
 };
 
 export const updateContributorAfterWizardQrAction = async (input: unknown): Promise<Result<ContributorRecord>> => {
 	const parsed = updateContributorAfterQrPaymentSchema.safeParse(input);
 	if (!parsed.success) {
+		logInvalidInput('updateContributorAfterWizardQr', parsed.error);
+
 		return resultFail('Invalid contributor QR update');
 	}
 
-	const result = await updateContributorAfterQrPayment(parsed.data);
+	const result = logFailure('updateContributorAfterWizardQr', await updateContributorAfterQrPayment(parsed.data), {
+		paymentReferenceId: parsed.data.paymentReferenceId,
+	});
 	if (result.success) {
 		revalidatePath('/dashboard');
 	}
@@ -79,10 +104,14 @@ export const updateContributorAfterWizardQrAction = async (input: unknown): Prom
 export const updateContributorReferralAfterWizardQrAction = async (input: unknown): Promise<Result<ContributorRecord>> => {
 	const parsed = updateContributorReferralAfterQrPaymentSchema.safeParse(input);
 	if (!parsed.success) {
+		logInvalidInput('updateContributorReferralAfterWizardQr', parsed.error);
+
 		return resultFail('Invalid contributor referral update');
 	}
 
-	const result = await updateReferralAfterQrPayment(parsed.data);
+	const result = logFailure('updateContributorReferralAfterWizardQr', await updateReferralAfterQrPayment(parsed.data), {
+		paymentReferenceId: parsed.data.paymentReferenceId,
+	});
 	if (result.success) {
 		revalidatePath('/dashboard');
 	}
@@ -93,10 +122,17 @@ export const updateContributorReferralAfterWizardQrAction = async (input: unknow
 export const downloadQrBillPdfAction = async (input: unknown): Promise<Result<DownloadQrBillPdfResult>> => {
 	const parsed = downloadWizardQrBillPdfSchema.safeParse(input);
 	if (!parsed.success) {
+		logInvalidInput('downloadQrBillPdf', parsed.error);
+
 		return resultFail('Invalid QR bill PDF request');
 	}
 
-	return downloadWizardQrBillPdf(parsed.data, await readOptionalContributorId());
+	return logFailure('downloadQrBillPdf', await downloadWizardQrBillPdf(parsed.data), {
+		...describeWizardContext(parsed.data.wizardContext),
+		currency: parsed.data.currency,
+		contributorReferenceId: parsed.data.contributorReferenceId,
+		contributionReferenceId: parsed.data.contributionReferenceId,
+	});
 };
 
 export const getSubscriptionQrBillDisplayAction = async (input: unknown): Promise<Result<QrBillDisplay>> => {
@@ -112,7 +148,11 @@ export const getSubscriptionQrBillDisplayAction = async (input: unknown): Promis
 		return resultFail('Subscription id is required.');
 	}
 
-	return getSubscriptionQrBillDisplay(sessionResult.data.id, parsed.data.subscriptionId);
+	return logFailure(
+		'getSubscriptionQrBillDisplay',
+		await getSubscriptionQrBillDisplay(sessionResult.data.id, parsed.data.subscriptionId),
+		{ subscriptionId: parsed.data.subscriptionId },
+	);
 };
 
 export const downloadSubscriptionQrBillPdfAction = async (input: unknown): Promise<Result<DownloadQrBillPdfResult>> => {
@@ -128,7 +168,11 @@ export const downloadSubscriptionQrBillPdfAction = async (input: unknown): Promi
 		return resultFail('Subscription id is required.');
 	}
 
-	return downloadSubscriptionQrBillPdf(sessionResult.data.id, parsed.data.subscriptionId);
+	return logFailure(
+		'downloadSubscriptionQrBillPdf',
+		await downloadSubscriptionQrBillPdf(sessionResult.data.id, parsed.data.subscriptionId),
+		{ subscriptionId: parsed.data.subscriptionId },
+	);
 };
 
 const readOptionalContributorId = async (): Promise<string | undefined> => {
@@ -136,3 +180,28 @@ const readOptionalContributorId = async (): Promise<string | undefined> => {
 
 	return sessionResult.success ? sessionResult.data.id : undefined;
 };
+
+// Expected failures (account exists, invalid amount, ...) return without logging further down,
+// so log them here to make a failed QR flow traceable in the Vercel logs. Never log the donor's email or name.
+const logFailure = <T>(action: string, result: Result<T>, details: Record<string, unknown>): Result<T> => {
+	if (!result.success) {
+		console.warn(`QR bill action failed: ${action}`, { error: result.error, status: result.status, ...details });
+	}
+
+	return result;
+};
+
+const logInvalidInput = (action: string, error: z.ZodError) => {
+	console.warn(`QR bill action got invalid input: ${action}`, {
+		issues: error.issues.map((issue) => ({ path: issue.path.map(String).join('.'), code: issue.code })),
+	});
+};
+
+const describeWizardContext = (context: WizardDonationContextInput) => ({
+	paymentMethod: context.paymentMethod,
+	cadence: context.cadence,
+	selectedAmount: context.selectedAmount,
+	customAmount: context.customAmount,
+	selectedTier: context.selectedTier,
+	campaignId: context.campaignId,
+});

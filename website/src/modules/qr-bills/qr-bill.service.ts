@@ -66,7 +66,7 @@ export const createWizardQrBill = async (
 
 	const referencesResult = await getOrCreateQrReferences(input.donor, ownerContributorId);
 	if (!referencesResult.success) {
-		return resultFail(referencesResult.error);
+		return referencesResult;
 	}
 
 	const displayResult = createQrBillDisplay({
@@ -86,7 +86,6 @@ export const createWizardQrBill = async (
 
 export const createPendingContributionFromWizard = async (
 	input: CreateWizardPendingContributionInput,
-	ownerContributorId?: string,
 ): Promise<Result<string>> => {
 	const paymentResult = resolveWizardQrPayment(input.wizardContext, input.currency);
 	if (!paymentResult.success) {
@@ -99,18 +98,15 @@ export const createPendingContributionFromWizard = async (
 			referenceId: input.contributionReferenceId,
 		},
 		input.userData,
-		ownerContributorId,
 	);
 };
 
 export const downloadWizardQrBillPdf = async (
 	input: DownloadWizardQrBillPdfInput,
-	ownerContributorId?: string,
 ): Promise<Result<DownloadQrBillPdfResult>> => {
-	const contributorResult = await verifyContributorByPaymentReference(
+	const contributorResult = await findContributorByPaymentReferenceAndEmail(
 		input.contributorReferenceId,
 		input.expectedEmail,
-		ownerContributorId,
 	);
 	if (!contributorResult.success) {
 		return resultFail(contributorResult.error);
@@ -261,10 +257,10 @@ export const resolveWizardQrPayment = (context: WizardDonationContextInput, curr
 const getOrCreateQrReferences = async (
 	contributorData: Omit<BankContributorData, 'paymentReferenceId'>,
 	ownerContributorId?: string,
-): Promise<Result<QrBillReferenceResult>> => {
+): Promise<Result<QrBillReferenceResult & { existingAccount: boolean }>> => {
 	const referenceResult = await resolveContributorReferenceId(contributorData.email, ownerContributorId);
 	if (!referenceResult.success) {
-		return resultFail(referenceResult.error);
+		return referenceResult;
 	}
 
 	const contributorResult = await getOrCreateContributorByReferenceId(qrBillAudit, {
@@ -280,9 +276,13 @@ const getOrCreateQrReferences = async (
 		return resultFail(contributionReferenceResult.error);
 	}
 
+	const isOwnAccount = contributorResult.data.id === ownerContributorId;
+	const existingAccount = !isOwnAccount && !(await assertUnauthenticatedWizardContributor(contributorResult.data)).success;
+
 	return resultOk({
 		contributorReferenceId: referenceResult.data,
 		contributionReferenceId: contributionReferenceResult.data,
+		existingAccount,
 	});
 };
 
@@ -318,7 +318,7 @@ const mintContributionReferenceId = async (): Promise<Result<string>> => {
 
 const resolveContributorReferenceId = async (email: string, ownerContributorId?: string): Promise<Result<string>> => {
 	if (!ownerContributorId) {
-		return getOrCreateReferenceIdByEmail(email);
+		return getOrCreateReferenceIdByEmail(qrBillAudit, email);
 	}
 
 	const ownedResult = await getOwnedPaymentReferenceId(qrBillAudit, ownerContributorId, email);
@@ -329,20 +329,15 @@ const resolveContributorReferenceId = async (email: string, ownerContributorId?:
 		return resultOk(ownedResult.data);
 	}
 
-	return getOrCreateReferenceIdByEmail(email);
+	return getOrCreateReferenceIdByEmail(qrBillAudit, email);
 };
 
 const createPendingContribution = async (
 	payment: WizardQrPayment,
 	userData: BankContributorData,
-	ownerContributorId?: string,
 ): Promise<Result<string>> => {
 	try {
-		const verifiedContributor = await verifyContributorByPaymentReference(
-			userData.paymentReferenceId,
-			userData.email,
-			ownerContributorId,
-		);
+		const verifiedContributor = await findContributorByPaymentReferenceAndEmail(userData.paymentReferenceId, userData.email);
 		if (!verifiedContributor.success) {
 			return resultFail(verifiedContributor.error);
 		}
@@ -399,10 +394,10 @@ const createPendingContribution = async (
 	}
 };
 
-const verifyContributorByPaymentReference = async (
+// Enough to pay into an account: the donor gets a QR bill and a pending contribution, but can neither read nor change the profile.
+const findContributorByPaymentReferenceAndEmail = async (
 	paymentReferenceId: string,
 	expectedEmail: string,
-	ownerContributorId?: string,
 ): Promise<Result<{ contributor: ContributorWithContact; email: string }>> => {
 	try {
 		const contributorsResult = await findContributorsByPaymentReferenceIds([paymentReferenceId]);
@@ -425,11 +420,6 @@ const verifyContributorByPaymentReference = async (
 			return resultFail('Contributor email does not match QR donor email');
 		}
 
-		const wizardAccessResult = await assertUnauthenticatedWizardContributor(contributor, ownerContributorId);
-		if (!wizardAccessResult.success) {
-			return resultFail(wizardAccessResult.error);
-		}
-
 		return resultOk({ contributor, email: normalizedEmail });
 	} catch (error) {
 		console.error('Could not verify QR bill contributor', { error });
@@ -438,14 +428,25 @@ const verifyContributorByPaymentReference = async (
 	}
 };
 
-const assertUnauthenticatedWizardContributor = async (
-	contributor: ContributorWithContact,
-	ownerContributorId?: string,
-): Promise<Result<void>> => {
-	if (ownerContributorId && contributor.id === ownerContributorId) {
-		return resultOk(undefined);
+// Reading or changing the profile without a session is only allowed for accounts the wizard itself just created.
+const verifyContributorByPaymentReference = async (
+	paymentReferenceId: string,
+	expectedEmail: string,
+): Promise<Result<{ contributor: ContributorWithContact; email: string }>> => {
+	const contributorResult = await findContributorByPaymentReferenceAndEmail(paymentReferenceId, expectedEmail);
+	if (!contributorResult.success) {
+		return contributorResult;
 	}
 
+	const wizardAccessResult = await assertUnauthenticatedWizardContributor(contributorResult.data.contributor);
+	if (!wizardAccessResult.success) {
+		return wizardAccessResult;
+	}
+
+	return contributorResult;
+};
+
+const assertUnauthenticatedWizardContributor = async (contributor: ContributorRecord): Promise<Result<void>> => {
 	if (contributor.stripeCustomerId || contributor.legacyFirestoreId) {
 		return resultFail('An account already exists for this email. Please sign in.');
 	}

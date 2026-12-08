@@ -596,14 +596,15 @@ export const getOrCreateContributorForAccount = async (
 	}
 };
 
-export const getOrCreateReferenceIdByEmail = async (email: string): Promise<Result<string>> => {
+export const getOrCreateReferenceIdByEmail = async (audit: AuditContext, email: string): Promise<Result<string>> => {
 	try {
 		const existingContributor = await contributorRepository.findContributorPaymentReferenceByEmail(email);
-		if (existingContributor) {
-			return resultFail('An account already exists for this email. Please sign in.');
+		const existingEmail = existingContributor?.contact?.email;
+		if (!existingContributor || !existingEmail) {
+			return mintPaymentReferenceId();
 		}
 
-		return mintPaymentReferenceId();
+		return ensurePaymentReferenceId(audit, { ...existingContributor, email: existingEmail });
 	} catch (error) {
 		console.error(error);
 
@@ -623,25 +624,7 @@ export const getOwnedPaymentReferenceId = async (
 			return resultOk(null);
 		}
 
-		const existingReferenceId = contributor.paymentReferenceId?.trim();
-		if (existingReferenceId) {
-			return resultOk(existingReferenceId);
-		}
-
-		const referenceResult = await mintPaymentReferenceId();
-		if (!referenceResult.success) {
-			return referenceResult;
-		}
-
-		const updated = await updateContributorSelf(audit, contributorId, {
-			paymentReferenceId: referenceResult.data,
-			contact: { email: contributorEmail },
-		});
-		if (!updated.success) {
-			return resultFail(updated.error);
-		}
-
-		return resultOk(referenceResult.data);
+		return ensurePaymentReferenceId(audit, { ...contributor, email: contributorEmail });
 	} catch (error) {
 		console.error('Could not get owned payment reference', { error });
 
@@ -882,6 +865,31 @@ const getOrCreateFirebaseUser = async (input: { email: string; displayName: stri
 };
 
 const CONTRIBUTOR_REFERENCE_ID_LENGTH = 13;
+
+const ensurePaymentReferenceId = async (
+	audit: AuditContext,
+	contributor: { id: string; email: string; paymentReferenceId: string | null },
+): Promise<Result<string>> => {
+	const existingReferenceId = contributor.paymentReferenceId?.trim();
+	if (existingReferenceId) {
+		return resultOk(existingReferenceId);
+	}
+
+	const referenceResult = await mintPaymentReferenceId();
+	if (!referenceResult.success) {
+		return referenceResult;
+	}
+
+	const updated = await updateContributorSelf(audit, contributor.id, {
+		paymentReferenceId: referenceResult.data,
+		contact: { email: contributor.email },
+	});
+	if (!updated.success) {
+		return resultFail(updated.error);
+	}
+
+	return resultOk(referenceResult.data);
+};
 
 const mintPaymentReferenceId = async (): Promise<Result<string>> => {
 	let candidate = nowMs();

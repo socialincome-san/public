@@ -61,6 +61,8 @@
 		"generateError": "QR-Rechnung konnte nicht erstellt werden. Bitte erneut versuchen."
 	},
 	"stepQrBill": {
+		"existingAccountTitle": "Du hast bereits ein Konto",
+		"existingAccountDescription": "Deine Spende wird dem Konto mit dieser E-Mail gutgeschrieben. Logge dich danach ein, um sie zu sehen.",
 		"title": "QR-Zahlung",
 		"scanHint": "Mit deiner Banking-App scannen",
 		"paymentToLabel": "Zahlung an",

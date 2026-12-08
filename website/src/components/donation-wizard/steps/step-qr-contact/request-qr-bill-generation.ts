@@ -41,6 +41,7 @@ export const requestQrBillGeneration = async ({ context, donor, send }: RequestQ
 		type: 'QR_BILL_READY',
 		contributorReferenceId: result.data.contributorReferenceId,
 		contributionReferenceId: result.data.contributionReferenceId,
+		existingAccount: result.data.existingAccount,
 		display: result.data.display,
 	});
 };
