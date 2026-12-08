@@ -50,7 +50,11 @@ export const QrContactStep = ({ state, send }: DonationWizardStepProps) => {
 	const existingAccountEmail = state.context.qrBillError === 'account-exists' ? state.context.qrDonor?.email : undefined;
 	if (existingAccountEmail) {
 		return (
-			<QrExistingAccountPrompt email={existingAccountEmail} onUseOtherEmail={() => send({ type: 'QR_CONTACT_EDIT' })} />
+			<QrExistingAccountPrompt
+				email={existingAccountEmail}
+				signedIn={Boolean(contributorSession)}
+				onUseOtherEmail={() => send({ type: 'QR_CONTACT_EDIT' })}
+			/>
 		);
 	}
 

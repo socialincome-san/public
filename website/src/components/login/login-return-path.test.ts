@@ -28,6 +28,10 @@ describe('getReturnPathFromLoginUrl', () => {
 		},
 	);
 
+	test('returns null for a malformed continue URL instead of throwing', () => {
+		expect(getReturnPathFromLoginUrl('https://socialincome.org/en/chf/auth/finish-login?continueUrl=not-a-url')).toBeNull();
+	});
+
 	test('returns null without a return path', () => {
 		expect(getReturnPathFromLoginUrl('https://socialincome.org/en/chf/auth/finish-login?email=a%40b.ch')).toBeNull();
 	});

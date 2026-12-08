@@ -13,10 +13,12 @@ import { getDonationWizardCardClass } from '../../utils/donation-wizard-layout';
 
 type Props = {
 	email: string;
+	// Logged in with another account: a login link would switch accounts, so only offer another email
+	signedIn: boolean;
 	onUseOtherEmail: () => void;
 };
 
-export const QrExistingAccountPrompt = ({ email, onUseOtherEmail }: Props) => {
+export const QrExistingAccountPrompt = ({ email, signedIn, onUseOtherEmail }: Props) => {
 	const t = useTranslations('donation-wizard');
 	const { auth } = useAuth();
 	const websiteBasePath = useWebsiteBasePath();
@@ -38,7 +40,7 @@ export const QrExistingAccountPrompt = ({ email, onUseOtherEmail }: Props) => {
 		}
 	};
 
-	const useOtherEmailButton = (
+	const otherEmailButton = (
 		<Button type="button" variant="outline" size="md" fullWidth onClick={onUseOtherEmail}>
 			{t('stepQrContact.existingAccount.useOtherEmail')}
 		</Button>
@@ -49,14 +51,22 @@ export const QrExistingAccountPrompt = ({ email, onUseOtherEmail }: Props) => {
 			className={cn(getDonationWizardCardClass('stepQrContact'), 'text-foreground flex w-full flex-col gap-5')}
 			data-testid="donation-wizard-qr-existing-account"
 		>
-			{status === 'sent' ? (
+			{signedIn ? (
+				<AuthStatus
+					status="error"
+					title={t('stepQrContact.existingAccount.otherAccountTitle')}
+					description={t.rich('stepQrContact.existingAccount.otherAccountDescription', { email, strong })}
+				>
+					{otherEmailButton}
+				</AuthStatus>
+			) : status === 'sent' ? (
 				<AuthStatus
 					status="sent"
 					title={t('stepQrContact.existingAccount.sentTitle')}
 					description={t.rich('stepQrContact.existingAccount.sentDescription', { email, strong })}
 					hint={t('stepQrContact.existingAccount.sentHint')}
 				>
-					{useOtherEmailButton}
+					{otherEmailButton}
 				</AuthStatus>
 			) : (
 				<AuthStatus
@@ -79,7 +89,7 @@ export const QrExistingAccountPrompt = ({ email, onUseOtherEmail }: Props) => {
 					>
 						{t(status === 'sending' ? 'stepQrContact.existingAccount.sending' : 'stepQrContact.existingAccount.sendLink')}
 					</Button>
-					{useOtherEmailButton}
+					{otherEmailButton}
 				</AuthStatus>
 			)}
 		</div>

@@ -29,8 +29,13 @@ export const requestQrBillGeneration = async ({ context, donor, send }: RequestQ
 			language: donor.language,
 		},
 		currency: context.currency,
-	});
+	}).catch(() => null);
 
+	if (!result) {
+		send({ type: 'QR_BILL_ERROR', error: 'failed' });
+
+		return;
+	}
 	if (!result.success) {
 		send({ type: 'QR_BILL_ERROR', error: result.status === 409 ? 'account-exists' : 'failed' });
 

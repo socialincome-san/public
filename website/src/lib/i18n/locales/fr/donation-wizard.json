@@ -68,7 +68,9 @@
 			"sentTitle": "Consulte ta boîte mail",
 			"sentDescription": "Nous avons envoyé un lien de connexion à <strong>{email}</strong>. Ouvre-le pour revenir directement sur cette page.",
 			"sentHint": "Rien reçu ? Vérifie ton dossier spam.",
-			"sendError": "Impossible d'envoyer le lien de connexion. Réessaie."
+			"sendError": "Impossible d'envoyer le lien de connexion. Réessaie.",
+			"otherAccountTitle": "Cet e-mail appartient à un autre compte",
+			"otherAccountDescription": "Tu es connecté·e avec un autre compte que <strong>{email}</strong>. Utilise l'e-mail de ton compte pour donner."
 		}
 	},
 	"stepQrBill": {

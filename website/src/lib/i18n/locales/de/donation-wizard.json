@@ -68,7 +68,9 @@
 			"sentTitle": "Schau in dein Postfach",
 			"sentDescription": "Wir haben dir einen Login-Link an <strong>{email}</strong> geschickt. Öffne ihn, um direkt auf diese Seite zurückzukommen.",
 			"sentHint": "Nichts angekommen? Schau im Spam-Ordner nach.",
-			"sendError": "Der Login-Link konnte nicht gesendet werden. Bitte versuche es erneut."
+			"sendError": "Der Login-Link konnte nicht gesendet werden. Bitte versuche es erneut.",
+			"otherAccountTitle": "Diese E-Mail gehört zu einem anderen Konto",
+			"otherAccountDescription": "Du bist mit einem anderen Konto als <strong>{email}</strong> eingeloggt. Verwende die E-Mail deines Kontos, um zu spenden."
 		}
 	},
 	"stepQrBill": {

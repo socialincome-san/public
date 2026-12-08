@@ -68,7 +68,9 @@
 			"sentTitle": "Check your inbox",
 			"sentDescription": "We sent a login link to <strong>{email}</strong>. Open it to come straight back to this page.",
 			"sentHint": "Nothing arrived? Check your spam folder.",
-			"sendError": "Could not send the login link. Please try again."
+			"sendError": "Could not send the login link. Please try again.",
+			"otherAccountTitle": "This email belongs to another account",
+			"otherAccountDescription": "You're logged in with a different account than <strong>{email}</strong>. Use the email of your account to donate."
 		}
 	},
 	"stepQrBill": {

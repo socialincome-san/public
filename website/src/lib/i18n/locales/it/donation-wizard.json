@@ -68,7 +68,9 @@
 			"sentTitle": "Controlla la tua casella di posta",
 			"sentDescription": "Ti abbiamo inviato un link di accesso a <strong>{email}</strong>. Aprilo per tornare direttamente su questa pagina.",
 			"sentHint": "Non è arrivato nulla? Controlla la cartella spam.",
-			"sendError": "Impossibile inviare il link di accesso. Riprova."
+			"sendError": "Impossibile inviare il link di accesso. Riprova.",
+			"otherAccountTitle": "Questa e-mail appartiene a un altro account",
+			"otherAccountDescription": "Hai effettuato l'accesso con un account diverso da <strong>{email}</strong>. Usa l'e-mail del tuo account per donare."
 		}
 	},
 	"stepQrBill": {
