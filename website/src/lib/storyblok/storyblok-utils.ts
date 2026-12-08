@@ -234,7 +234,7 @@ export const formatStoryblokDate = (date: string | null | undefined, language: s
 	}
 	const dateObject = toDateObject(date, language);
 
-	return dateObject.isValid ? dateObject.toFormat('MMMM dd, yyyy') : '';
+	return dateObject.isValid ? dateObject.toLocaleString(DateTime.DATE_FULL) : '';
 };
 
 export const formatStoryblokDateMedium = (date: string | null | undefined, language: string) => {
