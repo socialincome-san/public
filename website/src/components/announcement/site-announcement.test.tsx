@@ -130,13 +130,13 @@ describe('SiteAnnouncement', () => {
 	});
 
 	it.each([
-		['long before the start', startsAt - 30 * 24 * 60 * MINUTE, { revalidate: 900, expire: 30 * 24 * 60 * 60 }],
+		['long before the start', startsAt - 30 * 24 * 60 * MINUTE, { revalidate: 3 * 60 * 60, expire: 30 * 24 * 60 * 60 }],
 		['ten minutes before the start', startsAt - 10 * MINUTE, { revalidate: 600, expire: 600 }],
 		// Next.js would render an entry that expires within five minutes on every request
 		['ten seconds before the start', startsAt - 10_000, { revalidate: 60, expire: 300 }],
-		['in the middle of the window', startsAt + 24 * 60 * MINUTE, { revalidate: 900 }],
+		['in the middle of the window', startsAt + 24 * 60 * MINUTE, { revalidate: 3 * 60 * 60 }],
 		['ten minutes before the end', endsAt - 10 * MINUTE, { revalidate: 600 }],
-		['after the end', endsAt + MINUTE, { revalidate: 900 }],
+		['after the end', endsAt + MINUTE, { revalidate: 3 * 60 * 60 }],
 	])('gives a page %s the cache life %o, which only expires at the start', async (_when, time, life) => {
 		await render(time, window);
 
