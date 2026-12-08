@@ -1,5 +1,6 @@
 'use client';
 
+import { CountryFlag } from '@/components/country-flag';
 import { type CountryCode } from '@/generated/prisma/enums';
 import { useIsPage } from '@/lib/hooks/use-is-page';
 import {
@@ -15,7 +16,10 @@ import {
 import { handleResult } from '@/lib/result-client';
 import { COUNTRY_CODES } from '@/lib/types/country';
 import { setChosenCountryAction } from '@/modules/visitor-country/visitor-country.actions';
-import { LocaleCurrencySwitcher as DesignSystemLocaleCurrencySwitcher } from '@socialincome/design-system/navigation/locale-currency-switcher/locale-currency-switcher';
+import {
+	LocaleCurrencySwitcher as DesignSystemLocaleCurrencySwitcher,
+	LocaleCurrencySwitcherGlobe,
+} from '@socialincome/design-system/navigation/locale-currency-switcher/locale-currency-switcher';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, startTransition, Suspense, useState } from 'react';
@@ -39,6 +43,8 @@ type Props = {
 	chosenCountry: CountryCode | null;
 	// The chosen or detected country, whose own currency the button leaves out
 	visitorCountry: CountryCode | null;
+	// The geo-IP country, which "Automatic" stands for
+	detectedCountry: CountryCode | null;
 };
 
 const Switcher = ({
@@ -48,6 +54,7 @@ const Switcher = ({
 	icon,
 	chosenCountry,
 	visitorCountry,
+	detectedCountry,
 	isSurveyPage,
 }: Props & { isSurveyPage: boolean }) => {
 	const [open, setOpen] = useState(false);
@@ -112,12 +119,25 @@ const Switcher = ({
 			country={{
 				label: t('locale-currency-switcher.country'),
 				value: chosenCountry ?? AUTOMATIC_COUNTRY,
-				options: [
-					{ value: AUTOMATIC_COUNTRY, label: t('locale-currency-switcher.country-automatic') },
-					...COUNTRY_CODES.map((code) => ({ value: code, label: tCountries(code) })).sort((a, b) =>
-						a.label.localeCompare(b.label, lang),
-					),
+				pinnedOptions: [
+					detectedCountry
+						? {
+								value: AUTOMATIC_COUNTRY,
+								label: tCountries(detectedCountry),
+								hint: t('locale-currency-switcher.country-automatic'),
+								icon: <CountryFlag country={detectedCountry} size="sm" decorative />,
+							}
+						: {
+								value: AUTOMATIC_COUNTRY,
+								label: t('locale-currency-switcher.country-automatic'),
+								icon: <LocaleCurrencySwitcherGlobe />,
+							},
 				],
+				options: COUNTRY_CODES.map((code) => ({
+					value: code,
+					label: tCountries(code),
+					icon: <CountryFlag country={code} size="sm" decorative />,
+				})).sort((a, b) => a.label.localeCompare(b.label, lang)),
 				onChange: handleCountryChange,
 				searchPlaceholder: t('locale-currency-switcher.country-search'),
 				emptyLabel: t('locale-currency-switcher.country-empty'),

@@ -13,12 +13,15 @@ export default meta;
 
 type Story = StoryObj<typeof LocaleCurrencySwitcher>;
 
+const DETECTED_COUNTRY = 'CH';
+
+const flag = (country: string) => <CountryFlag country={country} size="sm" decorative />;
+
 const countries = [
-	{ value: 'auto', label: 'Automatic' },
-	{ value: 'CH', label: 'Switzerland' },
 	{ value: 'DE', label: 'Germany' },
 	{ value: 'SL', label: 'Sierra Leone' },
-];
+	{ value: 'CH', label: 'Switzerland' },
+].map((country) => ({ ...country, icon: flag(country.value) }));
 
 const countryCurrencies: Record<string, string> = { CH: 'CHF', DE: 'EUR' };
 
@@ -32,14 +35,15 @@ const InteractiveSwitcher = ({ variant, withCountry, hideCountryCurrency }: Inte
 	const [open, setOpen] = useState(false);
 	const [language, setLanguage] = useState('en');
 	const [currency, setCurrency] = useState('USD');
-	const [country, setCountry] = useState('CH');
-	const isCountryCurrency = countryCurrencies[country] === currency;
+	const [country, setCountry] = useState('auto');
+	const visitorCountry = country === 'auto' ? DETECTED_COUNTRY : country;
+	const isCountryCurrency = countryCurrencies[visitorCountry] === currency;
 
 	return (
 		<LocaleCurrencySwitcher
 			ariaLabel="Change language and currency"
 			variant={variant}
-			icon={withCountry && country !== 'auto' ? <CountryFlag country={country} size="sm" decorative /> : undefined}
+			icon={withCountry ? flag(visitorCountry) : undefined}
 			triggerLabel={hideCountryCurrency && isCountryCurrency ? language.toUpperCase() : undefined}
 			open={open}
 			onOpenChange={setOpen}
@@ -60,6 +64,7 @@ const InteractiveSwitcher = ({ variant, withCountry, hideCountryCurrency }: Inte
 					? {
 							label: 'Country',
 							value: country,
+							pinnedOptions: [{ value: 'auto', label: 'Switzerland', hint: 'Automatic', icon: flag(DETECTED_COUNTRY) }],
 							options: countries,
 							onChange: setCountry,
 							searchPlaceholder: 'Search country',
