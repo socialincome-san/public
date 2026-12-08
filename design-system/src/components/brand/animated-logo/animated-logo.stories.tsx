@@ -21,7 +21,7 @@ type Story = StoryObj<typeof meta>;
 
 export const White: Story = {
 	args: {
-		src: 'https://a.storyblok.com/f/109655/x/880b0018b3/social_income_logo_animation_white.json',
+		src: '/assets/logo-animation/white.json',
 	},
 	decorators: [
 		(Story) => (
@@ -34,6 +34,6 @@ export const White: Story = {
 
 export const Blue: Story = {
 	args: {
-		src: 'https://a.storyblok.com/f/109655/x/64cfe94469/social_income_logo_animation_blue.json',
+		src: '/assets/logo-animation/blue.json',
 	},
 };
