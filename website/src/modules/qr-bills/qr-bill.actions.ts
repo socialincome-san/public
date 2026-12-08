@@ -57,12 +57,18 @@ export const createWizardPendingContributionAction = async (input: unknown): Pro
 		return resultFail('Invalid pending contribution request');
 	}
 
-	const result = logFailure('createWizardPendingContribution', await createPendingContributionFromWizard(parsed.data), {
-		...describeWizardContext(parsed.data.wizardContext),
-		currency: parsed.data.currency,
-		contributorReferenceId: parsed.data.userData.paymentReferenceId,
-		contributionReferenceId: parsed.data.contributionReferenceId,
-	});
+	const contributorId = await readOptionalContributorId();
+	const result = logFailure(
+		'createWizardPendingContribution',
+		await createPendingContributionFromWizard(parsed.data, contributorId),
+		{
+			...describeWizardContext(parsed.data.wizardContext),
+			currency: parsed.data.currency,
+			contributorReferenceId: parsed.data.userData.paymentReferenceId,
+			contributionReferenceId: parsed.data.contributionReferenceId,
+			signedIn: contributorId !== undefined,
+		},
+	);
 	if (result.success) {
 		revalidatePath('/dashboard');
 	}
@@ -127,11 +133,14 @@ export const downloadQrBillPdfAction = async (input: unknown): Promise<Result<Do
 		return resultFail('Invalid QR bill PDF request');
 	}
 
-	return logFailure('downloadQrBillPdf', await downloadWizardQrBillPdf(parsed.data), {
+	const contributorId = await readOptionalContributorId();
+
+	return logFailure('downloadQrBillPdf', await downloadWizardQrBillPdf(parsed.data, contributorId), {
 		...describeWizardContext(parsed.data.wizardContext),
 		currency: parsed.data.currency,
 		contributorReferenceId: parsed.data.contributorReferenceId,
 		contributionReferenceId: parsed.data.contributionReferenceId,
+		signedIn: contributorId !== undefined,
 	});
 };
 

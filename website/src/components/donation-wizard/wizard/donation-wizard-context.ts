@@ -13,6 +13,7 @@ export type ResumableWizardStep = Exclude<DonationWizardEntry, 'stepAmount'>;
 type StripeCheckoutStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 type QrBillStatus = 'idle' | 'loading' | 'ready' | 'error';
+export type QrBillError = 'account-exists' | 'failed';
 
 type WizardPaymentSource = 'stripe' | 'qr' | null;
 
@@ -39,10 +40,9 @@ export type DonationWizardContext = DonationAmountContext & {
 	qrDonor: QrDonorContext | null;
 	qrContributorReferenceId: string | null;
 	qrContributionReferenceId: string | null;
-	qrExistingAccount: boolean;
 	qrBillDisplay: QrBillDisplay | null;
 	qrBillStatus: QrBillStatus;
-	qrBillError: string | null;
+	qrBillError: QrBillError | null;
 };
 
 export const resetStripeCheckoutContext = {
@@ -58,7 +58,6 @@ export const resetQrBillContext = {
 	qrDonor: null,
 	qrContributorReferenceId: null,
 	qrContributionReferenceId: null,
-	qrExistingAccount: false,
 	qrBillDisplay: null,
 	qrBillStatus: 'idle' as const,
 	qrBillError: null,

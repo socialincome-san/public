@@ -39,8 +39,6 @@ export type QrBillDisplay = {
 
 export type WizardQrBillResult = QrBillReferenceResult & {
 	display: QrBillDisplay;
-	// The email belongs to an account the donor isn't signed in to: the payment is credited to it, but the profile stays locked.
-	existingAccount: boolean;
 };
 
 export type DownloadQrBillPdfResult = {

@@ -236,66 +236,30 @@ describe('QR bill service', () => {
 		);
 	});
 
-	test('credits a QR bill for an existing account to that account without unlocking its profile', async () => {
-		mockGetOrCreateReferenceIdByEmail.mockResolvedValue({ success: true, data: 'stolen-reference' });
-		mockGetOrCreateContributorByReferenceId.mockResolvedValue({ success: true, data: establishedVictimContributor });
-		mockFindContributorsByPaymentReferenceIds.mockResolvedValue({ success: true, data: [establishedVictimContributor] });
-		mockGetFallbackCampaign.mockResolvedValue({
-			success: true,
-			data: { id: 'campaign-1', slug: null, endDate: null, programId: null },
+	test('does not return an existing donor payment reference from the wizard', async () => {
+		mockGetOrCreateReferenceIdByEmail.mockResolvedValue({
+			success: false,
+			error: 'An account already exists for this email. Please sign in.',
+			status: 409,
 		});
-		mockUpsertFromBankTransfer.mockResolvedValue({ success: true, data: { id: 'payment-1' } });
-
-		const createResult = await createWizardQrBill({
-			wizardContext: wizardContext({ cadence: 'one-time' }),
-			donor: { email: 'victim@example.com', firstName: 'Other', lastName: 'Name', language: 'en' },
-			currency: 'CHF',
-		});
-		expect(createResult.success).toBe(true);
-		if (!createResult.success) {
-			throw new Error(createResult.error);
-		}
-		expect(createResult.data).toEqual(
-			expect.objectContaining({ contributorReferenceId: 'stolen-reference', existingAccount: true }),
-		);
-
-		const pdfResult = await downloadWizardQrBillPdf({
-			wizardContext: wizardContext({ cadence: 'one-time' }),
-			contributorReferenceId: 'stolen-reference',
-			contributionReferenceId: createResult.data.contributionReferenceId,
-			expectedEmail: 'victim@example.com',
-			currency: 'CHF',
-		});
-		expect(pdfResult.success).toBe(true);
-
-		const pendingResult = await createPendingContributionFromWizard({
-			wizardContext: wizardContext({ cadence: 'one-time' }),
-			contributionReferenceId: createResult.data.contributionReferenceId,
-			userData: {
-				email: 'victim@example.com',
-				firstName: 'Other',
-				lastName: 'Name',
-				language: 'en',
-				paymentReferenceId: 'stolen-reference',
-			},
-			currency: 'CHF',
-		});
-		expect(pendingResult).toEqual({ success: true, data: 'Contribution created' });
-		expect(mockUpdateContributorSelf).not.toHaveBeenCalled();
-	});
-
-	test('marks a QR bill for a fresh or signed-in account as not existing', async () => {
-		mockGetOrCreateReferenceIdByEmail.mockResolvedValue({ success: true, data: '1735689600000' });
-		mockGetOrCreateContributorByReferenceId.mockResolvedValue({ success: true, data: freshWizardContributor });
 
 		const result = await createWizardQrBill({
 			wizardContext: wizardContext(),
-			donor: { email: 'donor@example.com', firstName: 'New', lastName: 'Donor', language: 'en' },
+			donor: {
+				email: 'victim@example.com',
+				firstName: 'Victim',
+				lastName: 'Donor',
+				language: 'en',
+			},
 			currency: 'CHF',
 		});
 
-		expect(result.success).toBe(true);
-		expect(result.success && result.data.existingAccount).toBe(false);
+		expect(result).toEqual({
+			success: false,
+			error: 'An account already exists for this email. Please sign in.',
+			status: 409,
+		});
+		expect(mockGetOrCreateContributorByReferenceId).not.toHaveBeenCalled();
 	});
 
 	test('blocks prefill and updates when an existing donor reference is stolen', async () => {

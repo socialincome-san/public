@@ -11,11 +11,10 @@ const SUPPORT_EMAIL = 'support@socialincome.org';
 
 type Props = {
 	prefilledEmail: string;
-	existingAccount: boolean;
 	onLoginClick: () => void;
 };
 
-export const DonationLoginPrompt = ({ prefilledEmail, existingAccount, onLoginClick }: Props) => {
+export const DonationLoginPrompt = ({ prefilledEmail, onLoginClick }: Props) => {
 	const t = useTranslations('donation-wizard');
 	const loginPath = `${useWebsiteBasePath()}/login`;
 	const loginHref = prefilledEmail ? `${loginPath}?email=${encodeURIComponent(prefilledEmail)}` : loginPath;
@@ -25,10 +24,8 @@ export const DonationLoginPrompt = ({ prefilledEmail, existingAccount, onLoginCl
 			data-testid="donation-wizard-step-thank-you"
 			padding="none"
 			align="start"
-			title={t(existingAccount ? 'thankYou.loginPrompt.existingAccountTitle' : 'thankYou.loginPrompt.title')}
-			description={t(
-				existingAccount ? 'thankYou.loginPrompt.existingAccountDescription' : 'thankYou.loginPrompt.description',
-			)}
+			title={t('thankYou.loginPrompt.title')}
+			description={t('thankYou.loginPrompt.description')}
 			support={{ prefix: t('thankYou.loginPrompt.supportPrefix'), email: SUPPORT_EMAIL }}
 			action={
 				<CheckoutFooter

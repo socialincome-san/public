@@ -58,11 +58,20 @@
 		"noBackAfterGenerateHint": "Dopo aver generato il codice QR, non potrai più modificare importo, metodo di pagamento o dati di contatto in questo flusso.",
 		"generateCta": "Genera codice QR",
 		"generating": "Generazione…",
-		"generateError": "Impossibile generare la QR-fattura. Riprova."
+		"generateError": "Impossibile generare la QR-fattura. Riprova.",
+		"existingAccount": {
+			"title": "Ti diamo il bentornato!",
+			"description": "Esiste già un account per <strong>{email}</strong>. Accedi per donare con questo account: ti inviamo un link di accesso e poi ti riportiamo direttamente qui.",
+			"sendLink": "Invia link di accesso",
+			"sending": "Invio…",
+			"useOtherEmail": "Usa un'altra e-mail",
+			"sentTitle": "Controlla la tua casella di posta",
+			"sentDescription": "Ti abbiamo inviato un link di accesso a <strong>{email}</strong>. Aprilo per tornare direttamente su questa pagina.",
+			"sentHint": "Non è arrivato nulla? Controlla la cartella spam.",
+			"sendError": "Impossibile inviare il link di accesso. Riprova."
+		}
 	},
 	"stepQrBill": {
-		"existingAccountTitle": "Hai già un account",
-		"existingAccountDescription": "La tua donazione verrà accreditata sull'account con questa e-mail. Accedi in seguito per vederla.",
 		"title": "Pagamento QR",
 		"scanHint": "Scansiona con la tua app bancaria",
 		"paymentToLabel": "Pagamento a",
@@ -99,8 +108,6 @@
 		"loginPrompt": {
 			"title": "Il tuo account è pronto",
 			"description": "Accedi per vedere le tue donazioni.",
-			"existingAccountTitle": "Grazie per la tua donazione",
-			"existingAccountDescription": "La accrediteremo sul tuo account esistente. Accedi per vederla.",
 			"loginButton": "Accedi",
 			"supportPrefix": "Domande? Contatta"
 		},

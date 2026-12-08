@@ -213,17 +213,20 @@ describe('getOrCreateReferenceIdByEmail', () => {
 		}
 	});
 
-	test('returns the payment reference of an existing account so the payment is credited to it', async () => {
+	test('refuses to return an existing donor payment reference', async () => {
 		mockFindContributorPaymentReferenceByEmail.mockResolvedValue({
 			id: 'contributor-1',
-			paymentReferenceId: '1735689600000',
-			contact: { email: 'donor@example.com' },
+			paymentReferenceId: 'stolen-reference',
+			contact: { email: 'victim@example.com' },
 		});
 
-		const result = await getOrCreateReferenceIdByEmail(audit, 'donor@example.com');
+		const result = await getOrCreateReferenceIdByEmail('victim@example.com');
 
-		expect(result).toEqual({ success: true, data: '1735689600000', status: undefined });
-		expect(mockUpdateContributorSelf).not.toHaveBeenCalled();
+		expect(result).toEqual({
+			success: false,
+			error: 'An account already exists for this email. Please sign in.',
+			status: 409,
+		});
 	});
 
 	test('returns the signed-in contributor payment reference when the email matches', async () => {
@@ -286,7 +289,7 @@ describe('getOrCreateReferenceIdByEmail', () => {
 			),
 		);
 
-		const result = await getOrCreateReferenceIdByEmail(audit, 'new@example.com');
+		const result = await getOrCreateReferenceIdByEmail('new@example.com');
 
 		expect(result.success).toBe(true);
 		if (!result.success) {
@@ -298,7 +301,7 @@ describe('getOrCreateReferenceIdByEmail', () => {
 	test('mints a new reference for an unused email', async () => {
 		mockFindContributorPaymentReferenceByEmail.mockResolvedValue(null);
 
-		const result = await getOrCreateReferenceIdByEmail(audit, 'new@example.com');
+		const result = await getOrCreateReferenceIdByEmail('new@example.com');
 
 		expect(result.success).toBe(true);
 		if (!result.success) {

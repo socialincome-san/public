@@ -1,4 +1,4 @@
-import { APIResponse, Browser, expect } from '@playwright/test';
+import { type APIRequestContext, Browser, expect } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import z from 'zod';
@@ -47,6 +47,14 @@ const firebaseOobCodesResponseSchema = z.object({
 
 const EMULATOR_API = 'http://127.0.0.1:9099/emulator/v1/projects/demo-social-income-local/oobCodes';
 
+// The Firebase auth emulator keeps every sign-in link it "sent"
+export const findLatestSignInLink = async (request: APIRequestContext, email: string): Promise<string | undefined> => {
+	const response = await request.get(EMULATOR_API);
+	const { oobCodes } = firebaseOobCodesResponseSchema.parse(await response.json());
+
+	return oobCodes.filter((code) => code.email === email && code.requestType === 'EMAIL_SIGNIN').pop()?.oobLink;
+};
+
 export const loginAs = async (browser: Browser, actor: Actor): Promise<void> => {
 	const context = await browser.newContext();
 	const page = await context.newPage();
@@ -59,29 +67,15 @@ export const loginAs = async (browser: Browser, actor: Actor): Promise<void> => 
 
 	await page.locator('input[type="email"]').fill(email);
 	await page.locator('form button[type="submit"]').click();
-	await expect
-		.poll(
-			async () => {
-				const response: APIResponse = await page.request.get(EMULATOR_API);
-				const json = firebaseOobCodesResponseSchema.parse(await response.json());
+	await expect.poll(() => findLatestSignInLink(page.request, email), { timeout: 15_000 }).toBeTruthy();
+	const latestLink = await findLatestSignInLink(page.request, email);
 
-				return json.oobCodes.some((x) => x.email === email && x.requestType === 'EMAIL_SIGNIN');
-			},
-			{ timeout: 15_000 },
-		)
-		.toBeTruthy();
-
-	const response: APIResponse = await page.request.get(EMULATOR_API);
-	const json = firebaseOobCodesResponseSchema.parse(await response.json());
-
-	const latest = json.oobCodes.filter((x) => x.email === email && x.requestType === 'EMAIL_SIGNIN').pop();
-
-	if (!latest) {
+	if (!latestLink) {
 		await context.close();
 		throw new Error(`No EMAIL_SIGNIN oobCode found for ${email}`);
 	}
 
-	await page.goto(latest.oobLink);
+	await page.goto(latestLink);
 	await page.waitForURL((url) => url.pathname.includes('/auth/confirm-login'));
 
 	// A hidden copy of the previous route can still be mounted (cacheComponents)

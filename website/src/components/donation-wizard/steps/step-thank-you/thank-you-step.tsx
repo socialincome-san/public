@@ -17,11 +17,7 @@ export const ThankYouStep = ({ state, send }: DonationWizardStepProps) => {
 			{state.context.isLoggedInDonor ? (
 				<DonationLoggedInPrompt onDashboardClick={closeWizard} />
 			) : (
-				<DonationLoginPrompt
-					prefilledEmail={prefilledEmail}
-					existingAccount={state.context.qrExistingAccount}
-					onLoginClick={closeWizard}
-				/>
+				<DonationLoginPrompt prefilledEmail={prefilledEmail} onLoginClick={closeWizard} />
 			)}
 		</div>
 	);

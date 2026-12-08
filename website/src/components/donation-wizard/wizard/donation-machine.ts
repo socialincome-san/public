@@ -22,6 +22,7 @@ import {
 } from './donation-machine-logic';
 import {
 	type DonationWizardContext,
+	type QrBillError,
 	type QrDonorContext,
 	type ResumableWizardStep,
 	getInitialWizardContext,
@@ -66,10 +67,10 @@ type DonationMachineTypes = {
 				type: 'QR_BILL_READY';
 				contributorReferenceId: string;
 				contributionReferenceId: string;
-				existingAccount: boolean;
 				display: QrBillDisplay;
 		  }
-		| { type: 'QR_BILL_ERROR'; message: string }
+		| { type: 'QR_BILL_ERROR'; error: QrBillError }
+		| { type: 'QR_CONTACT_EDIT' }
 		| { type: 'QR_PAYMENT_CONFIRMED' }
 		| { type: 'START_STRIPE_CHECKOUT' }
 		| { type: 'STRIPE_CHECKOUT_REQUESTED'; requestId: string }
@@ -421,7 +422,6 @@ export const donationWizardMachine = setup({
 					actions: assign({
 						qrContributorReferenceId: ({ event }) => event.contributorReferenceId,
 						qrContributionReferenceId: ({ event }) => event.contributionReferenceId,
-						qrExistingAccount: ({ event }) => event.existingAccount,
 						qrBillDisplay: ({ event }) => event.display,
 						qrBillStatus: () => 'ready' as const,
 						qrBillError: () => null,
@@ -430,7 +430,13 @@ export const donationWizardMachine = setup({
 				QR_BILL_ERROR: {
 					actions: assign({
 						qrBillStatus: () => 'error' as const,
-						qrBillError: ({ event }) => event.message,
+						qrBillError: ({ event }) => event.error,
+					}),
+				},
+				QR_CONTACT_EDIT: {
+					actions: assign({
+						qrBillStatus: () => 'idle' as const,
+						qrBillError: () => null,
 					}),
 				},
 				BACK: {
@@ -445,24 +451,13 @@ export const donationWizardMachine = setup({
 		},
 		stepQrBill: {
 			on: {
-				QR_PAYMENT_CONFIRMED: [
-					{
-						// The profile of an existing account stays locked without a session, so skip onboarding and ask to log in
-						guard: ({ context }) => context.qrExistingAccount,
-						target: 'stepThankYou',
-						actions: assign(({ context }) => ({
-							completedDonationSummary: buildCompletedDonationSummary(context),
-							qrBillDisplay: null,
-						})),
-					},
-					{
-						target: 'stepOnboardingPersonal',
-						actions: assign(({ context }) => ({
-							completedDonationSummary: buildCompletedDonationSummary(context),
-							qrBillDisplay: null,
-						})),
-					},
-				],
+				QR_PAYMENT_CONFIRMED: {
+					target: 'stepOnboardingPersonal',
+					actions: assign(({ context }) => ({
+						completedDonationSummary: buildCompletedDonationSummary(context),
+						qrBillDisplay: null,
+					})),
+				},
 				CLOSE: {
 					target: 'closed',
 					actions: 'resetContext',

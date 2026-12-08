@@ -32,7 +32,7 @@ export const requestQrBillGeneration = async ({ context, donor, send }: RequestQ
 	});
 
 	if (!result.success) {
-		send({ type: 'QR_BILL_ERROR', message: result.error });
+		send({ type: 'QR_BILL_ERROR', error: result.status === 409 ? 'account-exists' : 'failed' });
 
 		return;
 	}
@@ -41,7 +41,6 @@ export const requestQrBillGeneration = async ({ context, donor, send }: RequestQ
 		type: 'QR_BILL_READY',
 		contributorReferenceId: result.data.contributorReferenceId,
 		contributionReferenceId: result.data.contributionReferenceId,
-		existingAccount: result.data.existingAccount,
 		display: result.data.display,
 	});
 };

@@ -1,5 +1,6 @@
-import { prisma } from '@/lib/database/prisma';
 import { expect } from '@playwright/test';
+import { expectNoA11yViolations } from '../../a11y';
+import { findLatestSignInLink } from '../../setup/utils';
 import { test } from '../../test';
 import {
 	completeAmountStep,
@@ -9,48 +10,55 @@ import {
 	openDonationWizardFromDonatePage,
 } from './utils/donation-wizard-flow';
 
-// Seeded contributor with Stripe donations and the dashboard login actor's email
-const EXISTING_CONTRIBUTOR_ID = 'contributor-core-high';
+// The seeded dashboard login actor, who has donated before
 const EXISTING_EMAIL = 'coreh@dashboard.test';
-const EXISTING_PAYMENT_REFERENCE = '1735689600000';
+const DONATE_PATH = '/en/chf/get-involved/individuals/donate';
 
-test('website donation wizard: a QR donation for an existing account is credited to it without unlocking the profile', async ({
+test('website donation wizard: a QR donor with an account logs in from the wizard and comes back to donate', async ({
 	page,
 }) => {
-	const pendingBefore = await prisma.contribution.count({
-		where: { contributorId: EXISTING_CONTRIBUTOR_ID, status: 'pending' },
-	});
+	const modal = page.getByTestId('donation-wizard-modal');
+	const contactStep = modal.getByTestId('donation-wizard-step-qr-contact');
+	const prompt = modal.getByTestId('donation-wizard-qr-existing-account');
 
 	await openDonationWizardFromDonatePage(page);
 	await completeAmountStep(page, 7500);
 	await completeMonthlyPlanStep(page);
 	await completeQrPaymentMethodStep(page);
-	await completeQrContactStep(page, { firstName: 'Someone', lastName: 'Else', email: EXISTING_EMAIL });
 
-	const modal = page.getByTestId('donation-wizard-modal');
-	await expect(modal.getByTestId('donation-wizard-qr-existing-account')).toBeVisible();
+	await contactStep.getByTestId('form-item-firstName').locator('input').fill('Core');
+	await contactStep.getByTestId('form-item-lastName').locator('input').fill('High');
+	// The account is found regardless of how the email is capitalised
+	await contactStep.getByTestId('form-item-email').locator('input').fill('CoreH@Dashboard.test');
+	await modal.getByTestId('donation-wizard-qr-generate').click();
+	await expect(prompt).toContainText('Welcome back!');
+	await expect(prompt).toContainText('CoreH@Dashboard.test');
+	await expectNoA11yViolations(page);
 
-	await modal.getByTestId('donation-wizard-continue').click();
-	await expect(modal.getByTestId('donation-wizard-step-thank-you')).toBeVisible();
-	await expect(modal.getByText("We'll credit it to your existing account. Log in to see it.")).toBeVisible();
-	await expect(modal.getByTestId('donation-wizard-step-onboarding')).toHaveCount(0);
-	await expect(modal.getByTestId('donation-wizard-login-link')).toHaveAttribute(
-		'href',
-		`/en/chf/login?email=${encodeURIComponent(EXISTING_EMAIL)}`,
-	);
+	await prompt.getByRole('button', { name: 'Use a different email' }).click();
+	const emailInput = contactStep.getByTestId('form-item-email').locator('input');
+	await expect(emailInput).toHaveValue('CoreH@Dashboard.test');
+	await emailInput.fill(EXISTING_EMAIL);
+	await modal.getByTestId('donation-wizard-qr-generate').click();
 
-	const contributor = await prisma.contributor.findUniqueOrThrow({
-		where: { id: EXISTING_CONTRIBUTOR_ID },
-		select: { paymentReferenceId: true, contact: { select: { firstName: true, lastName: true } } },
-	});
-	expect(contributor).toEqual({
-		paymentReferenceId: EXISTING_PAYMENT_REFERENCE,
-		contact: { firstName: 'contributor_core_high', lastName: 'recurring' },
-	});
+	const previousLink = await findLatestSignInLink(page.request, EXISTING_EMAIL);
+	await prompt.getByTestId('donation-wizard-qr-send-login-link').click();
+	await expect(prompt).toContainText('Check your inbox');
+	await expectNoA11yViolations(page);
+	await expect.poll(() => findLatestSignInLink(page.request, EXISTING_EMAIL), { timeout: 15_000 }).not.toBe(previousLink);
+	const loginLink = await findLatestSignInLink(page.request, EXISTING_EMAIL);
+	if (!loginLink) {
+		throw new Error(`No sign-in link for ${EXISTING_EMAIL}`);
+	}
 
-	const pendingAfter = await prisma.contribution.findMany({
-		where: { contributorId: EXISTING_CONTRIBUTOR_ID, status: 'pending' },
-		select: { amount: true },
-	});
-	expect(pendingAfter).toHaveLength(pendingBefore + 1);
+	await page.goto(loginLink);
+	await page.getByTestId('confirm-login-button').filter({ visible: true }).click();
+	await page.waitForURL((url) => url.pathname === DONATE_PATH);
+
+	await openDonationWizardFromDonatePage(page);
+	await completeAmountStep(page, 7500);
+	await completeMonthlyPlanStep(page);
+	await completeQrPaymentMethodStep(page);
+	await expect(contactStep.getByTestId('form-item-email').locator('input')).toHaveValue(EXISTING_EMAIL);
+	await completeQrContactStep(page, { firstName: 'contributor_core_high', lastName: 'recurring', email: EXISTING_EMAIL });
 });

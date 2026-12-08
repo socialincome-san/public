@@ -12,6 +12,7 @@ import { getDonationWizardCardClass } from '../../utils/donation-wizard-layout';
 import { isQrContactValid, type QrContactFields } from '../../utils/donation-wizard-validation';
 import type { DonationWizardStepProps } from '../../wizard/types';
 import { WizardFooter } from '../../wizard/wizard-footer';
+import { QrExistingAccountPrompt } from './qr-existing-account-prompt';
 import { QrWizardStepFooter } from './qr-wizard-step-footer';
 import { requestQrBillGeneration } from './request-qr-bill-generation';
 
@@ -22,10 +23,11 @@ export const QrContactStep = ({ state, send }: DonationWizardStepProps) => {
 	const isLoading = state.context.qrBillStatus === 'loading';
 
 	const form = useForm<QrContactFields>({
+		// Coming back from the existing-account prompt keeps what the donor typed
 		defaultValues: {
-			firstName: '',
-			lastName: '',
-			email: '',
+			firstName: state.context.qrDonor?.firstName ?? '',
+			lastName: state.context.qrDonor?.lastName ?? '',
+			email: state.context.qrDonor?.email ?? '',
 		},
 	});
 
@@ -44,6 +46,13 @@ export const QrContactStep = ({ state, send }: DonationWizardStepProps) => {
 		form.setValue('firstName', contributorSession.firstName ?? '');
 		form.setValue('lastName', contributorSession.lastName ?? '');
 	}, [contributorSession, form]);
+
+	const existingAccountEmail = state.context.qrBillError === 'account-exists' ? state.context.qrDonor?.email : undefined;
+	if (existingAccountEmail) {
+		return (
+			<QrExistingAccountPrompt email={existingAccountEmail} onUseOtherEmail={() => send({ type: 'QR_CONTACT_EDIT' })} />
+		);
+	}
 
 	const titleKey = state.context.cadence === 'monthly' ? 'stepQrContact.titleStandingOrder' : 'stepQrContact.titleOneTime';
 
@@ -110,7 +119,7 @@ export const QrContactStep = ({ state, send }: DonationWizardStepProps) => {
 						/>
 					</div>
 
-					{state.context.qrBillStatus === 'error' && (
+					{state.context.qrBillError === 'failed' && (
 						<Alert variant="destructive" data-testid="donation-wizard-qr-error">
 							<AlertDescription>{t('stepQrContact.generateError')}</AlertDescription>
 						</Alert>
