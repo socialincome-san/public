@@ -120,6 +120,7 @@ let getPaginatedTableView: (
 let hasSucceededContributionsBefore: (contributorId: string, before: Date) => Promise<Result<boolean>>;
 let getSucceededContributionYears: (contributorId: string) => Promise<Result<number[]>>;
 let upsertFromStripeEvent: typeof ContributionService.upsertFromStripeEvent;
+let getContributionCampaignIdByTransactionId: typeof ContributionService.getContributionCampaignIdByTransactionId;
 
 beforeAll(async () => {
 	({
@@ -129,6 +130,7 @@ beforeAll(async () => {
 		hasSucceededContributionsBefore,
 		getSucceededContributionYears,
 		upsertFromStripeEvent,
+		getContributionCampaignIdByTransactionId,
 	} = await import('./contribution.service'));
 });
 
@@ -466,5 +468,26 @@ describe('upsertFromStripeEvent checkout session id', () => {
 			contributionData,
 			paymentEvent(chargeMetadata),
 		]);
+	});
+});
+
+describe('getContributionCampaignIdByTransactionId', () => {
+	const storeContribution = (contributorId: string) =>
+		mockFindPaymentEventByTransactionId.mockResolvedValue({
+			id: 'payment-event-1',
+			metadata: {},
+			contribution: { id: 'contribution-1', status: ContributionStatus.succeeded, contributorId, campaignId: 'campaign-1' },
+		});
+
+	it('returns the campaign of a contribution already booked for the contributor, also once it succeeded', async () => {
+		storeContribution('contributor-1');
+
+		expect(expectSuccess(await getContributionCampaignIdByTransactionId('1731700000', 'contributor-1'))).toBe('campaign-1');
+	});
+
+	it('ignores a contribution of another contributor', async () => {
+		storeContribution('contributor-2');
+
+		expect(expectSuccess(await getContributionCampaignIdByTransactionId('1731700000', 'contributor-1'))).toBeUndefined();
 	});
 });

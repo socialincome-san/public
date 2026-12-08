@@ -9,7 +9,10 @@ import {
 } from '@/integrations/postfinance/postfinance-sftp.integration';
 import { sendSlackAlert } from '@/lib/utils/slack-alert';
 import { getFallbackCampaign } from '@/modules/campaigns/campaign.service';
-import { getPendingContributionCampaignId, upsertFromBankTransfer } from '@/modules/contributions/contribution.service';
+import {
+	getContributionCampaignIdByTransactionId,
+	upsertFromBankTransfer,
+} from '@/modules/contributions/contribution.service';
 import type { PaymentEventRecord } from '@/modules/contributions/contribution.types';
 import { findContributorsByPaymentReferenceIds } from '@/modules/contributors/contributor.service';
 import { getLatestRates } from '@/modules/exchange-rates/exchange-rate.service';
@@ -33,7 +36,7 @@ jest.mock('@/modules/campaigns/campaign.service', () => ({
 	getFallbackCampaign: jest.fn(),
 }));
 jest.mock('@/modules/contributions/contribution.service', () => ({
-	getPendingContributionCampaignId: jest.fn(),
+	getContributionCampaignIdByTransactionId: jest.fn(),
 	upsertFromBankTransfer: jest.fn(),
 }));
 jest.mock('@/modules/subscriptions/subscription.service', () => ({
@@ -205,7 +208,7 @@ describe('parseCamt054Contributions', () => {
 describe('importPaymentFiles', () => {
 	beforeEach(() => {
 		jest.resetAllMocks();
-		jest.mocked(getPendingContributionCampaignId).mockResolvedValue({ success: true, data: undefined });
+		jest.mocked(getContributionCampaignIdByTransactionId).mockResolvedValue({ success: true, data: undefined });
 		jest.mocked(getBankStandingOrderCampaignId).mockResolvedValue({ success: true, data: undefined });
 	});
 
@@ -440,12 +443,12 @@ describe('importPaymentFiles', () => {
 			return jest.mocked(upsertFromBankTransfer).mock.calls[0]?.[1].contribution.campaignId;
 		};
 
-		test('keeps the campaign of the pending contribution created by the donation wizard', async () => {
-			jest.mocked(getPendingContributionCampaignId).mockResolvedValue({ success: true, data: 'wizard-campaign-id' });
+		test('keeps the campaign of the contribution booked under the reference, pending or reused', async () => {
+			jest.mocked(getContributionCampaignIdByTransactionId).mockResolvedValue({ success: true, data: 'wizard-campaign-id' });
 			jest.mocked(getBankStandingOrderCampaignId).mockResolvedValue({ success: true, data: 'subscription-campaign-id' });
 
 			await expect(importedCampaignId()).resolves.toBe('wizard-campaign-id');
-			expect(getPendingContributionCampaignId).toHaveBeenCalledWith(contributionReferenceId);
+			expect(getContributionCampaignIdByTransactionId).toHaveBeenCalledWith(contributionReferenceId, 'contributor-id');
 			expect(getBankStandingOrderCampaignId).not.toHaveBeenCalled();
 		});
 
@@ -460,18 +463,15 @@ describe('importPaymentFiles', () => {
 			await expect(importedCampaignId()).resolves.toBe('fallback-campaign-id');
 		});
 
-		test('does not archive the file when the campaign lookup fails', async () => {
-			jest.mocked(getPendingContributionCampaignId).mockResolvedValue({
+		test('books and archives with the fallback campaign when the campaign lookup fails', async () => {
+			jest.spyOn(console, 'error').mockImplementation(() => undefined);
+			jest.mocked(getContributionCampaignIdByTransactionId).mockResolvedValue({
 				success: false,
-				error: 'Could not load pending contribution',
+				error: 'Could not load contribution',
 			});
 
-			await expect(importPaymentFiles('test-bucket')).resolves.toEqual({
-				success: false,
-				error: 'Failed to create payment events with contributions',
-			});
-			expect(upsertFromBankTransfer).not.toHaveBeenCalled();
-			expect(uploadBufferToFirebaseStorage).not.toHaveBeenCalled();
+			await expect(importedCampaignId()).resolves.toBe('fallback-campaign-id');
+			expect(uploadBufferToFirebaseStorage).toHaveBeenCalled();
 		});
 	});
 });

@@ -692,17 +692,18 @@ export const upsertFromBankTransfer = async (
 	}
 };
 
-export const getPendingContributionCampaignId = async (transactionId: string): Promise<Result<string | undefined>> => {
+export const getContributionCampaignIdByTransactionId = async (
+	transactionId: string,
+	contributorId: string,
+): Promise<Result<string | undefined>> => {
 	try {
 		const existing = await contributionRepository.findPaymentEventByTransactionId(transactionId);
 
-		return resultOk(
-			existing?.contribution?.status === ContributionStatus.pending ? existing.contribution.campaignId : undefined,
-		);
+		return resultOk(existing?.contribution?.contributorId === contributorId ? existing.contribution.campaignId : undefined);
 	} catch (error) {
 		console.error(error);
 
-		return resultFail('Could not load pending contribution');
+		return resultFail('Could not load contribution');
 	}
 };
 
