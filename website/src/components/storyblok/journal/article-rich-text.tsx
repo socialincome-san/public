@@ -71,7 +71,11 @@ export const ArticleRichText = ({ document, lang, donationForm, serverBloks = {}
 				return <ActionButtonBlock {...blok} />;
 			}
 			if (isRichTextBlok<Table>(blok, 'table')) {
-				return <TableBlock {...blok} />;
+				return (
+					<div className="my-8">
+						<TableBlock {...blok} />
+					</div>
+				);
 			}
 			if (isRichTextBlok<Lottie>(blok, 'lottie')) {
 				return <LottieBlock blok={blok} />;
