@@ -52,7 +52,7 @@ export const storyblokRichTextMarkResolvers = {
 	),
 };
 
-export const storyblokRichTextBasicNodeResolvers = {
+const storyblokRichTextBasicNodeResolvers = {
 	[NODE_HEADING]: (children: ReactNode, props: RichTextHeadingProps) =>
 		createElement(
 			`h${props.level}`,
