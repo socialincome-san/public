@@ -99,6 +99,8 @@
 		"loginPrompt": {
 			"title": "Dein Konto ist bereit",
 			"description": "Logge dich ein, um deine Spenden zu sehen.",
+			"existingAccountTitle": "Vielen Dank für deine Spende",
+			"existingAccountDescription": "Wir schreiben sie deinem bestehenden Konto gut. Logge dich ein, um sie zu sehen.",
 			"loginButton": "Einloggen",
 			"supportPrefix": "Fragen? Kontaktiere"
 		},

@@ -99,6 +99,8 @@
 		"loginPrompt": {
 			"title": "Il tuo account è pronto",
 			"description": "Accedi per vedere le tue donazioni.",
+			"existingAccountTitle": "Grazie per la tua donazione",
+			"existingAccountDescription": "La accrediteremo sul tuo account esistente. Accedi per vederla.",
 			"loginButton": "Accedi",
 			"supportPrefix": "Domande? Contatta"
 		},

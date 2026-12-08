@@ -99,6 +99,8 @@
 		"loginPrompt": {
 			"title": "Ton compte est prêt",
 			"description": "Connecte-toi pour voir tes dons.",
+			"existingAccountTitle": "Merci pour ton don",
+			"existingAccountDescription": "Nous le créditerons sur ton compte existant. Connecte-toi pour le voir.",
 			"loginButton": "Se connecter",
 			"supportPrefix": "Des questions ? Contacte"
 		},

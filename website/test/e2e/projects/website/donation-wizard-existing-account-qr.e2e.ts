@@ -32,6 +32,7 @@ test('website donation wizard: a QR donation for an existing account is credited
 
 	await modal.getByTestId('donation-wizard-continue').click();
 	await expect(modal.getByTestId('donation-wizard-step-thank-you')).toBeVisible();
+	await expect(modal.getByText("We'll credit it to your existing account. Log in to see it.")).toBeVisible();
 	await expect(modal.getByTestId('donation-wizard-step-onboarding')).toHaveCount(0);
 	await expect(modal.getByTestId('donation-wizard-login-link')).toHaveAttribute(
 		'href',
