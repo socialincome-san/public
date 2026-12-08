@@ -115,10 +115,7 @@ export const fetchPublishedStoryblokArticles = async <T>(params: ISbStoriesParam
 // The proxy waits for this read on the first request of a server instance
 const LATEST_LINKS_TIMEOUT_SECONDS = 3;
 
-/**
- * Reads the links as they are published right now. The shared client pins the content version it saw first,
- * so a long-running process would not see pages published later.
- */
+/** Reads the links as they are published right now. */
 export const fetchLatestPublishedStoryblokLinks = async <T>(params: ISbStoriesParams): Promise<Result<T[]>> => {
 	if (process.env.E2E_STORYBLOK_MOCK === '1') {
 		return fetchStoryblokLinks<T>(params);
@@ -180,7 +177,7 @@ export const fetchStoryblokLinks = async <T>(params: ISbStoriesParams): Promise<
 };
 
 // Storyblok's SDK keeps the latest content version in module-global state keyed by token. A namespaced
-// token, restored on the wire, keeps these reads from advancing the shared application client's cv.
+// token, restored on the wire, keeps these reads apart from the shared application client.
 const createIsolatedStoryblokClient = (namespace: string, accessToken: string, timeoutSeconds?: number) =>
 	new StoryblokClient({
 		accessToken: `${namespace}:${accessToken}`,
@@ -206,9 +203,12 @@ const getStoryblokContentClient = (): StoryblokContentClient => {
 		return storyblokApi;
 	}
 
+	// Not the default `cv: 'auto'`: a warm instance keeps requesting the content version it saw first and caches
+	// old content again after a publish. Without a cv, Storyblok redirects to the latest one.
 	const result = storyblokInit({
 		accessToken: process.env.STORYBLOK_PREVIEW_TOKEN,
 		use: [apiPlugin],
+		apiOptions: { cache: { type: 'none', cv: 'manual' } },
 	});
 	if (!result.storyblokApi) {
 		throw new Error('Failed to initialize Storyblok API client');

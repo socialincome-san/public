@@ -1,5 +1,6 @@
 import type { Layout } from '@/generated/storyblok/types/109655/storyblok-components';
 import { defaultLanguage, type WebsiteCurrency, type WebsiteLanguage } from '@/lib/i18n/utils';
+import { PAGE_REVALIDATE_SECONDS } from '@/lib/result-cache';
 import { STORYBLOK_LAYOUT_PATH } from '@/lib/storyblok/storyblok-paths';
 import { nowMs } from '@/lib/utils/now';
 import { getStoryWithFallbackAction } from '@/modules/storyblok-content/storyblok-content.actions';
@@ -15,15 +16,12 @@ type Props = {
 	currency: WebsiteCurrency;
 };
 
-// How long the `default` cache profile, which the Storyblok reads use, keeps a prerendered page.
-const MAX_PAGE_AGE_SECONDS = 15 * 60;
-
 // Next.js leaves a cache entry that expires sooner out of the prerendered page and renders it on every request.
 const MIN_PRERENDERED_EXPIRE_SECONDS = 5 * 60;
 
 /**
  * A prerendered page can only read the clock from a cache entry. No webhook fires when an announcement starts or
- * ends, so close to that moment the entry, and with it the page, lives only until then instead of 15 minutes.
+ * ends, so close to that moment the entry, and with it the page, lives only until then instead of the usual page age.
  *
  * An outdated page is still served once, while the next one is rendered. Past the end that page has an announcement
  * too many, which the browser hides. Past the start it lacks one, so there it expires and the visitor waits for the
@@ -33,9 +31,9 @@ const getScheduleTime = async (startsAt: number | undefined, endsAt: number | un
 	'use cache';
 	const time = nowMs();
 	const nextChange = [startsAt, endsAt].find((change) => change !== undefined && change > time);
-	const secondsLeft = nextChange === undefined ? MAX_PAGE_AGE_SECONDS : Math.ceil((nextChange - time) / 1000);
+	const secondsLeft = nextChange === undefined ? PAGE_REVALIDATE_SECONDS : Math.ceil((nextChange - time) / 1000);
 	cacheLife({
-		revalidate: Math.min(Math.max(secondsLeft, 60), MAX_PAGE_AGE_SECONDS),
+		revalidate: Math.min(Math.max(secondsLeft, 60), PAGE_REVALIDATE_SECONDS),
 		...(startsAt !== undefined && startsAt > time ? { expire: Math.max(secondsLeft, MIN_PRERENDERED_EXPIRE_SECONDS) } : {}),
 	});
 

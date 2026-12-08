@@ -1,5 +1,6 @@
 import { fetchImageGeneratorGallery } from '@/integrations/image-generator/image-generator.integration';
 import { resultFail, resultOk } from '@/lib/result';
+import { PAGE_REVALIDATE_SECONDS } from '@/lib/result-cache';
 import { cacheLife, cacheTag } from 'next/cache';
 import { getImageGeneratorGalleryAction } from './image-generator-gallery.actions';
 import { getImageGeneratorGallery } from './image-generator-gallery.cache';
@@ -10,7 +11,7 @@ jest.mock('@/integrations/image-generator/image-generator.integration', () => ({
 
 beforeEach(() => jest.resetAllMocks());
 
-test('tags successful gallery results and uses the default profile', async () => {
+test('tags successful gallery results and keeps them for the page revalidation period', async () => {
 	const result = resultOk([
 		{
 			id: '2',
@@ -33,7 +34,7 @@ test('tags successful gallery results and uses the default profile', async () =>
 
 	await expect(getImageGeneratorGallery()).resolves.toBe(result);
 	expect(cacheTag).toHaveBeenCalledWith(IMAGE_GENERATOR_GALLERY_CACHE_TAG);
-	expect(cacheLife).toHaveBeenCalledWith('default');
+	expect(cacheLife).toHaveBeenCalledWith({ revalidate: PAGE_REVALIDATE_SECONDS });
 	expect(cacheLife).toHaveBeenCalledTimes(1);
 	expect(fetchImageGeneratorGallery).toHaveBeenCalledTimes(1);
 });
@@ -54,7 +55,7 @@ test('the action returns the cached gallery result', async () => {
 
 	await expect(getImageGeneratorGalleryAction()).resolves.toBe(result);
 	expect(cacheTag).toHaveBeenCalledWith(IMAGE_GENERATOR_GALLERY_CACHE_TAG);
-	expect(cacheLife).toHaveBeenCalledWith('default');
+	expect(cacheLife).toHaveBeenCalledWith({ revalidate: PAGE_REVALIDATE_SECONDS });
 	expect(fetchImageGeneratorGallery).toHaveBeenCalledTimes(1);
 });
 

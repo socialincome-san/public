@@ -1,5 +1,5 @@
 import type { Result } from '@/lib/result';
-import { cacheResult } from '@/lib/result-cache';
+import { cacheResult, PAGE_REVALIDATE_SECONDS } from '@/lib/result-cache';
 import { cacheLife, cacheTag } from 'next/cache';
 import * as service from './transparency.service';
 import {
@@ -51,7 +51,7 @@ export const getSelectionFunnelStats = async (): Promise<Result<SelectionFunnelS
 	const result = await service.getSelectionFunnelStats();
 	// A number that failed to load is null in a successful result; like a failure, it is tried again within minutes
 	if (result.success && !Object.values(result.data).includes(null)) {
-		cacheLife('default');
+		cacheLife({ revalidate: PAGE_REVALIDATE_SECONDS });
 	} else {
 		cacheLife('minutes');
 	}
