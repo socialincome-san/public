@@ -43,13 +43,11 @@ jobs:
   unit-test:
     name: "🧪 Design System Unit Tests"
     runs-on: ubuntu-latest
-    # flakiness.io authenticates the test results' upload with GitHub OIDC
     permissions:
       contents: read
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      # Fork PRs get no OIDC token. Needs "Accept uploads from pull requests from forks" in the flakiness.io project.
       - uses: flakiness/authenticate-fork-prs@b84c39fb86796b063a9152bdec3020b71c870477 # v1.2.0
         with:
           flakiness-project: Social-Income/public
@@ -90,7 +88,6 @@ jobs:
     name: "📸 Design System Story Tests (${{ matrix.shard }}/3)"
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # flakiness.io authenticates the test results' upload with GitHub OIDC
     permissions:
       contents: read
       id-token: write
@@ -110,7 +107,6 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
-      # Fork PRs get no OIDC token. Needs "Accept uploads from pull requests from forks" in the flakiness.io project.
       - uses: flakiness/authenticate-fork-prs@b84c39fb86796b063a9152bdec3020b71c870477 # v1.2.0
         with:
           flakiness-project: Social-Income/public

@@ -41,8 +41,7 @@ export default defineConfig({
 	// A local browser renders differently from CI's Linux
 	ignoreSnapshots: localBrowser && !ci,
 
-	// CI: blob for merging the shards' reports, list for progress in the log (the dot reporter flushes every 80 tests).
-	// flakiness.io joins the shards' reports itself. It uploads only with credentials: CI's GitHub OIDC (id-token: write).
+	// CI: blob for merging the shards' reports, list for progress in the log (the dot reporter flushes every 80 tests)
 	reporter: [
 		...(ci ? [['list'], ['github'], ['blob']] : [['list'], ['html', { open: 'never' }]]),
 		['@flakiness/playwright', { flakinessProject: 'Social-Income/public', outputFolder: 'flakiness-report/playwright' }],

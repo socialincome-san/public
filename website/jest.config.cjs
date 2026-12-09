@@ -8,9 +8,8 @@ module.exports = {
 	testPathIgnorePatterns: ['\\.d\\.ts$', '\\.js$'],
 	testTimeout: 60000,
 	setupFiles: ['dotenv/config'],
-	// flakiness.io links each test to its line. It uploads only with credentials: CI's GitHub OIDC (id-token: write).
+	// flakiness.io links each test to its line.
 	testLocationInResults: true,
-	// A folder of its own: each flakiness.io reporter deletes its output folder first, and Playwright's runs here too
 	reporters: [
 		'default',
 		['@flakiness/jest', { flakinessProject: 'Social-Income/public', outputFolder: 'flakiness-report/jest' }],
