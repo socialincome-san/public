@@ -554,6 +554,12 @@ export const getLatestArticlesByArticleType = async (
 ): Promise<Result<ISbStoryData<ResolvedArticle>[]>> =>
 	fetchLatestResolvedArticles(language, articlesByArticleTypeFilter(articleTypeId));
 
+export const getLatestArticlesByAuthor = async (
+	authorId: string,
+	language: string,
+): Promise<Result<ISbStoryData<ResolvedArticle>[]>> =>
+	fetchLatestResolvedArticles(language, articlesByAuthorFilter(authorId));
+
 export const getArticlesByUuids = async (
 	language: string,
 	articleUuids: string[],

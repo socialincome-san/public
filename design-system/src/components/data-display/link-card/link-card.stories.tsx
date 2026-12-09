@@ -17,7 +17,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'A card that links to a page, with an optional image, a badge below the title and a description. Cards in a `CardGrid` stretch to the tallest card in their row.',
+					'A card that links to a page, with an optional image, a badge below the title and a description. Cards in a `CardGrid` stretch to the tallest card in their row. The `compact` size is a row with a thumbnail for lists of links, such as further reading; `people` puts faces in front of its description.',
 			},
 		},
 	},
@@ -52,6 +52,23 @@ export const TitleOnly: Story = {
 
 export const External: Story = {
 	args: { external: true, title: 'Volunteer', imageSrc: undefined },
+};
+
+export const Compact: Story = {
+	args: { size: 'compact', title: 'Two weeks in Freetown', description: 'Article by Sara Rossi' },
+};
+
+export const CompactWithPeople: Story = {
+	args: {
+		size: 'compact',
+		title: 'Open source, open books',
+		description: 'Sara and Nando',
+		people: [{ name: 'Sara Rossi', imageSrc: '/assets/storybook/placeholder-portrait.svg' }, { name: 'Nando Schär' }],
+	},
+};
+
+export const CompactWithoutImage: Story = {
+	args: { size: 'compact', title: 'Open source, open books', description: 'Article by Nando Schär', imageSrc: undefined },
 };
 
 export const InGrid: Story = {

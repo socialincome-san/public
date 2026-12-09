@@ -517,10 +517,13 @@ export interface Inflows {
 
 export interface JournalTeasers {
   heading?: string;
-  articlesDisplayMode: "latest" | "selected" | "tag" | "articleType";
+  articlesDisplayMode: "latest" | "selected" | "tag" | "articleType" | "author";
   selectedArticles?: (ISbStoryData<Article> | string)[];
   selectedTag?: ISbStoryData<Tag> | string;
   selectedArticleType?: ISbStoryData<ArticleType> | ISbStoryData<ArticleType> | string;
+  selectedAuthor?: ISbStoryData<Person> | string;
+  cardSize?: "" | "featured" | "small" | "medium";
+  hideJournalButton?: boolean;
   disableMarginTop?: boolean;
   disableMarginBottom?: boolean;
   marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";

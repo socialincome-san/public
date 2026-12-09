@@ -1,10 +1,11 @@
 import { blockMargins } from '@/components/content-blocks/block-margins';
-import { JournalTeasersSection } from '@/components/journal/journal-teasers-section';
+import { JournalTeasersSection, type JournalTeasersCardSize } from '@/components/journal/journal-teasers-section';
 import { StoryblokMarkdown } from '@/components/storyblok-markdown';
 import { JournalTeasers } from '@/generated/storyblok/types/109655/storyblok-components';
 import { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import {
 	getJournalArticlesByArticleTypeAction,
+	getJournalArticlesByAuthorAction,
 	getJournalArticlesByTagAction,
 	getJournalArticlesByUuidsAction,
 	getLatestJournalArticlesAction,
@@ -14,24 +15,19 @@ import type { ISbStoryData } from '@storyblok/js';
 import { storyblokEditable } from '@storyblok/react';
 import { getTranslations } from 'next-intl/server';
 
-const JOURNAL_TEASER_LIMIT = 3;
+// The featured layout has three places. Small and medium cards wrap, so editors may select more
+const SELECTED_LIMIT: Record<JournalTeasersCardSize, number> = { featured: 3, small: 6, medium: 6 };
+// The newest articles fill one row
+const LATEST_LIMIT: Record<JournalTeasersCardSize, number> = { featured: 3, small: 3, medium: 2 };
 
 type Props = {
 	blok: JournalTeasers;
 	lang: WebsiteLanguage;
 	currency: WebsiteCurrency;
-};
-
-const getSelectedArticleUuids = (selectedArticles: JournalTeasers['selectedArticles']) => {
-	if (!selectedArticles?.length) {
-		return [];
-	}
-
-	const uuids = selectedArticles
-		.map((article) => (typeof article === 'string' ? article : article.uuid))
-		.filter((uuid): uuid is string => Boolean(uuid));
-
-	return [...new Set(uuids)].slice(0, JOURNAL_TEASER_LIMIT);
+	// On a page the block has margins of its own, in a journal article it sits in the text column
+	placement?: 'page' | 'article';
+	// The article the block sits in, which it does not tease
+	currentArticleUuid?: string;
 };
 
 // A story picker holds the story's UUID, or the resolved story when relations are resolved.
@@ -40,14 +36,14 @@ const getStoryUuid = <T,>(story: ISbStoryData<T> | string | undefined) => (typeo
 const getArticles = async (blok: JournalTeasers, lang: WebsiteLanguage) => {
 	switch (blok.articlesDisplayMode) {
 		case 'selected': {
-			const articleUuids = getSelectedArticleUuids(blok.selectedArticles);
+			const articleUuids = [...new Set((blok.selectedArticles ?? []).flatMap((article) => getStoryUuid(article) ?? []))];
 			if (!articleUuids.length) {
 				return [];
 			}
 
 			const selectedResult = await getJournalArticlesByUuidsAction({ language: lang, articleUuids });
 
-			return selectedResult.success ? selectedResult.data.slice(0, JOURNAL_TEASER_LIMIT) : [];
+			return selectedResult.success ? selectedResult.data : [];
 		}
 		case 'tag': {
 			const tagUuid = getStoryUuid(blok.selectedTag);
@@ -57,7 +53,7 @@ const getArticles = async (blok: JournalTeasers, lang: WebsiteLanguage) => {
 
 			const tagResult = await getJournalArticlesByTagAction({ language: lang, tagUuid });
 
-			return tagResult.success ? tagResult.data.slice(0, JOURNAL_TEASER_LIMIT) : [];
+			return tagResult.success ? tagResult.data : [];
 		}
 		case 'articleType': {
 			const articleTypeUuid = getStoryUuid(blok.selectedArticleType);
@@ -67,7 +63,17 @@ const getArticles = async (blok: JournalTeasers, lang: WebsiteLanguage) => {
 
 			const articleTypeResult = await getJournalArticlesByArticleTypeAction({ language: lang, articleTypeUuid });
 
-			return articleTypeResult.success ? articleTypeResult.data.slice(0, JOURNAL_TEASER_LIMIT) : [];
+			return articleTypeResult.success ? articleTypeResult.data : [];
+		}
+		case 'author': {
+			const authorUuid = getStoryUuid(blok.selectedAuthor);
+			if (!authorUuid) {
+				return [];
+			}
+
+			const authorResult = await getJournalArticlesByAuthorAction({ language: lang, authorUuid });
+
+			return authorResult.success ? authorResult.data : [];
 		}
 		default: {
 			const latestResult = await getLatestJournalArticlesAction(lang);
@@ -77,24 +83,42 @@ const getArticles = async (blok: JournalTeasers, lang: WebsiteLanguage) => {
 	}
 };
 
-export const JournalTeasersBlock = async ({ blok, lang, currency }: Props) => {
+export const JournalTeasersBlock = async ({ blok, lang, currency, placement = 'page', currentArticleUuid }: Props) => {
 	const { heading } = blok;
-	const [t, articles] = await Promise.all([getTranslations('website-journal'), getArticles(blok, lang)]);
+	// Storyblok stores an unselected option as ''
+	const cardSize = blok.cardSize === undefined || blok.cardSize === '' ? 'featured' : blok.cardSize;
+	const limit = (blok.articlesDisplayMode === 'selected' ? SELECTED_LIMIT : LATEST_LIMIT)[cardSize];
+	const [t, allArticles] = await Promise.all([getTranslations('website-journal'), getArticles(blok, lang)]);
+	const articles = allArticles.filter((article) => article.uuid !== currentArticleUuid).slice(0, limit);
 
 	if (!articles.length) {
 		return null;
 	}
 
+	const section = (
+		<JournalTeasersSection
+			heading={heading ? <StoryblokMarkdown>{heading}</StoryblokMarkdown> : undefined}
+			articles={articles}
+			lang={lang}
+			currency={currency}
+			cardSize={cardSize}
+			journalCtaLabel={blok.hideJournalButton ? undefined : t('teasers.goToJournal')}
+			videoLabel={t('badge.video')}
+		/>
+	);
+
+	if (placement === 'article') {
+		// `not-prose` keeps the article's text styles off the headings, links and images of the cards
+		return (
+			<div className="not-prose my-8" {...storyblokEditable(blok)}>
+				{section}
+			</div>
+		);
+	}
+
 	return (
 		<BlockWrapper {...blockMargins(blok)} {...storyblokEditable(blok)}>
-			<JournalTeasersSection
-				heading={heading ? <StoryblokMarkdown>{heading}</StoryblokMarkdown> : undefined}
-				articles={articles}
-				lang={lang}
-				currency={currency}
-				journalCtaLabel={t('teasers.goToJournal')}
-				videoLabel={t('badge.video')}
-			/>
+			{section}
 		</BlockWrapper>
 	);
 };

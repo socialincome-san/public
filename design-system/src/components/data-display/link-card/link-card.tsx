@@ -1,8 +1,9 @@
 import { cva } from 'class-variance-authority';
-import { ArrowRight, ExternalLink } from 'lucide-react';
+import { ArrowRight, ChevronRight, ExternalLink } from 'lucide-react';
 import NextImage from 'next/image';
 import NextLink from 'next/link';
 import { cn } from '../../../cn';
+import { AvatarStack, type AvatarStackPerson } from '../avatar-stack/avatar-stack';
 import { Badge } from '../badge/badge';
 import { Card } from '../card/card';
 
@@ -40,6 +41,10 @@ type LinkCardProps = {
 	imageFit?: 'cover' | 'contain';
 	// Opens the link in a new tab
 	external?: boolean;
+	// Compact is a row with a thumbnail, for lists of links. It shows no badge and always crops its image
+	size?: 'default' | 'compact';
+	// Compact only: faces in front of the description, e.g. the authors of an article
+	people?: AvatarStackPerson[];
 };
 
 export const LinkCard = ({
@@ -50,7 +55,38 @@ export const LinkCard = ({
 	imageSrc,
 	imageFit = 'cover',
 	external = false,
+	size = 'default',
+	people = [],
 }: LinkCardProps) => {
+	if (size === 'compact') {
+		const CompactIcon = external ? ExternalLink : ChevronRight;
+
+		return (
+			<NextLink
+				href={href}
+				target={external ? '_blank' : undefined}
+				rel={external ? 'noopener noreferrer' : undefined}
+				className="bg-card border-border focus-visible:ring-ring flex h-full items-center gap-4 rounded-2xl border p-4 shadow-lg transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none motion-reduce:transition-none"
+			>
+				{imageSrc ? (
+					<NextImage src={imageSrc} alt="" width={128} height={128} className="size-16 shrink-0 rounded-lg object-cover" />
+				) : (
+					<span className="bg-muted size-16 shrink-0 rounded-lg" />
+				)}
+				<span className="flex min-w-0 flex-1 flex-col gap-1">
+					<span className="text-foreground text-base leading-snug font-semibold">{title}</span>
+					{people.length > 0 || description ? (
+						<span className="text-muted-foreground flex items-center gap-2 text-sm">
+							{people.length > 0 ? <AvatarStack people={people} size="xs" /> : null}
+							{description ? <span className="min-w-0">{description}</span> : null}
+						</span>
+					) : null}
+				</span>
+				<CompactIcon className="text-muted-foreground size-5 shrink-0" aria-hidden="true" />
+			</NextLink>
+		);
+	}
+
 	const Icon = external ? ExternalLink : ArrowRight;
 
 	return (
