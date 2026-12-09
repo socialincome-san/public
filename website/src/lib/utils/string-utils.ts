@@ -27,6 +27,16 @@ const getCurrencyLocale = (currency: string, locale: string): string => {
 	return currency === 'CHF' ? `${new Intl.Locale(locale).language}-CH` : locale;
 };
 
+// For settings such as "a@example.org, b@example.org": trimmed, without empty entries or duplicates.
+export const parseCommaSeparatedList = (value: string | undefined): string[] => [
+	...new Set(
+		(value ?? '')
+			.split(',')
+			.map((entry) => entry.trim())
+			.filter(Boolean),
+	),
+];
+
 export const slugify = (value: string): string => {
 	return value.toLowerCase().trim().replace(NON_ALPHANUMERIC_DASH_REGEX, '-').replace(LEADING_TRAILING_DASHES_REGEX, '');
 };

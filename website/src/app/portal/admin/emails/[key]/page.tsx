@@ -1,8 +1,10 @@
 import type { AnySearchParams } from '@/app/page-props';
 import SentMailsTable from '@/app/portal/admin/sent-mails/sent-mails-table';
 import { tableQueryFromSearchParams } from '@/components/data-table/query-state';
-import { getEmailCatalogDetail, getPaginatedSentEmailTableView } from '@/modules/mail/mail.service';
-import type { EmailCatalogDetail } from '@/modules/mail/mail.types';
+import { getEmailAutomations } from '@/modules/mail/mail-catalog.cache';
+import { getEmailCatalogDetail } from '@/modules/mail/mail-catalog.service';
+import { getPaginatedSentEmailTableView } from '@/modules/mail/mail.service';
+import type { EmailAutomationView, EmailCatalogDetail } from '@/modules/mail/mail.types';
 import { requireAdmin } from '@/server/session';
 import { Badge } from '@socialincome/design-system/data-display/badge/badge';
 import { EmailPreview } from '@socialincome/design-system/data-display/email-preview/email-preview';
@@ -47,6 +49,9 @@ const EmailDataLoader = async ({ params, searchParams }: EmailPageProps) => {
 	const email = result.data;
 	const tableQuery = tableQueryFromSearchParams(await searchParams);
 	const logResult = email.status === 'live' ? await getPaginatedSentEmailTableView(user.id, tableQuery, key) : null;
+	const automationsResult = email.status === 'live' ? null : await getEmailAutomations(key);
+	const automations = automationsResult?.success ? automationsResult.data : [];
+	const automationsError = automationsResult && !automationsResult.success ? automationsResult.error : null;
 
 	return (
 		<div className="space-y-10">
@@ -65,7 +70,10 @@ const EmailDataLoader = async ({ params, searchParams }: EmailPageProps) => {
 					{ label: 'Sent', value: email.sentCount ?? 'Not tracked' },
 					{ label: 'Last sent', value: email.lastSentAt ? dateFormat.format(email.lastSentAt) : '—' },
 				]}
-				section={{ title: sectionTitle(email), content: <EmailDetailSection email={email} /> }}
+				section={{
+					title: sectionTitle(email, automations),
+					content: <EmailDetailSection email={email} automations={automations} automationsError={automationsError} />,
+				}}
 			/>
 
 			{logResult && (
@@ -79,7 +87,13 @@ const EmailDataLoader = async ({ params, searchParams }: EmailPageProps) => {
 	);
 };
 
-const EmailDetailSection = ({ email }: { email: EmailCatalogDetail }) => {
+type EmailDetailSectionProps = {
+	email: EmailCatalogDetail;
+	automations: EmailAutomationView[];
+	automationsError: string | null;
+};
+
+const EmailDetailSection = ({ email, automations, automationsError }: EmailDetailSectionProps) => {
 	if (email.preview) {
 		return (
 			<EmailPreview
@@ -98,15 +112,15 @@ const EmailDetailSection = ({ email }: { email: EmailCatalogDetail }) => {
 		);
 	}
 
-	if (email.previewError || email.automationsError) {
+	if (email.previewError || automationsError) {
 		return (
 			<Alert variant="destructive">
-				<AlertDescription>{email.previewError ?? email.automationsError}</AlertDescription>
+				<AlertDescription>{email.previewError ?? automationsError}</AlertDescription>
 			</Alert>
 		);
 	}
 
-	if (email.automations.length > 0) {
+	if (automations.length > 0) {
 		return (
 			<Table>
 				<TableHeader>
@@ -119,14 +133,15 @@ const EmailDetailSection = ({ email }: { email: EmailCatalogDetail }) => {
 					</TableRow>
 				</TableHeader>
 				<TableBody>
-					{email.automations.flatMap((automation) =>
-						automation.steps.map((step, index) => (
-							<TableRow key={`${automation.name}-${step.subject}`}>
+					{automations.flatMap((automation) =>
+						automation.steps.map((step) => (
+							// Subjects may repeat within an automation, step numbers do not.
+							<TableRow key={`${automation.name}-${step.number}`}>
 								<TableCell>{automation.name}</TableCell>
 								<TableCell>
 									<Badge variant={automation.status === 'live' ? 'verified' : 'secondary'}>{automation.status}</Badge>
 								</TableCell>
-								<TableCell>{index + 1}</TableCell>
+								<TableCell>{step.number}</TableCell>
 								<TableCell>{step.delay}</TableCell>
 								<TableCell>{step.subject}</TableCell>
 							</TableRow>
@@ -163,10 +178,10 @@ const receiversLabel = (email: EmailCatalogDetail) => {
 	return email.audience;
 };
 
-const sectionTitle = (email: EmailCatalogDetail) => {
+const sectionTitle = (email: EmailCatalogDetail, automations: EmailAutomationView[]) => {
 	if (email.preview) {
 		return 'Preview with sample data';
 	}
 
-	return email.automations.length > 0 ? 'SendGrid automation, live from SendGrid' : 'Content';
+	return automations.length > 0 ? 'SendGrid automation, live from SendGrid' : 'Content';
 };

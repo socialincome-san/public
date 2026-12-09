@@ -33,7 +33,7 @@ export const notificationTypes = {
 		audience: 'staff',
 		category: 'internal',
 		languages: ['en'],
-		recipientsEnv: 'CAMPAIGN_EDIT_NOTIFICATION_RECIPIENTS',
+		recipientsEnv: 'CAMPAIGN_NOTIFICATION_RECIPIENTS',
 	},
 	'campaign-edited': {
 		name: 'Campaign edited',
@@ -42,7 +42,7 @@ export const notificationTypes = {
 		audience: 'staff',
 		category: 'internal',
 		languages: ['en'],
-		recipientsEnv: 'CAMPAIGN_EDIT_NOTIFICATION_RECIPIENTS',
+		recipientsEnv: 'CAMPAIGN_NOTIFICATION_RECIPIENTS',
 	},
 } as const satisfies Record<string, EmailDescription & { recipientsEnv: string }>;
 
@@ -254,16 +254,16 @@ export type EmailPreview = {
 export type EmailAutomationView = {
 	name: string;
 	status: string;
-	steps: { delay: string; subject: string }[];
+	steps: { number: number; delay: string; subject: string }[];
 };
 
 export type EmailCatalogDetail = EmailCatalogEntry & {
 	receivers: string[];
 	preview: EmailPreview | null;
 	previewError: string | null;
-	automations: EmailAutomationView[];
-	automationsError: string | null;
 };
+
+export const EMAIL_AUTOMATIONS_CACHE_TAG = 'email-automations';
 
 export type SendNotificationResult = {
 	sent: number;

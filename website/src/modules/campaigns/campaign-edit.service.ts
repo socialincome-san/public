@@ -12,6 +12,7 @@ import { campaignSubmissionConfig } from '@/lib/campaign-submission';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { getCampaignBySlug } from '@/modules/storyblok-content/storyblok-content.cache';
 import { format } from 'date-fns';
+import { after } from 'next/server';
 import { notifyStaffOfCampaignEdit } from './campaign-notification.service';
 import { resolveImage } from './campaign-submission.service';
 import * as campaignRepository from './campaign.repository.read';
@@ -334,9 +335,7 @@ export const updateOwnCampaign = async (
 				}),
 			),
 		];
-		await Promise.all([
-			// A language that kept its previous version may still show the replaced images.
-			updateResult.data.allLanguagesPublished ? deleteReplacedCampaignAssets(replacedAssetIds) : Promise.resolve(),
+		const notifyStaff = () =>
 			notifyStaffOfCampaignEdit({
 				id: campaign.id,
 				slug: campaign.slug,
@@ -345,8 +344,18 @@ export const updateOwnCampaign = async (
 				editorName: audit.actor.name ?? audit.actor.id,
 				changedFields,
 				hadUnpublishedChanges: hasUnpublishedChanges,
-			}),
-		]);
+			});
+		// A slow SendGrid call must not hold back the contributor's save.
+		try {
+			after(notifyStaff);
+		} catch {
+			// `after` only works inside a request.
+			void notifyStaff();
+		}
+		// A language that kept its previous version may still show the replaced images.
+		if (updateResult.data.allLanguagesPublished) {
+			await deleteReplacedCampaignAssets(replacedAssetIds);
+		}
 
 		return resultOk({ slug: campaign.slug });
 	} catch (error) {

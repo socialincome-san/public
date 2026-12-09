@@ -1,4 +1,4 @@
-import { getEmailCatalog } from '@/modules/mail/mail.service';
+import { getEmailCatalog } from '@/modules/mail/mail-catalog.service';
 import { requireAdmin } from '@/server/session';
 import { AppLoadingSkeleton } from '@socialincome/design-system/feedback/app-loading-skeleton/app-loading-skeleton';
 import { Suspense } from 'react';

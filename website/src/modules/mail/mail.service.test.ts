@@ -8,9 +8,7 @@ const mockCreateSentEmail = jest.fn();
 const mockUpdateSentEmailIfRetryable = jest.fn();
 const mockUpdateSentEmail = jest.fn();
 const mockUpdateSentEmailStatusIfIn = jest.fn();
-const mockGroupSentEmailCountsByType = jest.fn();
 const mockRenderNotification = jest.fn();
-const mockListSendgridAutomations = jest.fn();
 
 jest.mock('@/integrations/sendgrid/sendgrid-mail.integration', () => ({
 	sendSendgridEmail: mockSendSendgridEmail,
@@ -18,10 +16,6 @@ jest.mock('@/integrations/sendgrid/sendgrid-mail.integration', () => ({
 
 jest.mock('@/integrations/sendgrid/sendgrid-events.integration', () => ({
 	verifySendgridEventWebhook: mockVerifySendgridEventWebhook,
-}));
-
-jest.mock('@/integrations/sendgrid/sendgrid-automations.integration', () => ({
-	listSendgridAutomations: mockListSendgridAutomations,
 }));
 
 jest.mock('./mail-templates.service', () => ({
@@ -40,16 +34,9 @@ jest.mock('./mail.repository', () => ({
 	updateSentEmailIfRetryable: mockUpdateSentEmailIfRetryable,
 	updateSentEmail: mockUpdateSentEmail,
 	updateSentEmailStatusIfIn: mockUpdateSentEmailStatusIfIn,
-	groupSentEmailCountsByType: mockGroupSentEmailCountsByType,
 }));
 
-import {
-	getEmailCatalog,
-	getEmailCatalogDetail,
-	getPaginatedSentEmailTableView,
-	handleSendgridEvents,
-	sendNotification,
-} from './mail.service';
+import { getPaginatedSentEmailTableView, handleSendgridEvents, sendNotification } from './mail.service';
 import type { SendNotificationInput, SentEmailTableQuery } from './mail.types';
 
 const tableQuery: SentEmailTableQuery = {
@@ -78,7 +65,6 @@ describe('mail service', () => {
 		mockUpdateSentEmailIfRetryable.mockResolvedValue({ count: 0 });
 		mockUpdateSentEmail.mockResolvedValue({ id: 'email-1' });
 		mockUpdateSentEmailStatusIfIn.mockResolvedValue({ count: 1 });
-		mockGroupSentEmailCountsByType.mockResolvedValue({ totals: [], problems: [] });
 		mockRenderNotification.mockReturnValue({ success: true, data: { subject: 'Subject', text: 'Body' } });
 	});
 
@@ -101,7 +87,7 @@ describe('mail service', () => {
 		};
 
 		beforeEach(() => {
-			process.env.CAMPAIGN_EDIT_NOTIFICATION_RECIPIENTS = 'one@example.com, two@example.com';
+			process.env.CAMPAIGN_NOTIFICATION_RECIPIENTS = 'one@example.com, two@example.com';
 		});
 
 		test('returns an error when SendGrid configuration is missing', async () => {
@@ -115,7 +101,7 @@ describe('mail service', () => {
 		});
 
 		test('returns an error when the staff receivers are not set', async () => {
-			delete process.env.CAMPAIGN_EDIT_NOTIFICATION_RECIPIENTS;
+			delete process.env.CAMPAIGN_NOTIFICATION_RECIPIENTS;
 
 			await expect(sendNotification(input)).resolves.toEqual({
 				success: false,
@@ -125,7 +111,7 @@ describe('mail service', () => {
 		});
 
 		test('sends once to a receiver listed twice', async () => {
-			process.env.CAMPAIGN_EDIT_NOTIFICATION_RECIPIENTS = 'one@example.com, one@example.com';
+			process.env.CAMPAIGN_NOTIFICATION_RECIPIENTS = 'one@example.com, one@example.com';
 
 			await expect(sendNotification(input)).resolves.toEqual({ success: true, data: { sent: 1, skipped: 0 } });
 			expect(mockSendSendgridEmail).toHaveBeenCalledTimes(1);
@@ -366,102 +352,6 @@ describe('mail service', () => {
 				),
 			).resolves.toEqual({ success: true, data: { updated: 0 } });
 			expect(mockUpdateSentEmailStatusIfIn).not.toHaveBeenCalled();
-		});
-	});
-
-	describe('email catalog', () => {
-		test('lists live emails with their log counts, then planned and external ones', async () => {
-			mockGroupSentEmailCountsByType.mockResolvedValue({
-				totals: [{ type: 'campaign-edited', _count: { _all: 4 }, _max: { sentAt: new Date('2026-11-01T10:00:00.000Z') } }],
-				problems: [{ type: 'campaign-edited', _count: { _all: 1 } }],
-			});
-
-			const result = await getEmailCatalog('admin-1');
-
-			expect(result.success).toBe(true);
-			const entries = result.success ? result.data : [];
-			expect(entries.find((entry) => entry.key === 'campaign-edited')).toMatchObject({
-				status: 'live',
-				sentCount: 4,
-				problemCount30Days: 1,
-				lastSentAt: new Date('2026-11-01T10:00:00.000Z'),
-			});
-			expect(entries.find((entry) => entry.key === 'welcome-series')).toMatchObject({ status: 'external' });
-			expect(entries.find((entry) => entry.key === 'donation-thank-you')).toMatchObject({ status: 'planned' });
-		});
-
-		test('requires admin access', async () => {
-			mockIsAdmin.mockResolvedValue({ success: false, error: 'Permission denied' });
-
-			await expect(getEmailCatalog('user-1')).resolves.toEqual({ success: false, error: 'Permission denied' });
-			await expect(getEmailCatalogDetail('user-1', 'campaign-edited')).resolves.toEqual({
-				success: false,
-				error: 'Permission denied',
-			});
-		});
-
-		test('previews a live email with sample data and its receivers', async () => {
-			process.env.CAMPAIGN_EDIT_NOTIFICATION_RECIPIENTS = 'staff@example.com';
-
-			const result = await getEmailCatalogDetail('admin-1', 'campaign-edited');
-
-			expect(mockRenderNotification).toHaveBeenCalledWith(expect.objectContaining({ type: 'campaign-edited' }), 'preview');
-			expect(result).toMatchObject({
-				success: true,
-				data: {
-					receivers: ['staff@example.com'],
-					preview: { from: 'sender@example.com', to: 'staff@example.com', subject: 'Subject', body: 'Body' },
-					previewError: null,
-				},
-			});
-		});
-
-		test('shows the steps of SendGrid automations', async () => {
-			mockListSendgridAutomations.mockResolvedValue({
-				success: true,
-				data: [
-					{
-						name: 'Welcome Series (EN)',
-						status: 'live',
-						steps: [
-							{ sendTiming: 'PT0S', subject: 'You made it on the list.' },
-							{ sendTiming: 'P4D', subject: 'Who should, if not us?' },
-						],
-					},
-				],
-			});
-
-			const result = await getEmailCatalogDetail('admin-1', 'welcome-series');
-
-			expect(mockListSendgridAutomations).toHaveBeenCalledWith([
-				'Welcome Series (EN)',
-				'Welcome Series (DE)',
-				'Welcome Series (FR)',
-			]);
-			expect(result).toMatchObject({
-				success: true,
-				data: {
-					preview: null,
-					automations: [
-						{
-							name: 'Welcome Series (EN)',
-							status: 'live',
-							steps: [
-								{ delay: 'Immediately', subject: 'You made it on the list.' },
-								{ delay: '4 days after the previous email', subject: 'Who should, if not us?' },
-							],
-						},
-					],
-				},
-			});
-		});
-
-		test('returns not found for an unknown email', async () => {
-			await expect(getEmailCatalogDetail('admin-1', 'unknown')).resolves.toEqual({
-				success: false,
-				error: 'Email not found',
-				status: 404,
-			});
 		});
 	});
 
