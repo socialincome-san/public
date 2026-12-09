@@ -1,6 +1,8 @@
-import { defineConfig, devices } from '@playwright/test';
+import { defineConfig, devices, type ReporterDescription } from '@playwright/test';
 
 const ci = !!process.env.CI;
+// CI: blob for merging the shards' reports
+const baseReporters: ReporterDescription[] = ci ? [['list'], ['github'], ['blob']] : [['list'], ['html', { open: 'never' }]];
 // Not Storybook's 6006, so a running `npm run storybook` is never tested in place of the build.
 const storybookUrl = 'http://localhost:6106';
 // Locally the browser runs in Docker (docker-compose.yml), the image of CI, so screenshots match. E2E_LOCAL_BROWSER=1
@@ -18,9 +20,8 @@ export default defineConfig({
 	// Next to the spec: src/<group>/<name>/tests/__screenshots__/<story id>.png. One set, from the Linux browser.
 	snapshotPathTemplate: '{testFileDir}/__screenshots__/{arg}{ext}',
 	ignoreSnapshots: localBrowser && !ci,
-	// CI: blob for merging the shards' reports
 	reporter: [
-		...(ci ? [['list'], ['github'], ['blob']] : [['list'], ['html', { open: 'never' }]]),
+		...baseReporters,
 		['@flakiness/playwright', { flakinessProject: 'Social-Income/public', outputFolder: 'flakiness-report/playwright' }],
 	],
 	use: {

@@ -1,4 +1,4 @@
-import { defineConfig, type BrowserContext } from '@playwright/test';
+import { defineConfig, type BrowserContext, type ReporterDescription } from '@playwright/test';
 import {
 	browserWsEndpoint,
 	databaseUrl,
@@ -13,6 +13,8 @@ import {
 process.env.E2E_STORYBLOK_MOCK = '1';
 
 const ci = !!process.env.CI;
+// CI: blob for merging the shards' reports, list for progress in the log (the dot reporter flushes every 80 tests)
+const baseReporters: ReporterDescription[] = ci ? [['list'], ['github'], ['blob']] : [['list'], ['html', { open: 'never' }]];
 
 // Workers load this config too, before any test file: the browser and Prisma in the tests then use the worker's
 // server and database. The main process (global setup) has no worker index.
@@ -41,9 +43,8 @@ export default defineConfig({
 	// A local browser renders differently from CI's Linux
 	ignoreSnapshots: localBrowser && !ci,
 
-	// CI: blob for merging the shards' reports, list for progress in the log (the dot reporter flushes every 80 tests)
 	reporter: [
-		...(ci ? [['list'], ['github'], ['blob']] : [['list'], ['html', { open: 'never' }]]),
+		...baseReporters,
 		['@flakiness/playwright', { flakinessProject: 'Social-Income/public', outputFolder: 'flakiness-report/playwright' }],
 	],
 	reportSlowTests: { max: 10, threshold: 15_000 },
