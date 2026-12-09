@@ -32,9 +32,11 @@ export interface AfricaMap {
 export interface Announcement {
   enabled?: boolean;
   text?: StoryblokRichTextDoc;
+  textMobile?: StoryblokRichTextDoc;
   buttonLabel?: string;
   buttonAction?: "" | "donate";
   link?: Exclude<StoryblokMultilink, {linktype?: "email"} | {linktype?: "asset"}>;
+  hideButtonMobile?: boolean;
   style?: "" | "info" | "highlight" | "urgent";
   start?: string;
   end?: string;

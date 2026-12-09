@@ -1,7 +1,7 @@
 'use client';
 
 import NextLink from 'next/link';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { cn } from '../../../cn';
 import { SocialIncomeLogo } from '../../brand/logo/logo';
 
@@ -73,6 +73,8 @@ const SCROLL_THRESHOLD = 8;
 
 const useHiddenWhileScrollingDown = () => {
 	const [hidden, setHidden] = useState(false);
+	// The header sticks to the viewport, so only this marker tells where its place in the page is
+	const placeRef = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
 		let lastY = window.scrollY;
@@ -81,8 +83,10 @@ const useHiddenWhileScrollingDown = () => {
 			if (Math.abs(y - lastY) < SCROLL_THRESHOLD) {
 				return;
 			}
-			// Never hide while the header still covers its own place at the top of the page
-			setHidden(y > lastY && y > 72);
+			// Never hide while the header still covers its own place in the page: that place would show as a gap.
+			// Content above the header, such as an announcement, moves it down the page.
+			const placeInView = (placeRef.current?.getBoundingClientRect().bottom ?? 0) > 0;
+			setHidden(y > lastY && !placeInView);
 			lastY = y;
 		};
 		window.addEventListener('scroll', handleScroll, { passive: true });
@@ -90,7 +94,7 @@ const useHiddenWhileScrollingDown = () => {
 		return () => window.removeEventListener('scroll', handleScroll);
 	}, []);
 
-	return hidden;
+	return { hidden, placeRef };
 };
 
 type SiteHeaderProps = {
@@ -112,10 +116,12 @@ export const SiteHeader = ({
 	localeSwitcher,
 	donateAction,
 }: SiteHeaderProps) => {
-	const hiddenOnSmallScreens = useHiddenWhileScrollingDown();
+	const { hidden: hiddenOnSmallScreens, placeRef } = useHiddenWhileScrollingDown();
 
 	return (
 		<>
+			{/* As tall as the header, without taking up room */}
+			<div ref={placeRef} aria-hidden className="-mb-18 h-18" />
 			<nav
 				className={cn(
 					'peer bg-card max-w-content lg:w-site-width lg:shadow-card sticky inset-x-0 top-0 z-50 mx-auto flex h-18 w-full items-center justify-between px-4 py-2 transition-transform duration-300 ease-in-out motion-reduce:transition-none lg:absolute lg:top-5 lg:h-14 lg:translate-y-0 lg:rounded-full lg:px-2',
