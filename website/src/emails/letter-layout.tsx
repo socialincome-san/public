@@ -13,9 +13,8 @@ const colors = {
 };
 const fontFamily = "'Unica77', Helvetica, Arial, sans-serif";
 const fontBaseUrl = 'https://storage.googleapis.com/si-fonts-public';
-// Images still live in SendGrid's design library, where the old templates uploaded them.
-export const imageBaseUrl = 'https://socialincome.org/assets/email';
-export const websiteUrl = 'https://socialincome.org';
+export const imageBaseUrl = 'https://www.socialincome.org/assets/email';
+export const websiteUrl = 'https://www.socialincome.org';
 
 type LetterSigner = {
 	name: string;

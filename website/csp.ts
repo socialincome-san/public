@@ -36,7 +36,7 @@ const IMG_SRC = [
 	'https://image.mux.com',
 	'https://*.stripe.com',
 	// Email images: mails link them on production, so previews on other hosts load them from there.
-	'https://socialincome.org/assets/email/',
+	'https://www.socialincome.org/assets/email/',
 ] as const;
 
 const FONT_SRC = ["'self'"] as const;

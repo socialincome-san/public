@@ -83,7 +83,7 @@ export const renderNewsletterWelcome1 = ({
 			<LetterSubheading>{t('newsletter-welcome-1.achieved-title')}</LetterSubheading>
 			<LetterParagraph>
 				{t.rich('newsletter-welcome-1.achieved', {
-					link: linkTo(`${websiteUrl}/transparency/finances`),
+					link: linkTo(`${websiteUrl}/${language}/transparency`),
 					highlight: (chunks) => <LetterHighlight>{chunks}</LetterHighlight>,
 				})}
 			</LetterParagraph>
