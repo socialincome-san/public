@@ -27,6 +27,15 @@ export const WithoutLogo: Story = {
 	},
 };
 
+export const Abbreviation: Story = {
+	args: {
+		name: 'ETH',
+		title: 'ETH Zurich',
+		logoAlt: undefined,
+		externalLinkLabel: '(opens in a new tab)',
+	},
+};
+
 export const WithoutLink: Story = {
 	args: {
 		href: undefined,

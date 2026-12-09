@@ -6,14 +6,10 @@ import { PersonBio } from '@/components/storyblok/journal/person-bio';
 import { PersonHero } from '@/components/storyblok/journal/person-hero';
 import { PersonUniversities } from '@/components/storyblok/journal/person-universities';
 import { PersonCarousel } from '@/components/storyblok/shared/person-carousel';
+import type { University } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency } from '@/lib/i18n/utils';
 import { getBioSegments } from '@/lib/storyblok/person-bio';
-import {
-	getPersonAvatarSrc,
-	getPersonDisplayName,
-	getPersonFirstName,
-	getPersonUniversities,
-} from '@/lib/storyblok/storyblok-utils';
+import { getPersonAvatarSrc, getPersonDisplayName, getPersonFirstName } from '@/lib/storyblok/storyblok-utils';
 import type { JournalPersonPageData } from '@/modules/journal/journal.types';
 import { ShowMoreToggle } from '@socialincome/design-system/actions/show-more-toggle/show-more-toggle';
 import {
@@ -22,6 +18,7 @@ import {
 } from '@socialincome/design-system/data-display/contribution-card/contribution-card';
 import { Separator } from '@socialincome/design-system/data-display/separator/separator';
 import { SectionHeading } from '@socialincome/design-system/layout/section-heading/section-heading';
+import type { ISbStoryData } from '@storyblok/js';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
@@ -79,7 +76,10 @@ export const PersonProfile = ({
 }: Props) => {
 	const t = useTranslations('website-journal');
 	const shortName = getPersonFirstName(person);
-	const universities = getPersonUniversities(person);
+	// A university stays a bare uuid on the live site while it is unpublished
+	const universities = (person.content.universities ?? []).filter(
+		(university): university is ISbStoryData<University> => typeof university !== 'string',
+	);
 	// A line separates each section from the one before it, so the first section on the page has none
 	const hasIntro = getBioSegments(person.content.bio).length > 0 || universities.length > 0;
 	const personName = getPersonDisplayName(person);
@@ -115,7 +115,13 @@ export const PersonProfile = ({
 					bio={person.content.bio}
 					footer={
 						universities.length > 0 ? (
-							<PersonUniversities label={t('person.universities')} universities={universities} />
+							<PersonUniversities
+								label={t('person.universities')}
+								universities={universities}
+								externalLinkLabel={t('person.opens-in-new-tab')}
+								lang={lang}
+								currency={currency}
+							/>
 						) : undefined
 					}
 				/>
