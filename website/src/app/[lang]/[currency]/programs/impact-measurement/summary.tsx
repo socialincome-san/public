@@ -5,28 +5,28 @@ import { getUtcCalendarDaysAgo } from '@/lib/utils/days-ago';
 import { now } from '@/lib/utils/now';
 import { formatNumberLocale } from '@/lib/utils/string-utils';
 import { getSurveyImpactStudyDetails } from '@/modules/surveys/survey.cache';
-import type { SurveyImpactStudyDetailItem } from '@/modules/surveys/survey.types';
+import { type SurveyImpactFilters, type SurveyImpactStudyDetailItem } from '@/modules/surveys/survey.types';
 import { Progress } from '@socialincome/design-system/feedback/progress/progress';
 import { ChevronDown } from 'lucide-react';
 import { getMessages, getTranslations } from 'next-intl/server';
 import { type ReactNode } from 'react';
-import { toImpactServiceFilters } from './filters.server';
 
 type ImpactMeasurementSummaryProps = {
 	lang: string;
-	searchParams: Record<string, string | undefined>;
+	filters: SurveyImpactFilters;
+	scope?: SurveyImpactFilters;
 };
 
 const topItems = (items: SurveyImpactStudyDetailItem[], limit = 4): SurveyImpactStudyDetailItem[] => {
 	return items.slice(0, limit);
 };
 
-export const ImpactMeasurementStudyDetails = async ({ lang, searchParams }: ImpactMeasurementSummaryProps) => {
+export const ImpactMeasurementStudyDetails = async ({ lang, filters, scope }: ImpactMeasurementSummaryProps) => {
 	const [t, tCountries, messages, detailsResult] = await Promise.all([
 		getTranslations('website-survey'),
 		getTranslations('countries'),
 		getMessages(),
-		getSurveyImpactStudyDetails(toImpactServiceFilters(searchParams)),
+		getSurveyImpactStudyDetails(filters, scope),
 	]);
 	if (!detailsResult.success) {
 		return <p className="text-foreground text-sm leading-5 font-medium">{t('survey.impactMeasurement.loadError')}</p>;

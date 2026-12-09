@@ -39,6 +39,7 @@ jest.mock('@/modules/auth/auth.service', () => ({
 }));
 
 const mockUpdateSurvey = jest.fn();
+const mockFindSurveyImpactFilterSource = jest.fn();
 
 jest.mock('./survey.repository.write', () => ({
 	createSurvey: mockCreateSurvey,
@@ -56,7 +57,7 @@ jest.mock('./survey.repository.read', () => ({
 	findSurveyTableSource: mockFindSurveyTableSource,
 	findSurveyByIdAndRecipient: jest.fn(),
 	findExistingSurveyIdentities: mockFindExistingSurveyIdentities,
-	findSurveyImpactFilterSource: jest.fn(),
+	findSurveyImpactFilterSource: mockFindSurveyImpactFilterSource,
 	findSurveyImpactStudySource: jest.fn(),
 }));
 
@@ -71,6 +72,7 @@ import {
 	generateSurveys,
 	getPaginatedSurveyTableView,
 	getSurvey,
+	getSurveyImpactFilterOptions,
 	getSurveyImpactMeasurements,
 	getSurveySchedulesByProgramIds,
 	getSurveysByRecipientId,
@@ -386,6 +388,59 @@ describe('survey impact aggregation', () => {
 			count: 1,
 			percentage: 50,
 		});
+	});
+
+	test('keeps the scope apart from the filters, so a filter can only narrow it', async () => {
+		mockFindCompletedSurveyImpactSource.mockResolvedValue([]);
+
+		await getSurveyImpactMeasurements(
+			{ programIds: ['program-2'] },
+			{ programSlugs: ['program-one'], recipientAgeGroups: ['olderAdults'] },
+		);
+
+		// Older adults are 56 and up; shifted in local time, as the service does
+		const latestBirthDate = new Date('2026-06-15T12:00:00.000Z');
+		latestBirthDate.setFullYear(latestBirthDate.getFullYear() - 56);
+		expect(mockFindCompletedSurveyImpactSource).toHaveBeenCalledWith(
+			{ programIds: ['program-2'] },
+			{ programSlugs: ['program-one'], recipientBirthDateRanges: [{ lte: latestBirthDate }] },
+		);
+	});
+});
+
+describe('survey impact filter options', () => {
+	const surveyOf = (focuses: { id: string; slug: string }[]) => ({
+		questionnaire: SurveyQuestionnaire.onboarding,
+		recipient: {
+			localPartner: { focuses: focuses.map((focus) => ({ focus })) },
+			program: { id: 'program-1', name: 'Program one', country: { isoCode: 'SL' } },
+		},
+	});
+	const health = { id: 'focus-1', slug: 'health' };
+	const education = { id: 'focus-2', slug: 'education' };
+
+	test('offers every option with a completed survey', async () => {
+		mockFindSurveyImpactFilterSource.mockResolvedValue([surveyOf([health, education])]);
+
+		expect(expectSuccess(await getSurveyImpactFilterOptions())).toEqual({
+			countries: [{ value: 'SL', label: 'SL' }],
+			focuses: [
+				{ value: 'focus-2', label: 'education' },
+				{ value: 'focus-1', label: 'health' },
+			],
+			programs: [{ value: 'program-1', label: 'Program one' }],
+			questionnaires: [{ value: 'onboarding', label: 'onboarding' }],
+		});
+		expect(mockFindSurveyImpactFilterSource).toHaveBeenCalledWith({});
+	});
+
+	test('leaves out the other focuses of a local partner inside the scope', async () => {
+		mockFindSurveyImpactFilterSource.mockResolvedValue([surveyOf([health, education])]);
+
+		const options = expectSuccess(await getSurveyImpactFilterOptions({ focusSlugs: ['health'] }));
+
+		expect(options.focuses).toEqual([{ value: 'focus-1', label: 'health' }]);
+		expect(mockFindSurveyImpactFilterSource).toHaveBeenCalledWith({ focusSlugs: ['health'] });
 	});
 });
 

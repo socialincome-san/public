@@ -127,7 +127,9 @@ export type SurveyGenerationResult = {
 export type SurveyImpactFilters = {
 	questionnaires?: SurveyQuestionnaire[];
 	focusIds?: string[];
+	focusSlugs?: string[];
 	programIds?: string[];
+	programSlugs?: string[];
 	countryIsoCodes?: CountryCode[];
 	language?: string;
 	recipientGenders?: Gender[];
