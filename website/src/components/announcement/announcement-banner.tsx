@@ -65,7 +65,8 @@ const linkTarget = ({ newTab }: { newTab: boolean }) =>
 	newTab ? { target: '_blank', rel: 'noopener noreferrer' } : undefined;
 
 // Not in a Suspense boundary of its own, as other readers of the pathname are: React adds the content of a boundary
-// to the page after the rest, and an announcement that arrives late pushes the whole page down.
+// to the page after the rest, and an announcement that arrives late pushes the whole page down. `SiteAnnouncement`
+// puts it in one only where the country of the visitor decides which announcement it is.
 export const AnnouncementBanner = ({ announcement, labels }: Props) => {
 	const { id, style, text, action, endsAt, dismissible } = announcement;
 	// URL structure: /[lang]/[currency]/[page]

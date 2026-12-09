@@ -44,6 +44,7 @@ const announcement: Announcement = {
 		{ text: 'How it works', bold: true, link: { href: TEXT_LINK, newTab: false } },
 	],
 	dismissible: true,
+	countries: [],
 };
 
 const openPages: (() => void)[] = [];

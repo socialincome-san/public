@@ -1,5 +1,5 @@
 import { resolveRichTextHref } from '@/components/storyblok/rich-text/resolve-rich-text-href';
-import type { Layout } from '@/generated/storyblok/types/109655/storyblok-components';
+import type { Announcement as AnnouncementBlok, Layout } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { StoryblokRichTextDoc } from '@/generated/storyblok/types/storyblok';
 import { getWebsiteBasePath, type WebsiteCurrency, type WebsiteLanguage } from '@/lib/i18n/utils';
 import { storyblokRichtextToPlainText } from '@/lib/storyblok/storyblok-richtext';
@@ -26,6 +26,8 @@ export type Announcement = {
 	startsAt?: number;
 	endsAt?: number;
 	dismissible: boolean;
+	// Upper-case ISO codes. Empty: for visitors from everywhere
+	countries: string[];
 };
 
 // Storyblok delivers Date/Time fields in UTC as `YYYY-MM-DD HH:mm`, whatever time zone the editor entered them in.
@@ -77,55 +79,71 @@ const toTextSegments = (node: RichTextNode, websiteBasePath: string): Announceme
 	]);
 };
 
-const getAction = (layout: Layout, lang: WebsiteLanguage, currency: WebsiteCurrency): AnnouncementAction | undefined => {
-	const label = layout.announcementButtonLabel?.trim();
+const getAction = (
+	blok: AnnouncementBlok,
+	lang: WebsiteLanguage,
+	currency: WebsiteCurrency,
+): AnnouncementAction | undefined => {
+	const label = blok.buttonLabel?.trim();
 	if (!label) {
 		return undefined;
 	}
-	if (layout.announcementButtonAction === 'donate') {
+	if (blok.buttonAction === 'donate') {
 		return { type: 'donate', label };
 	}
-	const href = resolveStoryblokLink(layout.announcementLink, lang, currency);
+	const href = resolveStoryblokLink(blok.link, lang, currency);
 
-	return href === '#' ? undefined : { type: 'link', label, href, newTab: layout.announcementLink?.target === '_blank' };
+	return href === '#' ? undefined : { type: 'link', label, href, newTab: blok.link?.target === '_blank' };
+};
+
+const toAnnouncement = (
+	blok: AnnouncementBlok,
+	defaultBlok: AnnouncementBlok,
+	lang: WebsiteLanguage,
+	currency: WebsiteCurrency,
+): Announcement | undefined => {
+	const { text } = blok;
+	if (!blok.enabled || !text || !storyblokRichtextToPlainText(text)) {
+		return undefined;
+	}
+	const currencies = (blok.currencies ?? []).filter(Boolean);
+	if (currencies.length > 0 && !currencies.includes(currency)) {
+		return undefined;
+	}
+	const defaultText = defaultBlok.text ? storyblokRichtextToPlainText(defaultBlok.text) : '';
+
+	return {
+		id: createHash('sha256')
+			.update(`${defaultText || storyblokRichtextToPlainText(text)}\n${blok.start ?? ''}`)
+			.digest('hex')
+			.slice(0, 12),
+		style: STYLES.find((style) => style === blok.style) ?? 'info',
+		text: toTextSegments(text, getWebsiteBasePath(lang, currency)),
+		action: getAction(blok, lang, currency),
+		startsAt: toTimestamp(blok.start),
+		endsAt: toTimestamp(blok.end),
+		dismissible: blok.dismissible !== false,
+		// The datasource has the codes in lower case
+		countries: (blok.countries ?? []).map((code) => String(code).trim().toUpperCase()).filter(Boolean),
+	};
 };
 
 /**
- * The announcement editors set on the layout story, or `undefined` when it is switched off, has no text or is not
- * meant for the currency. `layout` is in the visitor's language, where Storyblok already fell back to English for
- * untranslated fields. `defaultLayout` is the English one, which names the message the same in every language.
+ * The announcements editors added to the layout story, in their order, without those that are switched off, have no
+ * text or are not meant for the currency. `layout` is in the visitor's language, where Storyblok already fell back to
+ * English for untranslated fields. `defaultLayout` is the English one, which names a message the same in every language.
  */
-export const getAnnouncement = (
+export const getAnnouncements = (
 	layout: Layout,
 	defaultLayout: Layout,
 	lang: WebsiteLanguage,
 	currency: WebsiteCurrency,
-): Announcement | undefined => {
-	const text = layout.announcementText;
-	if (!layout.announcementEnabled || !text || !storyblokRichtextToPlainText(text)) {
-		return undefined;
-	}
-	const currencies = (layout.announcementCurrencies ?? []).filter(Boolean);
-	if (currencies.length > 0 && !currencies.includes(currency)) {
-		return undefined;
-	}
-	const websiteBasePath = getWebsiteBasePath(lang, currency);
-	const defaultText = defaultLayout.announcementText ? storyblokRichtextToPlainText(defaultLayout.announcementText) : '';
+): Announcement[] =>
+	(layout.announcements ?? []).flatMap((blok) => {
+		const defaultBlok = defaultLayout.announcements?.find(({ _uid }) => _uid === blok._uid) ?? blok;
 
-	return {
-		id: createHash('sha256')
-			.update(`${defaultText || storyblokRichtextToPlainText(text)}\n${layout.announcementStart ?? ''}`)
-			.digest('hex')
-			.slice(0, 12),
-		style: STYLES.find((style) => style === layout.announcementStyle) ?? 'info',
-		text: toTextSegments(text, websiteBasePath),
-		action: getAction(layout, lang, currency),
-		startsAt: toTimestamp(layout.announcementStart),
-		endsAt: toTimestamp(layout.announcementEnd),
-		// New stories have it switched on. Unset means the field did not exist when the story was last saved.
-		dismissible: layout.announcementDismissible !== false,
-	};
-};
+		return toAnnouncement(blok, defaultBlok, lang, currency) ?? [];
+	});
 
 export const isAnnouncementActive = ({ startsAt, endsAt }: Pick<Announcement, 'startsAt' | 'endsAt'>, time: number) =>
 	(startsAt === undefined || time >= startsAt) && (endsAt === undefined || time < endsAt);
