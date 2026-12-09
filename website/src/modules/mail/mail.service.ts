@@ -47,7 +47,17 @@ export const sendNotification = async (input: SendNotificationInput): Promise<Re
 			return resultFail(renderResult.error);
 		}
 
-		const outcomes = await Promise.all(recipients.map((toEmail) => deliver(input, renderResult.data, from, toEmail)));
+		// Settle every delivery before returning, so the runtime does not stop one that is still sending.
+		const settled = await Promise.allSettled(recipients.map((toEmail) => deliver(input, renderResult.data, from, toEmail)));
+		const outcomes = settled.map((outcome) => {
+			if (outcome.status === 'fulfilled') {
+				return outcome.value;
+			}
+			const error: unknown = outcome.reason;
+			console.error('Could not deliver notification', { type: input.type, error });
+
+			return 'failed';
+		});
 		if (outcomes.includes('failed')) {
 			return resultFail('Could not send notification');
 		}
@@ -66,7 +76,7 @@ export const sendNotification = async (input: SendNotificationInput): Promise<Re
 export const handleSendgridEvents = async (input: SendgridEventWebhookInput): Promise<Result<{ updated: number }>> => {
 	const verifyResult = verifySendgridEventWebhook(input);
 	if (!verifyResult.success) {
-		return resultFail(verifyResult.error);
+		return resultFail(verifyResult.error, verifyResult.status);
 	}
 	if (!verifyResult.data) {
 		return resultFail('Invalid SendGrid signature', 403);
@@ -87,7 +97,8 @@ export const handleSendgridEvents = async (input: SendgridEventWebhookInput): Pr
 
 				const result = await mailRepository.updateSentEmailStatusIfIn(event.sent_email_id, lowerStatuses(status), {
 					status,
-					errorMessage: event.reason ?? event.response ?? null,
+					// Delivered events carry the SMTP response too ("250 OK"), which is no error.
+					errorMessage: diagnosticStatuses.includes(status) ? (event.reason ?? event.response ?? null) : null,
 					statusUpdatedAt: new Date(event.timestamp * 1000),
 				});
 
@@ -212,12 +223,18 @@ const deliver = async (
 ): Promise<'sent' | 'skipped' | 'failed'> => {
 	const idempotencyKey = input.idempotencyKey ? `${input.idempotencyKey}:${toEmail}` : null;
 	const existing = idempotencyKey ? await mailRepository.findSentEmailByIdempotencyKey(idempotencyKey) : null;
-	if (existing && !isRetryable(existing)) {
-		return 'skipped';
-	}
 
 	let sentEmailId = existing?.id;
-	if (!sentEmailId) {
+	if (sentEmailId) {
+		const claim = await mailRepository.updateSentEmailIfRetryable(sentEmailId, new Date(Date.now() - staleQueuedMs), {
+			fromEmail: from,
+			subject: email.subject,
+			body: email.text,
+		});
+		if (claim.count === 0) {
+			return 'skipped';
+		}
+	} else {
 		const contact = await mailRepository.findContactIdByEmail(toEmail);
 		const created = await mailRepository.createSentEmail({
 			toEmail,
@@ -271,11 +288,8 @@ const deliver = async (
 // after a while it no longer blocks a retry.
 const staleQueuedMs = 15 * 60 * 1000;
 
-const isRetryable = (sentEmail: { status: SentEmailStatus; createdAt: Date; updatedAt: Date | null }) =>
-	sentEmail.status === 'failed' ||
-	(sentEmail.status === 'queued' && Date.now() - (sentEmail.updatedAt ?? sentEmail.createdAt).getTime() > staleQueuedMs);
-
 const problemStatuses: SentEmailStatus[] = ['failed', 'bounced', 'dropped', 'spam_reported'];
+const diagnosticStatuses: SentEmailStatus[] = ['deferred', 'bounced', 'dropped'];
 const problemWindowDays = 30;
 
 const buildCatalog = async (): Promise<EmailCatalogEntry[]> => {

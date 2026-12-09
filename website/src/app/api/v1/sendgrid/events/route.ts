@@ -12,6 +12,12 @@ export async function POST(request: NextRequest) {
 	// The signature covers the exact bytes SendGrid sent, so the body must not be re-serialized.
 	const result = await handleSendgridEvents({ signature, timestamp, rawBody: await request.text() });
 	if (!result.success) {
+		// Logged without a Slack alert, so unauthenticated requests cannot flood the channel.
+		if (result.status === 503) {
+			console.error('SendGrid event webhook is not configured');
+
+			return NextResponse.json({ error: 'unavailable' }, { status: 503 });
+		}
 		if (result.status === 403 || result.status === 400) {
 			console.warn('Rejected SendGrid event webhook', { error: result.error });
 

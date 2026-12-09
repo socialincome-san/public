@@ -70,7 +70,7 @@ export const groupSentEmailCountsByType = async (problemStatuses: SentEmailStatu
 		}),
 		prisma.sentEmail.groupBy({
 			by: ['type'],
-			where: { type: { not: null }, status: { in: problemStatuses }, sentAt: { gte: problemsSince } },
+			where: { type: { not: null }, status: { in: problemStatuses }, statusUpdatedAt: { gte: problemsSince } },
 			_count: { _all: true },
 		}),
 	]);
@@ -81,7 +81,27 @@ export const groupSentEmailCountsByType = async (problemStatuses: SentEmailStatu
 export const findSentEmailByIdempotencyKey = async (idempotencyKey: string) =>
 	prisma.sentEmail.findUnique({
 		where: { idempotencyKey },
-		select: { id: true, status: true, createdAt: true, updatedAt: true },
+		select: { id: true },
+	});
+
+// Only one run wins the conditional update, so parallel runs never send the same row twice.
+// A provider message ID means SendGrid accepted the email, so it is never sent again.
+export const updateSentEmailIfRetryable = async (
+	id: string,
+	staleQueuedBefore: Date,
+	data: { fromEmail: string; subject: string; body: string },
+) =>
+	prisma.sentEmail.updateMany({
+		where: {
+			id,
+			providerMessageId: null,
+			OR: [
+				{ status: 'failed' },
+				{ status: 'queued', updatedAt: { lt: staleQueuedBefore } },
+				{ status: 'queued', updatedAt: null, createdAt: { lt: staleQueuedBefore } },
+			],
+		},
+		data: { ...data, status: 'queued', errorMessage: null, statusUpdatedAt: new Date() },
 	});
 
 export const createSentEmail = async (data: {

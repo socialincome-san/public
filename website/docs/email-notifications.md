@@ -1,6 +1,8 @@
 # Email Notifications: Inventory and Concept
 
-Status: draft for discussion, 18 November 2026. No code has changed.
+Status: draft for discussion, 18 November 2026. The first pull request
+implements steps 1 to 3 of section 4 and the email catalog; sections 1
+and 2 describe the state before it.
 
 This document lists every email Social Income sends today and proposes
 one path through which all of them go. It builds on the team's existing
@@ -138,8 +140,8 @@ per-category preferences, scheduled sequences, and a campaign view.
 
 ### 3.1 Module
 
-`src/modules/notifications` owns the registry, the log and the
-preferences and exposes one function:
+`src/modules/mail` owns the registry, the log and the preferences and
+exposes one function:
 
 ```ts
 await sendNotification({
@@ -182,16 +184,16 @@ Extend `SentEmail` (`src/lib/database/schema.prisma`) instead of adding
 a second table, so the admin page and seeds keep working. New nullable
 columns, backwards compatible:
 
-| Column                                        | Purpose                                                                                                 |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `type`                                        | registry key; null for legacy rows                                                                      |
-| `category`, `locale`, `signerKey`             | what was sent and how                                                                                   |
-| `status`                                      | `scheduled` · `queued` · `sent` · `delivered` · `opened` · `bounced` · `dropped` · `failed` · `skipped` |
-| `scheduledFor`                                | turns a row into an outbox entry for sequences and retries                                              |
-| `providerMessageId`                           | SendGrid `X-Message-Id`, matches webhook events                                                         |
-| `idempotencyKey` (unique)                     | replaces subject-based dedupe                                                                           |
-| `campaignId`, `contributionId`, …             | related entity, so the campaign view can query by foreign key                                           |
-| `bodyHtml`, `errorMessage`, `statusUpdatedAt` | preview and troubleshooting                                                                             |
+| Column                                        | Purpose                                                                                                                                                     |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`                                        | registry key; null for legacy rows                                                                                                                          |
+| `category`, `locale`, `signerKey`             | what was sent and how                                                                                                                                       |
+| `status`                                      | `queued` · `sent` · `failed` · `deferred` · `delivered` · `opened` · `bounced` · `dropped` · `spam_reported`; `scheduled` and `skipped` come with sequences |
+| `scheduledFor`                                | turns a row into an outbox entry for sequences and retries                                                                                                  |
+| `providerMessageId`                           | SendGrid `X-Message-Id`, to find the email in SendGrid; set once SendGrid accepted it                                                                       |
+| `idempotencyKey` (unique)                     | replaces subject-based dedupe                                                                                                                               |
+| `campaignId`, `contributionId`, …             | related entity, so the campaign view can query by foreign key                                                                                               |
+| `bodyHtml`, `errorMessage`, `statusUpdatedAt` | preview and troubleshooting                                                                                                                                 |
 
 `contactId` is passed by the caller; matching by address stays the
 fallback. Writes go through a `*.repository.write.ts` only if the table
@@ -200,11 +202,14 @@ becomes audited data; it is a log, so a plain repository is enough.
 ### 3.4 Delivery status
 
 `POST /api/v1/sendgrid/events` verifies the signed SendGrid Event
-Webhook and updates `status` by `providerMessageId`: delivered, bounce,
-dropped, deferred, open, click, spamreport, unsubscribe. Opens are
-unreliable (Apple Mail Privacy Protection) and shown as a hint only. A
-bounce or spam report on a contact is surfaced in the portal. The Twilio
-status route is the pattern.
+Webhook and updates `status` by the custom argument `sent_email_id`,
+which `sendNotification` attaches to every email: delivered, bounce,
+dropped, deferred, open, spamreport. Events without it (newsletter,
+automations) are ignored. A status only replaces a lower one, because
+events arrive out of order. Opens are unreliable (Apple Mail Privacy
+Protection) and shown as a hint only. A bounce or spam report on a
+contact is surfaced in the portal. The Twilio status route is the
+pattern.
 
 ### 3.5 Templates and translation
 

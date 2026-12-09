@@ -1,5 +1,5 @@
 import { resultFail, resultOk, type Result } from '@/lib/result';
-import { createPublicKey, verify } from 'node:crypto';
+import { createPublicKey, verify, type KeyObject } from 'node:crypto';
 
 export type SendgridEventWebhookInput = {
 	signature: string;
@@ -10,12 +10,19 @@ export type SendgridEventWebhookInput = {
 export const verifySendgridEventWebhook = (input: SendgridEventWebhookInput): Result<boolean> => {
 	const publicKey = process.env.SENDGRID_EVENT_WEBHOOK_PUBLIC_KEY?.trim();
 	if (!publicKey) {
-		return resultFail('SendGrid event webhook is not configured');
+		return resultFail('SendGrid event webhook is not configured', 503);
+	}
+
+	let key: KeyObject;
+	try {
+		key = createPublicKey({ key: Buffer.from(publicKey, 'base64'), format: 'der', type: 'spki' });
+	} catch (error) {
+		console.error('Invalid SendGrid event webhook public key', { error });
+
+		return resultFail('Invalid SendGrid event webhook public key');
 	}
 
 	try {
-		const key = createPublicKey({ key: Buffer.from(publicKey, 'base64'), format: 'der', type: 'spki' });
-
 		return resultOk(
 			verify('sha256', Buffer.from(input.timestamp + input.rawBody), key, Buffer.from(input.signature, 'base64')),
 		);

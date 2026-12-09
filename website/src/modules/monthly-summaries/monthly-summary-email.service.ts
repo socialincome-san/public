@@ -8,9 +8,6 @@ import type {
 
 export const createMonthlySummaryEmail = (summary: MonthlySummary): Result<MonthlySummaryEmail> => {
 	const templateId = process.env.SENDGRID_MONTHLY_SUMMARY_TEMPLATE_ID?.trim();
-	if (!templateId) {
-		return resultFail('Missing monthly summary SendGrid template');
-	}
 
 	try {
 		const { from } = summary.period;
@@ -51,7 +48,8 @@ ${localPartners
 		return resultOk({
 			subject: `Monthly summary — ${month}`,
 			text,
-			template: { id: templateId, data: createTemplateData(summary, month) },
+			// Without a template SendGrid sends the text, which the portal also shows as preview.
+			template: templateId ? { id: templateId, data: createTemplateData(summary, month) } : undefined,
 		});
 	} catch (error) {
 		console.error('Could not create monthly summary email', { error });

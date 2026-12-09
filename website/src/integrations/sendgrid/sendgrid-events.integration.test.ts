@@ -31,6 +31,18 @@ describe('verifySendgridEventWebhook', () => {
 		expect(verifySendgridEventWebhook({ signature, timestamp, rawBody })).toEqual({
 			success: false,
 			error: 'SendGrid event webhook is not configured',
+			status: 503,
+		});
+	});
+
+	test('fails instead of rejecting the request when the configured key is invalid', () => {
+		jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		process.env.SENDGRID_EVENT_WEBHOOK_PUBLIC_KEY = 'bm90IGEga2V5';
+
+		expect(verifySendgridEventWebhook({ signature, timestamp, rawBody })).toEqual({
+			success: false,
+			error: 'Invalid SendGrid event webhook public key',
+			status: undefined,
 		});
 	});
 });

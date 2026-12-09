@@ -15,6 +15,7 @@ import { resultFail, resultOk, type Result } from '@/lib/result';
 import { slugify } from '@/lib/utils/string-utils';
 import { isProgramEligibleForPublicSubmission } from '@/modules/programs/program-public-submission.service';
 import { randomBytes, randomUUID } from 'crypto';
+import { after } from 'next/server';
 import { notifyStaffOfCampaignCreated } from './campaign-notification.service';
 import * as campaignRepository from './campaign.repository.read';
 import * as campaignWriteRepository from './campaign.repository.write';
@@ -164,18 +165,26 @@ export const submitCampaign = async (
 			return resultFail('submission-failed', 503);
 		}
 
-		await notifyStaffOfCampaignCreated({
-			id: campaign.id,
-			slug,
-			title: fields.title,
-			storyId: storyResult.data.storyId,
-			creatorName: fields.creatorName,
-			goal: fields.goal,
-			currency: fields.currency,
-			endDate: fields.endDate,
-			public: fields.public,
-			hasAccount: Boolean(contributorId),
-		});
+		const notifyStaff = () =>
+			notifyStaffOfCampaignCreated({
+				id: campaign.id,
+				slug,
+				title: fields.title,
+				storyId: storyResult.data.storyId,
+				creatorName: fields.creatorName,
+				goal: fields.goal,
+				currency: fields.currency,
+				endDate: fields.endDate,
+				public: fields.public,
+				hasAccount: Boolean(contributorId),
+			});
+		// A slow SendGrid call must not hold back the response that carries the guest's claim ID.
+		try {
+			after(notifyStaff);
+		} catch {
+			// `after` only works inside a request.
+			void notifyStaff();
+		}
 
 		return resultOk(claimId ? { slug, claimId } : { slug });
 	} catch (error) {

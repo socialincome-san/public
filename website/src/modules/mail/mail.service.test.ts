@@ -5,6 +5,7 @@ const mockFindContactIdByEmail = jest.fn();
 const mockFindPaginatedSentEmails = jest.fn();
 const mockFindSentEmailByIdempotencyKey = jest.fn();
 const mockCreateSentEmail = jest.fn();
+const mockUpdateSentEmailIfRetryable = jest.fn();
 const mockUpdateSentEmail = jest.fn();
 const mockUpdateSentEmailStatusIfIn = jest.fn();
 const mockGroupSentEmailCountsByType = jest.fn();
@@ -36,6 +37,7 @@ jest.mock('./mail.repository', () => ({
 	findPaginatedSentEmails: mockFindPaginatedSentEmails,
 	findSentEmailByIdempotencyKey: mockFindSentEmailByIdempotencyKey,
 	createSentEmail: mockCreateSentEmail,
+	updateSentEmailIfRetryable: mockUpdateSentEmailIfRetryable,
 	updateSentEmail: mockUpdateSentEmail,
 	updateSentEmailStatusIfIn: mockUpdateSentEmailStatusIfIn,
 	groupSentEmailCountsByType: mockGroupSentEmailCountsByType,
@@ -73,6 +75,7 @@ describe('mail service', () => {
 		mockFindPaginatedSentEmails.mockResolvedValue({ sentEmails: [], totalCount: 0 });
 		mockFindSentEmailByIdempotencyKey.mockResolvedValue(null);
 		mockCreateSentEmail.mockResolvedValue({ kind: 'created', id: 'email-1' });
+		mockUpdateSentEmailIfRetryable.mockResolvedValue({ count: 0 });
 		mockUpdateSentEmail.mockResolvedValue({ id: 'email-1' });
 		mockUpdateSentEmailStatusIfIn.mockResolvedValue({ count: 1 });
 		mockGroupSentEmailCountsByType.mockResolvedValue({ totals: [], problems: [] });
@@ -158,18 +161,15 @@ describe('mail service', () => {
 			);
 		});
 
-		test('skips receivers that already got the email', async () => {
-			mockFindSentEmailByIdempotencyKey.mockResolvedValue({
-				id: 'email-1',
-				status: 'delivered',
-				createdAt: new Date(),
-				updatedAt: null,
-			});
+		test('skips receivers whose log row is sent, accepted by SendGrid or claimed by another run', async () => {
+			mockFindSentEmailByIdempotencyKey.mockResolvedValue({ id: 'email-1' });
 
 			await expect(sendNotification({ ...input, idempotencyKey: 'campaign-edited:1' })).resolves.toEqual({
 				success: true,
 				data: { sent: 0, skipped: 2 },
 			});
+			expect(mockUpdateSentEmailIfRetryable).toHaveBeenCalledTimes(2);
+			expect(mockCreateSentEmail).not.toHaveBeenCalled();
 			expect(mockSendSendgridEmail).not.toHaveBeenCalled();
 		});
 
@@ -183,48 +183,22 @@ describe('mail service', () => {
 			expect(mockSendSendgridEmail).not.toHaveBeenCalled();
 		});
 
-		test('skips an email that another run is sending right now', async () => {
-			mockFindSentEmailByIdempotencyKey.mockResolvedValue({
-				id: 'email-7',
-				status: 'queued',
-				createdAt: new Date(Date.now() - 60 * 1000),
-				updatedAt: null,
-			});
-
-			await expect(sendNotification({ ...input, idempotencyKey: 'campaign-edited:1' })).resolves.toEqual({
-				success: true,
-				data: { sent: 0, skipped: 2 },
-			});
-			expect(mockSendSendgridEmail).not.toHaveBeenCalled();
-		});
-
-		test('retries an email that got stuck in the queue', async () => {
-			mockFindSentEmailByIdempotencyKey.mockResolvedValue({
-				id: 'email-7',
-				status: 'queued',
-				createdAt: new Date(Date.now() - 60 * 60 * 1000),
-				updatedAt: null,
-			});
+		test('retries a failed or stuck email on the same log row once it claimed the row', async () => {
+			jest.useFakeTimers({ now: new Date('2026-12-01T12:00:00.000Z') });
+			mockFindSentEmailByIdempotencyKey.mockResolvedValue({ id: 'email-7' });
+			mockUpdateSentEmailIfRetryable.mockResolvedValue({ count: 1 });
 
 			await expect(sendNotification({ ...input, idempotencyKey: 'campaign-edited:1' })).resolves.toEqual({
 				success: true,
 				data: { sent: 2, skipped: 0 },
 			});
-		});
-
-		test('retries a failed email on the same log row', async () => {
-			mockFindSentEmailByIdempotencyKey.mockResolvedValue({
-				id: 'email-7',
-				status: 'failed',
-				createdAt: new Date(),
-				updatedAt: new Date(),
-			});
-
-			await expect(sendNotification({ ...input, idempotencyKey: 'campaign-edited:1' })).resolves.toEqual({
-				success: true,
-				data: { sent: 2, skipped: 0 },
-			});
+			jest.useRealTimers();
 			expect(mockCreateSentEmail).not.toHaveBeenCalled();
+			expect(mockUpdateSentEmailIfRetryable).toHaveBeenCalledWith('email-7', new Date('2026-12-01T11:45:00.000Z'), {
+				fromEmail: 'sender@example.com',
+				subject: 'Subject',
+				body: 'Body',
+			});
 			expect(mockUpdateSentEmailStatusIfIn).toHaveBeenCalledWith(
 				'email-7',
 				['queued', 'failed'],
@@ -240,6 +214,24 @@ describe('mail service', () => {
 				error: 'Missing monthly summary SendGrid template',
 			});
 			expect(mockCreateSentEmail).not.toHaveBeenCalled();
+		});
+
+		test('finishes every delivery before it reports a failed one', async () => {
+			jest.spyOn(console, 'error').mockImplementation(() => undefined);
+			mockFindContactIdByEmail.mockImplementation((email: string) =>
+				email === 'one@example.com' ? Promise.reject(new Error('Database down')) : Promise.resolve(null),
+			);
+
+			await expect(sendNotification(input)).resolves.toEqual({
+				success: false,
+				error: 'Could not send notification',
+			});
+			expect(mockSendSendgridEmail).toHaveBeenCalledTimes(1);
+			expect(mockUpdateSentEmailStatusIfIn).toHaveBeenCalledWith(
+				'email-1',
+				['queued', 'failed'],
+				expect.objectContaining({ status: 'sent' }),
+			);
 		});
 
 		test('marks the log row as failed when SendGrid fails', async () => {
@@ -291,8 +283,34 @@ describe('mail service', () => {
 
 			expect(mockUpdateSentEmailStatusIfIn).toHaveBeenCalledWith('email-1', ['queued', 'sent', 'failed', 'deferred'], {
 				status: 'delivered',
-				errorMessage: '250 OK',
+				errorMessage: null,
 				statusUpdatedAt: new Date(1700000000 * 1000),
+			});
+		});
+
+		test('keeps the reason of a bounce', async () => {
+			await handleSendgridEvents(
+				webhook([{ event: 'bounce', timestamp: 1700000000, sent_email_id: 'email-1', reason: '550 No such user' }]),
+			);
+
+			expect(mockUpdateSentEmailStatusIfIn).toHaveBeenCalledWith(
+				'email-1',
+				expect.any(Array),
+				expect.objectContaining({ status: 'bounced', errorMessage: '550 No such user' }),
+			);
+		});
+
+		test('passes a missing webhook configuration on as unavailable', async () => {
+			mockVerifySendgridEventWebhook.mockReturnValue({
+				success: false,
+				error: 'SendGrid event webhook is not configured',
+				status: 503,
+			});
+
+			await expect(handleSendgridEvents(webhook([]))).resolves.toEqual({
+				success: false,
+				error: 'SendGrid event webhook is not configured',
+				status: 503,
 			});
 		});
 
