@@ -1,5 +1,6 @@
 import type { AnySearchParams } from '@/app/page-props';
 import { Breadcrumb } from '@/components/breadcrumb/breadcrumb';
+import { Community } from '@/components/community/community';
 import { PageBlocks, type PageBlock } from '@/components/content-types/page';
 import { JournalOverview } from '@/components/storyblok/journal/journal-overview';
 import {
@@ -7,24 +8,13 @@ import {
 	hasJournalFilter,
 	loadJournalOverview,
 } from '@/components/storyblok/journal/load-journal-overview';
-import type { StoryblokAsset } from '@/generated/storyblok/types/storyblok';
+import type { JournalOverview as JournalOverviewContent } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
+import type { Result } from '@/lib/result';
+import type { CommunityPanelData } from '@/modules/community/community.types';
 import type { ISbStoryData } from '@storyblok/js';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-
-// Mirrors the `journalOverview` content type in Storyblok. Replace it with the generated type the next time
-// the Storyblok types are regenerated.
-export type JournalOverviewContent = {
-	content?: PageBlock[];
-	metaTitle?: string;
-	metaDescription?: string;
-	metaImage?: StoryblokAsset;
-	component: 'journalOverview';
-	_uid: string;
-	_editable?: string | undefined;
-	[k: string]: unknown;
-};
 
 // pages/journal/journal could also hold a story of another type, such as an article with that slug
 export const hasJournalOverviewBlocks = (overview: ISbStoryData<{ component: string; content?: unknown }>) => {
@@ -39,6 +29,8 @@ type Props = {
 	lang: WebsiteLanguage;
 	currency: WebsiteCurrency;
 	searchParams: Promise<AnySearchParams>;
+	// Belongs to the story, so it is missing with it
+	community?: Promise<Result<CommunityPanelData | null>>;
 };
 
 // A filtered view is introduced by the article type or tag instead of the journal, also when the story has no intro
@@ -56,11 +48,12 @@ const withFilterIntro = (blocks: PageBlock[], title: string, description: string
 	);
 };
 
-export const JournalOverviewPage = async ({ overview, lang, currency, searchParams }: Props) => {
+export const JournalOverviewPage = async ({ overview, lang, currency, searchParams, community }: Props) => {
 	const resolvedSearchParams = await searchParams;
-	const [t, pageResult] = await Promise.all([
+	const [t, pageResult, communityResult] = await Promise.all([
 		getTranslations('website-journal'),
 		loadJournalOverview(lang, currency, resolvedSearchParams),
+		community,
 	]);
 
 	if (!pageResult.success) {
@@ -88,7 +81,11 @@ export const JournalOverviewPage = async ({ overview, lang, currency, searchPara
 
 	return (
 		<div className="flex flex-col gap-8 py-8">
-			<Breadcrumb links={breadcrumbs} layout="section" />
+			<Breadcrumb
+				links={breadcrumbs}
+				layout="section"
+				aside={communityResult?.success && communityResult.data ? <Community data={communityResult.data} /> : null}
+			/>
 			<PageBlocks
 				blocks={hasJournalFilter(resolvedSearchParams) ? withFilterIntro(blocks, pageTitle, pageDescription) : blocks}
 				lang={lang}

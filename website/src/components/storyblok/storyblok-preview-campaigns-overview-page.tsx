@@ -2,6 +2,7 @@ import { CampaignsOverviewPage } from '@/components/campaign/campaigns-overview-
 import { StoryblokPreviewStory } from '@/components/storyblok/storyblok-preview-story';
 import type { CampaignOverview } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
+import { getCommunityPanelDataAction } from '@/modules/community/community.actions';
 import { getStoryWithFallbackAction } from '@/modules/storyblok-content/storyblok-content.actions';
 import type { ISbStoryData } from '@storyblok/js';
 
@@ -40,6 +41,7 @@ export const StoryblokPreviewCampaignsOverviewPage = async ({
 				lang={lang}
 				currency={currency}
 				searchParams={Promise.resolve(searchParams)}
+				community={getCommunityPanelDataAction({ page: overview.content, language: lang, currency })}
 			/>
 		),
 	});

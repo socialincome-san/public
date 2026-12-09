@@ -1,10 +1,15 @@
-import { PageBlocks, type PageBlock } from '@/components/content-types/page';
-import { resultFail, resultOk } from '@/lib/result';
+import { Community } from '@/components/community/community';
+import { communityPanelFixture } from '@/components/community/community-panel-fixture';
+import { PageBlocks } from '@/components/content-types/page';
+import type { JournalOverview as JournalOverviewContent } from '@/generated/storyblok/types/109655/storyblok-components';
+import { resultFail, resultOk, type Result } from '@/lib/result';
 import { createStoryFixture } from '@/lib/storyblok/story-fixture';
+import type { CommunityPanelData } from '@/modules/community/community.types';
 import type { JournalOverviewPageData } from '@/modules/journal/journal.types';
+import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { JournalOverview } from './journal-overview';
-import { JournalOverviewPage, type JournalOverviewContent } from './journal-overview-page';
+import { JournalOverviewPage } from './journal-overview-page';
 import { loadJournalOverview } from './load-journal-overview';
 
 jest.mock('@/components/content-types/page', () => ({ PageBlocks: jest.fn(() => null) }));
@@ -16,7 +21,11 @@ jest.mock('./load-journal-overview', () => ({
 	loadJournalOverview: jest.fn(),
 }));
 
-jest.mock('@/components/breadcrumb/breadcrumb', () => ({ Breadcrumb: () => null }));
+jest.mock('@/components/breadcrumb/breadcrumb', () => ({
+	Breadcrumb: ({ aside }: { aside?: ReactNode }) => aside,
+}));
+
+jest.mock('@/components/community/community', () => ({ Community: jest.fn(() => null) }));
 
 jest.mock('next-intl/server', () => ({ getTranslations: jest.fn().mockResolvedValue((key: string) => key) }));
 
@@ -41,7 +50,7 @@ const pageData: JournalOverviewPageData = {
 	roleLabels: {},
 };
 
-const blocks: PageBlock[] = [
+const blocks: JournalOverviewContent['content'] = [
 	{ component: 'text', _uid: 'text' },
 	{ component: 'pageIntro', _uid: 'intro', title: 'Our **journal**', description: 'From the story' },
 	{ component: 'journalArticleTypeFilter', _uid: 'filter' },
@@ -49,17 +58,22 @@ const blocks: PageBlock[] = [
 	{ component: 'pageIntro', _uid: 'second-intro', title: 'Editors' },
 ];
 
-const story = (content: PageBlock[] | undefined) =>
-	createStoryFixture<JournalOverviewContent>({
+const story = (content: JournalOverviewContent['content'] | undefined) => {
+	// A story saved before the field existed comes without it
+	const fields: Partial<JournalOverviewContent> = { content };
+
+	return createStoryFixture<JournalOverviewContent>({
 		uuid: 'overview-uuid',
-		content: { component: 'journalOverview', _uid: 'overview', content },
+		content: { component: 'journalOverview', _uid: 'overview', content: [], ...fields },
 	});
+};
 
 // Runs the server component, whose elements are checked through the mocked children
 const renderPage = async (
 	overview: ReturnType<typeof story> | undefined,
 	searchParams: Record<string, string> = {},
 	data = pageData,
+	community?: Result<CommunityPanelData | null>,
 ) => {
 	jest.mocked(loadJournalOverview).mockResolvedValue(resultOk(data));
 	const element = await JournalOverviewPage({
@@ -67,6 +81,7 @@ const renderPage = async (
 		lang: 'en',
 		currency: 'USD',
 		searchParams: Promise.resolve(searchParams),
+		community: community && Promise.resolve(community),
 	});
 	renderToStaticMarkup(element);
 };
@@ -130,4 +145,20 @@ test('answers 404 for an unknown tag or article type', async () => {
 			searchParams: Promise.resolve({ tag: 'unknown' }),
 		}),
 	).rejects.toThrow('NOT_FOUND');
+});
+
+test('shows the community panel next to the breadcrumb', async () => {
+	await renderPage(story(blocks), {}, pageData, resultOk(communityPanelFixture));
+
+	expect(jest.mocked(Community).mock.calls[0]?.[0]).toEqual({ data: communityPanelFixture });
+});
+
+// The panel data is null while `communityEnabled` is off
+test.each([
+	['is off', resultOk(null)],
+	['cannot be loaded', resultFail<null>('Storyblok unavailable.')],
+])('shows no community panel when it %s', async (_case, community) => {
+	await renderPage(story(blocks), {}, pageData, community);
+
+	expect(Community).not.toHaveBeenCalled();
 });

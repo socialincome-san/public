@@ -147,6 +147,11 @@ export interface CampaignOverview {
   title?: string;
   text?: string;
   showFilters?: boolean;
+  communityEnabled?: boolean;
+  communityContributors?: CommunityContributorGroup[];
+  communityContactEmail?: string;
+  communityArticles?: (ISbStoryData<Article> | string)[];
+  hideFooterDonationForm?: boolean;
   component: "Campaign Overview";
   _uid: string;
   _editable?: string | undefined;
@@ -228,21 +233,36 @@ export interface CommunityWorld {
 }
 
 export interface Country {
+  localPartnerGrid?: LocalPartnerGrid[];
+  partners?: (ISbStoryData<LocalPartner> | string)[];
   isoCode: number | string;
   title: string;
   description: StoryblokRichTextDoc;
   heroImage: StoryblokAsset;
   countryOfficeTitle?: string;
   countryOfficeDescription?: string;
-  localPartnerGrid?: LocalPartnerGrid[];
-  partners?: (ISbStoryData<LocalPartner> | string)[];
   payouts?: DonationsTotal[];
   programs?: ProgramGrid[];
   communityEnabled?: boolean;
   communityContributors?: CommunityContributorGroup[];
   communityContactEmail?: string;
   communityArticles?: (ISbStoryData<Article> | string)[];
+  Title?: string;
+  hideFooterDonationForm?: boolean;
   component: "Country";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
+export interface CountryEligibility {
+  marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  showSearch?: boolean;
+  showFilters?: boolean;
+  showExpandAll?: boolean;
+  showIntro?: boolean;
+  component: "countryEligibility";
   _uid: string;
   _editable?: string | undefined;
   [k: string]: unknown;
@@ -264,6 +284,11 @@ export interface CountryOffice {
 export interface CountryOverview {
   title?: string;
   text?: string;
+  communityEnabled?: boolean;
+  communityContributors?: CommunityContributorGroup[];
+  communityContactEmail?: string;
+  communityArticles?: (ISbStoryData<Article> | string)[];
+  hideFooterDonationForm?: boolean;
   component: "Country Overview";
   _uid: string;
   _editable?: string | undefined;
@@ -438,6 +463,11 @@ export interface FocusOverview {
   title?: string;
   text?: string;
   showFilters?: boolean;
+  communityEnabled?: boolean;
+  communityContributors?: CommunityContributorGroup[];
+  communityContactEmail?: string;
+  communityArticles?: (ISbStoryData<Article> | string)[];
+  hideFooterDonationForm?: boolean;
   component: "focus overview";
   _uid: string;
   _editable?: string | undefined;
@@ -510,6 +540,94 @@ export interface Inflows {
   foundationInflows?: string;
   corporatePartnerInflows?: string;
   component: "inflows";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
+export interface JournalArticleList {
+  marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  component: "journalArticleList";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
+export interface JournalArticleTypeFilter {
+  marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  component: "journalArticleTypeFilter";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
+export interface JournalOverview {
+  content: (
+    | PageIntro
+    | JournalArticleTypeFilter
+    | JournalArticleList
+    | PersonGrid
+    | DonationsTotal
+    | Downloads
+    | FaqSelection
+    | HeroVideo
+    | ImageText
+    | ImpactMeasurement
+    | JournalTeasers
+    | ModalCards
+    | PartnershipsCarousel
+    | ProgramGrid
+    | TeamGrid
+    | Testimonial
+    | TestimonialCarousel
+    | Text
+    | TwoColumnText
+    | VideoText
+    | OpenSource
+    | OpenSourceStats
+    | OpenSourceContributors
+    | OpenSourceIssues
+    | Spacer
+    | ExplainerVideoHeader
+    | RichtextButtonHeader
+    | NewsletterForm
+    | Lottie
+    | RunwayMonthGrid
+    | DonationGlobe
+    | TransparencySummary
+    | TransparencyCountries
+    | PartnershipsCard
+    | TwoColumn
+    | Inflows
+    | Outflows
+    | CircleGrid
+    | TaskCards
+    | IframeEmbed
+    | CountryOffice
+    | ImageGeneratorGallery
+    | CtaBanner
+    | CampaignGrid
+    | DonationCalculator
+    | Timeline
+    | VideoCarousel
+    | LinkCards
+    | TabNavigation
+    | LocalPartnerGrid
+    | CountryEligibility
+    | AfricaMap
+    | SelectionFunnel
+  )[];
+  communityEnabled?: boolean;
+  communityContributors?: CommunityContributorGroup[];
+  communityContactEmail?: string;
+  communityArticles?: (ISbStoryData<Article> | string)[];
+  metaTitle?: string;
+  metaDescription?: string;
+  metaImage?: StoryblokAsset;
+  hideFooterDonationForm?: boolean;
+  component: "journalOverview";
   _uid: string;
   _editable?: string | undefined;
   [k: string]: unknown;
@@ -637,6 +755,11 @@ export interface LocalPartnersOverview {
   title?: string;
   text?: string;
   showFilters?: boolean;
+  communityEnabled?: boolean;
+  communityContributors?: CommunityContributorGroup[];
+  communityContactEmail?: string;
+  communityArticles?: (ISbStoryData<Article> | string)[];
+  hideFooterDonationForm?: boolean;
   component: "local partners overview";
   _uid: string;
   _editable?: string | undefined;
@@ -1060,15 +1183,25 @@ export interface ProgramOverview {
     | DonationCalculator
     | Timeline
     | VideoCarousel
+    | LinkCards
+    | TabNavigation
+    | LocalPartnerGrid
+    | CountryEligibility
+    | AfricaMap
     | SelectionFunnel
   )[];
   programDefaultImage: StoryblokAsset;
   title?: string;
   text?: string;
   showFilters?: boolean;
+  communityEnabled?: boolean;
+  communityContributors?: CommunityContributorGroup[];
+  communityContactEmail?: string;
+  communityArticles?: (ISbStoryData<Article> | string)[];
   metaTitle?: string;
   metaDescription?: string;
   metaImage?: StoryblokAsset;
+  hideFooterDonationForm?: boolean;
   component: "programOverview";
   _uid: string;
   _editable?: string | undefined;
@@ -1479,6 +1612,7 @@ export type ContentType =
   | Faq
   | Focus
   | FocusOverview
+  | JournalOverview
   | Layout
   | LocalPartner
   | LocalPartnersOverview

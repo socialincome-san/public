@@ -1,10 +1,13 @@
 import type { AnySearchParams } from '@/app/page-props';
 import { Breadcrumb } from '@/components/breadcrumb/breadcrumb';
 import { buildBreadcrumbLinks } from '@/components/breadcrumb/build-breadcrumb-links';
+import { Community } from '@/components/community/community';
 import { PageBlocks } from '@/components/content-types/page';
 import type { ProgramOverview } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
+import type { Result } from '@/lib/result';
 import { getTitleAndTextMetadata } from '@/lib/storyblok/storyblok-utils';
+import type { CommunityPanelData } from '@/modules/community/community.types';
 import { AppLoadingSkeleton } from '@socialincome/design-system/feedback/app-loading-skeleton/app-loading-skeleton';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
 import { PageIntro } from '@socialincome/design-system/layout/page-intro/page-intro';
@@ -18,21 +21,29 @@ type Props = {
 	lang: WebsiteLanguage;
 	currency: WebsiteCurrency;
 	searchParams: Promise<AnySearchParams>;
+	community: Promise<Result<CommunityPanelData | null>>;
 };
 
-export const ProgramsOverviewPage = async ({ overview, lang, currency, searchParams }: Props) => {
+export const ProgramsOverviewPage = async ({ overview, lang, currency, searchParams, community }: Props) => {
 	const blocks = getProgramsOverviewBlocks(overview);
-	const breadcrumbLinks = await buildBreadcrumbLinks({
-		fullSlug: overview.full_slug,
-		currentLabel: overview.name,
-		lang,
-		currency,
-		includeCurrentLabel: false,
-	});
+	const [breadcrumbLinks, communityResult] = await Promise.all([
+		buildBreadcrumbLinks({
+			fullSlug: overview.full_slug,
+			currentLabel: overview.name,
+			lang,
+			currency,
+			includeCurrentLabel: false,
+		}),
+		community,
+	]);
 
 	return (
 		<div className="flex flex-col gap-8 py-8">
-			<Breadcrumb links={breadcrumbLinks} layout="section" />
+			<Breadcrumb
+				links={breadcrumbLinks}
+				layout="section"
+				aside={communityResult.success && communityResult.data ? <Community data={communityResult.data} /> : null}
+			/>
 			{blocks ? (
 				<PageBlocks blocks={blocks} lang={lang} currency={currency} storyUuid={overview.uuid} searchParams={searchParams} />
 			) : (
@@ -43,7 +54,7 @@ export const ProgramsOverviewPage = async ({ overview, lang, currency, searchPar
 	);
 };
 
-const LegacyProgramsOverview = ({ overview, lang, currency, searchParams }: Props) => {
+const LegacyProgramsOverview = ({ overview, lang, currency, searchParams }: Omit<Props, 'community'>) => {
 	const { title, description } = getTitleAndTextMetadata(overview);
 	const showFilters = overview.content.showFilters !== false;
 

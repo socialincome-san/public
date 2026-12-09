@@ -3,10 +3,13 @@ import { Breadcrumb } from '@/components/breadcrumb/breadcrumb';
 import { buildBreadcrumbLinks } from '@/components/breadcrumb/build-breadcrumb-links';
 import { CampaignsOverview } from '@/components/campaign/campaigns-overview';
 import { resolveCampaignsWithCmsEntries } from '@/components/campaign/campaigns-overview.server';
+import { Community } from '@/components/community/community';
 import type { CampaignStory } from '@/components/storyblok/campaign/campaign.types';
 import type { CampaignOverview } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
+import type { Result } from '@/lib/result';
 import { getAllCampaignsForCmsJoinWithStatsAction } from '@/modules/campaigns/campaign.actions';
+import type { CommunityPanelData } from '@/modules/community/community.types';
 import { getCampaignsAction } from '@/modules/storyblok-content/storyblok-content.actions';
 import { AppLoadingSkeleton } from '@socialincome/design-system/feedback/app-loading-skeleton/app-loading-skeleton';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
@@ -19,6 +22,7 @@ type Props = {
 	lang: WebsiteLanguage;
 	currency: WebsiteCurrency;
 	searchParams: Promise<AnySearchParams>;
+	community: Promise<Result<CommunityPanelData | null>>;
 };
 
 const FilteredCampaigns = async ({
@@ -26,7 +30,7 @@ const FilteredCampaigns = async ({
 	currency,
 	searchParams,
 	showFilters,
-}: Omit<Props, 'overview'> & { showFilters: boolean }) => {
+}: Omit<Props, 'overview' | 'community'> & { showFilters: boolean }) => {
 	const [campaignStoriesResult, campaignsResult, resolvedSearchParams] = await Promise.all([
 		getCampaignsAction(lang),
 		// Activity filter is applied in CampaignsOverview via campaign.isActive.
@@ -53,20 +57,27 @@ const FilteredCampaigns = async ({
 	);
 };
 
-export const CampaignsOverviewPage = async ({ overview, lang, currency, searchParams }: Props) => {
+export const CampaignsOverviewPage = async ({ overview, lang, currency, searchParams, community }: Props) => {
 	const title = overview.content.title?.trim() ?? overview.name;
 	const text = overview.content.text?.trim();
-	const breadcrumbLinks = await buildBreadcrumbLinks({
-		fullSlug: overview.full_slug,
-		currentLabel: title,
-		lang,
-		currency,
-		includeCurrentLabel: false,
-	});
+	const [breadcrumbLinks, communityResult] = await Promise.all([
+		buildBreadcrumbLinks({
+			fullSlug: overview.full_slug,
+			currentLabel: title,
+			lang,
+			currency,
+			includeCurrentLabel: false,
+		}),
+		community,
+	]);
 
 	return (
 		<div className="flex flex-col gap-8 py-8">
-			<Breadcrumb links={breadcrumbLinks} layout="section" />
+			<Breadcrumb
+				links={breadcrumbLinks}
+				layout="section"
+				aside={communityResult.success && communityResult.data ? <Community data={communityResult.data} /> : null}
+			/>
 			<BlockWrapper marginTop="none" marginBottom="none">
 				<div className="flex w-full flex-col gap-8">
 					<PageIntro title={title} description={text} />
