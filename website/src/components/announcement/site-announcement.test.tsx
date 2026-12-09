@@ -26,8 +26,10 @@ jest.mock('next/headers', () => ({
 	cookies: () => Promise.resolve({ get: (name: string) => mockRequestCookies.get(name) }),
 }));
 jest.mock('./announcement-banner', () => ({
-	AnnouncementBanner: ({ announcement }: { announcement: Announcement }) => (
-		<div data-announcement={announcement.id}>{announcement.text.map((segment) => segment.text)}</div>
+	AnnouncementBanner: ({ announcement, alternatives }: { announcement: Announcement; alternatives: Announcement[] }) => (
+		<div data-announcement={announcement.id} data-room-for={alternatives.map(({ text }) => text[0]?.text).join(' ')}>
+			{announcement.text.map((segment) => segment.text)}
+		</div>
 	),
 }));
 
@@ -79,8 +81,28 @@ const renderPage = async (
 
 const render = async (...page: Parameters<typeof renderPage>) => renderToStaticMarkup(await renderPage(...page));
 
+const FAKE_TIMERS = [
+	'Date',
+	'hrtime',
+	'nextTick',
+	'performance',
+	'queueMicrotask',
+	'setImmediate',
+	'clearImmediate',
+	'setInterval',
+	'clearInterval',
+	'setTimeout',
+	'clearTimeout',
+] as const;
+
 // Unlike `renderToStaticMarkup`, waits for what the page reads from the request of the visitor.
-const renderForVisitor = async (geoCountry: string | undefined, fields: Fields | Fields[], chosenCountry?: string) => {
+// `times`: a page that was prerendered at one time and is requested at a later one.
+const renderForVisitor = async (
+	geoCountry: string | undefined,
+	fields: Fields | Fields[],
+	chosenCountry?: string,
+	times = { page: 0, request: 0 },
+) => {
 	mockRequestHeaders.delete('x-vercel-ip-country');
 	mockRequestCookies.clear();
 	if (geoCountry) {
@@ -89,8 +111,9 @@ const renderForVisitor = async (geoCountry: string | undefined, fields: Fields |
 	if (chosenCountry) {
 		mockRequestCookies.set('si_country', { value: chosenCountry });
 	}
-	const page = await renderPage(0, fields);
-	jest.useRealTimers();
+	const page = await renderPage(times.page, fields);
+	// Only the clock stays fake: React needs real timers to render
+	jest.useFakeTimers({ now: times.request, doNotFake: FAKE_TIMERS.filter((timer) => timer !== 'Date') });
 	const stream = await renderToReadableStream(page);
 	await stream.allReady;
 
@@ -232,8 +255,9 @@ describe('SiteAnnouncement', () => {
 		const forEveryone = { text: doc('For everyone.') };
 		const swiss = await renderForVisitor('CH', [forSwitzerland, forEveryone]);
 
-		expect(swiss).toContain('For Switzerland.');
-		expect(swiss).not.toContain('For everyone.');
+		// As the text of the bar, not as one it leaves room for
+		expect(swiss).toContain('>For Switzerland.<');
+		expect(swiss).not.toContain('>For everyone.<');
 		expect(await renderForVisitor('US', [forSwitzerland, forEveryone])).toContain('For everyone.');
 		expect(await renderForVisitor(undefined, [forSwitzerland, forEveryone])).toContain('For everyone.');
 		// With the one for everyone on top, the page needs no request to know what to show
@@ -254,6 +278,28 @@ describe('SiteAnnouncement', () => {
 
 		expect(renderToStaticMarkup(fallbackOf(await renderPage(0, [forSwitzerland, forEveryone])))).toContain('For everyone.');
 		expect(fallbackOf(await renderPage(0, [forSwitzerland]))).toBeUndefined();
+	});
+
+	it('leaves room for the others in each of them, so the page does not move when one replaces another', async () => {
+		const forSwitzerland = { text: doc('For Switzerland.'), countries: ['ch'] };
+		const forEveryone = { text: doc('For everyone.') };
+
+		expect(renderToStaticMarkup(fallbackOf(await renderPage(0, [forSwitzerland, forEveryone])))).toContain(
+			'data-room-for="For Switzerland."',
+		);
+		expect(await renderForVisitor('CH', [forSwitzerland, forEveryone])).toContain('data-room-for="For everyone."');
+		expect(await renderForVisitor('US', [forSwitzerland, forEveryone])).toContain('data-room-for="For Switzerland."');
+		expect(await render(0, forEveryone)).toContain('data-room-for=""');
+	});
+
+	it('shows a visitor the next one on a page that is older than the end of the one for their country', async () => {
+		const forSwitzerland = { text: doc('For Switzerland.'), countries: ['ch'], ...window };
+		const forEveryone = { text: doc('For everyone.') };
+		const visit = (request: number) =>
+			renderForVisitor('CH', [forSwitzerland, forEveryone], undefined, { page: endsAt - MINUTE, request });
+
+		expect(await visit(endsAt - 1)).toContain('>For Switzerland.<');
+		expect(await visit(endsAt)).toContain('>For everyone.<');
 	});
 
 	it('hides the one for every country before the first paint for visitors who closed the one for their country', async () => {

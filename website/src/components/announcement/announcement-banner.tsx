@@ -13,6 +13,8 @@ import { dismissAnnouncement, isAnnouncementDismissed, subscribeToAnnouncementDi
 
 type Props = {
 	announcement: Announcement;
+	// Those that can take its place, which it leaves room for
+	alternatives?: Announcement[];
 	labels: { region: string; dismiss: string };
 };
 
@@ -67,7 +69,7 @@ const linkTarget = ({ newTab }: { newTab: boolean }) =>
 // Not in a Suspense boundary of its own, as other readers of the pathname are: React adds the content of a boundary
 // to the page after the rest, and an announcement that arrives late pushes the whole page down. `SiteAnnouncement`
 // puts it in one only where the country of the visitor decides which announcement it is.
-export const AnnouncementBanner = ({ announcement, labels }: Props) => {
+export const AnnouncementBanner = ({ announcement, alternatives = [], labels }: Props) => {
 	const { id, style, text, action, endsAt, dismissible } = announcement;
 	// URL structure: /[lang]/[currency]/[page]
 	const isExcludedPage = EXCLUDED_PATH_SEGMENTS.has(usePathname().split('/')[3] ?? '');
@@ -96,6 +98,33 @@ export const AnnouncementBanner = ({ announcement, labels }: Props) => {
 			<AnnouncementBar
 				label={labels.region}
 				variant={style}
+				alternatives={
+					alternatives.length > 0
+						? alternatives.map((alternative, index) => (
+								// Only what gives the bar its height: the text, a button of the same size and the close button
+								<AnnouncementBar
+									key={index}
+									label={labels.region}
+									action={
+										alternative.action ? (
+											<Button variant="outline" size="sm">
+												{alternative.action.label}
+											</Button>
+										) : undefined
+									}
+									dismiss={alternative.dismissible ? { label: labels.dismiss, onClick: () => undefined } : undefined}
+								>
+									{alternative.text.map((segment, segmentIndex) =>
+										segment.bold ? (
+											<strong key={segmentIndex}>{segment.text}</strong>
+										) : (
+											<span key={segmentIndex}>{segment.text}</span>
+										),
+									)}
+								</AnnouncementBar>
+							))
+						: undefined
+				}
 				action={
 					action?.type === 'donate' ? (
 						<OpenDonationWizardButton

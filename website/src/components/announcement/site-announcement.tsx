@@ -55,8 +55,9 @@ const HIDE_BEFORE_PAINT_SCRIPT =
 
 type Labels = { region: string; dismiss: string };
 
-// `closedWith`: the announcements whose closing hides this one before the first paint
-const renderBar = (announcement: Announcement, labels: Labels, closedWith = [announcement]) => {
+// `candidates`: all that can show in this place, so the page does not move when one replaces another.
+// `closedWith`: those whose closing hides this one before the first paint.
+const renderBar = (announcement: Announcement, labels: Labels, candidates = [announcement], closedWith = [announcement]) => {
 	const { endsAt } = announcement;
 	// Only one that can be closed is hidden for the visitors who closed it
 	const closableIds = closedWith.flatMap(({ id, dismissible }) => (dismissible ? id : [])).join(' ');
@@ -73,7 +74,11 @@ const renderBar = (announcement: Announcement, labels: Labels, closedWith = [ann
 					dangerouslySetInnerHTML={{ __html: HIDE_BEFORE_PAINT_SCRIPT }}
 				/>
 			)}
-			<AnnouncementBanner announcement={announcement} labels={labels} />
+			<AnnouncementBanner
+				announcement={announcement}
+				alternatives={candidates.filter((candidate) => candidate !== announcement)}
+				labels={labels}
+			/>
 		</>
 	);
 };
@@ -90,11 +95,15 @@ const upToFirst = (announcements: Announcement[], matches: (announcement: Announ
 
 const BarForVisitor = async ({ announcements, labels }: { announcements: Announcement[]; labels: Labels }) => {
 	const country = getVisitorCountry({ headers: await headers(), cookies: await cookies() });
+	// The page around it can be older than the end of one of them. Read again, the next one shows right away.
+	const time = nowMs();
 	const announcement = announcements.find(
-		(candidate) => isForEveryCountry(candidate) || (country !== null && candidate.countries.includes(country)),
+		(candidate) =>
+			isAnnouncementActive(candidate, time) &&
+			(isForEveryCountry(candidate) || (country !== null && candidate.countries.includes(country))),
 	);
 
-	return announcement ? renderBar(announcement, labels) : null;
+	return announcement ? renderBar(announcement, labels, announcements) : null;
 };
 
 /**
@@ -135,12 +144,13 @@ export const SiteAnnouncement = async ({ lang, currency }: Props) => {
 
 	// The country is known per request, not when the page is prerendered, so what it decides is added after the rest
 	// of the page. Until then the page shows the announcement for every country, if one stands below: most visitors
-	// keep it, and for the others the text changes instead of the whole page moving down. Without one, it does move.
+	// keep it, and for the others the text changes instead of the whole page moving down: each bar leaves room for the
+	// tallest of them. Without one for every country, the page does move.
 	const forEveryCountry = candidates.find(isForEveryCountry);
 
 	return (
 		// A visitor who closed the one for their country gets it again, hidden. So what shows until then is hidden too.
-		<Suspense fallback={forEveryCountry && renderBar(forEveryCountry, labels, candidates)}>
+		<Suspense fallback={forEveryCountry && renderBar(forEveryCountry, labels, candidates, candidates)}>
 			<BarForVisitor announcements={candidates} labels={labels} />
 		</Suspense>
 	);
