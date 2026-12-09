@@ -158,11 +158,10 @@ export default [
 		},
 	},
 	{
-		// Mail clients ignore stylesheets and classes, so email templates style with inline style props.
+		// Mail clients ignore stylesheets, so email templates style with inline style props.
 		files: ['src/emails/**/*.tsx'],
 		rules: {
 			'@smartive-eslint/forbid-component-props': 'off',
-			'class-name/no-class-name-prop': 'off',
 		},
 	},
 	{

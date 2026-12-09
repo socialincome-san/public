@@ -41,18 +41,14 @@ export const sendNotification = async (input: SendNotificationInput): Promise<Re
 			return resultFail(receiversResult.error);
 		}
 
-		const renderResults = await Promise.all(
-			receiversResult.data.map(async (receiver) => {
-				const renderResult = await renderNotification(input, receiver.language, 'send');
-
-				return renderResult.success ? resultOk({ receiver, email: renderResult.data }) : resultFail(renderResult.error);
-			}),
-		);
-		const failedRender = renderResults.find((renderResult) => !renderResult.success);
-		if (failedRender && !failedRender.success) {
-			return resultFail(failedRender.error);
+		const deliveries: { receiver: Receiver; email: RenderedEmail }[] = [];
+		for (const receiver of receiversResult.data) {
+			const renderResult = await renderNotification(input, receiver.language, 'send');
+			if (!renderResult.success) {
+				return resultFail(renderResult.error);
+			}
+			deliveries.push({ receiver, email: renderResult.data });
 		}
-		const deliveries = renderResults.flatMap((renderResult) => (renderResult.success ? [renderResult.data] : []));
 
 		// Settle every delivery before returning, so the runtime does not stop one that is still sending.
 		const settled = await Promise.allSettled(deliveries.map(({ receiver, email }) => deliver(input, email, from, receiver)));
