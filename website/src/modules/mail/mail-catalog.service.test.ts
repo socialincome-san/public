@@ -1,0 +1,151 @@
+const mockIsAdmin = jest.fn();
+const mockGroupSentEmailCountsByType = jest.fn();
+const mockRenderNotification = jest.fn();
+const mockListSendgridAutomations = jest.fn();
+
+jest.mock('@/modules/users/user.service', () => ({
+	isAdmin: mockIsAdmin,
+}));
+
+jest.mock('./mail.repository', () => ({
+	groupSentEmailCountsByType: mockGroupSentEmailCountsByType,
+}));
+
+jest.mock('./mail-templates.service', () => ({
+	renderNotification: mockRenderNotification,
+}));
+
+jest.mock('@/integrations/sendgrid/sendgrid-automations.integration', () => ({
+	listSendgridAutomations: mockListSendgridAutomations,
+}));
+
+import { getEmailAutomations, getEmailCatalog, getEmailCatalogDetail } from './mail-catalog.service';
+
+describe('mail catalog service', () => {
+	const originalEnv = { ...process.env };
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		process.env.SENDGRID_FROM_EMAIL = 'sender@example.com';
+		mockIsAdmin.mockResolvedValue({ success: true, data: true });
+		mockGroupSentEmailCountsByType.mockResolvedValue({ totals: [], problems: [] });
+		mockRenderNotification.mockReturnValue({ success: true, data: { subject: 'Subject', text: 'Body' } });
+	});
+
+	afterEach(() => {
+		process.env = { ...originalEnv };
+	});
+
+	test('lists live emails with their log counts, then planned and external ones', async () => {
+		mockGroupSentEmailCountsByType.mockResolvedValue({
+			totals: [{ type: 'campaign-edited', _count: { _all: 4 }, _max: { sentAt: new Date('2026-11-01T10:00:00.000Z') } }],
+			problems: [{ type: 'campaign-edited', _count: { _all: 1 } }],
+		});
+
+		const result = await getEmailCatalog('admin-1');
+
+		expect(result.success).toBe(true);
+		const entries = result.success ? result.data : [];
+		expect(entries.find((entry) => entry.key === 'campaign-edited')).toMatchObject({
+			status: 'live',
+			sentCount: 4,
+			problemCount30Days: 1,
+			lastSentAt: new Date('2026-11-01T10:00:00.000Z'),
+		});
+		expect(entries.find((entry) => entry.key === 'welcome-series')).toMatchObject({ status: 'external' });
+		expect(entries.find((entry) => entry.key === 'donation-thank-you')).toMatchObject({ status: 'planned' });
+	});
+
+	test('requires admin access', async () => {
+		mockIsAdmin.mockResolvedValue({ success: false, error: 'Permission denied' });
+
+		await expect(getEmailCatalog('user-1')).resolves.toEqual({ success: false, error: 'Permission denied' });
+		await expect(getEmailCatalogDetail('user-1', 'campaign-edited')).resolves.toEqual({
+			success: false,
+			error: 'Permission denied',
+		});
+	});
+
+	test('previews a live email with sample data and its receivers', async () => {
+		process.env.CAMPAIGN_NOTIFICATION_RECIPIENTS = 'staff@example.com';
+
+		const result = await getEmailCatalogDetail('admin-1', 'campaign-edited');
+
+		expect(mockRenderNotification).toHaveBeenCalledWith(expect.objectContaining({ type: 'campaign-edited' }), 'preview');
+		expect(result).toMatchObject({
+			success: true,
+			data: {
+				receivers: ['staff@example.com'],
+				preview: { from: 'sender@example.com', to: 'staff@example.com', subject: 'Subject', body: 'Body' },
+				previewError: null,
+			},
+		});
+	});
+
+	test('has no preview for an email other systems send', async () => {
+		await expect(getEmailCatalogDetail('admin-1', 'welcome-series')).resolves.toMatchObject({
+			success: true,
+			data: { status: 'external', receivers: [], preview: null, previewError: null },
+		});
+		expect(mockRenderNotification).not.toHaveBeenCalled();
+	});
+
+	test('returns not found for an unknown email', async () => {
+		await expect(getEmailCatalogDetail('admin-1', 'unknown')).resolves.toEqual({
+			success: false,
+			error: 'Email not found',
+			status: 404,
+		});
+	});
+
+	describe('getEmailAutomations', () => {
+		test('shows the steps of SendGrid automations', async () => {
+			mockListSendgridAutomations.mockResolvedValue({
+				success: true,
+				data: [
+					{
+						name: 'Welcome Series (EN)',
+						status: 'live',
+						steps: [
+							{ sendTiming: 'PT0S', subject: 'You made it on the list.' },
+							{ sendTiming: 'P4D', subject: 'Who should, if not us?' },
+						],
+					},
+				],
+			});
+
+			await expect(getEmailAutomations('welcome-series')).resolves.toEqual({
+				success: true,
+				data: [
+					{
+						name: 'Welcome Series (EN)',
+						status: 'live',
+						steps: [
+							{ number: 1, delay: 'Immediately', subject: 'You made it on the list.' },
+							{ number: 2, delay: '4 days after the previous email', subject: 'Who should, if not us?' },
+						],
+					},
+				],
+			});
+			expect(mockListSendgridAutomations).toHaveBeenCalledWith([
+				'Welcome Series (EN)',
+				'Welcome Series (DE)',
+				'Welcome Series (FR)',
+			]);
+		});
+
+		test('does not call SendGrid for an email without automations', async () => {
+			await expect(getEmailAutomations('newsletter')).resolves.toEqual({ success: true, data: [] });
+			expect(mockListSendgridAutomations).not.toHaveBeenCalled();
+		});
+
+		test('passes a SendGrid error on', async () => {
+			mockListSendgridAutomations.mockResolvedValue({ success: false, error: 'Could not load SendGrid automations' });
+
+			await expect(getEmailAutomations('welcome-series')).resolves.toEqual({
+				success: false,
+				error: 'Could not load SendGrid automations',
+			});
+		});
+	});
+});

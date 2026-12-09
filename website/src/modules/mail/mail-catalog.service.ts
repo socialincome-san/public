@@ -1,0 +1,202 @@
+import type { SentEmailStatus } from '@/generated/prisma/enums';
+import { listSendgridAutomations, type SendgridAutomation } from '@/integrations/sendgrid/sendgrid-automations.integration';
+import { resultFail, resultOk, type Result } from '@/lib/result';
+import { parseCommaSeparatedList } from '@/lib/utils/string-utils';
+import { isAdmin } from '@/modules/users/user.service';
+import { renderNotification } from './mail-templates.service';
+import * as mailRepository from './mail.repository';
+import {
+	notificationTypes,
+	otherEmails,
+	type EmailAutomationView,
+	type EmailCatalogDetail,
+	type EmailCatalogEntry,
+	type EmailPreview,
+	type NotificationContent,
+	type NotificationType,
+	type RenderedEmail,
+} from './mail.types';
+
+export const getEmailCatalog = async (userId: string): Promise<Result<EmailCatalogEntry[]>> => {
+	try {
+		const isAdminResult = await isAdmin(userId);
+		if (!isAdminResult.success) {
+			return resultFail(isAdminResult.error);
+		}
+
+		return resultOk(await buildCatalog());
+	} catch (error) {
+		console.error('Could not build email catalog', { userId, error });
+
+		return resultFail('Could not load emails');
+	}
+};
+
+export const getEmailCatalogDetail = async (userId: string, key: string): Promise<Result<EmailCatalogDetail>> => {
+	try {
+		const isAdminResult = await isAdmin(userId);
+		if (!isAdminResult.success) {
+			return resultFail(isAdminResult.error);
+		}
+
+		const entry = (await buildCatalog()).find((candidate) => candidate.key === key);
+		if (!entry) {
+			return resultFail('Email not found', 404);
+		}
+
+		if (!isNotificationType(key)) {
+			return resultOk({ ...entry, receivers: [], preview: null, previewError: null });
+		}
+
+		const receivers = parseCommaSeparatedList(process.env[notificationTypes[key].recipientsEnv]);
+		const renderResult = renderNotification(notificationSamples[key], 'preview');
+
+		return resultOk({
+			...entry,
+			receivers,
+			preview: renderResult.success ? toPreview(renderResult.data, receivers) : null,
+			previewError: renderResult.success ? null : renderResult.error,
+		});
+	} catch (error) {
+		console.error('Could not load email', { userId, key, error });
+
+		return resultFail('Could not load email');
+	}
+};
+
+// Session-free, so it can be cached: automation names and subjects are what newsletter contacts receive anyway.
+export const getEmailAutomations = async (key: string): Promise<Result<EmailAutomationView[]>> => {
+	const automationNames = otherEmails.find((email) => email.key === key)?.sendgridAutomations ?? [];
+	if (automationNames.length === 0) {
+		return resultOk([]);
+	}
+
+	const automationsResult = await listSendgridAutomations(automationNames);
+	if (!automationsResult.success) {
+		return resultFail(automationsResult.error);
+	}
+
+	return resultOk(automationsResult.data.map(toAutomationView));
+};
+
+const problemStatuses: SentEmailStatus[] = ['failed', 'bounced', 'dropped', 'spam_reported'];
+const problemWindowDays = 30;
+
+const buildCatalog = async (): Promise<EmailCatalogEntry[]> => {
+	const problemsSince = new Date(Date.now() - problemWindowDays * 24 * 60 * 60 * 1000);
+	const { totals, problems } = await mailRepository.groupSentEmailCountsByType(problemStatuses, problemsSince);
+
+	const live = Object.entries(notificationTypes).map(([key, definition]) => {
+		const total = totals.find((row) => row.type === key);
+
+		return {
+			key,
+			name: definition.name,
+			description: definition.description,
+			trigger: definition.trigger,
+			audience: definition.audience,
+			category: definition.category,
+			languages: [...definition.languages],
+			status: 'live' as const,
+			source: 'Code',
+			sentCount: total?._count._all ?? 0,
+			problemCount30Days: problems.find((row) => row.type === key)?._count._all ?? 0,
+			lastSentAt: total?._max.sentAt ?? null,
+		};
+	});
+	const other = otherEmails.map((email) => ({
+		...email,
+		sentCount: null,
+		problemCount30Days: null,
+		lastSentAt: null,
+	}));
+
+	return [...live, ...other];
+};
+
+const isNotificationType = (key: string): key is NotificationType => Object.hasOwn(notificationTypes, key);
+
+const toPreview = (email: RenderedEmail, receivers: string[]): EmailPreview => ({
+	from: process.env.SENDGRID_FROM_EMAIL?.trim() ?? '',
+	to: receivers.join(', '),
+	subject: email.subject,
+	body: email.text,
+	sendgridTemplateId: email.template?.id ?? null,
+});
+
+const toAutomationView = (automation: SendgridAutomation): EmailAutomationView => ({
+	name: automation.name,
+	status: automation.status,
+	steps: automation.steps.map((step, index) => ({
+		number: index + 1,
+		delay: formatDelay(step.sendTiming),
+		subject: step.subject,
+	})),
+});
+
+const formatDelay = (duration: string) => {
+	const match = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:\d+S)?)?$/.exec(duration);
+	if (!match) {
+		return duration;
+	}
+	const [days, hours, minutes] = match.slice(1).map((part) => Number(part ?? 0));
+	const parts = [
+		days ? `${days} ${days === 1 ? 'day' : 'days'}` : '',
+		hours ? `${hours} h` : '',
+		minutes ? `${minutes} min` : '',
+	].filter(Boolean);
+
+	return parts.length === 0 ? 'Immediately' : `${parts.join(' ')} after the previous email`;
+};
+
+const sampleCampaign = {
+	id: 'sample-campaign',
+	slug: 'run-for-sierra-leone',
+	title: 'Run for Sierra Leone',
+	storyId: 123456,
+};
+
+const sampleStats = {
+	recipients: { active: 120, former: 8, suspended: 2, future: 15 },
+	candidates: 40,
+	payouts: { total: 118, confirmed: 110, contested: 2, failed: 1 },
+};
+
+// Shown as previews in the portal; every type needs one.
+const notificationSamples: { [Type in NotificationType]: Extract<NotificationContent, { type: Type }> } = {
+	'monthly-summary': {
+		type: 'monthly-summary',
+		data: {
+			period: { from: new Date('2026-10-01T00:00:00.000Z'), to: new Date('2026-11-01T00:00:00.000Z') },
+			moneyIn: { amountChf: 42300, count: 128 },
+			moneyOut: { amountChf: 31800, count: 96 },
+			new: { contributors: 14, campaigns: 2, programs: 1, recipients: 8 },
+			stats: {
+				overall: sampleStats,
+				countries: { SL: sampleStats },
+				localPartners: [{ name: 'Sample Partner', countryIsoCodes: ['SL'], programs: 2, stats: sampleStats }],
+			},
+		},
+	},
+	'campaign-created': {
+		type: 'campaign-created',
+		data: {
+			...sampleCampaign,
+			creatorName: 'Alex Creator',
+			goal: 5000,
+			currency: 'CHF',
+			endDate: new Date('2027-03-31T00:00:00.000Z'),
+			public: true,
+			hasAccount: false,
+		},
+	},
+	'campaign-edited': {
+		type: 'campaign-edited',
+		data: {
+			...sampleCampaign,
+			editorName: 'Alex Creator',
+			changedFields: ['title', 'description', 'goal'],
+			hadUnpublishedChanges: false,
+		},
+	},
+};
