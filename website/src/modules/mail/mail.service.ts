@@ -9,7 +9,7 @@ import { resultFail, resultOk, type Result } from '@/lib/result';
 import { isAdmin } from '@/modules/users/user.service';
 import { renderNotification } from './mail-templates.service';
 import * as mailRepository from './mail.repository';
-import { sendgridEventsSchema, type SendgridEvent } from './mail.schemas';
+import { sendgridEventSchema, sendgridEventsSchema, type SendgridEvent } from './mail.schemas';
 import {
 	notificationTypes,
 	otherEmails,
@@ -42,7 +42,7 @@ export const sendNotification = async (input: SendNotificationInput): Promise<Re
 			return resultFail('Notification recipients not set');
 		}
 
-		const renderResult = renderNotification(input);
+		const renderResult = renderNotification(input, 'send');
 		if (!renderResult.success) {
 			return resultFail(renderResult.error);
 		}
@@ -88,8 +88,17 @@ export const handleSendgridEvents = async (input: SendgridEventWebhookInput): Pr
 			return resultFail('Invalid SendGrid event payload', 400);
 		}
 
+		const events = parsed.data.flatMap((candidate) => {
+			const event = sendgridEventSchema.safeParse(candidate);
+
+			return event.success ? [event.data] : [];
+		});
+		if (events.length < parsed.data.length) {
+			console.warn('Skipped invalid SendGrid events', { count: parsed.data.length - events.length });
+		}
+
 		const counts = await Promise.all(
-			parsed.data.map(async (event) => {
+			events.map(async (event) => {
 				const status = toSentEmailStatus(event);
 				if (!status || !event.sent_email_id) {
 					return 0;
@@ -179,7 +188,7 @@ export const getEmailCatalogDetail = async (userId: string, key: string): Promis
 
 		if (isNotificationType(key)) {
 			const receivers = getNotificationReceivers(key);
-			const renderResult = renderNotification(notificationSamples[key]);
+			const renderResult = renderNotification(notificationSamples[key], 'preview');
 
 			return resultOk({
 				...entry,

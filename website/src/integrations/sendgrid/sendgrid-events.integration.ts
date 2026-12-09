@@ -7,6 +7,8 @@ export type SendgridEventWebhookInput = {
 	rawBody: string;
 };
 
+const maxTimestampSkewMs = 10 * 60 * 1000;
+
 export const verifySendgridEventWebhook = (input: SendgridEventWebhookInput): Result<boolean> => {
 	const publicKey = process.env.SENDGRID_EVENT_WEBHOOK_PUBLIC_KEY?.trim();
 	if (!publicKey) {
@@ -20,6 +22,12 @@ export const verifySendgridEventWebhook = (input: SendgridEventWebhookInput): Re
 		console.error('Invalid SendGrid event webhook public key', { error });
 
 		return resultFail('Invalid SendGrid event webhook public key');
+	}
+
+	// A captured request stays validly signed, so only accept recent ones.
+	const signedAt = Number(input.timestamp) * 1000;
+	if (!Number.isFinite(signedAt) || Math.abs(Date.now() - signedAt) > maxTimestampSkewMs) {
+		return resultOk(false);
 	}
 
 	try {

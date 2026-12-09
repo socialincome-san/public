@@ -1,15 +1,22 @@
 import { campaignSubmissionConfig } from '@/lib/campaign-submission';
 import { defaultCurrency, defaultLanguage } from '@/lib/i18n/utils';
-import { resultOk, type Result } from '@/lib/result';
+import { resultFail, resultOk, type Result } from '@/lib/result';
 import { getWebsitePublicPath } from '@/lib/storyblok/storyblok-paths';
 import { TRAILING_SLASHES_REGEX } from '@/lib/utils/regex';
 import { createMonthlySummaryEmail } from '@/modules/monthly-summaries/monthly-summary-email.service';
 import type { CampaignCreatedEmailData, CampaignEditedEmailData, NotificationContent, RenderedEmail } from './mail.types';
 
-export const renderNotification = (content: NotificationContent): Result<RenderedEmail> => {
+export const renderNotification = (content: NotificationContent, purpose: 'send' | 'preview'): Result<RenderedEmail> => {
 	switch (content.type) {
-		case 'monthly-summary':
-			return createMonthlySummaryEmail(content.data);
+		case 'monthly-summary': {
+			const result = createMonthlySummaryEmail(content.data);
+			// Only the preview may fall back to the text: a missing template in production must not go unnoticed.
+			if (purpose === 'send' && result.success && !result.data.template) {
+				return resultFail('Missing monthly summary SendGrid template');
+			}
+
+			return result;
+		}
 		case 'campaign-created':
 			return resultOk(renderCampaignCreated(content.data));
 		case 'campaign-edited':

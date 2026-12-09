@@ -202,14 +202,14 @@ becomes audited data; it is a log, so a plain repository is enough.
 ### 3.4 Delivery status
 
 `POST /api/v1/sendgrid/events` verifies the signed SendGrid Event
-Webhook and updates `status` by the custom argument `sent_email_id`,
-which `sendNotification` attaches to every email: delivered, bounce,
-dropped, deferred, open, spamreport. Events without it (newsletter,
-automations) are ignored. A status only replaces a lower one, because
-events arrive out of order. Opens are unreliable (Apple Mail Privacy
-Protection) and shown as a hint only. A bounce or spam report on a
-contact is surfaced in the portal. The Twilio status route is the
-pattern.
+Webhook, rejects requests signed more than 10 minutes ago, and updates
+`status` by the custom argument `sent_email_id`, which
+`sendNotification` attaches to every email: delivered, bounce, dropped,
+deferred, open, spamreport. Events without it (newsletter, automations)
+are ignored. A status only replaces a lower one, because events arrive
+out of order. Opens are unreliable (Apple Mail Privacy Protection) and
+shown as a hint only. A bounce or spam report on a contact is surfaced
+in the portal. The Twilio status route is the pattern.
 
 ### 3.5 Templates and translation
 

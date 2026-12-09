@@ -48,7 +48,7 @@ ${localPartners
 		return resultOk({
 			subject: `Monthly summary — ${month}`,
 			text,
-			// Without a template SendGrid sends the text, which the portal also shows as preview.
+			// The portal preview shows the text when no template is configured.
 			template: templateId ? { id: templateId, data: createTemplateData(summary, month) } : undefined,
 		});
 	} catch (error) {

@@ -220,6 +220,7 @@ describe('mail service', () => {
 				success: false,
 				error: 'Missing monthly summary SendGrid template',
 			});
+			expect(mockRenderNotification).toHaveBeenCalledWith(input, 'send');
 			expect(mockCreateSentEmail).not.toHaveBeenCalled();
 		});
 
@@ -293,6 +294,27 @@ describe('mail service', () => {
 				errorMessage: null,
 				statusUpdatedAt: new Date(1700000000 * 1000),
 			});
+		});
+
+		test('applies the valid events of a batch that contains an invalid one', async () => {
+			jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+			await expect(
+				handleSendgridEvents(
+					webhook([
+						{ event: 'delivered', timestamp: '1700000000', sent_email_id: 'email-1' },
+						'not an event',
+						{ event: 'delivered', timestamp: 1700000000, sent_email_id: 'email-2' },
+					]),
+				),
+			).resolves.toEqual({ success: true, data: { updated: 1 } });
+
+			expect(mockUpdateSentEmailStatusIfIn).toHaveBeenCalledTimes(1);
+			expect(mockUpdateSentEmailStatusIfIn).toHaveBeenCalledWith(
+				'email-2',
+				expect.any(Array),
+				expect.objectContaining({ status: 'delivered' }),
+			);
 		});
 
 		test('keeps the reason of a bounce', async () => {
@@ -372,7 +394,7 @@ describe('mail service', () => {
 
 			const result = await getEmailCatalogDetail('admin-1', 'campaign-edited');
 
-			expect(mockRenderNotification).toHaveBeenCalledWith(expect.objectContaining({ type: 'campaign-edited' }));
+			expect(mockRenderNotification).toHaveBeenCalledWith(expect.objectContaining({ type: 'campaign-edited' }), 'preview');
 			expect(result).toMatchObject({
 				success: true,
 				data: {

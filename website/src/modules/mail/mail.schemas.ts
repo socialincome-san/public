@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 // Only events of emails sent through sendNotification carry sent_email_id.
-const sendgridEventSchema = z.object({
+export const sendgridEventSchema = z.object({
 	event: z.string(),
 	timestamp: z.number(),
 	sent_email_id: z.string().optional(),
@@ -9,6 +9,7 @@ const sendgridEventSchema = z.object({
 	response: z.string().optional(),
 });
 
-export const sendgridEventsSchema = z.array(sendgridEventSchema);
+// Events are checked one by one, so one unexpected event does not reject the whole batch.
+export const sendgridEventsSchema = z.array(z.unknown());
 
 export type SendgridEvent = z.infer<typeof sendgridEventSchema>;
