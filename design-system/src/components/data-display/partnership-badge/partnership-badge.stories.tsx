@@ -26,3 +26,9 @@ export const WithoutLogo: Story = {
 		logoAlt: undefined,
 	},
 };
+
+export const WithoutLink: Story = {
+	args: {
+		href: undefined,
+	},
+};

@@ -4,10 +4,16 @@ import { JournalPageShell } from '@/components/storyblok/journal/journal-page-sh
 import { MoreArticlesButton } from '@/components/storyblok/journal/more-articles-button';
 import { PersonBio } from '@/components/storyblok/journal/person-bio';
 import { PersonHero } from '@/components/storyblok/journal/person-hero';
+import { PersonUniversities } from '@/components/storyblok/journal/person-universities';
 import { PersonCarousel } from '@/components/storyblok/shared/person-carousel';
 import type { WebsiteCurrency } from '@/lib/i18n/utils';
 import { getBioSegments } from '@/lib/storyblok/person-bio';
-import { getPersonAvatarSrc, getPersonDisplayName, getPersonFirstName } from '@/lib/storyblok/storyblok-utils';
+import {
+	getPersonAvatarSrc,
+	getPersonDisplayName,
+	getPersonFirstName,
+	getPersonUniversities,
+} from '@/lib/storyblok/storyblok-utils';
 import type { JournalPersonPageData } from '@/modules/journal/journal.types';
 import { ShowMoreToggle } from '@socialincome/design-system/actions/show-more-toggle/show-more-toggle';
 import {
@@ -73,8 +79,9 @@ export const PersonProfile = ({
 }: Props) => {
 	const t = useTranslations('website-journal');
 	const shortName = getPersonFirstName(person);
+	const universities = getPersonUniversities(person);
 	// A line separates each section from the one before it, so the first section on the page has none
-	const hasBio = getBioSegments(person.content.bio).length > 0;
+	const hasIntro = getBioSegments(person.content.bio).length > 0 || universities.length > 0;
 	const personName = getPersonDisplayName(person);
 	const contributionPerson = () => (
 		<ContributionCardPerson name={shortName} fullName={personName} imageSrc={getPersonAvatarSrc(person)} />
@@ -103,11 +110,19 @@ export const PersonProfile = ({
 				todayMs={todayMs}
 			/>
 			<JournalPageShell>
-				<PersonBio label={t('person.about', { name: shortName })} bio={person.content.bio} />
+				<PersonBio
+					label={t('person.about', { name: shortName })}
+					bio={person.content.bio}
+					footer={
+						universities.length > 0 ? (
+							<PersonUniversities label={t('person.universities')} universities={universities} />
+						) : undefined
+					}
+				/>
 
 				{hasContributions && (
 					<>
-						{hasBio && <Separator />}
+						{hasIntro && <Separator />}
 						<Section title={t('person.contributions-title')}>
 							{/* One card per kind of contribution; they sit side by side where there is room */}
 							<div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] items-start gap-3 sm:gap-4">
@@ -180,7 +195,7 @@ export const PersonProfile = ({
 
 				{hasArticles && (
 					<>
-						{(hasBio || hasContributions) && <Separator />}
+						{(hasIntro || hasContributions) && <Separator />}
 						<Section title={t('person.articles', { name: shortName })}>
 							<ShowMoreToggle
 								layout="grid"
@@ -205,7 +220,7 @@ export const PersonProfile = ({
 
 				{otherPersons.length > 0 && (
 					<>
-						{(hasBio || hasContributions || hasArticles) && <Separator />}
+						{(hasIntro || hasContributions || hasArticles) && <Separator />}
 						<Section title={t('person.more-people')}>
 							<PersonCarousel persons={otherPersons} personLink={{ lang, currency }} size="small" roleLabels={roleLabels} />
 						</Section>

@@ -49,6 +49,7 @@ import {
 	COUNTRY_RELATIONS,
 	FOCUS_RELATIONS,
 	LOCAL_PARTNER_RELATIONS,
+	PERSON_RELATIONS,
 	STANDARD_ARTICLE_RELATIONS,
 	STANDARD_STORY_RELATIONS,
 } from '@/lib/storyblok/storyblok-relations';
@@ -480,7 +481,7 @@ export const getCampaignGlobals = async (language: string): Promise<Result<ISbSt
 	fetchStoryblokCampaignGlobals(language);
 
 export const getPerson = async (slug: string, language: string): Promise<Result<ISbStoryData<Person>>> =>
-	fetchTypedStoryWithFallback<ISbStoryData<Person>>(getPersonStoryPath(slug), language);
+	fetchTypedStoryWithFallback<ISbStoryData<Person>>(getPersonStoryPath(slug), language, PERSON_RELATIONS);
 
 export const getArticlesByTag = async (tagId: string, language: string): Promise<Result<ISbStoryData<ResolvedArticle>[]>> =>
 	fetchResolvedArticles(language, articleByTagsFilter(tagId));
@@ -654,8 +655,12 @@ const fetchStoryWithOptionalLanguageFallback = async <T>(
 	return fallback.success || fallback.status !== 404 ? fallback : undefined;
 };
 
-const fetchTypedStoryWithFallback = async <T>(slug: string, language: string): Promise<Result<T>> => {
-	const result = await fetchStoryWithOptionalLanguageFallback<T>(slug, language);
+const fetchTypedStoryWithFallback = async <T>(
+	slug: string,
+	language: string,
+	resolveRelations?: string[],
+): Promise<Result<T>> => {
+	const result = await fetchStoryWithOptionalLanguageFallback<T>(slug, language, resolveRelations);
 
 	return result ?? resultFail('Storyblok content not found', 404);
 };

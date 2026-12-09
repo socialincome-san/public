@@ -1,4 +1,4 @@
-import type { ArticleType, Document, Person } from '@/generated/storyblok/types/109655/storyblok-components';
+import type { ArticleType, Document, Person, University } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { StoryblokMultilink } from '@/generated/storyblok/types/storyblok.d.ts';
 import { defaultCurrency, defaultLanguage, getWebsiteBasePath, type WebsiteCurrency } from '@/lib/i18n/utils';
 import { type WebsitePageMetadata } from '@/lib/utils/metadata';
@@ -55,6 +55,12 @@ export const getPersonDisplayName = (person: ISbStoryData<Person>) =>
 
 export const getPersonFirstName = (person: ISbStoryData<Person>) =>
 	person.content.firstName?.trim() || getPersonDisplayName(person);
+
+// A university stays a bare uuid when the relation was not resolved, and on the live site while it is unpublished
+export const getPersonUniversities = (person: ISbStoryData<Person>): ISbStoryData<University>[] =>
+	(person.content.universities ?? []).filter(
+		(university): university is ISbStoryData<University> => typeof university !== 'string',
+	);
 
 export const getArticleAuthors = (article: ResolvedArticle): ISbStoryData<Person>[] =>
 	[
