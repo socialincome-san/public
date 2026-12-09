@@ -42,6 +42,7 @@ import {
 	storyblokSlugInputSchema,
 	storyblokStoryInputSchema,
 	storyblokStringListInputSchema,
+	storyblokUuidListInputSchema,
 } from './storyblok-content.schemas';
 import type { StoryTitleData } from './storyblok-content.types';
 
@@ -152,7 +153,7 @@ export const getPersonsByUuidsAction = async (input: unknown): Promise<Result<IS
 };
 
 export const getGalleriesByUuidsAction = async (input: unknown): Promise<Result<ISbStoryData<Gallery>[]>> => {
-	const parsed = storyblokStringListInputSchema.safeParse(input);
+	const parsed = storyblokUuidListInputSchema.safeParse(input);
 
 	return parsed.success
 		? getGalleriesByUuids(parsed.data.language, parsed.data.values)

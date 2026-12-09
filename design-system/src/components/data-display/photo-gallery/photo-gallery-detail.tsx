@@ -42,9 +42,11 @@ const TRACK_GAP_REM = 2.5;
 
 type TrackStyle = CSSProperties & { '--gallery-detail-height': string };
 
-// As high as the frame of the design, less on a low or narrow screen
+// As high as the frame of the design, less on a low or narrow screen. Below 31rem of height, e.g. on a phone held
+// sideways, the photos also take the room that otherwise stays free above and below them: 100dvh - 15rem would
+// leave them tiny, and nothing under 15rem
 const trackStyle: TrackStyle = {
-	'--gallery-detail-height': 'min(30rem, 100dvh - 15rem, (100vw - 2rem) * 12 / 19)',
+	'--gallery-detail-height': 'min(30rem, max(100dvh - 15rem, min(100dvh - 8.5rem, 16rem)), (100vw - 2rem) * 12 / 19)',
 };
 
 const controlClassName =
@@ -272,6 +274,8 @@ const DetailSheet = ({ title, hideTitle, photos, initialIndex }: SheetProps) => 
 				return;
 			}
 			const { scroller, positions } = measured;
+			// The column left the place it was put in: from here on its position alone says which photo is current
+			placedAtRef.current = -1;
 			setIndex(currentPhotoInColumn(positions, scroller.scrollTop, scroller.clientHeight, scroller.scrollHeight));
 		});
 	};
@@ -302,7 +306,7 @@ const DetailSheet = ({ title, hideTitle, photos, initialIndex }: SheetProps) => 
 					{title}
 				</DialogTitle>
 			</DialogHeader>
-			<DialogBody onScroll={followScroll} onPointerDown={takeOver} onWheel={takeOver}>
+			<DialogBody onScroll={followScroll} onPointerDown={takeOver} onWheel={takeOver} onKeyDown={takeOver}>
 				<div ref={columnRef} className="flex flex-col gap-4">
 					{photos.map((photo, photoIndex) => (
 						<div

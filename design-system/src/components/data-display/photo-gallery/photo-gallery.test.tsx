@@ -70,14 +70,18 @@ test('renders nothing without photos', () => {
 	expect(container.innerHTML).toBe('');
 });
 
-test('renders the same pile on the server and in the browser', () => {
-	const markup = () =>
-		renderToString(<PhotoGallery seed="gallery" title="Field visit" photos={photos(8)} labels={labels} />);
+test('lays every photo of the pile out the same on the server and in the browser', () => {
+	const transforms = (markup: string) => markup.match(/translate\(calc\(.*?scale\([\d.]+\)/g) ?? [];
+	const server = transforms(
+		renderToString(<PhotoGallery seed="gallery" title="Field visit" photos={photos(8)} labels={labels} />),
+	);
+	render(8);
 
-	expect(markup()).toBe(markup());
-	expect(markup()).toContain(
+	expect(server).toHaveLength(8);
+	expect(server[0]).toBe(
 		'translate(calc(2px * var(--gallery-pile-scale)), calc(0px * var(--gallery-pile-scale))) rotate(2deg) scale(1)',
 	);
+	expect(transforms(container.innerHTML)).toEqual(server);
 });
 
 test('shows one straight photo without a pile', () => {

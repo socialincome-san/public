@@ -15,6 +15,13 @@ const photos = (count: number) =>
 		return { id: String(index), src, alt, openLabel: `Open photo ${index + 1} of ${count}: ${alt}` };
 	});
 
+// As wide and high as the files are, so the detail view shows each of them whole
+const shapes = [
+	{ src: '/assets/storybook/gallery-panorama.jpg', alt: 'A wide view of a market', width: 1200, height: 400 },
+	{ src: '/assets/storybook/gallery-portrait.jpg', alt: 'Two women carrying goods', width: 600, height: 800 },
+	{ src: '/assets/storybook/market-sierra-leone.jpg', alt: 'Market stalls in Sierra Leone', width: 1600, height: 1067 },
+];
+
 const meta = {
 	title: 'Data Display/Photo Gallery',
 	component: PhotoGallery,
@@ -65,6 +72,12 @@ export const SinglePhoto: Story = {
 export const PanoramaAndPortrait: Story = {
 	args: {
 		seed: 'gallery-4',
-		photos: photos(3).map((photo, index) => ({ ...photo, aspectRatio: [3, 0.75, 1.5][index] })),
+		photos: shapes.map(({ src, alt, width, height }, index) => ({
+			id: String(index),
+			src,
+			alt,
+			openLabel: `Open photo ${index + 1} of ${shapes.length}: ${alt}`,
+			aspectRatio: width / height,
+		})),
 	},
 };

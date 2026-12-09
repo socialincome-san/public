@@ -141,9 +141,42 @@ test.describe('Data Display/Photo Gallery', () => {
 			await dialog(page).getByRole('button', { name: 'Next photo' }).click();
 			await expectCurrent(page, 2);
 
-			const portrait = await dialog(page).getByRole('img').nth(1).boundingBox();
-			expect(portrait && portrait.width / portrait.height).toBeCloseTo(0.75, 2);
+			// As wide for their height as the files are: nothing of them is cut off
+			const ratios = () =>
+				dialog(page)
+					.getByRole('img')
+					.evaluateAll((images) =>
+						images.flatMap((image) => {
+							const { width, height } = image.getBoundingClientRect();
+
+							return image instanceof HTMLImageElement
+								? [{ shown: width / height, file: image.naturalWidth / image.naturalHeight }]
+								: [];
+						}),
+					);
+			await expect.poll(async () => (await ratios()).every(({ file }) => file > 0)).toBe(true);
+			const [panorama, portrait] = await ratios();
+			expect(panorama.shown).toBeCloseTo(3, 2);
+			expect(panorama.file).toBeCloseTo(3, 2);
+			expect(portrait.shown).toBeCloseTo(0.75, 2);
+			expect(portrait.file).toBeCloseTo(0.75, 2);
 			await expectStoryScreenshot(page, 'data-display-photo-gallery--panorama-and-portrait-detail.png');
+		});
+	});
+
+	test.describe('on a low screen', () => {
+		test.use({ viewport: { width: 667, height: 230 } });
+
+		test('still shows the photos, above the buttons', async ({ page }) => {
+			await openStory(page, THREE_PHOTOS);
+			await photo(page, 1).focus();
+			await page.keyboard.press('Enter');
+
+			const current = await dialog(page).locator('button[aria-current="true"]:has(img)').boundingBox();
+			const next = await dialog(page).getByRole('button', { name: 'Next photo' }).boundingBox();
+			expect(current?.height).toBeGreaterThan(80);
+			expect(current?.y).toBeGreaterThanOrEqual(0);
+			expect((current?.y ?? 0) + (current?.height ?? 0)).toBeLessThanOrEqual(next?.y ?? 0);
 		});
 	});
 
@@ -164,6 +197,20 @@ test.describe('Data Display/Photo Gallery', () => {
 			await expect(gallery(page).locator('figcaption')).toHaveCSS('opacity', '0');
 			// A column of up to four photos leaves a strip free at the edges of the screen
 			await page.touchscreen.tap(5, 400);
+			await expect(gallery(page)).toHaveAttribute('data-stage', 'pile');
+		});
+
+		test('returns to the pile when the phone is turned, not when only the height changes', async ({ page }) => {
+			await openStory(page, THREE_PHOTOS);
+			await photo(page, 1).tap();
+			await expect(gallery(page)).toHaveAttribute('data-stage', 'scatter');
+
+			// As when the browser hides its toolbar
+			await page.setViewportSize({ width: 390, height: 780 });
+			await page.waitForTimeout(100);
+			await expect(gallery(page)).toHaveAttribute('data-stage', 'scatter');
+
+			await page.setViewportSize({ width: 844, height: 390 });
 			await expect(gallery(page)).toHaveAttribute('data-stage', 'pile');
 		});
 

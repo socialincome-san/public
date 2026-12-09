@@ -2,7 +2,15 @@
 
 import { Plus } from 'lucide-react';
 import Image from 'next/image';
-import { type CSSProperties, type MouseEvent, type PointerEvent, type TransitionEvent, useReducer, useRef } from 'react';
+import {
+	type CSSProperties,
+	type MouseEvent,
+	type PointerEvent,
+	type TransitionEvent,
+	useEffect,
+	useReducer,
+	useRef,
+} from 'react';
 import { cn } from '../../../cn';
 import {
 	type CardTransform,
@@ -24,6 +32,10 @@ type Props = {
 	/** Seeds the pile, so the server and the browser lay it out the same way, e.g. the id of the gallery. */
 	seed: string;
 	title: string;
+	/**
+	 * At most `MAX_GALLERY_PHOTOS` are shown. Cut a longer list before numbering the `openLabel`s, or they count
+	 * photos that never show.
+	 */
 	photos: GalleryPhoto[];
 	labels: GalleryLabels;
 	/** How the photos lie before they scatter: fanned out, so more of each shows, or almost on top of each other. */
@@ -116,6 +128,23 @@ export const PhotoGallery = ({ seed, title, photos, labels, pile = 'spread', hid
 	// After the detail view closes, a pointer resting on the pile must not scatter it again until it moves
 	const hoverLockedRef = useRef(false);
 	const settleTimerRef = useRef(0);
+
+	// A scatter is laid out for the width it was made in. When that changes, e.g. as a phone is turned, the photos
+	// go back to the pile. The height alone changes whenever a phone browser shows or hides its toolbar
+	useEffect(() => {
+		if (state.stage !== 'scatter') {
+			return undefined;
+		}
+		const width = window.innerWidth;
+		const collapse = () => {
+			if (window.innerWidth !== width) {
+				dispatch({ type: 'collapse', animate: !matches('(prefers-reduced-motion: reduce)') });
+			}
+		};
+		window.addEventListener('resize', collapse);
+
+		return () => window.removeEventListener('resize', collapse);
+	}, [state.stage]);
 
 	const cards = photos.slice(0, MAX_GALLERY_PHOTOS);
 	const count = cards.length;

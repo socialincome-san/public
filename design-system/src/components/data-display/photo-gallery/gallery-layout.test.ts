@@ -194,11 +194,15 @@ describe('scatterLayout', () => {
 	] as const)('keeps %i rotated photos inside a %s container of %ipx', (n, device, width) => {
 		const { width: cardWidth, height: cardHeight } = CARD_SIZE[device];
 		for (let run = 0; run < 50; run += 1) {
-			for (const card of scatterLayout(n, device, Math.random, { width })) {
-				const angle = (Math.abs(card.rotate) * Math.PI) / 180;
-				const reach = ((cardWidth * Math.cos(angle) + cardHeight * Math.sin(angle)) * card.scale) / 2;
-				expect(Math.abs(card.x) + reach).toBeLessThanOrEqual(width / 2 + 0.5);
-			}
+			const start = (0.137 + run * 0.0173) % 1;
+			const outside = scatterLayout(n, device, sequence(start), { width }).filter((placed) => {
+				const angle = (Math.abs(placed.rotate) * Math.PI) / 180;
+				const reach = ((cardWidth * Math.cos(angle) + cardHeight * Math.sin(angle)) * placed.scale) / 2;
+
+				return Math.abs(placed.x) + reach > width / 2 + 0.5;
+			});
+			// With the start in the output, a failing layout can be laid out again
+			expect({ start, outside }).toEqual({ start, outside: [] });
 		}
 	});
 
