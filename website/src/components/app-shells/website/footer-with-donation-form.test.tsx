@@ -46,4 +46,10 @@ describe('FooterWithDonationForm', () => {
 		expect(showsForm('/de/chf/about', ['about'])).toBe(false);
 		expect(showsForm('/de/chf/about/team', ['about'])).toBe(true);
 	});
+
+	test('follows the page setting in the Storyblok preview', () => {
+		expect(showsForm('/en/chf/partnerships/preview', ['partnerships'])).toBe(false);
+		expect(showsForm('/en/chf/preview', [''])).toBe(false);
+		expect(showsForm('/en/chf/about/preview', ['partnerships'])).toBe(true);
+	});
 });
