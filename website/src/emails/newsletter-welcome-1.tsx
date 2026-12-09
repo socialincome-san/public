@@ -56,8 +56,8 @@ export const renderNewsletterWelcome1 = ({
 				name: 'Aurélie Schmiedlin',
 				role: t('newsletter-welcome-1.signer-role'),
 				signOff: t('newsletter-welcome-1.sign-off'),
-				portraitUrl: `${imageBaseUrl}/71990c94-a05d-458e-90d2-274eb1940371/209x209.png`,
-				signatureUrl: `${imageBaseUrl}/f69f222f-8763-4f26-acaf-2b6e43dc2584/600x124.png`,
+				portraitUrl: `${imageBaseUrl}/aurelie-schmiedlin.png`,
+				signatureUrl: `${imageBaseUrl}/aurelie-schmiedlin-signature.png`,
 				profileUrl: 'https://www.linkedin.com/in/aur%C3%A9lie-schmiedlin/',
 			}}
 			footer={{
@@ -89,7 +89,7 @@ export const renderNewsletterWelcome1 = ({
 			</LetterParagraph>
 			<LetterParagraph>{t('newsletter-welcome-1.recipients')}</LetterParagraph>
 			<LetterImage
-				src={`${imageBaseUrl}/a8cfc455-8d53-439c-9905-1887176cee83/600x338.gif`}
+				src={`${imageBaseUrl}/testimonial-video.gif`}
 				href={`${websiteUrl}/testimonial-video`}
 				alt={t('newsletter-welcome-1.video-alt')}
 			/>

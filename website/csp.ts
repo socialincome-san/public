@@ -35,8 +35,8 @@ const IMG_SRC = [
 	'https://jjjjivv3brvymvql.public.blob.vercel-storage.com',
 	'https://image.mux.com',
 	'https://*.stripe.com',
-	// Images of the email templates, shown in the portal's email preview.
-	'https://cdn.mcauto-images-production.sendgrid.net/044784a789c4863a/',
+	// Email images: mails link them on production, so previews on other hosts load them from there.
+	'https://socialincome.org/assets/email/',
 ] as const;
 
 const FONT_SRC = ["'self'"] as const;

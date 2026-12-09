@@ -14,7 +14,7 @@ const colors = {
 const fontFamily = "'Unica77', Helvetica, Arial, sans-serif";
 const fontBaseUrl = 'https://storage.googleapis.com/si-fonts-public';
 // Images still live in SendGrid's design library, where the old templates uploaded them.
-export const imageBaseUrl = 'https://cdn.mcauto-images-production.sendgrid.net/044784a789c4863a';
+export const imageBaseUrl = 'https://socialincome.org/assets/email';
 export const websiteUrl = 'https://socialincome.org';
 
 type LetterSigner = {
@@ -67,7 +67,7 @@ export const LetterLayout = ({ language, preview, title, notice, signer, footer,
 			<Container style={styles.container}>
 				<Section style={styles.logo}>
 					<Link href={websiteUrl}>
-						<Img src={`${imageBaseUrl}/e142166a-3d65-4ff7-ace4-b82c008f6bd4/935x102.png`} width={250} alt="Social Income" />
+						<Img src={`${imageBaseUrl}/logo.png`} width={250} alt="Social Income" />
 					</Link>
 				</Section>
 				<Heading as="h1" style={styles.title}>
@@ -90,7 +90,7 @@ export const LetterLayout = ({ language, preview, title, notice, signer, footer,
 				<Hr style={styles.divider} />
 				<Section style={styles.footer}>
 					<Link href={websiteUrl}>
-						<Img src={`${imageBaseUrl}/00efcc42-51b2-4724-b566-c29b53cae2d5/100x66.png`} width={80} alt="Social Income" />
+						<Img src={`${imageBaseUrl}/logo-mark.png`} width={80} alt="Social Income" />
 					</Link>
 					<Text style={styles.footerText}>
 						Social Income
