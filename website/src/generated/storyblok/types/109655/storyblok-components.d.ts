@@ -444,6 +444,27 @@ export interface FocusOverview {
   [k: string]: unknown;
 }
 
+export interface Gallery {
+  title: string;
+  photos: StoryblokMultiasset;
+  component: "gallery";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
+export interface GalleryBlock {
+  gallery: ISbStoryData<Gallery> | string;
+  pile?: "" | "spread" | "stacked";
+  hideTitle?: boolean;
+  marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  component: "galleryBlock";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
 export interface HeroVideo {
   heading?: string;
   description?: string;
@@ -835,6 +856,7 @@ export interface Page {
     | LocalPartnerGrid
     | PeoplePill
     | SelectionFunnel
+    | GalleryBlock
   )[];
   communityEnabled?: boolean;
   communityContributors?: CommunityContributorGroup[];
@@ -1061,6 +1083,7 @@ export interface ProgramOverview {
     | Timeline
     | VideoCarousel
     | SelectionFunnel
+    | GalleryBlock
   )[];
   programDefaultImage: StoryblokAsset;
   title?: string;
@@ -1479,6 +1502,7 @@ export type ContentType =
   | Faq
   | Focus
   | FocusOverview
+  | Gallery
   | Layout
   | LocalPartner
   | LocalPartnersOverview

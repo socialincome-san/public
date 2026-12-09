@@ -585,5 +585,13 @@
 		"pool": "Pool for lottery",
 		"candidates": "Candidates",
 		"recipients": "Recipients"
+	},
+	"photo-gallery": {
+		"close": "Close",
+		"previous": "Previous photo",
+		"next": "Next photo",
+		"open": "Open photo {index} of {total}: {alt}",
+		"open-without-alt": "Open photo {index} of {total}",
+		"photo": "Photo {index} of {total}"
 	}
 }

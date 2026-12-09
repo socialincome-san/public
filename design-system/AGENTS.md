@@ -103,9 +103,9 @@ in Storybook › Foundations (`src/foundations/*.stories.tsx`).
 - Font sizes: Tailwind's scale plus `text-2xs`, `text-display`,
   `text-display-lg`.
 - Radii and shadows: Tailwind's scales plus `rounded-5xl`,
-  `rounded-control`, `shadow-card`, `shadow-raised`, `shadow-overlay`,
-  `shadow-dock`, `shadow-backstage`, `drop-shadow-card`,
-  `drop-shadow-on-media`.
+  `rounded-control`, `rounded-photo`, `shadow-card`, `shadow-raised`,
+  `shadow-overlay`, `shadow-dock`, `shadow-backstage`, `shadow-photo`,
+  `shadow-photo-badge`, `drop-shadow-card`, `drop-shadow-on-media`.
 
 `no-arbitrary-design-values` rejects palette colors (`bg-red-500`) and
 arbitrary colors, px/rem font sizes, radii and shadows (`text-[13px]`,

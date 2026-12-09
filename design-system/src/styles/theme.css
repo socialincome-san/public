@@ -66,6 +66,8 @@
 	--shadow-overlay: 0 24px 80px 0 rgb(31 65 101 / 0.12);
 	--shadow-dock: 0 -3px 14px 0 rgb(0 0 0 / 0.05);
 	--shadow-backstage: 0 0 28px 0 rgb(0 0 0 / 0.25);
+	--shadow-photo: 0 6px 18px rgb(0 30 101 / 0.1), 0 1px 3px rgb(0 30 101 / 0.08);
+	--shadow-photo-badge: 0 2px 10px rgb(0 30 101 / 0.25);
 	--drop-shadow-card: 0 4px 20px rgb(0 0 0 / 0.09);
 	--drop-shadow-on-media: 0 2px 4px rgb(0 0 0 / 0.8);
 
@@ -74,6 +76,7 @@
 	--radius-sm: calc(var(--radius) - 4px);
 	--radius-5xl: 3.5rem;
 	--radius-control: 0.25rem;
+	--radius-photo: 1.25rem;
 
 	--spacing-content: 1400px;
 	--spacing-site-width: var(--site-width);
@@ -82,6 +85,8 @@
 	--breakpoint-2xl: 87.5rem;
 
 	--ease-glide: cubic-bezier(0.32, 0.72, 0, 1);
+	/* Fast start, long soft landing: photos sliding into place */
+	--ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
 	/* The curve the dot of AnimatedCircleIcon orbits with */
 	--ease-orbit: cubic-bezier(0.6, 0, 0.3, 1);
 

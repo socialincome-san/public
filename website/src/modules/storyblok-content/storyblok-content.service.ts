@@ -7,6 +7,7 @@ import type {
 	Country,
 	Document,
 	Focus,
+	Gallery,
 	LocalPartner,
 	Page,
 	Person,
@@ -65,6 +66,7 @@ const CONTENT_TYPE = {
 	country: 'Country',
 	document: 'document',
 	focus: 'Focus',
+	gallery: 'gallery',
 	localPartner: 'Local Partner',
 	person: 'person',
 	tag: 'tag',
@@ -179,6 +181,23 @@ export const getPersonsByUuids = async (
 		...(await getStoryParams(language)),
 		per_page: uuids.length,
 		content_type: CONTENT_TYPE.person,
+		by_uuids_ordered: uuids.join(','),
+	});
+};
+
+export const getGalleriesByUuids = async (
+	language: string,
+	galleryUuids: string[],
+): Promise<Result<ISbStoryData<Gallery>[]>> => {
+	const uuids = uniqueTrimmed(galleryUuids);
+	if (uuids.length === 0) {
+		return resultOk([]);
+	}
+
+	return fetchStoryblokStories<ISbStoryData<Gallery>>({
+		...(await getStoryParams(language)),
+		per_page: uuids.length,
+		content_type: CONTENT_TYPE.gallery,
 		by_uuids_ordered: uuids.join(','),
 	});
 };

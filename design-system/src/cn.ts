@@ -5,10 +5,10 @@ const twMerge = extendTailwindMerge({
 	extend: {
 		theme: {
 			text: ['display', 'display-lg'],
-			shadow: ['card', 'raised', 'overlay', 'dock', 'backstage'],
-			ease: ['glide', 'orbit'],
+			shadow: ['card', 'raised', 'overlay', 'dock', 'backstage', 'photo', 'photo-badge'],
+			ease: ['glide', 'orbit', 'settle'],
 			'drop-shadow': ['card', 'on-media'],
-			radius: ['control'],
+			radius: ['control', 'photo'],
 		},
 	},
 });
