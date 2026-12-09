@@ -367,3 +367,6 @@ off in the same release and delete its HTML from
    (receipts, certificates)?
 10. **Recipients:** should recipients or local partners ever get email,
     or stay on SMS and WhatsApp?
+11. **HTML in the log:** each sent email keeps about 10 KB of HTML in
+    `body_html`, so the welcome series alone adds about 40 KB per
+    subscriber. How long do we keep it before clearing it to `null`?

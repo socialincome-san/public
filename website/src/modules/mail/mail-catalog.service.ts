@@ -54,7 +54,8 @@ export const getEmailCatalogDetail = async (
 		}
 
 		const definition = notificationTypes[key];
-		const receivers = 'recipientsEnv' in definition ? parseCommaSeparatedList(process.env[definition.recipientsEnv]) : [];
+		const isStaffEmail = 'recipientsEnv' in definition;
+		const receivers = isStaffEmail ? parseCommaSeparatedList(process.env[definition.recipientsEnv]) : [];
 		const previewLanguage = definition.languages.find((candidate) => candidate === language) ?? definition.languages[0];
 		const renderResult = await renderNotification(notificationSamples[key], previewLanguage, 'preview');
 
@@ -62,7 +63,7 @@ export const getEmailCatalogDetail = async (
 			...entry,
 			receivers,
 			preview: renderResult.success
-				? toPreview(renderResult.data, previewLanguage, receivers.length > 0 ? receivers : [sampleReceiver])
+				? toPreview(renderResult.data, previewLanguage, isStaffEmail ? receivers : [sampleReceiver])
 				: null,
 			previewError: renderResult.success ? null : renderResult.error,
 		});

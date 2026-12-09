@@ -91,7 +91,7 @@ export const renderNewsletterWelcome1 = ({
 			<LetterImage
 				src={`${imageBaseUrl}/a8cfc455-8d53-439c-9905-1887176cee83/600x338.gif`}
 				href={`${websiteUrl}/testimonial-video`}
-				alt=""
+				alt={t('newsletter-welcome-1.video-alt')}
 			/>
 			<LetterQuote>{t('newsletter-welcome-1.quote')}</LetterQuote>
 		</LetterLayout>,

@@ -157,6 +157,7 @@ describe('renderNotification', () => {
 		expect(email?.html).toContain(`lang="${language}"`);
 		expect(email?.html).toContain(messages.title);
 		expect(email?.html).toContain(messages.greeting.replace('{name}', 'Lea'));
+		expect(email?.html).toContain(`alt="${messages['video-alt']}"`);
 		expect(email?.text).toContain(messages.quote);
 	});
 

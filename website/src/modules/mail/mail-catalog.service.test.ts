@@ -67,6 +67,15 @@ describe('mail catalog service', () => {
 		});
 	});
 
+	test('previews a staff email without receivers when they are not set', async () => {
+		delete process.env.CAMPAIGN_NOTIFICATION_RECIPIENTS;
+
+		await expect(getEmailCatalogDetail('admin-1', 'campaign-edited')).resolves.toMatchObject({
+			success: true,
+			data: { receivers: [], preview: { to: '' } },
+		});
+	});
+
 	test('previews a live email with sample data and its receivers', async () => {
 		process.env.CAMPAIGN_NOTIFICATION_RECIPIENTS = 'staff@example.com';
 
