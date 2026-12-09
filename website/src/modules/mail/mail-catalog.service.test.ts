@@ -29,7 +29,7 @@ describe('mail catalog service', () => {
 		process.env.SENDGRID_FROM_EMAIL = 'sender@example.com';
 		mockIsAdmin.mockResolvedValue({ success: true, data: true });
 		mockGroupSentEmailCountsByType.mockResolvedValue({ totals: [], problems: [] });
-		mockRenderNotification.mockReturnValue({ success: true, data: { subject: 'Subject', text: 'Body' } });
+		mockRenderNotification.mockResolvedValue({ success: true, data: { subject: 'Subject', text: 'Body' } });
 	});
 
 	afterEach(() => {
@@ -52,6 +52,7 @@ describe('mail catalog service', () => {
 			problemCount30Days: 1,
 			lastSentAt: new Date('2026-11-01T10:00:00.000Z'),
 		});
+		expect(entries.find((entry) => entry.key === 'newsletter-welcome-1')).toMatchObject({ status: 'planned' });
 		expect(entries.find((entry) => entry.key === 'welcome-series')).toMatchObject({ status: 'external' });
 		expect(entries.find((entry) => entry.key === 'donation-thank-you')).toMatchObject({ status: 'planned' });
 	});
@@ -71,15 +72,54 @@ describe('mail catalog service', () => {
 
 		const result = await getEmailCatalogDetail('admin-1', 'campaign-edited');
 
-		expect(mockRenderNotification).toHaveBeenCalledWith(expect.objectContaining({ type: 'campaign-edited' }), 'preview');
+		expect(mockRenderNotification).toHaveBeenCalledWith(
+			expect.objectContaining({ type: 'campaign-edited' }),
+			'en',
+			'preview',
+		);
 		expect(result).toMatchObject({
 			success: true,
 			data: {
 				receivers: ['staff@example.com'],
-				preview: { from: 'sender@example.com', to: 'staff@example.com', subject: 'Subject', body: 'Body' },
+				preview: {
+					from: 'sender@example.com',
+					to: 'staff@example.com',
+					subject: 'Subject',
+					body: 'Body',
+					html: null,
+					language: 'en',
+				},
 				previewError: null,
 			},
 		});
+	});
+
+	test('previews an email to one person in the requested language as HTML', async () => {
+		mockRenderNotification.mockResolvedValue({
+			success: true,
+			data: { subject: 'Benvenuto Lea', text: 'Ciao Lea', html: '<html lang="it"></html>' },
+		});
+
+		const result = await getEmailCatalogDetail('admin-1', 'newsletter-welcome-1', 'it');
+
+		expect(mockRenderNotification).toHaveBeenCalledWith(
+			expect.objectContaining({ type: 'newsletter-welcome-1' }),
+			'it',
+			'preview',
+		);
+		expect(result).toMatchObject({
+			success: true,
+			data: {
+				receivers: [],
+				preview: { to: 'lea@example.com', html: '<html lang="it"></html>', language: 'it' },
+			},
+		});
+	});
+
+	test('previews in the first language of the email when it is not written in the requested one', async () => {
+		await getEmailCatalogDetail('admin-1', 'campaign-edited', 'de');
+
+		expect(mockRenderNotification).toHaveBeenCalledWith(expect.anything(), 'en', 'preview');
 	});
 
 	test('has no preview for an email other systems send', async () => {

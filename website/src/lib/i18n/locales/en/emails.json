@@ -1,0 +1,27 @@
+{
+	"layout": {
+		"address": "Zurich, Switzerland",
+		"preferences": "Preferences",
+		"unsubscribe": "Unsubscribe"
+	},
+	"newsletter-welcome-1": {
+		"subject": "Welcome {name} | Social Income",
+		"subject-without-name": "Welcome to Social Income",
+		"preview": "Hi {name}, you are now part of a committed community that addresses inequality with direct cash transfers.",
+		"preview-without-name": "Hi there, you are now part of a committed community that addresses inequality with direct cash transfers.",
+		"title": "From human to human. From phone to phone.",
+		"series-note": "<b>Welcome Series:</b> This is the first of four emails outlining our work and impact. <link>Opt out anytime</link>",
+		"greeting": "Hi {name},",
+		"greeting-without-name": "Hi there,",
+		"intro": "You are now part of a committed community that addresses inequality with direct cash transfers. Here is how we do this:",
+		"connecting": "<b>Connecting:</b> We bring together those who can help and those who can benefit the most.",
+		"solidarity": "<b>Solidarity:</b> We are financed by people like you, who mostly donate 1% of their monthly income.",
+		"technology": "<b>Technology:</b> We built a 100% <link>open-source platform</link> to manage donations and mobile money payments to people living in poverty.",
+		"achieved-title": "What have we achieved so far?",
+		"achieved": "Since 2020 we have made <link>thousands</link> of contributions to individuals in need. <highlight>What's the impact?</highlight>",
+		"recipients": "Let's hear from the recipients:",
+		"quote": "My takeaway is that there is never just one route to overcoming poverty. That is why I believe in empowering people to choose their own path.",
+		"sign-off": "From Geneva with 💙",
+		"signer-role": "Communication"
+	}
+}

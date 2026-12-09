@@ -10,6 +10,12 @@ export const findContactIdByEmail = async (email: string) =>
 		select: { id: true },
 	});
 
+export const findContactEmailAndLanguage = async (contactId: string) =>
+	prisma.contact.findUnique({
+		where: { id: contactId },
+		select: { email: true, language: true },
+	});
+
 export const findPaginatedSentEmails = async (query: SentEmailTableQuery, type?: string) => {
 	const search = query.search.trim();
 	const searchWhere: Prisma.SentEmailWhereInput | undefined = search
@@ -40,6 +46,7 @@ export const findPaginatedSentEmails = async (query: SentEmailTableQuery, type?:
 				subject: true,
 				body: true,
 				type: true,
+				language: true,
 				status: true,
 				errorMessage: true,
 				contact: {
@@ -89,7 +96,7 @@ export const findSentEmailByIdempotencyKey = async (idempotencyKey: string) =>
 export const updateSentEmailIfRetryable = async (
 	id: string,
 	staleQueuedBefore: Date,
-	data: { fromEmail: string; subject: string; body: string },
+	data: { fromEmail: string; subject: string; body: string; bodyHtml: string | null; language: string },
 ) =>
 	prisma.sentEmail.updateMany({
 		where: {
@@ -109,6 +116,8 @@ export const createSentEmail = async (data: {
 	fromEmail: string;
 	subject: string;
 	body: string;
+	bodyHtml: string | null;
+	language: string;
 	contactId: string | null;
 	type: string;
 	status: SentEmailStatus;

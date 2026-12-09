@@ -1,0 +1,27 @@
+{
+	"layout": {
+		"address": "Zurigo, Svizzera",
+		"preferences": "Preferenze",
+		"unsubscribe": "Annulla iscrizione"
+	},
+	"newsletter-welcome-1": {
+		"subject": "Benvenuto {name} | Social Income",
+		"subject-without-name": "Benvenuto in Social Income",
+		"preview": "Ciao {name}, ora fai parte di una comunità impegnata a combattere le disuguaglianze con trasferimenti diretti di denaro.",
+		"preview-without-name": "Ciao a te, ora fai parte di una comunità impegnata a combattere le disuguaglianze con trasferimenti diretti di denaro.",
+		"title": "Da persona a persona. Da telefono a telefono.",
+		"series-note": "<b>Benvenuto!</b> Questa è la prima di quattro email che spiegano il nostro lavoro e il nostro impatto. <link>Puoi annullare l'iscrizione in qualsiasi momento.</link>",
+		"greeting": "Ciao {name},",
+		"greeting-without-name": "Ciao a te,",
+		"intro": "Ora fai parte di una comunità impegnata a combattere le disuguaglianze con trasferimenti diretti di denaro. Ecco come facciamo:",
+		"connecting": "<b>Connessioni:</b> Mettiamo in contatto chi può aiutare con chi ha più bisogno.",
+		"solidarity": "<b>Solidarietà:</b> Siamo finanziati da persone come te, che di solito donano l'1% del loro reddito mensile.",
+		"technology": "<b>Tecnologia:</b> Abbiamo creato una <link>piattaforma 100% open-source</link> per gestire le donazioni e i pagamenti tramite Mobile Money alle persone in povertà.",
+		"achieved-title": "Che obiettivi abbiamo raggiunto finora?",
+		"achieved": "Dal 2020, abbiamo fatto <link>migliaia</link> di donazioni a persone bisognose. <highlight>Qual è stato l'impatto?</highlight>",
+		"recipients": "Sentiamo cosa dicono i destinatari:",
+		"quote": "Ho capito che non esiste una sola maniera per uscire dalla povertà. Ecco perché credo nell'importanza di dare alle persone la possibilità di scegliere il proprio percorso.",
+		"sign-off": "Da Ginevra con 💙",
+		"signer-role": "Comunicazione"
+	}
+}

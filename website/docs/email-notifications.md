@@ -233,6 +233,15 @@ page under admin that renders any type with fixtures in every language)
 and snapshot tests per type and language. Each email gets a web-view
 link to its archived copy (idea from #174).
 
+Built so far: the _letter_ layout (`src/emails/letter-layout.tsx`) and
+the first newsletter welcome email in four languages, previewed under
+Admin › Emails with a language switch. Types other than staff types take
+`to: { contactId }` (email and language from the contact, English when
+the contact has none of the four) or `to: { email, language }`. The log
+stores `language` and `bodyHtml`. Marketing emails refuse to send until
+their unsubscribe links come from a SendGrid unsubscribe group. There is
+no `email:dev` server; the portal preview replaces it.
+
 ### 3.6 Sequences
 
 A sequence is a list of `{ type, delay, condition }` (for example
@@ -302,7 +311,9 @@ Small steps, each shippable on its own:
 Steps 1 to 3 and the email catalog of step 5 are implemented in the
 first pull request (only staff types so far; the per-type receiver
 variables stay until a settings page replaces them). Certificate ready
-(#3346) moves onto the new path when that PR is rebased.
+(#3346) moves onto the new path when that PR is rebased. Step 4 has
+started: receivers with a language, the letter layout and the first
+welcome email (see 3.5); the staff emails stay plain text for now.
 
 1. **Foundation with the existing emails.** Registry,
    `sendNotification`, `SentEmail` columns, idempotency key. Move
