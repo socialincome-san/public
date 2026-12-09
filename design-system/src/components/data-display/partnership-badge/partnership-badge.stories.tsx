@@ -36,6 +36,14 @@ export const Abbreviation: Story = {
 	},
 };
 
+export const WithCount: Story = {
+	args: {
+		href: undefined,
+		count: 3,
+		countLabel: '3 volunteers',
+	},
+};
+
 export const WithoutLink: Story = {
 	args: {
 		href: undefined,

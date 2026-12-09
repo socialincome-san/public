@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { Badge } from '../badge/badge';
 
 type PartnershipBadgeProps = {
 	name: string;
@@ -10,6 +11,10 @@ type PartnershipBadgeProps = {
 	logoSrc?: string;
 	// Leave empty when the logo only repeats the name next to it
 	logoAlt?: string;
+	// A small number after the name, e.g. how many people belong to it
+	count?: number;
+	// Read out instead of the bare number and shown on hover, e.g. "3 volunteers"
+	countLabel?: string;
 	// Read out after the name of a linked badge, e.g. "(opens in a new tab)"
 	externalLinkLabel?: string;
 };
@@ -17,7 +22,16 @@ type PartnershipBadgeProps = {
 const badgeClassName =
 	'border-border bg-muted inline-flex h-12 shrink-0 items-center gap-2.5 rounded-full border py-0 pr-4 pl-3 shadow-sm';
 
-export const PartnershipBadge = ({ name, title, href, logoSrc, logoAlt, externalLinkLabel }: PartnershipBadgeProps) => {
+export const PartnershipBadge = ({
+	name,
+	title,
+	href,
+	logoSrc,
+	logoAlt,
+	count,
+	countLabel,
+	externalLinkLabel,
+}: PartnershipBadgeProps) => {
 	const content = (
 		<>
 			{logoSrc && (
@@ -26,6 +40,12 @@ export const PartnershipBadge = ({ name, title, href, logoSrc, logoAlt, external
 				</span>
 			)}
 			<span className="text-foreground text-sm leading-5 font-medium whitespace-nowrap">{name}</span>
+			{count === undefined ? null : (
+				<Badge variant="tint" size="sm" title={countLabel}>
+					<span aria-hidden={countLabel ? true : undefined}>{count}</span>
+					{countLabel ? <span className="sr-only">{countLabel}</span> : null}
+				</Badge>
+			)}
 		</>
 	);
 
@@ -35,8 +55,8 @@ export const PartnershipBadge = ({ name, title, href, logoSrc, logoAlt, external
 			{externalLinkLabel ? <span className="sr-only"> {externalLinkLabel}</span> : null}
 		</Link>
 	) : (
-		<span title={title} className={badgeClassName}>
+		<div title={title} className={badgeClassName}>
 			{content}
-		</span>
+		</div>
 	);
 };

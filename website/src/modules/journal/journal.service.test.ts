@@ -292,6 +292,22 @@ describe('getJournalPersonPageData', () => {
 		expect(result.success && result.data.otherPersons.map((person) => person.uuid)).toEqual(['same-circle', 'other-circle']);
 	});
 
+	test('counts the active and former volunteers linked to a university', async () => {
+		mockGetAllPersons.mockResolvedValue({
+			success: true,
+			data: [
+				volunteer('author-1', [], { universities: ['eth', 'hsg'] }),
+				volunteer('former', [], { volunteerStatus: 'inactive', universities: ['eth'] }),
+				volunteer('guest-author', [], { volunteerStatus: '', universities: ['eth'] }),
+				volunteer('none', []),
+			],
+		});
+
+		const result = await getJournalPersonPageData({ lang: 'en', currency: 'CHF', slug: 'ada' });
+
+		expect(result.success && result.data.universityVolunteerCounts).toEqual({ eth: 2, hsg: 1 });
+	});
+
 	test('resolves articles, option labels and pagination', async () => {
 		const result = await getJournalPersonPageData({
 			lang: 'de',

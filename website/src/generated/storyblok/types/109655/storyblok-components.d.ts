@@ -835,6 +835,7 @@ export interface Page {
     | LocalPartnerGrid
     | PeoplePill
     | SelectionFunnel
+    | UniversityGrid
   )[];
   communityEnabled?: boolean;
   communityContributors?: CommunityContributorGroup[];
@@ -1448,12 +1449,22 @@ export interface University {
   name: string;
   shortName?: string;
   logo?: StoryblokAsset;
+  logoIcon?: StoryblokAsset;
   country?: number | string;
   city?: string;
   latitude?: string;
   longitude?: string;
   url?: Exclude<StoryblokMultilink, {linktype?: "email"} | {linktype?: "asset"}>;
   component: "university";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
+export interface UniversityGrid {
+  marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  component: "universityGrid";
   _uid: string;
   _editable?: string | undefined;
   [k: string]: unknown;

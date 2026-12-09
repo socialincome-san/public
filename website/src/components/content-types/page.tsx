@@ -54,6 +54,7 @@ import { TransparencyCountriesBlock } from '@/components/content-blocks/transpar
 import { TransparencySummaryBlock } from '@/components/content-blocks/transparency-summary-block';
 import { TwoColumnBlock } from '@/components/content-blocks/two-column';
 import { TwoColumnTextBlock } from '@/components/content-blocks/two-column-text';
+import { UniversityGridBlock } from '@/components/content-blocks/university-grid';
 import { VideoCarouselBlock } from '@/components/content-blocks/video-carousel';
 import { VideoTextBlock } from '@/components/content-blocks/video-text';
 import { NewsletterSignup } from '@/components/newsletter/newsletter-signup';
@@ -212,6 +213,8 @@ const renderPageBlock = (
 		}
 		case 'twoColumnText':
 			return <TwoColumnTextBlock blok={block} />;
+		case 'universityGrid':
+			return <UniversityGridBlock blok={block} lang={lang} currency={currency} searchParams={searchParams} />;
 		case 'videoCarousel':
 			return <VideoCarouselBlock blok={block} />;
 		case 'videoText':

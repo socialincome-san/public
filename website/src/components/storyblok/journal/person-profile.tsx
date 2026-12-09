@@ -40,6 +40,7 @@ type Props = Pick<
 	| 'roleLabels'
 	| 'circleLabels'
 	| 'workStyleLabels'
+	| 'universityVolunteerCounts'
 > & {
 	lang: string;
 	currency: WebsiteCurrency;
@@ -72,6 +73,7 @@ export const PersonProfile = ({
 	roleLabels,
 	circleLabels,
 	workStyleLabels,
+	universityVolunteerCounts,
 	todayMs,
 }: Props) => {
 	const t = useTranslations('website-journal');
@@ -115,13 +117,7 @@ export const PersonProfile = ({
 					bio={person.content.bio}
 					footer={
 						universities.length > 0 ? (
-							<PersonUniversities
-								label={t('person.universities')}
-								universities={universities}
-								externalLinkLabel={t('person.opens-in-new-tab')}
-								lang={lang}
-								currency={currency}
-							/>
+							<PersonUniversities universities={universities} volunteerCounts={universityVolunteerCounts} />
 						) : undefined
 					}
 				/>

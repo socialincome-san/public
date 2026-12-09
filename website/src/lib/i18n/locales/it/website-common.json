@@ -114,6 +114,18 @@
 		"assessment": "Valutazione dell’ONG condotta da <leadLink>{lead}</leadLink>",
 		"assessment-with-reviewer": "Valutazione dell’ONG condotta da <leadLink>{lead}</leadLink>, verificata da <reviewerLink>{reviewer}</reviewerLink>"
 	},
+	"universities-page": {
+		"empty": "Ancora nessuna università.",
+		"no-results": "Nessuna università corrisponde ai filtri selezionati.",
+		"load-error": "Impossibile caricare le università.",
+		"search-label": "Cerca università",
+		"search-placeholder": "Cerca",
+		"search-placeholder-count": "Cerca tra {count, plural, one {# università} other {# università}}",
+		"university-count": "{count, plural, one {# università} other {# università}}",
+		"all-countries": "Tutti i paesi ({count})",
+		"sort-name": "Nome A–Z",
+		"sort-volunteers": "Più volontari"
+	},
 	"downloads": {
 		"all-years": "Tutti gli anni ({count})",
 		"all-documents": "Tutti i documenti ({count})",

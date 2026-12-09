@@ -12,6 +12,7 @@ import type {
 	Person,
 	Program,
 	Tag,
+	University,
 } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { Result } from '@/lib/result';
 import { cacheResult } from '@/lib/result-cache';
@@ -121,6 +122,12 @@ export const getAllPersons = async (language: string): Promise<Result<ISbStoryDa
 	'use cache';
 
 	return withStoryblokCache(service.getAllPersons(language));
+};
+
+export const getUniversities = async (language: string): Promise<Result<ISbStoryData<University>[]>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getUniversities(language));
 };
 
 export const getDocuments = async (language: string): Promise<Result<ISbStoryData<Document>[]>> => {

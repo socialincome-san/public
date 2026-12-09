@@ -12,6 +12,7 @@ import type {
 	Person,
 	Program,
 	Tag,
+	University,
 } from '@/generated/storyblok/types/109655/storyblok-components';
 import { fetchStoryblokCampaignGlobals } from '@/integrations/storyblok/storyblok-campaign.integration';
 import {
@@ -69,6 +70,7 @@ const CONTENT_TYPE = {
 	localPartner: 'Local Partner',
 	person: 'person',
 	tag: 'tag',
+	university: 'university',
 } as const;
 const DEFAULT_PAGE_SIZE = 50;
 const CONTENT_FIELD = 'content';
@@ -245,6 +247,12 @@ export const getAllPersons = async (language: string): Promise<Result<ISbStoryDa
 	fetchStoryblokStories<ISbStoryData<Person>>({
 		...(await getStoryParams(language)),
 		content_type: CONTENT_TYPE.person,
+	});
+
+export const getUniversities = async (language: string): Promise<Result<ISbStoryData<University>[]>> =>
+	fetchStoryblokStories<ISbStoryData<University>>({
+		...(await getStoryParams(language)),
+		content_type: CONTENT_TYPE.university,
 	});
 
 export const getDocuments = async (language: string): Promise<Result<ISbStoryData<Document>[]>> =>
