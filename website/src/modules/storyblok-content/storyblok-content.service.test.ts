@@ -18,6 +18,7 @@ jest.mock('next/headers', () => ({
 
 import {
 	getArticle,
+	getArticleCountsByAuthorForDefaultLang,
 	getCountries,
 	getLatestArticlesByArticleType,
 	getLatestArticlesByTag,
@@ -45,6 +46,32 @@ describe('article by slug', () => {
 		mockFetchStoryblokStory.mockResolvedValue({ success: true, data: article });
 
 		expect(await getArticle('en', 'cash-works')).toEqual({ success: true, data: article });
+	});
+});
+
+describe('article counts by author', () => {
+	test('counts every article once for its author and each co-author', async () => {
+		mockFetchStoryblokStories.mockResolvedValue({
+			success: true,
+			data: [
+				{ content: { author: 'ana', coAuthors: ['ben'] } },
+				{ content: { author: 'ana', coAuthors: ['ana'] } },
+				{ content: { author: 'ben' } },
+			],
+		});
+
+		expect(await getArticleCountsByAuthorForDefaultLang()).toEqual({ success: true, data: { ana: 2, ben: 2 } });
+		expect(mockFetchStoryblokStories).toHaveBeenCalledWith(
+			expect.objectContaining({ language: 'en', content_type: 'article' }),
+		);
+	});
+
+	test('fails when Storyblok does', async () => {
+		mockFetchStoryblokStories.mockResolvedValue({ success: false, error: 'Could not fetch Storyblok stories' });
+
+		expect(await getArticleCountsByAuthorForDefaultLang()).toEqual(
+			expect.objectContaining({ success: false, error: 'Could not count Storyblok articles' }),
+		);
 	});
 });
 

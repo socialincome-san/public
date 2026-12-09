@@ -16,6 +16,8 @@ type Props = {
 	// Shows the "volunteering since" pill on the cards, counted up to this day.
 	volunteerDurationUntil?: number;
 	roleLabels?: Record<string, string>;
+	// By person uuid: shown next to the name in place of the role
+	cardLabels?: Record<string, string>;
 };
 
 type CardSizeConfig = {
@@ -41,6 +43,7 @@ export const PersonCardGrid = ({
 	linkToPersonPage = false,
 	volunteerDurationUntil,
 	roleLabels,
+	cardLabels,
 }: Props) => {
 	const { personCardSize, gridCols } = smallCards ? SMALL_CARDS : MEDIUM_CARDS;
 	const getHref = (person: ISbStoryData<Person>) =>
@@ -56,6 +59,7 @@ export const PersonCardGrid = ({
 						size={personCardSize}
 						volunteerDurationUntil={volunteerDurationUntil}
 						roleLabels={roleLabels}
+						label={cardLabels?.[person.uuid]}
 					/>
 				</li>
 			))}

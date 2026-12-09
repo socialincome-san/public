@@ -22,6 +22,8 @@ type Props = {
 	// Shows the "volunteering since" pill (on active volunteers with a start date), counted up to this day.
 	volunteerDurationUntil?: number;
 	roleLabels?: Record<string, string>;
+	// Shown next to the name in place of the role
+	label?: string;
 };
 
 type PersonCardTranslator = ReturnType<typeof useTranslations<'website-common'>>;
@@ -75,7 +77,7 @@ const getDurationLabels = (volunteerSince: string | undefined, lang: string, tod
 		: null;
 };
 
-export const PersonCard = ({ person, href, size = 'default', volunteerDurationUntil, roleLabels }: Props) => {
+export const PersonCard = ({ person, href, size = 'default', volunteerDurationUntil, roleLabels, label }: Props) => {
 	const t = useTranslations('website-common');
 	const lang = useLocale();
 	const { avatar, firstName, fullName, lastName, primaryRole, volunteerStatus, volunteerSince } = person.content;
@@ -84,7 +86,7 @@ export const PersonCard = ({ person, href, size = 'default', volunteerDurationUn
 		<DesignSystemPersonCard
 			firstName={firstName || fullName}
 			lastName={lastName}
-			roleLabel={getRoleLabel(primaryRole, roleLabels)}
+			label={label ?? getRoleLabel(primaryRole, roleLabels)}
 			image={
 				avatar?.filename
 					? {

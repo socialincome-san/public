@@ -9,7 +9,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'A team member card with portrait, name, role and an optional volunteering duration that shows the start date on hover.',
+					'A team member card with portrait, name, a label such as the role and an optional volunteering duration that shows the start date on hover.',
 			},
 		},
 	},
@@ -29,7 +29,7 @@ const meta = {
 	args: {
 		firstName: 'Aminata',
 		lastName: 'Kamara',
-		roleLabel: 'Program Lead',
+		label: 'Program Lead',
 		image: { src: '/assets/storybook/placeholder-portrait.svg', alt: 'Aminata Kamara' },
 		href: '#',
 		duration: { label: '3 years', since: 'Since Mar 4, 2023' },

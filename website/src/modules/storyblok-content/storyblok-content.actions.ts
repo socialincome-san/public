@@ -15,6 +15,7 @@ import type { ISbStoryData } from '@storyblok/js';
 import { revalidatePath } from 'next/cache';
 import {
 	getAllPersons,
+	getArticleCountsByAuthorForDefaultLang,
 	getCampaignBySlug,
 	getCampaigns,
 	getCircleLabels,
@@ -168,6 +169,9 @@ export const getPrimaryRoleLabelsAction = async (input: unknown): Promise<Result
 
 	return parsed.success ? getPrimaryRoleLabels(parsed.data) : resultFail('Invalid Storyblok language');
 };
+
+export const getArticleCountsByAuthorForDefaultLangAction = async (): Promise<Result<Record<string, number>>> =>
+	getArticleCountsByAuthorForDefaultLang();
 
 export const getCircleLabelsAction = async (input: unknown): Promise<Result<Record<string, string>>> => {
 	const parsed = storyblokLanguageSchema.safeParse(input);

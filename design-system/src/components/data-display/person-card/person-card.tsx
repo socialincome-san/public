@@ -16,18 +16,19 @@ type PersonCardDuration = {
 type PersonCardProps = {
 	firstName: string;
 	lastName?: string;
-	roleLabel?: string;
+	// The role, or whatever else says most about the person in this context
+	label?: string;
 	image?: PersonCardImage | null;
 	href?: string;
 	size?: 'default' | 'small' | 'compact';
-	// Hidden on compact cards, like the role
+	// Hidden on compact cards, like the label
 	duration?: PersonCardDuration | null;
 };
 
-export const PersonCard = ({ firstName, lastName, roleLabel, image, href, size = 'default', duration }: PersonCardProps) => {
+export const PersonCard = ({ firstName, lastName, label, image, href, size = 'default', duration }: PersonCardProps) => {
 	const isCompact = size === 'compact';
 	const isSmall = size === 'small' || isCompact;
-	const showRole = Boolean(roleLabel) && !isCompact;
+	const showLabel = Boolean(label) && !isCompact;
 
 	const card = (
 		<div
@@ -74,8 +75,8 @@ export const PersonCard = ({ firstName, lastName, roleLabel, image, href, size =
 					/>
 				</svg>
 			</div>
-			{/* Wrapping lets the role drop onto its own left-aligned line when the name needs the full
-			    width — otherwise a long last name is squeezed to a sliver and spills under the role. The card
+			{/* Wrapping lets the label drop onto its own left-aligned line when the name needs the full
+			    width — otherwise a long last name is squeezed to a sliver and spills under the label. The card
 			    stretches to its grid row and `mb-auto` parks the slack below, so wrapping never changes the
 			    card's height relative to its neighbours. */}
 			<div
@@ -102,9 +103,9 @@ export const PersonCard = ({ firstName, lastName, roleLabel, image, href, size =
 						</>
 					) : null}
 				</h3>
-				{showRole ? (
+				{showLabel ? (
 					<p className={cn('relative max-w-full shrink-0 truncate pb-1 leading-none', isSmall ? 'text-xs' : 'text-sm')}>
-						{roleLabel}
+						{label}
 					</p>
 				) : null}
 			</div>

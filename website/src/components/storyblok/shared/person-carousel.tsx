@@ -28,6 +28,8 @@ type Props = {
 	personLink?: { lang: string; currency: WebsiteCurrency };
 	size?: 'default' | 'small';
 	roleLabels?: Record<string, string>;
+	// By person uuid: shown next to the name in place of the role
+	cardLabels?: Record<string, string>;
 	// Shows the "volunteering since" pill on the cards, counted up to this day.
 	volunteerDurationUntil?: number;
 };
@@ -38,6 +40,7 @@ export const PersonCarousel = ({
 	personLink,
 	size = 'default',
 	roleLabels,
+	cardLabels,
 	volunteerDurationUntil,
 }: Props) => {
 	const hasSidebar = Boolean(sidebar?.title ?? sidebar?.heading ?? sidebar?.description);
@@ -67,6 +70,7 @@ export const PersonCarousel = ({
 									size={size}
 									href={personLink ? createWebsitePersonLink(person.slug, personLink.lang, personLink.currency) : undefined}
 									roleLabels={roleLabels}
+									label={cardLabels?.[person.uuid]}
 									volunteerDurationUntil={volunteerDurationUntil}
 								/>
 							</CarouselItem>

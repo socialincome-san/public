@@ -1,14 +1,24 @@
 import { blockMargins } from '@/components/content-blocks/block-margins';
 import { getStoryUuids } from '@/components/content-blocks/overview-grid.utils';
+import { pickPillCircle } from '@/components/content-blocks/people-pill.utils';
 import { PersonCardGrid } from '@/components/storyblok/shared/person-card-grid';
 import { PersonCarousel } from '@/components/storyblok/shared/person-carousel';
 import { PersonGridInteractive } from '@/components/storyblok/shared/person-grid-interactive';
 import type { Person, PersonGrid } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
-import { getPersonCircles, personHasRole, resolveStoryblokLink, toStringArray } from '@/lib/storyblok/storyblok-utils';
+import {
+	getOptionCode,
+	getPersonCircles,
+	personHasRole,
+	resolveStoryblokLink,
+	toStringArray,
+} from '@/lib/storyblok/storyblok-utils';
+import { toCountryCode } from '@/lib/types/country';
 import { getTodayMs } from '@/lib/utils/today';
 import {
 	getAllPersonsAction,
+	getArticleCountsByAuthorForDefaultLangAction,
+	getCircleLabelsAction,
 	getPersonsByCountryOfficeAction,
 	getPersonsByUuidsAction,
 	getPrimaryRoleLabelsAction,
@@ -18,6 +28,7 @@ import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/b
 import { SectionHeading } from '@socialincome/design-system/layout/section-heading/section-heading';
 import type { ISbStoryData } from '@storyblok/js';
 import { storyblokEditable } from '@storyblok/react';
+import { getTranslations } from 'next-intl/server';
 import NextLink from 'next/link';
 
 type Props = {
@@ -62,6 +73,8 @@ export const PersonGridBlock = async ({ blok, lang, currency }: Props) => {
 	const roleExcludeCodes = toStringArray(blok.roleExcludeFilter);
 	const circleCodes = toStringArray(blok.circleFilter);
 	const excludeCountryOfficeMembers = blok.excludeCountryOfficeMembers ?? false;
+	const journalAuthorsOnly = blok.journalAuthorsOnly ?? false;
+	const { cardText } = blok;
 
 	const statusFilter = blok.statusFilter ?? 'all';
 	const smallCards = blok.smallCards ?? false;
@@ -72,30 +85,39 @@ export const PersonGridBlock = async ({ blok, lang, currency }: Props) => {
 	const displayAsCarousel = blok.displayAsCarousel ?? false;
 	const isInteractive = !displayAsCarousel && (showSearch || showSort || showFilterPills);
 
-	const [personsResult, roleLabelsResult, todayMs] = await Promise.all([
-		manualUuids.length
-			? getPersonsByUuidsAction({ language: lang, values: manualUuids })
-			: countryOfficeCodes.length
-				? getPersonsByCountryOfficeAction({ language: lang, values: countryOfficeCodes })
-				: getAllPersonsAction(lang),
-		getPrimaryRoleLabelsAction(lang),
-		getTodayMs(),
-	]);
+	const [personsResult, roleLabelsResult, todayMs, articleCountsResult, circleLabelsResult, t, tCountries] =
+		await Promise.all([
+			manualUuids.length
+				? getPersonsByUuidsAction({ language: lang, values: manualUuids })
+				: countryOfficeCodes.length
+					? getPersonsByCountryOfficeAction({ language: lang, values: countryOfficeCodes })
+					: getAllPersonsAction(lang),
+			getPrimaryRoleLabelsAction(lang),
+			getTodayMs(),
+			journalAuthorsOnly || cardText === 'articles' ? getArticleCountsByAuthorForDefaultLangAction() : null,
+			cardText === 'circle' ? getCircleLabelsAction(lang) : null,
+			getTranslations('website-journal'),
+			getTranslations('countries'),
+		]);
 	const roleLabels = roleLabelsResult.success ? roleLabelsResult.data : {};
+	const articleCounts = articleCountsResult?.success ? articleCountsResult.data : {};
+	const circleLabels = circleLabelsResult?.success ? circleLabelsResult.data : {};
+	const getArticleCount = (person: ISbStoryData<Person>) => articleCounts[person.uuid] ?? 0;
 	// Exclusions run before everything else — manual picks, role/status filters and the interactive
 	// filter pills all work on this set, so a role excluded here can never surface.
 	const allPersons = (personsResult.success ? personsResult.data : []).filter(
 		(person) => !isRoleExcluded(person, roleExcludeCodes) && !(excludeCountryOfficeMembers && isCountryOfficeMember(person)),
 	);
 
-	// Manual picks bypass the role/status filters — an explicitly chosen person always shows up.
+	// Manual picks bypass the role/status/author filters — an explicitly chosen person always shows up.
 	const filteredPersons = manualUuids.length
 		? allPersons
 		: allPersons.filter(
 				(person) =>
 					matchesRoleFilter(person, roleFilterCodes) &&
 					matchesStatusFilter(person, statusFilter) &&
-					matchesCircleFilter(person, circleCodes, blok.circleMembership),
+					matchesCircleFilter(person, circleCodes, blok.circleMembership) &&
+					(!journalAuthorsOnly || getArticleCount(person) > 0),
 			);
 	const persons =
 		blok.sortBy === 'startDate'
@@ -106,6 +128,28 @@ export const PersonGridBlock = async ({ blok, lang, currency }: Props) => {
 		return null;
 	}
 
+	const getCardLabel = (person: ISbStoryData<Person>) => {
+		if (cardText === 'articles') {
+			const count = getArticleCount(person);
+
+			return count > 0 ? t('article.author-article-count', { count }) : '';
+		}
+		if (cardText === 'country') {
+			const code = toCountryCode(getOptionCode(person.content.country));
+
+			return code ? tCountries(code) : '';
+		}
+		const circle = pickPillCircle(getPersonCircles(person.content, circleLabels));
+		if (!circle) {
+			return '';
+		}
+
+		return circle.moreCount > 0 ? `${circle.label} +${circle.moreCount}` : circle.label;
+	};
+	const cardLabels =
+		!cardText || cardText === 'role'
+			? undefined
+			: Object.fromEntries(persons.map((person) => [person.uuid, getCardLabel(person)]));
 	const volunteerDurationUntil = blok.showVolunteerDuration ? todayMs : undefined;
 	const button = blok.button?.[0];
 	const buttonHref = button?.link ? resolveStoryblokLink(button.link, lang, currency) : null;
@@ -116,6 +160,7 @@ export const PersonGridBlock = async ({ blok, lang, currency }: Props) => {
 			personLink={linkToPersonPage ? { lang, currency } : undefined}
 			size={smallCards ? 'small' : 'default'}
 			roleLabels={roleLabels}
+			cardLabels={cardLabels}
 			volunteerDurationUntil={volunteerDurationUntil}
 		/>
 	) : isInteractive ? (
@@ -127,6 +172,7 @@ export const PersonGridBlock = async ({ blok, lang, currency }: Props) => {
 			linkToPersonPage={linkToPersonPage}
 			volunteerDurationUntil={volunteerDurationUntil}
 			roleLabels={roleLabels}
+			cardLabels={cardLabels}
 			showSearch={showSearch}
 			showSort={showSort}
 			showFilterPills={showFilterPills}
@@ -140,6 +186,7 @@ export const PersonGridBlock = async ({ blok, lang, currency }: Props) => {
 			linkToPersonPage={linkToPersonPage}
 			volunteerDurationUntil={volunteerDurationUntil}
 			roleLabels={roleLabels}
+			cardLabels={cardLabels}
 		/>
 	);
 

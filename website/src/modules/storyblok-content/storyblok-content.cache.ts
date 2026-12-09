@@ -69,6 +69,12 @@ export const getArticleCountByAuthorForDefaultLang = async (authorId: string): P
 	return withStoryblokCache(service.getArticleCountByAuthorForDefaultLang(authorId));
 };
 
+export const getArticleCountsByAuthorForDefaultLang = async (): Promise<Result<Record<string, number>>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getArticleCountsByAuthorForDefaultLang());
+};
+
 export const getPersonsByUuids = async (
 	language: string,
 	personUuids: string[],

@@ -951,8 +951,10 @@ export interface PersonGrid {
   countryOffice?: (number | string)[];
   roleExcludeFilter?: (number | string)[];
   excludeCountryOfficeMembers?: boolean;
+  journalAuthorsOnly?: boolean;
   linkToPersonPage?: boolean;
   smallCards?: boolean;
+  cardText?: "" | "role" | "articles" | "country" | "circle";
   displayAsCarousel?: boolean;
   sortBy?: "" | "default" | "startDate";
   showFilterPills?: boolean;

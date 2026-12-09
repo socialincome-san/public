@@ -166,6 +166,30 @@ export const getArticleCountByArticleTypeForDefaultLang = async (articleTypeId: 
 export const getArticleCountByAuthorForDefaultLang = async (authorId: string): Promise<Result<number>> =>
 	getArticleCount(articlesByAuthorFilter(authorId));
 
+// One request for everyone, where a count per person would be one request each
+export const getArticleCountsByAuthorForDefaultLang = async (): Promise<Result<Record<string, number>>> => {
+	const result = await fetchStoryblokStories<ISbStoryData<Article>>({
+		...(await getStoryParams(defaultLanguage)),
+		per_page: DEFAULT_PAGE_SIZE,
+		excluding_fields: EXCLUDED_FIELDS_FOR_COUNTING,
+		content_type: CONTENT_TYPE.article,
+	});
+	if (!result.success) {
+		return resultFail('Could not count Storyblok articles');
+	}
+
+	const counts: Record<string, number> = {};
+	for (const { content } of result.data) {
+		// Relations are not resolved here, so authors arrive as uuids
+		const authorUuids = [content.author, ...(content.coAuthors ?? [])].filter((author) => typeof author === 'string');
+		for (const uuid of new Set(authorUuids)) {
+			counts[uuid] = (counts[uuid] ?? 0) + 1;
+		}
+	}
+
+	return resultOk(counts);
+};
+
 export const getPersonsByUuids = async (
 	language: string,
 	personUuids: string[],
