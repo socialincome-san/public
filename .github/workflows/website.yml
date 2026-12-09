@@ -95,6 +95,10 @@ jobs:
   unit-test:
     name: "🧪 Website Unit Tests"
     runs-on: ubuntu-latest
+    # flakiness.io authenticates the test results' upload with GitHub OIDC
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -112,6 +116,10 @@ jobs:
     name: "📸 E2E Tests (${{ matrix.label }})"
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # flakiness.io authenticates the test results' upload with GitHub OIDC
+    permissions:
+      contents: read
+      id-token: write
     # Only the dependency scan gates installing; the other checks run in parallel
     needs:
       - safe-chain

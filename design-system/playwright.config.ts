@@ -18,8 +18,12 @@ export default defineConfig({
 	// Next to the spec: src/<group>/<name>/tests/__screenshots__/<story id>.png. One set, from the Linux browser.
 	snapshotPathTemplate: '{testFileDir}/__screenshots__/{arg}{ext}',
 	ignoreSnapshots: localBrowser && !ci,
-	// CI: blob for merging the shards' reports
-	reporter: ci ? [['list'], ['github'], ['blob']] : [['list'], ['html', { open: 'never' }]],
+	// CI: blob for merging the shards' reports. flakiness.io joins the shards' reports itself; it uploads only with
+	// credentials: CI's GitHub OIDC (id-token: write).
+	reporter: [
+		...(ci ? [['list'], ['github'], ['blob']] : [['list'], ['html', { open: 'never' }]]),
+		['@flakiness/playwright', { flakinessProject: 'Social-Income/public', outputFolder: 'flakiness-report/playwright' }],
+	],
 	use: {
 		baseURL: storybookUrl,
 		// Stops the animations driven by JavaScript or SVG, which `animations: 'disabled'` does not reach.

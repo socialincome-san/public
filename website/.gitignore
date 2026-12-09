@@ -51,6 +51,7 @@ src/generated/prisma
 /test-results/
 /playwright-report/
 /blob-report/
+/flakiness-report/
 /playwright/.cache/
 /playwright/.auth/
 
