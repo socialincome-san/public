@@ -124,6 +124,13 @@ describe('mail service', () => {
 			expect(mockSendSendgridEmail).not.toHaveBeenCalled();
 		});
 
+		test('sends once to a receiver listed twice', async () => {
+			process.env.CAMPAIGN_EDIT_NOTIFICATION_RECIPIENTS = 'one@example.com, one@example.com';
+
+			await expect(sendNotification(input)).resolves.toEqual({ success: true, data: { sent: 1, skipped: 0 } });
+			expect(mockSendSendgridEmail).toHaveBeenCalledTimes(1);
+		});
+
 		test('logs and sends one email per receiver, tagged with type and log id', async () => {
 			mockFindContactIdByEmail.mockImplementation((email: string) =>
 				Promise.resolve(email === 'one@example.com' ? { id: 'contact-1' } : null),

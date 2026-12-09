@@ -237,8 +237,9 @@ export type EmailCatalogEntry = EmailDescription & {
 	key: string;
 	status: 'live' | 'planned' | 'external';
 	source: string;
-	sentCount: number;
-	problemCount30Days: number;
+	// Null for emails other systems send: their log is not here.
+	sentCount: number | null;
+	problemCount30Days: number | null;
 	lastSentAt: Date | null;
 };
 

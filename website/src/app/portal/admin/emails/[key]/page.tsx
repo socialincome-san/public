@@ -62,7 +62,7 @@ const EmailDataLoader = async ({ params, searchParams }: EmailPageProps) => {
 					{ label: 'Audience', value: `${email.audience} · ${email.category}` },
 					{ label: 'Languages', badges: email.languages },
 					{ label: 'Receivers', value: receiversLabel(email) },
-					{ label: 'Sent', value: email.sentCount },
+					{ label: 'Sent', value: email.sentCount ?? 'Not tracked' },
 					{ label: 'Last sent', value: email.lastSentAt ? dateFormat.format(email.lastSentAt) : '—' },
 				]}
 				section={{ title: sectionTitle(email), content: <EmailDetailSection email={email} /> }}

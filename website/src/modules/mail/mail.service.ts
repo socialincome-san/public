@@ -209,11 +209,14 @@ export const getEmailCatalogDetail = async (userId: string, key: string): Promis
 	}
 };
 
-const getNotificationReceivers = (type: NotificationType): string[] =>
-	(process.env[notificationTypes[type].recipientsEnv] ?? '')
-		.split(',')
-		.map((recipient) => recipient.trim())
-		.filter(Boolean);
+const getNotificationReceivers = (type: NotificationType): string[] => [
+	...new Set(
+		(process.env[notificationTypes[type].recipientsEnv] ?? '')
+			.split(',')
+			.map((recipient) => recipient.trim())
+			.filter(Boolean),
+	),
+];
 
 const deliver = async (
 	input: SendNotificationInput,
@@ -316,8 +319,8 @@ const buildCatalog = async (): Promise<EmailCatalogEntry[]> => {
 	});
 	const other = otherEmails.map((email) => ({
 		...email,
-		sentCount: 0,
-		problemCount30Days: 0,
+		sentCount: null,
+		problemCount30Days: null,
 		lastSentAt: null,
 	}));
 

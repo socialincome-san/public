@@ -5,6 +5,10 @@ import { SortableHeader } from '@/components/data-table/elements/sortable-header
 import { TextCell } from '@/components/data-table/elements/text-cell';
 import type { ColumnDef } from '@/components/data-table/tanstack-table';
 import type { EmailCatalogEntry } from '@/modules/mail/mail.types';
+import { DataTableTextCell } from '@socialincome/design-system/data-display/data-table-cells/data-table-cells';
+
+// TextCell shows 0 as a dash. Only emails that are not logged here have no count.
+const CountCell = ({ count }: { count: number | null }) => <DataTableTextCell value={count === null ? '' : String(count)} />;
 
 export const makeEmailCatalogColumns = (): ColumnDef<EmailCatalogEntry>[] => [
 	{
@@ -46,12 +50,12 @@ export const makeEmailCatalogColumns = (): ColumnDef<EmailCatalogEntry>[] => [
 	{
 		accessorKey: 'sentCount',
 		header: (ctx) => <SortableHeader ctx={ctx}>Sent</SortableHeader>,
-		cell: (ctx) => <TextCell ctx={ctx} />,
+		cell: ({ row }) => <CountCell count={row.original.sentCount} />,
 	},
 	{
 		accessorKey: 'problemCount30Days',
 		header: (ctx) => <SortableHeader ctx={ctx}>Problems (30 days)</SortableHeader>,
-		cell: (ctx) => <TextCell ctx={ctx} />,
+		cell: ({ row }) => <CountCell count={row.original.problemCount30Days} />,
 	},
 	{
 		accessorKey: 'lastSentAt',
