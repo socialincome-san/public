@@ -285,13 +285,19 @@ const deliver = async (
 		return 'failed';
 	}
 
-	await mailRepository.updateSentEmail(sentEmailId, { providerMessageId: sendResult.data.messageId, sentAt: now });
-	// A webhook event may already have moved the status past sent.
-	await mailRepository.updateSentEmailStatusIfIn(sentEmailId, ['queued', 'failed'], {
-		status: 'sent',
-		errorMessage: null,
-		statusUpdatedAt: now,
-	});
+	try {
+		await mailRepository.updateSentEmail(sentEmailId, { providerMessageId: sendResult.data.messageId, sentAt: now });
+		// A webhook event may already have moved the status past sent.
+		await mailRepository.updateSentEmailStatusIfIn(sentEmailId, ['queued', 'failed'], {
+			status: 'sent',
+			errorMessage: null,
+			statusUpdatedAt: now,
+		});
+	} catch (error) {
+		// SendGrid accepted the email: reporting a failure would invite a rerun that sends it twice.
+		// The row stays queued until a webhook event for its sent_email_id moves it on.
+		console.error('Sent notification but could not log it', { type: input.type, sentEmailId, error });
+	}
 
 	return 'sent';
 };

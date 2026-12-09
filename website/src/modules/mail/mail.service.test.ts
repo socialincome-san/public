@@ -242,6 +242,17 @@ describe('mail service', () => {
 			);
 		});
 
+		test('reports an email SendGrid accepted as sent even when its log row cannot be updated', async () => {
+			const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+			mockUpdateSentEmail.mockRejectedValue(new Error('Database down'));
+
+			await expect(sendNotification(input)).resolves.toEqual({ success: true, data: { sent: 2, skipped: 0 } });
+			expect(consoleError).toHaveBeenCalledWith(
+				'Sent notification but could not log it',
+				expect.objectContaining({ type: 'campaign-edited', sentEmailId: 'email-1' }),
+			);
+		});
+
 		test('marks the log row as failed when SendGrid fails', async () => {
 			mockSendSendgridEmail.mockResolvedValue({ success: false, error: 'Could not send email' });
 

@@ -195,6 +195,17 @@ columns, backwards compatible:
 | `campaignId`, `contributionId`, …             | related entity, so the campaign view can query by foreign key                                                                                               |
 | `bodyHtml`, `errorMessage`, `statusUpdatedAt` | preview and troubleshooting                                                                                                                                 |
 
+Delivery is at least once. The idempotency key stops a second send once
+the row has a provider message ID or is sent or further along, and while
+it has been queued for less than 15 minutes. A failed row is sent again.
+Two gaps remain: SendGrid accepts an email but the request fails anyway
+(a timeout), and the database write after a send fails. The first marks
+the row failed and a retry sends it again. The second leaves the row
+queued without a provider message ID, but reports the email as sent, so
+nobody reruns it, and the next webhook event moves the row on. SendGrid
+has no idempotency key of its own to close these gaps, so contributor
+emails such as receipts must tolerate a rare duplicate.
+
 `contactId` is passed by the caller; matching by address stays the
 fallback. Writes go through a `*.repository.write.ts` only if the table
 becomes audited data; it is a log, so a plain repository is enough.
