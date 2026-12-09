@@ -88,6 +88,28 @@ export const WithAlternatives: Story = {
 	},
 };
 
+export const MobileMessage: Story = {
+	parameters: {
+		viewport: { defaultViewport: 'mobile1' },
+		docs: {
+			description: {
+				story:
+					'Phones can get a shorter message of their own and go without the button, so the bar stays low. A link in the message then leads on.',
+			},
+		},
+	},
+	args: {
+		mobileMessage: (
+			<>
+				Give by <strong>31 December</strong>. <a href="#campaign">Christmas campaign</a>
+			</>
+		),
+		action,
+		actionOnMobile: 'hidden',
+		dismiss: { label: 'Close announcement', onClick: fn() },
+	},
+};
+
 export const Mobile: Story = {
 	parameters: {
 		viewport: { defaultViewport: 'mobile1' },

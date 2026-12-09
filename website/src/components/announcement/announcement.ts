@@ -21,7 +21,10 @@ export type Announcement = {
 	id: string;
 	style: (typeof STYLES)[number];
 	text: AnnouncementTextSegment[];
+	// Takes the place of the text on phones
+	mobileText?: AnnouncementTextSegment[];
 	action?: AnnouncementAction;
+	hideActionOnMobile: boolean;
 	// Milliseconds since the epoch
 	startsAt?: number;
 	endsAt?: number;
@@ -110,16 +113,28 @@ const toAnnouncement = (
 	if (currencies.length > 0 && !currencies.includes(currency)) {
 		return undefined;
 	}
+	const plainText = storyblokRichtextToPlainText(text);
 	const defaultText = defaultBlok.text ? storyblokRichtextToPlainText(defaultBlok.text) : '';
+	const websiteBasePath = getWebsiteBasePath(lang, currency);
+
+	const mobilePlainText = blok.textMobile ? storyblokRichtextToPlainText(blok.textMobile) : '';
+	const defaultMobilePlainText = defaultBlok.textMobile ? storyblokRichtextToPlainText(defaultBlok.textMobile) : '';
+	// Storyblok fills an untranslated text for phones with the English one. Next to a translated text it would put
+	// English on the phones of a language that has its own text, so the translated text is shown there too.
+	const isMobileTextUntranslated = mobilePlainText === defaultMobilePlainText && plainText !== defaultText;
 
 	return {
 		id: createHash('sha256')
-			.update(`${defaultText || storyblokRichtextToPlainText(text)}\n${blok.start ?? ''}`)
+			.update(`${defaultText || plainText}\n${blok.start ?? ''}`)
 			.digest('hex')
 			.slice(0, 12),
 		style: STYLES.find((style) => style === blok.style) ?? 'info',
-		text: toTextSegments(text, getWebsiteBasePath(lang, currency)),
+		text: toTextSegments(text, websiteBasePath),
+		...(blok.textMobile && mobilePlainText && !isMobileTextUntranslated
+			? { mobileText: toTextSegments(blok.textMobile, websiteBasePath) }
+			: {}),
 		action: getAction(blok, lang, currency),
+		hideActionOnMobile: blok.hideButtonMobile === true,
 		startsAt: toTimestamp(blok.start),
 		endsAt: toTimestamp(blok.end),
 		dismissible: blok.dismissible !== false,
