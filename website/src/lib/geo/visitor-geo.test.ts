@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { getVisitorCountry, getVisitorLocation } from './visitor-geo';
+import { getDetectedCountry, getVisitorCountry, getVisitorLocation } from './visitor-geo';
 
 const request = (headers: Record<string, string>) => new NextRequest('https://socialincome.org/', { headers });
 
@@ -19,6 +19,12 @@ describe('getVisitorCountry', () => {
 
 	test('ignores an invalid chosen country', () => {
 		expect(getVisitorCountry(request({ cookie: 'si_country=XX', 'x-vercel-ip-country': 'CH' }))).toBe('CH');
+	});
+});
+
+describe('getDetectedCountry', () => {
+	test('returns the geo-IP country, whatever country was chosen', () => {
+		expect(getDetectedCountry(request({ cookie: 'si_country=DE', 'x-vercel-ip-country': 'CH' }).headers)).toBe('CH');
 	});
 });
 
