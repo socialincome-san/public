@@ -58,12 +58,16 @@ export const getEmailCatalogDetail = async (
 		const receivers = isStaffEmail ? parseCommaSeparatedList(process.env[definition.recipientsEnv]) : [];
 		const previewLanguage = definition.languages.find((candidate) => candidate === language) ?? definition.languages[0];
 		const renderResult = await renderNotification(notificationSamples[key], previewLanguage, 'preview');
+		const from =
+			'sender' in definition
+				? `${definition.sender.name} <${definition.sender.email}>`
+				: (process.env.SENDGRID_FROM_EMAIL?.trim() ?? '');
 
 		return resultOk({
 			...entry,
 			receivers,
 			preview: renderResult.success
-				? toPreview(renderResult.data, previewLanguage, isStaffEmail ? receivers : [sampleReceiver])
+				? toPreview(renderResult.data, previewLanguage, from, isStaffEmail ? receivers : [sampleReceiver])
 				: null,
 			previewError: renderResult.success ? null : renderResult.error,
 		});
@@ -126,8 +130,8 @@ const buildCatalog = async (): Promise<EmailCatalogEntry[]> => {
 
 const isNotificationType = (key: string): key is NotificationType => Object.hasOwn(notificationTypes, key);
 
-const toPreview = (email: RenderedEmail, language: EmailLanguage, receivers: string[]): EmailPreview => ({
-	from: process.env.SENDGRID_FROM_EMAIL?.trim() ?? '',
+const toPreview = (email: RenderedEmail, language: EmailLanguage, from: string, receivers: string[]): EmailPreview => ({
+	from,
 	to: receivers.join(', '),
 	subject: email.subject,
 	body: email.text,
@@ -211,10 +215,10 @@ const notificationSamples: { [Type in NotificationType]: Extract<NotificationCon
 			hadUnpublishedChanges: false,
 		},
 	},
-	'newsletter-welcome-1': {
-		type: 'newsletter-welcome-1',
-		data: { firstName: 'Lea' },
-	},
+	'newsletter-welcome-1': { type: 'newsletter-welcome-1', data: { firstName: 'Lea' } },
+	'newsletter-welcome-2': { type: 'newsletter-welcome-2', data: { firstName: 'Lea' } },
+	'newsletter-welcome-3': { type: 'newsletter-welcome-3', data: { firstName: 'Lea' } },
+	'newsletter-welcome-4': { type: 'newsletter-welcome-4', data: { firstName: 'Lea' } },
 };
 
 const sampleReceiver = 'lea@example.com';

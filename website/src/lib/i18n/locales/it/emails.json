@@ -4,6 +4,12 @@
 		"preferences": "Preferenze",
 		"unsubscribe": "Annulla iscrizione"
 	},
+	"newsletter-welcome": {
+		"greeting": "Ciao {name},",
+		"greeting-without-name": "Ciao a te,",
+		"sign-off": "Da Ginevra con 💙",
+		"signer-role": "Comunicazione"
+	},
 	"newsletter-welcome-1": {
 		"subject": "Benvenuto {name} | Social Income",
 		"subject-without-name": "Benvenuto in Social Income",
@@ -11,8 +17,6 @@
 		"preview-without-name": "Ciao a te, ora fai parte di una comunità impegnata a combattere le disuguaglianze con trasferimenti diretti di denaro.",
 		"title": "Da persona a persona. Da telefono a telefono.",
 		"series-note": "<b>Benvenuto!</b> Questa è la prima di quattro email che spiegano il nostro lavoro e il nostro impatto. <link>Puoi annullare l'iscrizione in qualsiasi momento.</link>",
-		"greeting": "Ciao {name},",
-		"greeting-without-name": "Ciao a te,",
 		"intro": "Ora fai parte di una comunità impegnata a combattere le disuguaglianze con trasferimenti diretti di denaro. Ecco come facciamo:",
 		"connecting": "<b>Connessioni:</b> Mettiamo in contatto chi può aiutare con chi ha più bisogno.",
 		"solidarity": "<b>Solidarietà:</b> Siamo finanziati da persone come te, che di solito donano l'1% del loro reddito mensile.",
@@ -21,8 +25,54 @@
 		"achieved": "Dal 2020, abbiamo fatto <link>migliaia</link> di donazioni a persone bisognose. <highlight>Qual è stato l'impatto?</highlight>",
 		"recipients": "Sentiamo cosa dicono i destinatari:",
 		"video-alt": "Guarda il video con i destinatari di Social Income",
-		"quote": "Ho capito che non esiste una sola maniera per uscire dalla povertà. Ecco perché credo nell'importanza di dare alle persone la possibilità di scegliere il proprio percorso.",
-		"sign-off": "Da Ginevra con 💙",
-		"signer-role": "Comunicazione"
+		"quote": "Ho capito che non esiste una sola maniera per uscire dalla povertà. Ecco perché credo nell'importanza di dare alle persone la possibilità di scegliere il proprio percorso."
+	},
+	"newsletter-welcome-2": {
+		"subject": "Se non lo facciamo noi, chi lo farà?",
+		"preview": "Ciao {name}, lasciami dare quattro risposte molto personali sul perché dovremmo aiutare le persone in povertà.",
+		"preview-without-name": "Ciao a te, lasciami dare quattro risposte molto personali sul perché dovremmo aiutare le persone in povertà.",
+		"title": "Agire contro la povertà. Se non lo facciamo noi, chi lo farà?",
+		"question": "Dovremmo aiutare chi vive in povertà? <highlight>Ecco alcune motivazioni personali:</highlight>",
+		"born-lucky": "<b>Nata fortunata:</b> Sono partita avvantaggiata nella vita semplicemente perché sono nata in Svizzera.",
+		"dare-to-care": "<b>Il coraggio di agire:</b> Essere consapevoli della povertà globale senza fare nulla non aiuta nessuno a uscirne.",
+		"now-not-later": "<b>Adesso, non più tardi:</b> Spesso troviamo scuse per non agire, perché è più facile non fare nulla. Cambiamo questo atteggiamento.",
+		"self-fulfillment": "<b>Soddisfazione personale:</b> Aiutare gli altri porta inaspettatamente gioia nella nostra vita.",
+		"in-short": "In sintesi: non lasciamo <b>che le persone rimangano in difficoltà</b> se abbiamo i mezzi per aiutarle.",
+		"website-alt": "Visita il sito di Social Income",
+		"involved-title": "Come ho iniziato?",
+		"involved": "Nel gennaio 2021 ho cominciato a donare $33 al mese, l’1% del mio stipendio da stagista presso il governo svizzero. Con l’aumento del mio stipendio, sono aumentate anche le mie donazioni.",
+		"insignificant": "<highlight>Pensi che la mia donazione sia insignificante?</highlight> Ripensaci. In un paese dove il reddito medio mensile è di $40, fa davvero la differenza. <source>Fonte: Banca Mondiale</source>"
+	},
+	"newsletter-welcome-3": {
+		"subject": "La trasparenza crea fiducia.",
+		"preview": "Ciao {name}, ti puoi fidare di noi? Conosci le persone che formano parte di Social Income.",
+		"preview-without-name": "Ciao a te, ti puoi fidare di noi? Conosci le persone che formano parte di Social Income.",
+		"title": "La trasparenza crea fiducia. La fiducia genera solidarietà.",
+		"trust": "Donare significa avere fiducia, soprattutto nelle <highlight>persone che gestiscono l'ONG</highlight> e nella loro capacità di operare con trasparenza ed efficienza.",
+		"finances": "Per guadagnare la tua fiducia, da tempo pubblichiamo <link>le nostre finanze in tempo reale</link>.",
+		"present-title": "Permettimi di presentarti",
+		"field-workers": "Prima di tutto, le nostre insostituibili operatrici sul campo in Sierra Leone, <link>Mabel e Mariatu</link>, che sono in contatto con ogni beneficiario e si dedicano <b>ad aiutarli a uscire dalla povertà.</b>",
+		"team-alt": "Ritratti del team in Sierra Leone",
+		"volunteers": "Poi ci sono i nostri <link>volontari sparsi per il mondo</link>—che si occupano di comunicazione, programmazione e raccolta fondi <highlight>da ogni angolo del pianeta.</highlight> Tutti noi crediamo che aiutare chi è in difficoltà sia una responsabilità sociale.",
+		"volunteers-alt": "Ritratti dei volontari internazionali",
+		"volunteer-hours": "<highlight>Oltre 3000 ore di lavoro volontario all'anno</highlight> ci aiutano a mantenere bassi i costi, che puoi vedere dettagliati nella nostra <link>pagina dedicata alla trasparenza</link>. Questo è il modo in cui massimizziamo l'importo delle tue donazioni destinate ai beneficiari.",
+		"skills-title": "Le tue competenze sono importanti",
+		"skills": "Ti piacerebbe far parte del nostro team? <link>Fammi sapere</link> come le tue competenze potrebbero aiutarci <highlight>a sollevare ancora più persone dalla povertà.</highlight>"
+	},
+	"newsletter-welcome-4": {
+		"subject": "Se non ora, quando?",
+		"preview": "Ciao {name}, essere informati non è sufficiente per fare la differenza. Bisogna agire per tirare le persone fuori dalla povertà.",
+		"preview-without-name": "Ciao a te, essere informati non è sufficiente per fare la differenza. Bisogna agire per tirare le persone fuori dalla povertà.",
+		"title": "Se non ora, quando? Unisciti a noi, {name}.",
+		"title-without-name": "Se non ora, quando? Unisciti a noi oggi.",
+		"option": "Avremmo potuto scegliere di non fare nulla, <highlight>ma abbiamo deciso di agire.</highlight>",
+		"social-income": "<highlight>Social Income è un nuovo modo di combattere la povertà</highlight> nel Sud del mondo, creando un cambiamento reale, da persona a persona.",
+		"action-title": "Agisci oggi stesso",
+		"action": "Ci assicureremo che la tua donazione arrivi <highlight>a chi ne ha più bisogno.</highlight> Per concentrarci al meglio sulla nostra missione e ridurre i costi di raccolta fondi, ti suggeriamo di donare l'1% del tuo reddito come donazione ricorrente. Puoi annullarla in qualsiasi momento.",
+		"donate": "Fai una donazione",
+		"payment-alt": "Metodi di pagamento",
+		"video-title": "Spiegato in 81 secondi",
+		"video": "Pensa a cosa cambierebbe se donassi l'1% del tuo reddito ogni mese. <highlight>Probabilmente poco per te.</highlight> La tua vita continuerebbe come sempre. Ma per chi riceve il Social Income, l'impatto sarebbe enorme, <highlight>cambiando letteralmente la loro vita.</highlight> <link>Guarda il video</link>",
+		"video-alt": "Guarda il video che spiega Social Income"
 	}
 }

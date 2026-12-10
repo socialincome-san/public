@@ -5,6 +5,7 @@ import {
 } from '@/integrations/sendgrid/sendgrid-events.integration';
 import { sendSendgridEmail } from '@/integrations/sendgrid/sendgrid-mail.integration';
 import { resultFail, resultOk, type Result } from '@/lib/result';
+import { sendSlackAlert } from '@/lib/utils/slack-alert';
 import { parseCommaSeparatedList } from '@/lib/utils/string-utils';
 import { isAdmin } from '@/modules/users/user.service';
 import { renderNotification } from './mail-templates.service';
@@ -29,11 +30,17 @@ type Receiver = {
 	contactId?: string;
 };
 
+type Sender = {
+	email: string;
+	name?: string;
+	unsubscribeGroupId?: number;
+};
+
 export const sendNotification = async (input: SendNotificationInput): Promise<Result<SendNotificationResult>> => {
 	try {
-		const from = process.env.SENDGRID_FROM_EMAIL?.trim();
-		if (!process.env.SENDGRID_API_KEY?.trim() || !from) {
-			return resultFail('Missing required SendGrid environment variables');
+		const senderResult = resolveSender(input);
+		if (!senderResult.success) {
+			return resultFail(senderResult.error);
 		}
 
 		const receiversResult = await resolveReceivers(input);
@@ -51,7 +58,9 @@ export const sendNotification = async (input: SendNotificationInput): Promise<Re
 		}
 
 		// Settle every delivery before returning, so the runtime does not stop one that is still sending.
-		const settled = await Promise.allSettled(deliveries.map(({ receiver, email }) => deliver(input, email, from, receiver)));
+		const settled = await Promise.allSettled(
+			deliveries.map(({ receiver, email }) => deliver(input, email, senderResult.data, receiver)),
+		);
 		const outcomes = settled.map((outcome) => {
 			if (outcome.status === 'fulfilled') {
 				return outcome.value;
@@ -163,6 +172,27 @@ export const getPaginatedSentEmailTableView = async (
 	}
 };
 
+const resolveSender = (input: SendNotificationInput): Result<Sender> => {
+	const definition = notificationTypes[input.type];
+	const defaultFrom = process.env.SENDGRID_FROM_EMAIL?.trim();
+	if (!process.env.SENDGRID_API_KEY?.trim() || !defaultFrom) {
+		return resultFail('Missing required SendGrid environment variables');
+	}
+	if (!('unsubscribeGroupEnv' in definition)) {
+		return resultOk({ email: defaultFrom });
+	}
+
+	// Without the group, SendGrid leaves the unsubscribe links empty and ignores who unsubscribed.
+	const unsubscribeGroupId = Number(process.env[definition.unsubscribeGroupEnv]);
+	if (!Number.isInteger(unsubscribeGroupId) || unsubscribeGroupId <= 0) {
+		sendSlackAlert(`Did not send ${input.type}: ${definition.unsubscribeGroupEnv} is not a SendGrid unsubscribe group id`);
+
+		return resultFail('Unsubscribe group not set');
+	}
+
+	return resultOk({ ...definition.sender, unsubscribeGroupId });
+};
+
 const resolveReceivers = async (input: SendNotificationInput): Promise<Result<Receiver[]>> => {
 	if (!('to' in input)) {
 		const emails = parseCommaSeparatedList(process.env[notificationTypes[input.type].recipientsEnv]);
@@ -197,14 +227,14 @@ const toEmailLanguage = (language: string | null): EmailLanguage =>
 const deliver = async (
 	input: SendNotificationInput,
 	email: RenderedEmail,
-	from: string,
+	sender: Sender,
 	receiver: Receiver,
 ): Promise<'sent' | 'skipped' | 'failed'> => {
 	const toEmail = receiver.email;
 	const idempotencyKey = input.idempotencyKey ? `${input.idempotencyKey}:${toEmail}` : null;
 	const existing = idempotencyKey ? await mailRepository.findSentEmailByIdempotencyKey(idempotencyKey) : null;
 	const logContent = {
-		fromEmail: from,
+		fromEmail: sender.email,
 		subject: email.subject,
 		body: email.text,
 		bodyHtml: email.html ?? null,
@@ -240,13 +270,15 @@ const deliver = async (
 
 	const sendResult = await sendSendgridEmail({
 		to: toEmail,
-		from,
+		from: sender.email,
+		fromName: sender.name,
 		subject: email.subject,
 		text: email.text,
 		html: email.html,
 		template: email.template,
 		categories: [notificationTypes[input.type].category, input.type],
 		customArgs: { sent_email_id: sentEmailId },
+		unsubscribeGroupId: sender.unsubscribeGroupId,
 	});
 	const now = new Date();
 	if (!sendResult.success) {

@@ -1,4 +1,7 @@
 import { renderNewsletterWelcome1 } from '@/emails/newsletter-welcome-1';
+import { renderNewsletterWelcome2 } from '@/emails/newsletter-welcome-2';
+import { renderNewsletterWelcome3 } from '@/emails/newsletter-welcome-3';
+import { renderNewsletterWelcome4 } from '@/emails/newsletter-welcome-4';
 import { campaignSubmissionConfig } from '@/lib/campaign-submission';
 import { loadMessages } from '@/lib/i18n/messages';
 import { defaultCurrency, defaultLanguage } from '@/lib/i18n/utils';
@@ -34,31 +37,50 @@ export const renderNotification = async (
 			return resultOk(renderCampaignCreated(content.data));
 		case 'campaign-edited':
 			return resultOk(renderCampaignEdited(content.data));
-		case 'newsletter-welcome-1': {
-			// Marketing emails need working unsubscribe links, which come with the SendGrid unsubscribe group.
-			if (purpose === 'send') {
-				return resultFail('Unsubscribe links are not set up for this email');
-			}
-
+		case 'newsletter-welcome-1':
+		case 'newsletter-welcome-2':
+		case 'newsletter-welcome-3':
+		case 'newsletter-welcome-4':
 			try {
 				const messages = await loadMessages(language);
+				const email = await newsletterWelcomeRenderers[content.type]({
+					language,
+					messages,
+					firstName: content.data.firstName,
+					unsubscribe: purpose === 'send' ? sendgridUnsubscribeMarkers : { preferencesUrl: '#', unsubscribeUrl: '#' },
+				});
 
 				return resultOk(
-					await renderNewsletterWelcome1({
-						language,
-						messages,
-						firstName: content.data.firstName,
-						unsubscribe: { preferencesUrl: '#', unsubscribeUrl: '#' },
-					}),
+					purpose === 'send'
+						? { ...email, html: withSendgridUnsubscribeLinks(email.html), text: withSendgridUnsubscribeLinks(email.text) }
+						: email,
 				);
 			} catch (error) {
 				console.error('Could not render email', { type: content.type, language, error });
 
 				return resultFail('Could not render email');
 			}
-		}
 	}
 };
+
+const newsletterWelcomeRenderers = {
+	'newsletter-welcome-1': renderNewsletterWelcome1,
+	'newsletter-welcome-2': renderNewsletterWelcome2,
+	'newsletter-welcome-3': renderNewsletterWelcome3,
+	'newsletter-welcome-4': renderNewsletterWelcome4,
+};
+
+// React escapes < and > in href, so the templates render these markers and
+// the SendGrid substitution tags replace them in the finished email.
+const sendgridUnsubscribeMarkers = {
+	preferencesUrl: 'https://unsubscribe.invalid/preferences',
+	unsubscribeUrl: 'https://unsubscribe.invalid/group',
+};
+
+const withSendgridUnsubscribeLinks = (content: string) =>
+	content
+		.replaceAll(sendgridUnsubscribeMarkers.preferencesUrl, '<%asm_preferences_raw_url%>')
+		.replaceAll(sendgridUnsubscribeMarkers.unsubscribeUrl, '<%asm_group_unsubscribe_raw_url%>');
 
 const renderCampaignCreated = (campaign: CampaignCreatedEmailData): RenderedEmail => ({
 	subject: `Campaign created: ${campaign.title}`,

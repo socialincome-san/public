@@ -22,8 +22,8 @@ confirm with the team (lives outside the repository).
 | Campaign created                      | —                                                                                                                                                                         | —                                                          | No email exists; staff learn about new campaigns elsewhere ❓                                                                                                                                  | —                                          | —                                                                       | missing                                                             |
 | Donation certificate ready            | Vercel cron, daily in January (`/api/v1/donation-certificates/annual-email`)                                                                                              | Contributors with a certificate for last year              | `sendMail`, plain text                                                                                                                                                                         | Yes; dedupe by recipient + subject         | en                                                                      | 🔵 PR [#3346](https://github.com/socialincome-san/public/pull/3346) |
 | Magic login link                      | Login form in the browser (`src/components/login/send-magic-login-link.ts`)                                                                                               | Contributors, portal and partner users                     | Firebase Auth client SDK `sendSignInLinkToEmail`, Firebase Console template ❓                                                                                                                 | No                                         | Firebase default copy ❓                                                | 🟢; branded version planned in #3144                                |
-| Welcome series 1–4                    | SendGrid Automations "Welcome Series (EN/DE/FR)", entered once via segments "Welcome Automation EN/DE/FR": `contributor = 'no'`, language, created after June/August 2024 | New newsletter contacts that are not marked as contributor | SendGrid Marketing, sender Aurélie, day 0, 4, 8, 12, suppression group "Welcome Emails", category `welcome`. Repo HTML in `website/emails/transactional/welcome-*` is a copy (in sync unknown) | No                                         | de, en, fr (no Italian automation, although `welcome-*-it.html` exists) | 🟢 all three re-published 16 Nov 2026                               |
-| Donor welcome series                  | SendGrid Automation "Donor Welcome Series", entry segment matches one test address                                                                                        | Contributors (planned)                                     | SendGrid Marketing; day 0, 2, 5, 31: "Your donation is already on its way", "Five principles, one honest model", "There is never just one route out of poverty", "If not now, when?"           | No                                         | en                                                                      | draft in SendGrid, not in the repo                                  |
+| Welcome series 1–4                    | SendGrid Automations "Welcome Series (EN/DE/FR)", entered once via segments "Welcome Automation EN/DE/FR": `contributor = 'no'`, language, created after June/August 2024 | New newsletter contacts that are not marked as contributor | SendGrid Marketing, sender Aurélie, day 0, 4, 8, 12, suppression group "Welcome Emails", category `welcome`. Repo HTML in `website/emails/transactional/welcome-*` is a copy (in sync unknown) | No                                         | de, en, fr (no Italian automation, although `welcome-*-it.html` exists) | 🟠 all three paused on purpose since 24 Nov 2026, see below         |
+| Donor welcome series                  | SendGrid Automation "Donor Welcome Series", entry segment matches one test address                                                                                        | Contributors (planned)                                     | SendGrid Marketing; day 0, 2, 5, 31: "Your donation is already on its way", "Five principles, one honest model", "There is never just one route out of poverty", "If not now, when?"           | No                                         | en                                                                      | draft in SendGrid by Lea, never activated, not in the repo          |
 | First payout confirmation             | Legacy Firebase cron on the 16th (not in this repository any more)                                                                                                        | Contributors, about one month after the first donation     | SendGrid dynamic templates "First payout email (de/en)", last edited April 2024; HTML in `website/emails/transactional/payout-email-*` (de, en, fr, it)                                        | No                                         | de, en in SendGrid                                                      | 🟠 per #3356 and #1574                                              |
 | Fundraiser start / end / thanks       | Unknown; no code references them                                                                                                                                          | Campaign creators or donors ❓                             | SendGrid dynamic templates "Fundraiser start (en)", "Fundraiser end (en)", "Fundraiser thanks for donation (en)", created Nov–Dec 2024                                                         | No                                         | en                                                                      | ❓ probably unused                                                  |
 | Monthly newsletter                    | Person, manual Single Send                                                                                                                                                | Newsletter list minus suppression group                    | SendGrid Marketing; archive in `website/emails/newsletter`, built with the `monthly-newsletter` skill                                                                                          | No (SendGrid stats only)                   | en                                                                      | 🟢                                                                  |
@@ -45,7 +45,8 @@ Related, but not email:
   welcome series unless it was created with `contributor = 'yes'`, which
   only the dashboard profile sets. So contributors who sign up through
   the donation wizard or bank transfer get the series meant for
-  non-contributors.
+  non-contributors. Donors received emails asking them to donate, which
+  is why Sandino paused all three automations on 24 November 2026.
 
 ### SendGrid setup (read via API, 18 November 2026)
 
@@ -234,13 +235,16 @@ and snapshot tests per type and language. Each email gets a web-view
 link to its archived copy (idea from #174).
 
 Built so far: the _letter_ layout (`src/emails/letter-layout.tsx`) and
-the first newsletter welcome email in four languages, previewed under
+the four newsletter welcome emails in four languages, previewed under
 Admin › Emails with a language switch. Types other than staff types take
 `to: { contactId }` (email and language from the contact, English when
 the contact has none of the four) or `to: { email, language }`. The log
-stores `language` and `bodyHtml`. Marketing emails refuse to send until
-their unsubscribe links come from a SendGrid unsubscribe group. There is
-no `email:dev` server; the portal preview replaces it.
+stores `language` and `bodyHtml`. Marketing emails name their own sender
+and send through the SendGrid unsubscribe group in the environment
+variable their type names (`SENDGRID_WELCOME_GROUP_ID` for the welcome
+series, "Welcome Emails"). They refuse to send without it, because
+SendGrid would leave the unsubscribe links empty. There is no
+`email:dev` server; the portal preview replaces it.
 
 ### 3.6 Sequences
 
@@ -333,7 +337,10 @@ welcome email (see 3.5); the staff emails stay plain text for now.
 7. **Auth:** branded login link (#3144) with rate limiting.
 8. **Preferences and sequences:** dashboard settings, dispatch cron,
    welcome series moved from SendGrid Automation into code; then
-   campaign milestone, ending and news emails.
+   campaign milestone, ending and news emails. Two welcome series: one
+   for subscribers without a contribution, one for contributors (Lea's
+   draft). Whether someone has contributed comes from our contributions
+   at send time, not from the SendGrid `contributor` field.
 
 Once a step replaces an email in SendGrid or Stripe, turn the old one
 off in the same release and delete its HTML from
@@ -341,10 +348,13 @@ off in the same release and delete its HTML from
 
 ## 5. Open questions for the team
 
-1. **Welcome series:** is it intended that only contacts with
-   `contributor = 'no'` enter it, that wizard and bank-transfer
-   contributors count as "no", and that Italian has no automation? What
-   is the plan for the "Donor Welcome Series" draft, and who owns it?
+1. **Welcome series:** answered by Sandino on 10 December 2026. The
+   series is meant for newsletter subscribers who have not donated.
+   Contributors counting as "no" is a bug, and the automations stay
+   paused until the series runs from the code. Contributors get their
+   own series, Lea's "Donor Welcome Series", first with the first name
+   only and later from the portal with amount and currency. Still open:
+   why Italian has no automation.
 2. **Template sources:** are `website/emails/transactional/*` the
    current copies of what is in SendGrid, or have they drifted? Are the
    fundraiser templates used anywhere, or can they go? Is the payout

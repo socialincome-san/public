@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { Body, Container, Font, Head, Heading, Hr, Html, Img, Link, Preview, Section, Text } from 'react-email';
+import { Body, Button, Container, Font, Head, Heading, Hr, Html, Img, Link, Preview, Section, Text } from 'react-email';
 
 // Ported from emails/transactional/simple-template.html. Mail clients ignore
 // stylesheets and design tokens, so the values are inline.
@@ -9,6 +9,8 @@ const colors = {
 	link: '#01579b',
 	highlight: '#fbc700',
 	muted: '#999999',
+	source: '#7d8082',
+	buttonText: '#ffffff',
 	divider: '#d4dadf',
 };
 const fontFamily = "'Unica77', Helvetica, Arial, sans-serif";
@@ -141,6 +143,33 @@ export const LetterImage = ({ src, href, alt }: { src: string; href: string; alt
 	</Link>
 );
 
+export const LetterSourceLink = ({ href, children }: { href: string; children: ReactNode }) => (
+	<Link href={href} style={styles.sourceLink}>
+		{children}
+	</Link>
+);
+
+export const LetterButton = ({
+	href,
+	icon,
+	children,
+}: {
+	href: string;
+	icon?: { src: string; alt: string };
+	children: ReactNode;
+}) => (
+	<Section style={styles.buttonRow}>
+		<Button href={href} style={styles.button}>
+			{children}
+		</Button>
+		{icon ? (
+			<Link href={href} style={styles.buttonIcon}>
+				<Img src={icon.src} width={65} alt={icon.alt} style={styles.inlineImage} />
+			</Link>
+		) : null}
+	</Section>
+);
+
 const paragraph: CSSProperties = {
 	margin: '10px 0',
 	fontFamily,
@@ -171,6 +200,20 @@ const styles = {
 	highlight: { color: colors.link },
 	quote: { ...paragraph, fontStyle: 'italic' },
 	image: { display: 'block', width: '100%', height: 'auto', margin: '16px 0' },
+	sourceLink: { fontSize: '18px', color: colors.source, textDecoration: 'underline' },
+	buttonRow: { padding: '10px 0', textAlign: 'center' },
+	button: {
+		display: 'inline-block',
+		padding: '16px 66px',
+		borderRadius: '30px',
+		backgroundColor: colors.link,
+		fontFamily,
+		fontSize: '22px',
+		color: colors.buttonText,
+		verticalAlign: 'middle',
+	},
+	buttonIcon: { display: 'inline-block', marginLeft: '10px', verticalAlign: 'middle' },
+	inlineImage: { display: 'inline-block' },
 	signer: { padding: '32px 0 16px' },
 	portrait: { borderRadius: '50%' },
 	signerName: { ...paragraph, fontSize: '18px', lineHeight: '26px' },

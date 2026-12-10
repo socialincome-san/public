@@ -9,12 +9,14 @@ type SendgridTemplate = {
 export type SendgridMailInput = {
 	to: string;
 	from: string;
+	fromName?: string;
 	subject: string;
 	text: string;
 	html?: string;
 	template?: SendgridTemplate;
 	categories: string[];
 	customArgs: Record<string, string>;
+	unsubscribeGroupId?: number;
 };
 
 export const sendSendgridEmail = async (input: SendgridMailInput): Promise<Result<{ messageId: string | null }>> => {
@@ -25,19 +27,24 @@ export const sendSendgridEmail = async (input: SendgridMailInput): Promise<Resul
 
 	try {
 		sgMail.setApiKey(apiKey);
-		const tracking = { categories: input.categories, customArgs: input.customArgs };
+		const from = input.fromName ? { email: input.from, name: input.fromName } : input.from;
+		const tracking = {
+			categories: input.categories,
+			customArgs: input.customArgs,
+			...(input.unsubscribeGroupId ? { asm: { groupId: input.unsubscribeGroupId } } : {}),
+		};
 		const [response] = await sgMail.send(
 			input.template
 				? {
 						to: input.to,
-						from: input.from,
+						from,
 						templateId: input.template.id,
 						dynamicTemplateData: input.template.data,
 						...tracking,
 					}
 				: {
 						to: input.to,
-						from: input.from,
+						from,
 						subject: input.subject,
 						text: input.text,
 						...(input.html ? { html: input.html } : {}),

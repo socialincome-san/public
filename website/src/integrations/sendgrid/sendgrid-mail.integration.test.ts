@@ -104,6 +104,25 @@ describe('sendSendgridEmail', () => {
 		});
 	});
 
+	test('sends with a sender name and an unsubscribe group', async () => {
+		process.env.SENDGRID_API_KEY = 'test-api-key';
+		mockSend.mockResolvedValue(sendResponse);
+
+		await sendSendgridEmail({
+			to: 'recipient@example.com',
+			from: 'aurelie@example.com',
+			fromName: 'Aurélie',
+			subject: 'Subject',
+			text: 'Body',
+			unsubscribeGroupId: 45640,
+			...tracking,
+		});
+
+		expect(mockSend).toHaveBeenCalledWith(
+			expect.objectContaining({ from: { email: 'aurelie@example.com', name: 'Aurélie' }, asm: { groupId: 45640 } }),
+		);
+	});
+
 	test('returns a stable error when SendGrid fails', async () => {
 		process.env.SENDGRID_API_KEY = 'test-api-key';
 		mockSend.mockRejectedValue(new Error('SendGrid unavailable'));
