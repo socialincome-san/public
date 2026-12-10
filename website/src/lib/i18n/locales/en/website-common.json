@@ -577,6 +577,22 @@
 		"volunteer-since": "Volunteer since {date}",
 		"circle-more": "{circle} and {count, plural, one {# more circle} other {# more circles}}"
 	},
+	"volunteering": {
+		"eyebrow": "Volunteer opening",
+		"empty": "There are no open roles right now.",
+		"hours": "{hours} hours a week",
+		"open": "Open for applications",
+		"open-until": "Open until {date}",
+		"opens-on": "Opens on {date}",
+		"closed": "This opening is closed",
+		"facts-title": "At a glance",
+		"circle": "Circle",
+		"hours-label": "Hours a week",
+		"onboarding": "Onboarding by",
+		"contacts-title": "Who you work with",
+		"direct-colleague": "Direct colleague",
+		"contact-person": "Contact person"
+	},
 	"selection-funnel": {
 		"previous": "Previous step",
 		"next-step": "Next step",

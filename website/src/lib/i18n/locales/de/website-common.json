@@ -577,6 +577,22 @@
 		"volunteer-since": "Freiwillig seit {date}",
 		"circle-more": "{circle} und {count, plural, one {# weiterer Kreis} other {# weitere Kreise}}"
 	},
+	"volunteering": {
+		"eyebrow": "Freiwilligeneinsatz",
+		"empty": "Zurzeit sind keine Einsätze offen.",
+		"hours": "{hours} Stunden pro Woche",
+		"open": "Offen für Bewerbungen",
+		"open-until": "Offen bis {date}",
+		"opens-on": "Offen ab {date}",
+		"closed": "Dieser Einsatz ist nicht mehr offen",
+		"facts-title": "Auf einen Blick",
+		"circle": "Kreis",
+		"hours-label": "Stunden pro Woche",
+		"onboarding": "Einführung durch",
+		"contacts-title": "Mit wem du arbeitest",
+		"direct-colleague": "Direkte Ansprechperson",
+		"contact-person": "Kontaktperson"
+	},
 	"selection-funnel": {
 		"previous": "Vorheriger Schritt",
 		"next-step": "Nächster Schritt",

@@ -17,7 +17,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'A card that links to a page, with an optional image, a badge below the title and a description. Cards in a `CardGrid` stretch to the tallest card in their row.',
+					'A card that links to a page, with an optional image, a badge below the title, a description and a few short facts. Cards in a `CardGrid` stretch to the tallest card in their row.',
 			},
 		},
 	},
@@ -31,6 +31,16 @@ export const Default: Story = {};
 
 export const WithBadge: Story = {
 	args: { badge: 'For companies', title: 'Start a cash program' },
+};
+
+export const WithDetails: Story = {
+	args: {
+		title: 'Frontend Engineer',
+		badge: 'Technology Circle',
+		description: 'Help us build the open-source platform that sends unconditional cash to people living in poverty.',
+		details: ['4-8 hours a week', 'Open until Feb 28, 2027'],
+		imageSrc: undefined,
+	},
 };
 
 export const Illustration: Story = {

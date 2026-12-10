@@ -10,6 +10,7 @@ import {
 	getScaledAssetDimensions,
 	getStoryblokImageObjectPosition,
 	getStoryblokMetadataImage,
+	getStoryblokPeriodStatus,
 	getStoryblokYear,
 	getTranslatedStoryName,
 	getVolunteerDurationParts,
@@ -168,6 +169,30 @@ describe('Storyblok date utilities', () => {
 		expect(parts('2026-01-25 23:00')).toEqual({ unit: 'months', months: 6, isAnniversary: true });
 		expect(formatStoryblokDateMedium('2026-06-25 22:00', 'en')).toBe('Jun 26, 2026');
 		expect(formatStoryblokDateMedium('2026-01-25 23:00', 'en')).toBe('Jan 26, 2026');
+	});
+});
+
+describe('getStoryblokPeriodStatus', () => {
+	const status = (start: string | undefined, end: string | undefined, today: string) =>
+		getStoryblokPeriodStatus(start, end, Date.parse(today));
+
+	it.each([
+		['2026-12-01 00:00', '2027-02-28 00:00', '2026-11-30T12:00:00+01:00', 'upcoming'],
+		['2026-12-01 00:00', '2027-02-28 00:00', '2026-12-01T00:30:00+01:00', 'current'],
+		['2026-12-01 00:00', '2027-02-28 00:00', '2027-02-28T23:30:00+01:00', 'current'],
+		['2026-12-01 00:00', '2027-02-28 00:00', '2027-03-01T00:30:00+01:00', 'past'],
+		['2026-12-01 00:00', undefined, '2030-01-01T12:00:00+01:00', 'current'],
+		[undefined, '2026-11-30 00:00', '2026-12-01T12:00:00+01:00', 'past'],
+		[undefined, undefined, '2026-12-01T12:00:00+01:00', 'current'],
+		['not-a-date', '', '2026-12-01T12:00:00+01:00', 'current'],
+	])('places today in the period %s to %s at %s', (start, end, today, expected) => {
+		expect(status(start, end, today)).toBe(expected);
+	});
+
+	it('reads editor dates, which are stored in UTC, as days in the Storyblok timezone', () => {
+		// Picked as 1 December in Zurich
+		expect(status('2026-11-30 23:00', undefined, '2026-11-30T23:30:00+01:00')).toBe('upcoming');
+		expect(status('2026-11-30 23:00', undefined, '2026-12-01T00:30:00+01:00')).toBe('current');
 	});
 });
 

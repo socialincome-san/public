@@ -10,6 +10,9 @@ export const STANDARD_STORY_RELATIONS = [
 	'Country.partners',
 	'Local Partner.focuses',
 	'Local Partner.partners',
+	'volunteerOpportunity.directColleague',
+	'volunteerOpportunity.contactPerson',
+	'volunteerOpportunity.faq',
 ];
 export const COUNTRY_RELATIONS = ['Country.partners'];
 export const FOCUS_RELATIONS = ['Focus.studies'];

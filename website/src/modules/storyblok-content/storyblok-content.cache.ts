@@ -12,6 +12,7 @@ import type {
 	Person,
 	Program,
 	Tag,
+	VolunteerOpportunity,
 } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { Result } from '@/lib/result';
 import { cacheResult } from '@/lib/result-cache';
@@ -255,6 +256,12 @@ export const getPerson = async (slug: string, language: string): Promise<Result<
 	'use cache';
 
 	return withStoryblokCache(service.getPerson(slug, language));
+};
+
+export const getVolunteerOpportunities = async (language: string): Promise<Result<ISbStoryData<VolunteerOpportunity>[]>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getVolunteerOpportunities(language));
 };
 
 export const getArticlesByTag = async (

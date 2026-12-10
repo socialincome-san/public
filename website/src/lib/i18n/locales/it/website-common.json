@@ -577,6 +577,22 @@
 		"volunteer-since": "Volontariato dal {date}",
 		"circle-more": "{circle} e {count, plural, one {# altro circolo} other {altri # circoli}}"
 	},
+	"volunteering": {
+		"eyebrow": "Incarico di volontariato",
+		"empty": "Al momento non ci sono incarichi aperti.",
+		"hours": "{hours} ore a settimana",
+		"open": "Aperto alle candidature",
+		"open-until": "Aperto fino al {date}",
+		"opens-on": "Aperto dal {date}",
+		"closed": "Questo incarico non è più aperto",
+		"facts-title": "In breve",
+		"circle": "Circolo",
+		"hours-label": "Ore a settimana",
+		"onboarding": "Introduzione a cura di",
+		"contacts-title": "Con chi lavori",
+		"direct-colleague": "Collega diretto",
+		"contact-person": "Persona di contatto"
+	},
 	"selection-funnel": {
 		"previous": "Passo precedente",
 		"next-step": "Passo successivo",

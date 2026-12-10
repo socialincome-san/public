@@ -93,6 +93,26 @@ export const getCircleStoryPath = (circleSlug: string) => `${STORYBLOK_CIRCLES_F
 
 export const STORYBLOK_FAQ_FOLDER = `${STORYBLOK_GLOBALS_FOLDER}/faqs`;
 
+// Openings are kept with the globals, but each one has a page below the openings overview (pages/volunteering/openings)
+export const STORYBLOK_VOLUNTEER_OPPORTUNITIES_FOLDER = `${STORYBLOK_GLOBALS_FOLDER}/volunteer-opportunities`;
+
+export const WEBSITE_VOLUNTEER_OPENINGS_PATH = 'volunteering/openings';
+
+const volunteerOpportunitiesPrefix = `${STORYBLOK_VOLUNTEER_OPPORTUNITIES_FOLDER}/`;
+
+export const getVolunteerOpportunityStoryPath = (opportunitySlug: string) =>
+	`${volunteerOpportunitiesPrefix}${opportunitySlug}`;
+
+// Only stories directly in the folder have a page: one in a subfolder, e.g. an archive, has none
+export const getVolunteerOpportunitySlugFromStoryblokSlug = (storyblokSlug: string): string | undefined => {
+	const slug = normalizeStoryblokSlug(storyblokSlug);
+	const opportunitySlug = slug.startsWith(volunteerOpportunitiesPrefix)
+		? slug.slice(volunteerOpportunitiesPrefix.length)
+		: '';
+
+	return opportunitySlug && !opportunitySlug.includes('/') ? opportunitySlug : undefined;
+};
+
 const STORYBLOK_PERSONS_FOLDER = `${STORYBLOK_PAGES_FOLDER}/persons`;
 
 export const WEBSITE_PERSON_PATH_SEGMENT = 'person';
@@ -293,6 +313,11 @@ export const getWebsitePathTailFromStoryblokSlug = (storyblokSlug: string): stri
 		return getJournalTagWebsitePathTail(slug.slice(STORYBLOK_JOURNAL_TAGS_FOLDER.length + 1));
 	}
 
+	const volunteerOpportunitySlug = getVolunteerOpportunitySlugFromStoryblokSlug(slug);
+	if (volunteerOpportunitySlug) {
+		return `${WEBSITE_VOLUNTEER_OPENINGS_PATH}/${volunteerOpportunitySlug}`;
+	}
+
 	if (isFolderOverviewStoryblokSlug(slug)) {
 		return getParentPath(slug).slice(pagesPrefix.length);
 	}
@@ -329,7 +354,7 @@ export const getWebsitePublicPath = (lang: string, currency: WebsiteCurrency, we
 export const isRoutableWebsiteStoryblokSlug = (storyblokSlug: string) => {
 	const slug = normalizeStoryblokSlug(storyblokSlug);
 
-	return slug.startsWith(pagesPrefix);
+	return slug.startsWith(pagesPrefix) || getVolunteerOpportunitySlugFromStoryblokSlug(slug) !== undefined;
 };
 
 type PublishedLink = {
@@ -383,5 +408,5 @@ export const isAllowedStoryblokPreviewSlug = (rawSlug: string) => {
 		return false;
 	}
 
-	return slug.startsWith(pagesPrefix) || slug === STORYBLOK_LAYOUT_PATH;
+	return isRoutableWebsiteStoryblokSlug(slug) || slug === STORYBLOK_LAYOUT_PATH;
 };

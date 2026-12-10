@@ -56,6 +56,7 @@ import { TwoColumnBlock } from '@/components/content-blocks/two-column';
 import { TwoColumnTextBlock } from '@/components/content-blocks/two-column-text';
 import { VideoCarouselBlock } from '@/components/content-blocks/video-carousel';
 import { VideoTextBlock } from '@/components/content-blocks/video-text';
+import { VolunteerOpportunityGridBlock } from '@/components/content-blocks/volunteer-opportunity-grid';
 import { NewsletterSignup } from '@/components/newsletter/newsletter-signup';
 import type { Page, TwoColumn } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
@@ -216,6 +217,8 @@ const renderPageBlock = (
 			return <VideoCarouselBlock blok={block} />;
 		case 'videoText':
 			return <VideoTextBlock blok={block} />;
+		case 'volunteerOpportunityGrid':
+			return <VolunteerOpportunityGridBlock blok={block} lang={lang} currency={currency} />;
 		case 'selectionFunnel':
 			return <SelectionFunnelBlock blok={block} lang={lang} currency={currency} />;
 		case 'runwayMonthGrid':

@@ -22,6 +22,9 @@ import {
 	getPersonStoryPath,
 	getProgramStoryPath,
 	getProgramsOverviewStoryPath,
+	getPublishedWebsitePathTails,
+	getVolunteerOpportunitySlugFromStoryblokSlug,
+	getVolunteerOpportunityStoryPath,
 	getWebsitePathTailFromStoryblokSlug,
 	getWebsiteRelativePathFromStoryblokSlug,
 	isAllowedStoryblokPreviewSlug,
@@ -34,6 +37,31 @@ describe('storyblok-paths', () => {
 		expect(getCircleSlugFromStoryblokSlug('pages/circle/operation')).toBe('operation');
 		expect(getCircleSlugFromStoryblokSlug(getCirclesOverviewStoryPath())).toBeUndefined();
 		expect(getCircleSlugFromStoryblokSlug('pages/about')).toBeUndefined();
+	});
+
+	it('gives volunteer openings, which are kept with the globals, a page below the openings overview', () => {
+		const storyPath = getVolunteerOpportunityStoryPath('frontend-engineer');
+
+		expect(storyPath).toBe('globals/volunteer-opportunities/frontend-engineer');
+		expect(getWebsitePathTailFromStoryblokSlug(storyPath)).toBe('volunteering/openings/frontend-engineer');
+		expect(getWebsitePathTailFromStoryblokSlug('pages/volunteering/openings')).toBe('volunteering/openings');
+		expect(isAllowedStoryblokPreviewSlug(storyPath)).toBe(true);
+		expect(isAllowedStoryblokPreviewSlug('globals/faqs/how-it-works')).toBe(false);
+		expect(
+			getPublishedWebsitePathTails([
+				{ slug: storyPath, is_folder: false, published: true },
+				{ slug: 'globals/faqs/how-it-works', is_folder: false, published: true },
+			]),
+		).toEqual(new Set(['volunteering/openings/frontend-engineer']));
+	});
+
+	it('gives a volunteer opening in a subfolder no page', () => {
+		const archived = 'globals/volunteer-opportunities/archive/old-role';
+
+		expect(getVolunteerOpportunitySlugFromStoryblokSlug(archived)).toBeUndefined();
+		expect(getVolunteerOpportunitySlugFromStoryblokSlug('de/globals/volunteer-opportunities/old-role')).toBe('old-role');
+		expect(isAllowedStoryblokPreviewSlug(archived)).toBe(false);
+		expect(getPublishedWebsitePathTails([{ slug: archived, is_folder: false, published: true }])).toEqual(new Set());
 	});
 
 	it('builds page story paths at the space root', () => {
