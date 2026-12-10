@@ -19,8 +19,7 @@ export type EmailLanguage = (typeof emailLanguages)[number];
 
 type EmailSender = { name: string; email: string };
 
-// Marketing emails name the SendGrid unsubscribe group, whose id is in the named environment
-// variable: SendGrid then fills the unsubscribe links and suppresses whoever left the group.
+// Marketing emails go through the SendGrid unsubscribe group whose id is in the named environment variable.
 const newsletterWelcomeEmail = {
 	trigger: 'Not sent yet: the welcome series in the code starts in a later step and replaces the SendGrid Automation.',
 	audience: 'subscriber',

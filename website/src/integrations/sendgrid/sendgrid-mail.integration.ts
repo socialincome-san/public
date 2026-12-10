@@ -16,7 +16,6 @@ export type SendgridMailInput = {
 	template?: SendgridTemplate;
 	categories: string[];
 	customArgs: Record<string, string>;
-	// SendGrid suppresses whoever left this group and fills its unsubscribe substitution tags.
 	unsubscribeGroupId?: number;
 };
 

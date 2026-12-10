@@ -234,13 +234,16 @@ and snapshot tests per type and language. Each email gets a web-view
 link to its archived copy (idea from #174).
 
 Built so far: the _letter_ layout (`src/emails/letter-layout.tsx`) and
-the first newsletter welcome email in four languages, previewed under
+the four newsletter welcome emails in four languages, previewed under
 Admin › Emails with a language switch. Types other than staff types take
 `to: { contactId }` (email and language from the contact, English when
 the contact has none of the four) or `to: { email, language }`. The log
-stores `language` and `bodyHtml`. Marketing emails refuse to send until
-their unsubscribe links come from a SendGrid unsubscribe group. There is
-no `email:dev` server; the portal preview replaces it.
+stores `language` and `bodyHtml`. Marketing emails name their own sender
+and send through the SendGrid unsubscribe group in the environment
+variable their type names (`SENDGRID_WELCOME_GROUP_ID` for the welcome
+series, "Welcome Emails"). They refuse to send without it, because
+SendGrid would leave the unsubscribe links empty. There is no
+`email:dev` server; the portal preview replaces it.
 
 ### 3.6 Sequences
 

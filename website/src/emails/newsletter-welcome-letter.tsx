@@ -27,7 +27,6 @@ type NewsletterWelcomeLetterProps = NewsletterWelcomeInput & {
 	children: ReactNode;
 };
 
-// The frame all four welcome emails share: greeting, Aurélie's signature and the unsubscribe footer.
 export const NewsletterWelcomeLetter = ({
 	language,
 	messages,
