@@ -422,6 +422,21 @@ export const getJournalArticlesByArticleType = async (
 	}
 };
 
+export const getJournalArticlesByAuthor = async (
+	language: string,
+	authorUuid: string,
+): Promise<Result<ISbStoryData<JournalArticle>[]>> => {
+	try {
+		const result = await storyblokContent.getLatestArticlesByAuthor(authorUuid, language);
+
+		return result.success ? result : resultFail('Could not load journal articles', result.status);
+	} catch (error) {
+		console.error('Could not load journal articles by author', { error });
+
+		return resultFail('Could not load journal articles');
+	}
+};
+
 const getDefaultLanguageCount = async (
 	language: string,
 	selectedLanguageCount: number,

@@ -83,7 +83,8 @@ const CIRCLES_DATASOURCE = 'circles';
 const WORK_STYLES_DATASOURCE = 'work-style';
 const CONTRIBUTION_AREAS_DATASOURCE = 'contribution-areas';
 
-const JOURNAL_TEASER_LIMIT = 3;
+// One more than a teaser shows: inside an article it leaves that article out and still fills its row
+const JOURNAL_TEASER_CANDIDATES = 4;
 
 type StoryblokDatasourceEntry = {
 	value: string;
@@ -536,7 +537,7 @@ export const getPublishedJournalArticles = async (language: string): Promise<Res
 
 export const getLatestJournalArticles = async (
 	language: string,
-	limit = JOURNAL_TEASER_LIMIT,
+	limit = JOURNAL_TEASER_CANDIDATES,
 ): Promise<Result<ISbStoryData<ResolvedArticle>[]>> => {
 	const result = await getOverviewArticles(language, undefined, limit);
 
@@ -553,6 +554,12 @@ export const getLatestArticlesByArticleType = async (
 	language: string,
 ): Promise<Result<ISbStoryData<ResolvedArticle>[]>> =>
 	fetchLatestResolvedArticles(language, articlesByArticleTypeFilter(articleTypeId));
+
+export const getLatestArticlesByAuthor = async (
+	authorId: string,
+	language: string,
+): Promise<Result<ISbStoryData<ResolvedArticle>[]>> =>
+	fetchLatestResolvedArticles(language, articlesByAuthorFilter(authorId));
 
 export const getArticlesByUuids = async (
 	language: string,
@@ -734,7 +741,9 @@ const fetchLatestResolvedArticles = async (
 		filter_query: filterQuery,
 	});
 
-	return result.success ? resultOk(result.data.stories.filter(isResolvedArticle).slice(0, JOURNAL_TEASER_LIMIT)) : result;
+	return result.success
+		? resultOk(result.data.stories.filter(isResolvedArticle).slice(0, JOURNAL_TEASER_CANDIDATES))
+		: result;
 };
 
 const isResolvedRelation = (value: unknown): value is ISbStoryData =>

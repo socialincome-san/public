@@ -1,5 +1,3 @@
-import { ChevronRight } from 'lucide-react';
-import Image from 'next/image';
 import NextLink from 'next/link';
 import type { ReactNode } from 'react';
 import { Button } from '../../actions/button/button';
@@ -8,6 +6,7 @@ import { AvatarStack } from '../avatar-stack/avatar-stack';
 import { Badge } from '../badge/badge';
 import { Card } from '../card/card';
 import { ContributorsCard, type Contributor, type ContributorRole } from '../contributors-card/contributors-card';
+import { LinkCard } from '../link-card/link-card';
 import { PeopleStack } from '../people-stack/people-stack';
 
 export type CommunityPanelLink = {
@@ -193,28 +192,14 @@ export const CommunityPanel = ({
 		{links && links.items.length > 0 ? (
 			<Section title={links.title}>
 				{links.items.map((item) => (
-					<NextLink
+					<LinkCard
 						key={item.href}
+						size="compact"
+						title={item.title}
+						description={item.meta}
 						href={item.href}
-						className="bg-card border-border flex items-center gap-4 rounded-2xl border p-4 shadow-lg transition-transform hover:-translate-y-0.5 motion-reduce:transition-none"
-					>
-						{item.imageSrc ? (
-							<Image
-								src={item.imageSrc}
-								alt=""
-								width={128}
-								height={128}
-								className="size-16 shrink-0 rounded-lg object-cover"
-							/>
-						) : (
-							<span className="bg-muted size-16 shrink-0 rounded-lg" />
-						)}
-						<span className="flex min-w-0 flex-1 flex-col gap-1">
-							<span className="text-foreground text-base leading-snug font-semibold">{item.title}</span>
-							<span className="text-muted-foreground text-sm">{item.meta}</span>
-						</span>
-						<ChevronRight className="text-muted-foreground size-5 shrink-0" aria-hidden="true" />
-					</NextLink>
+						imageSrc={item.imageSrc}
+					/>
 				))}
 			</Section>
 		) : null}

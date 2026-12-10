@@ -12,7 +12,8 @@ type Props = {
 export const CampaignJournalTeaser = async ({ lang, currency }: Props) => {
 	const [t, articlesResult] = await Promise.all([getTranslations('website-journal'), getLatestJournalArticlesAction(lang)]);
 
-	const articles = articlesResult.success ? articlesResult.data : [];
+	// The featured layout has three places; the service returns a spare article
+	const articles = articlesResult.success ? articlesResult.data.slice(0, 3) : [];
 
 	if (articles.length === 0) {
 		return null;

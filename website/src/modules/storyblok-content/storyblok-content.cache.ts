@@ -327,6 +327,15 @@ export const getLatestArticlesByArticleType = async (
 	return withStoryblokCache(service.getLatestArticlesByArticleType(articleTypeId, language));
 };
 
+export const getLatestArticlesByAuthor = async (
+	authorId: string,
+	language: string,
+): Promise<Result<ISbStoryData<ResolvedArticle>[]>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getLatestArticlesByAuthor(authorId, language));
+};
+
 export const getArticlesByUuids = async (
 	language: string,
 	articleUuids: string[],

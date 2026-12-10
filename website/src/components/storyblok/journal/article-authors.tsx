@@ -10,7 +10,7 @@ import { AvatarStack } from '@socialincome/design-system/data-display/avatar-sta
 import type { ISbStoryData } from '@storyblok/js';
 import Link from 'next/link';
 
-const toStackPerson = (author: ISbStoryData<Person>) => ({
+export const toStackPerson = (author: ISbStoryData<Person>) => ({
 	name: getPersonDisplayName(author),
 	imageSrc: getPersonAvatarSrc(author) ?? undefined,
 });

@@ -1,11 +1,17 @@
 import { AfricaMapBlock } from '@/components/content-blocks/africa-map';
+import { JournalTeasersBlock } from '@/components/content-blocks/journal-teasers';
 import { PeoplePillBlock } from '@/components/content-blocks/people-pill';
 import { SelectionFunnelBlock } from '@/components/content-blocks/selection-funnel';
 import { DonationForm } from '@/components/donation-wizard/donation-form';
 import { ArticleRichText } from '@/components/storyblok/journal/article-rich-text';
 import { OriginalLanguageLink } from '@/components/storyblok/journal/original-language-link';
 import { TagBadge } from '@/components/storyblok/journal/tag-badge';
-import type { AfricaMap, PeoplePill, SelectionFunnel } from '@/generated/storyblok/types/109655/storyblok-components';
+import type {
+	AfricaMap,
+	JournalTeasers,
+	PeoplePill,
+	SelectionFunnel,
+} from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import { getRichTextBloks } from '@/lib/storyblok/storyblok-richtext';
 import type { JournalArticle } from '@/modules/journal/journal.types';
@@ -19,11 +25,16 @@ type Props = {
 	currency: WebsiteCurrency;
 };
 
-const isServerBlok = (blok: unknown): blok is AfricaMap | PeoplePill | SelectionFunnel =>
+type ServerBlok = AfricaMap | JournalTeasers | PeoplePill | SelectionFunnel;
+
+const isServerBlok = (blok: unknown): blok is ServerBlok =>
 	typeof blok === 'object' &&
 	blok !== null &&
 	'component' in blok &&
-	(blok.component === 'africaMap' || blok.component === 'peoplePill' || blok.component === 'selectionFunnel') &&
+	(blok.component === 'africaMap' ||
+		blok.component === 'journalTeasers' ||
+		blok.component === 'peoplePill' ||
+		blok.component === 'selectionFunnel') &&
 	'_uid' in blok &&
 	typeof blok._uid === 'string';
 
@@ -31,19 +42,30 @@ export const ArticleDetailBody = async ({ story, slug, lang, currency }: Props) 
 	const [t, tCommon] = await Promise.all([getTranslations('website-journal'), getTranslations('common')]);
 	const article = story.content;
 	// The rich text renders on the client, but these blocks load their data on the server
+	const renderServerBlok = (blok: ServerBlok) => {
+		switch (blok.component) {
+			case 'africaMap':
+				return <AfricaMapBlock blok={blok} lang={lang} currency={currency} placement="article" />;
+			case 'journalTeasers':
+				return (
+					<JournalTeasersBlock
+						blok={blok}
+						lang={lang}
+						currency={currency}
+						placement="article"
+						currentArticleUuid={story.uuid}
+					/>
+				);
+			case 'peoplePill':
+				return <PeoplePillBlock blok={blok} lang={lang} currency={currency} placement="article" />;
+			case 'selectionFunnel':
+				return <SelectionFunnelBlock blok={blok} lang={lang} currency={currency} placement="article" />;
+		}
+	};
 	const serverBloks = Object.fromEntries(
 		getRichTextBloks(article.content)
 			.filter(isServerBlok)
-			.map((blok) => [
-				blok._uid,
-				blok.component === 'africaMap' ? (
-					<AfricaMapBlock key={blok._uid} blok={blok} lang={lang} currency={currency} placement="article" />
-				) : blok.component === 'peoplePill' ? (
-					<PeoplePillBlock key={blok._uid} blok={blok} lang={lang} currency={currency} placement="article" />
-				) : (
-					<SelectionFunnelBlock key={blok._uid} blok={blok} lang={lang} currency={currency} placement="article" />
-				),
-			]),
+			.map((blok) => [blok._uid, renderServerBlok(blok)]),
 	);
 
 	return (

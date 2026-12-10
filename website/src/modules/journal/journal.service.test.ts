@@ -11,6 +11,7 @@ const mockGetArticlesByTag = jest.fn();
 const mockGetArticlesByArticleType = jest.fn();
 const mockGetLatestArticlesByTag = jest.fn();
 const mockGetLatestArticlesByArticleType = jest.fn();
+const mockGetLatestArticlesByAuthor = jest.fn();
 const mockGetArticlesByAuthor = jest.fn();
 const mockGetOverviewArticles = jest.fn();
 const mockGetArticleCountByTagForDefaultLang = jest.fn();
@@ -40,6 +41,7 @@ jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({
 	getArticlesByArticleType: mockGetArticlesByArticleType,
 	getLatestArticlesByTag: mockGetLatestArticlesByTag,
 	getLatestArticlesByArticleType: mockGetLatestArticlesByArticleType,
+	getLatestArticlesByAuthor: mockGetLatestArticlesByAuthor,
 	getArticlesByAuthor: mockGetArticlesByAuthor,
 	getOverviewArticles: mockGetOverviewArticles,
 	getArticleCountByTagForDefaultLang: mockGetArticleCountByTagForDefaultLang,
@@ -67,6 +69,7 @@ jest.mock('@/modules/github/github.cache', () => ({
 import {
 	getJournalArticlePageData,
 	getJournalArticlesByArticleType,
+	getJournalArticlesByAuthor,
 	getJournalArticlesByTag,
 	getJournalAuthorArticleCounts,
 	getJournalOverviewPageData,
@@ -124,6 +127,7 @@ beforeEach(() => {
 	mockGetArticlesByArticleType.mockResolvedValue({ success: true, data: [article] });
 	mockGetLatestArticlesByTag.mockResolvedValue({ success: true, data: [article] });
 	mockGetLatestArticlesByArticleType.mockResolvedValue({ success: true, data: [article] });
+	mockGetLatestArticlesByAuthor.mockResolvedValue({ success: true, data: [article] });
 	mockGetArticlesByAuthor.mockResolvedValue({ success: true, data: [article] });
 	mockGetOverviewArticles.mockResolvedValue({ success: true, data: [article] });
 	mockGetArticleCountByTagForDefaultLang.mockResolvedValue({ success: true, data: 2 });
@@ -425,6 +429,22 @@ describe('getJournalArticlesByArticleType', () => {
 		mockGetLatestArticlesByArticleType.mockResolvedValueOnce({ success: false, error: 'Storyblok error', status: 500 });
 
 		expect(await getJournalArticlesByArticleType('de', 'type-1')).toMatchObject({
+			success: false,
+			error: 'Could not load journal articles',
+		});
+	});
+});
+
+describe('getJournalArticlesByAuthor', () => {
+	test('loads the articles of the author', async () => {
+		expect(await getJournalArticlesByAuthor('de', 'person-1')).toEqual({ success: true, data: [article] });
+		expect(mockGetLatestArticlesByAuthor).toHaveBeenCalledWith('person-1', 'de');
+	});
+
+	test('fails when the articles cannot be loaded', async () => {
+		mockGetLatestArticlesByAuthor.mockResolvedValueOnce({ success: false, error: 'Storyblok error', status: 500 });
+
+		expect(await getJournalArticlesByAuthor('de', 'person-1')).toMatchObject({
 			success: false,
 			error: 'Could not load journal articles',
 		});
