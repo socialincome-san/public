@@ -28,7 +28,7 @@ export const TableBlock = ({
 	const hasHeader = table.thead.some((cell) => cell.value.trim());
 
 	return (
-		<div className={cn('not-prose text-foreground my-8', layout === 'wide' && WIDE_BREAKOUT_CLASSES)}>
+		<div className={cn('not-prose text-foreground', layout === 'wide' && WIDE_BREAKOUT_CLASSES)}>
 			<Table surface={background === 'white' ? 'card' : 'none'} caption={caption}>
 				{hasHeader && (
 					<TableHeader variant="content" textSize={headerTextSize === 'lg' ? 'lg' : 'default'}>

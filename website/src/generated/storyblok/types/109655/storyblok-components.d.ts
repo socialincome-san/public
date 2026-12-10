@@ -835,6 +835,7 @@ export interface Page {
     | LocalPartnerGrid
     | PeoplePill
     | SelectionFunnel
+    | Table
   )[];
   communityEnabled?: boolean;
   communityContributors?: CommunityContributorGroup[];
@@ -1222,6 +1223,8 @@ export interface Table {
   firstColumnHeader?: boolean;
   headerTextSize?: "" | "lg";
   bodyTextSize?: "" | "lg";
+  marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
   component: "table";
   _uid: string;
   _editable?: string | undefined;
@@ -1382,6 +1385,7 @@ export interface TwoColumn {
     | ReservesBlock
     | IframeEmbed
     | PeoplePill
+    | Table
   )[];
   rightColumn: (
     | DonationsTotal
@@ -1417,6 +1421,7 @@ export interface TwoColumn {
     | ReservesBlock
     | IframeEmbed
     | PeoplePill
+    | Table
   )[];
   columnRatio?: "" | "oneThirdTwoThirds" | "halfHalf" | "twoThirdsOneThird";
   disableMarginTop?: boolean;
