@@ -10,4 +10,5 @@ public/openapi.json
 public/assets/globe/countries-110m.json
 playwright-report/
 test-results/
+flakiness-report/
 playwright/.auth/

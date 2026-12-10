@@ -95,8 +95,14 @@ jobs:
   unit-test:
     name: "🧪 Website Unit Tests"
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: flakiness/authenticate-fork-prs@b84c39fb86796b063a9152bdec3020b71c870477 # v1.2.0
+        with:
+          flakiness-project: Social-Income/public
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
@@ -112,6 +118,9 @@ jobs:
     name: "📸 E2E Tests (${{ matrix.label }})"
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
     # Only the dependency scan gates installing; the other checks run in parallel
     needs:
       - safe-chain
@@ -170,6 +179,10 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+
+      - uses: flakiness/authenticate-fork-prs@b84c39fb86796b063a9152bdec3020b71c870477 # v1.2.0
+        with:
+          flakiness-project: Social-Income/public
 
       - name: Initialize repository
         uses: ./.github/workflows/actions/init

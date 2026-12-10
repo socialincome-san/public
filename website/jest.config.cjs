@@ -10,6 +10,12 @@ module.exports = {
 	testPathIgnorePatterns: ['\\.d\\.ts$', '\\.js$'],
 	testTimeout: 60000,
 	setupFiles: ['dotenv/config'],
+	// flakiness.io links each test to its line.
+	testLocationInResults: true,
+	reporters: [
+		'default',
+		['@flakiness/jest', { flakinessProject: 'Social-Income/public', outputFolder: 'flakiness-report/jest' }],
+	],
 	moduleNameMapper: {
 		'^@/(.*)$': '<rootDir>/src/$1',
 		// The node entry reads its data via import.meta.url, which Jest cannot run as CommonJS.
