@@ -41,7 +41,7 @@ const newsletterWelcomeEmail = {
 const donorWelcomeEmail = {
 	...welcomeSeriesEmail,
 	trigger:
-		'Not sent yet: starts with the sequences in a later step, on day 0, 2, 5 and 31 after the first donation, and replaces the SendGrid draft.',
+		'Not sent yet: a later step sends it on day 0, 2, 5 and 31 after the first donation and replaces the SendGrid draft.',
 	audience: 'contributor',
 } as const;
 
