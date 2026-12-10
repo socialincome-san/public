@@ -799,6 +799,7 @@ export interface Page {
     | TestimonialCarousel
     | Text
     | TwoColumnText
+    | ThreeColumnText
     | VideoText
     | OpenSource
     | OpenSourceStats
@@ -1295,11 +1296,28 @@ export interface Text {
   content?: StoryblokRichTextDoc;
   widthRatio?: "" | "full" | "fourFifths" | "twoThirds" | "half" | "third";
   align?: "" | "left" | "center";
+  background?: "" | "transparent" | "white" | "darkBlue";
   disableMarginTop?: boolean;
   disableMarginBottom?: boolean;
   marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
   marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
   component: "text";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
+export interface ThreeColumnText {
+  leftText: StoryblokRichTextDoc;
+  middleText: StoryblokRichTextDoc;
+  rightText: StoryblokRichTextDoc;
+  leftBackground?: "" | "transparent" | "white" | "darkBlue";
+  middleBackground?: "" | "transparent" | "white" | "darkBlue";
+  rightBackground?: "" | "transparent" | "white" | "darkBlue";
+  wide?: boolean;
+  marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  component: "threeColumnText";
   _uid: string;
   _editable?: string | undefined;
   [k: string]: unknown;
@@ -1433,6 +1451,9 @@ export interface TwoColumnText {
   leftText: StoryblokRichTextDoc;
   rightText: StoryblokRichTextDoc;
   columnRatio?: "" | "oneThirdTwoThirds" | "halfHalf" | "twoThirdsOneThird";
+  leftBackground?: "" | "transparent" | "white" | "darkBlue";
+  rightBackground?: "" | "transparent" | "white" | "darkBlue";
+  wide?: boolean;
   disableMarginTop?: boolean;
   disableMarginBottom?: boolean;
   marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";

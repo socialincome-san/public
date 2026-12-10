@@ -9,8 +9,9 @@ import {
 	TableRow,
 } from '@socialincome/design-system/data-display/table/table';
 
-// Breaks the table out of the article's max-w-2xl text column, keeping a gutter on viewports narrower than 64rem.
-const WIDE_BREAKOUT_CLASSES = 'lg:relative lg:left-1/2 lg:w-[min(64rem,calc(100vw-3rem))] lg:-translate-x-1/2';
+// Breaks tables and text columns out of the article's max-w-2xl text column, keeping a gutter on viewports narrower
+// than 64rem. Wider than WIDE_BREAKOUT_CLASSES of the images, which is too narrow for columns side by side.
+export const EXTRA_WIDE_BREAKOUT_CLASSES = 'lg:relative lg:left-1/2 lg:w-[min(64rem,calc(100vw-3rem))] lg:-translate-x-1/2';
 
 export const TableBlock = ({
 	table,
@@ -28,7 +29,7 @@ export const TableBlock = ({
 	const hasHeader = table.thead.some((cell) => cell.value.trim());
 
 	return (
-		<div className={cn('not-prose text-foreground my-8', layout === 'wide' && WIDE_BREAKOUT_CLASSES)}>
+		<div className={cn('not-prose text-foreground my-8', layout === 'wide' && EXTRA_WIDE_BREAKOUT_CLASSES)}>
 			<Table surface={background === 'white' ? 'card' : 'none'} caption={caption}>
 				{hasHeader && (
 					<TableHeader variant="content" textSize={headerTextSize === 'lg' ? 'lg' : 'default'}>

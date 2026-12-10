@@ -1,12 +1,11 @@
-import { blockMargins } from '@/components/content-blocks/block-margins';
-import { RichTextRenderer } from '@/components/storyblok/rich-text-renderer';
+import { RichTextSurface } from '@/components/content-blocks/rich-text-surface';
+import { TextBlockFrame, type TextBlockPlacement } from '@/components/content-blocks/text-block-frame';
 import { Text } from '@/generated/storyblok/types/109655/storyblok-components';
 import { cn } from '@socialincome/design-system/cn';
-import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
-import { storyblokEditable } from '@storyblok/react';
 
 type Props = {
 	blok: Text;
+	placement?: TextBlockPlacement;
 };
 
 const defaultWidthRatio = 'twoThirds';
@@ -20,8 +19,8 @@ const widthClassesByRatio = {
 	third: 'sm:w-1/3',
 };
 
-export const TextBlock = ({ blok }: Props) => {
-	const { content, widthRatio, align } = blok;
+export const TextBlock = ({ blok, placement = 'page' }: Props) => {
+	const { content, widthRatio, align, background } = blok;
 
 	if (!content) {
 		return null;
@@ -30,10 +29,10 @@ export const TextBlock = ({ blok }: Props) => {
 	const widthClass = widthClassesByRatio[widthRatio ?? defaultWidthRatio];
 
 	return (
-		<BlockWrapper {...blockMargins(blok)} {...storyblokEditable(blok)}>
+		<TextBlockFrame blok={blok} placement={placement}>
 			<div className={cn('text-foreground text-lg', widthClass, align === 'center' && 'mx-auto text-center')}>
-				<RichTextRenderer richTextDocument={content} />
+				<RichTextSurface content={content} background={background} />
 			</div>
-		</BlockWrapper>
+		</TextBlockFrame>
 	);
 };
