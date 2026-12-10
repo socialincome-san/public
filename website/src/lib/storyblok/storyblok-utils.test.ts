@@ -1,6 +1,7 @@
 import type { StoryblokMultilink } from '@/generated/storyblok/types/storyblok';
 import {
 	formatArticleAuthorNames,
+	formatStoryblokDate,
 	formatStoryblokDateMedium,
 	formatStoryblokMonthYear,
 	formatStoryblokResizeUrl,
@@ -183,6 +184,28 @@ describe('getVolunteeringStat', () => {
 	it('has nothing before a full month or without a start date', () => {
 		expect(getVolunteeringStat({ unit: 'days', days: 12 })).toBeNull();
 		expect(getVolunteeringStat(null)).toBeNull();
+	});
+});
+
+describe('formatStoryblokDate', () => {
+	it.each([
+		['en', 'April 21, 2025'],
+		['de', '21. April 2025'],
+		['fr', '21 avril 2025'],
+		['it', '21 aprile 2025'],
+	])('uses the date format of %s', (language, expected) => {
+		expect(formatStoryblokDate('2025-04-21T09:30:00.000Z', language)).toBe(expected);
+	});
+
+	it('keeps the day of the Storyblok timezone at the edges of the UTC day', () => {
+		expect(formatStoryblokDate('2025-04-21T00:30:00.000Z', 'en')).toBe('April 21, 2025');
+		expect(formatStoryblokDate('2025-04-21T21:30:00.000Z', 'en')).toBe('April 21, 2025');
+		expect(formatStoryblokDate('2025-04-21T22:30:00.000Z', 'en')).toBe('April 22, 2025');
+	});
+
+	it('returns an empty string without a readable date', () => {
+		expect(formatStoryblokDate(null, 'de')).toBe('');
+		expect(formatStoryblokDate('not-a-date', 'de')).toBe('');
 	});
 });
 
