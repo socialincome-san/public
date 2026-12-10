@@ -43,8 +43,8 @@ type LinkCardProps = {
 	external?: boolean;
 	// Compact is a row with a thumbnail, for lists of links. It shows no badge and always crops its image
 	size?: 'default' | 'compact';
-	// Compact only: faces in front of the description, e.g. the authors of an article
-	people?: AvatarStackPerson[];
+	// Compact only: faces in front of the description, e.g. the authors of an article. The card is the only link
+	people?: Omit<AvatarStackPerson, 'href'>[];
 };
 
 export const LinkCard = ({
@@ -77,7 +77,10 @@ export const LinkCard = ({
 					<span className="text-foreground text-base leading-snug font-semibold">{title}</span>
 					{people.length > 0 || description ? (
 						<span className="text-muted-foreground flex items-center gap-2 text-sm">
-							{people.length > 0 ? <AvatarStack people={people} size="xs" /> : null}
+							{people.length > 0 ? (
+								// Only name and image are passed on: a face with an `href` would be a link inside the card's link
+								<AvatarStack people={people.map(({ name, imageSrc }) => ({ name, imageSrc }))} size="xs" />
+							) : null}
 							{description ? <span className="min-w-0">{description}</span> : null}
 						</span>
 					) : null}

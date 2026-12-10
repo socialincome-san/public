@@ -92,13 +92,13 @@ describe('latest articles by tag, article type or author', () => {
 		);
 	});
 
-	test('skips unresolved articles and keeps the newest three', async () => {
-		const stories = [unresolvedArticle, ...['a', 'b', 'c', 'd'].map(createArticle)];
+	test('skips unresolved articles and keeps the newest three and a spare one', async () => {
+		const stories = [unresolvedArticle, ...['a', 'b', 'c', 'd', 'e'].map(createArticle)];
 		mockFetchStoryblokStoriesPage.mockResolvedValue({ success: true, data: { stories, total: stories.length } });
 
 		const result = await getLatestArticlesByTag('tag-1', 'en');
 
-		expect(result.success && result.data.map((article) => article.uuid)).toEqual(['a', 'b', 'c']);
+		expect(result.success && result.data.map((article) => article.uuid)).toEqual(['a', 'b', 'c', 'd']);
 	});
 
 	test('passes Storyblok failures on', async () => {
