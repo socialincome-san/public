@@ -92,10 +92,13 @@ test('shows one straight photo without a pile', () => {
 	);
 });
 
-test('shows at most 18 photos, in the pile and in the detail view', () => {
+test('shows at most 18 photos, in the pile and in the detail view, and warns that it left some out', () => {
+	const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
 	render(25);
 
 	expect(container.querySelectorAll('button')).toHaveLength(18);
+	expect(warn).toHaveBeenCalledWith(expect.stringContaining('got 25 photos and shows the first 18'));
+	warn.mockRestore();
 
 	click('Open photo 4 of 25: Photo 4');
 

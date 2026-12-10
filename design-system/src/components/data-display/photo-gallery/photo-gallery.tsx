@@ -146,6 +146,15 @@ export const PhotoGallery = ({ seed, title, photos, labels, pile = 'spread', hid
 		return () => window.removeEventListener('resize', collapse);
 	}, [state.stage]);
 
+	// The labels come numbered from outside, so a list that is cut here leaves them counting photos that never show
+	useEffect(() => {
+		if (process.env.NODE_ENV !== 'production' && photos.length > MAX_GALLERY_PHOTOS) {
+			console.warn(
+				`PhotoGallery: got ${photos.length} photos and shows the first ${MAX_GALLERY_PHOTOS}. Cut the list before numbering the labels.`,
+			);
+		}
+	}, [photos.length]);
+
 	const cards = photos.slice(0, MAX_GALLERY_PHOTOS);
 	const count = cards.length;
 	if (count === 0) {
