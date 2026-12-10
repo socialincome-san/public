@@ -40,7 +40,11 @@ export const renderNewsletterWelcome2 = (input: NewsletterWelcomeInput): Promise
 				<LetterListItem>{t.rich('newsletter-welcome-2.self-fulfillment', { b: strong })}</LetterListItem>
 			</LetterList>
 			<LetterParagraph>{t.rich('newsletter-welcome-2.in-short', { b: strong })}</LetterParagraph>
-			<LetterImage src={`${imageBaseUrl}/bus-in-the-rain.gif`} href={websiteUrl} alt="" />
+			<LetterImage
+				src={`${imageBaseUrl}/bus-in-the-rain.gif`}
+				href={websiteUrl}
+				alt={t('newsletter-welcome-2.website-alt')}
+			/>
 			<LetterSubheading>{t('newsletter-welcome-2.involved-title')}</LetterSubheading>
 			<LetterParagraph>{t('newsletter-welcome-2.involved')}</LetterParagraph>
 			<LetterParagraph>
