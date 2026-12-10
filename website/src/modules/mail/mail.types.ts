@@ -17,6 +17,19 @@ type EmailDescription = {
 export const emailLanguages = ['de', 'en', 'fr', 'it'] as const satisfies readonly WebsiteLanguage[];
 export type EmailLanguage = (typeof emailLanguages)[number];
 
+type EmailSender = { name: string; email: string };
+
+// Marketing emails name the SendGrid unsubscribe group, whose id is in the named environment
+// variable: SendGrid then fills the unsubscribe links and suppresses whoever left the group.
+const newsletterWelcomeEmail = {
+	trigger: 'Not sent yet: the welcome series in the code starts in a later step and replaces the SendGrid Automation.',
+	audience: 'subscriber',
+	category: 'marketing',
+	status: 'planned',
+	sender: { name: 'Aurélie Schmiedlin (Social Income)', email: 'aurelie@socialincome.org' },
+	unsubscribeGroupEnv: 'SENDGRID_WELCOME_GROUP_ID',
+} as const;
+
 // Every email the code sends is registered here and shown in the portal
 // under Admin › Emails. Staff receivers come from the named comma-separated
 // environment variable; every other type is sent to one person, given by the caller.
@@ -49,15 +62,38 @@ export const notificationTypes = {
 		recipientsEnv: 'CAMPAIGN_NOTIFICATION_RECIPIENTS',
 	},
 	'newsletter-welcome-1': {
+		...newsletterWelcomeEmail,
 		name: 'Newsletter welcome 1',
-		description: 'First of four emails introducing Social Income to new newsletter subscribers who have not donated.',
-		trigger: 'Not sent yet: the welcome series in the code starts in a later step and replaces the SendGrid Automation.',
-		audience: 'subscriber',
-		category: 'marketing',
 		languages: ['de', 'en', 'fr', 'it'],
-		status: 'planned',
+		description: 'First of four emails introducing Social Income to new newsletter subscribers who have not donated.',
 	},
-} as const satisfies Record<string, EmailDescription & { recipientsEnv?: string; status?: 'planned' }>;
+	'newsletter-welcome-2': {
+		...newsletterWelcomeEmail,
+		name: 'Newsletter welcome 2',
+		languages: ['de', 'en', 'fr', 'it'],
+		description: 'Second welcome email: four personal reasons to help people in poverty.',
+	},
+	'newsletter-welcome-3': {
+		...newsletterWelcomeEmail,
+		name: 'Newsletter welcome 3',
+		languages: ['de', 'en', 'fr', 'it'],
+		description: 'Third welcome email: transparency, the team in Sierra Leone and the volunteers.',
+	},
+	'newsletter-welcome-4': {
+		...newsletterWelcomeEmail,
+		name: 'Newsletter welcome 4',
+		languages: ['de', 'en', 'fr', 'it'],
+		description: 'Fourth welcome email: asks for a recurring donation of 1% of the income.',
+	},
+} as const satisfies Record<
+	string,
+	EmailDescription & {
+		recipientsEnv?: string;
+		status?: 'planned';
+		sender?: EmailSender;
+		unsubscribeGroupEnv?: string;
+	}
+>;
 
 export type NotificationType = keyof typeof notificationTypes;
 
@@ -225,6 +261,9 @@ type NotificationDataByType = {
 	'campaign-created': CampaignCreatedEmailData;
 	'campaign-edited': CampaignEditedEmailData;
 	'newsletter-welcome-1': NewsletterWelcomeEmailData;
+	'newsletter-welcome-2': NewsletterWelcomeEmailData;
+	'newsletter-welcome-3': NewsletterWelcomeEmailData;
+	'newsletter-welcome-4': NewsletterWelcomeEmailData;
 };
 
 export type NotificationContent = {

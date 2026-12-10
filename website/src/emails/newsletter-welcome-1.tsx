@@ -1,74 +1,37 @@
-import type { Messages } from '@/lib/i18n/messages';
-import { TIME_ZONE, type WebsiteLanguage } from '@/lib/i18n/utils';
-import { createTranslator } from 'next-intl';
-import type { ReactNode } from 'react';
 import {
-	LetterHighlight,
 	LetterImage,
-	LetterLayout,
-	LetterLink,
 	LetterList,
 	LetterListItem,
 	LetterParagraph,
 	LetterQuote,
-	LetterStrong,
 	LetterSubheading,
 	imageBaseUrl,
 	websiteUrl,
 } from './letter-layout';
+import {
+	NewsletterWelcomeLetter,
+	createEmailTranslator,
+	highlight,
+	linkTo,
+	strong,
+	type NewsletterWelcomeInput,
+} from './newsletter-welcome-letter';
 import { renderEmail, type RenderedEmailContent } from './render-email';
 
-type NewsletterWelcome1Input = {
-	language: WebsiteLanguage;
-	messages: Messages;
-	firstName: string | null;
-	unsubscribe: { preferencesUrl: string; unsubscribeUrl: string };
-};
-
-export const renderNewsletterWelcome1 = ({
-	language,
-	messages,
-	firstName,
-	unsubscribe,
-}: NewsletterWelcome1Input): Promise<RenderedEmailContent> => {
-	const t = createTranslator({ locale: language, messages, namespace: 'emails', timeZone: TIME_ZONE });
-	const strong = (chunks: ReactNode) => <LetterStrong>{chunks}</LetterStrong>;
-	const linkTo = (href: string) => (chunks: ReactNode) => <LetterLink href={href}>{chunks}</LetterLink>;
-
-	const subject = firstName
-		? t('newsletter-welcome-1.subject', { name: firstName })
-		: t('newsletter-welcome-1.subject-without-name');
-	const preview = firstName
-		? t('newsletter-welcome-1.preview', { name: firstName })
-		: t('newsletter-welcome-1.preview-without-name');
-	const greeting = firstName
-		? t('newsletter-welcome-1.greeting', { name: firstName })
-		: t('newsletter-welcome-1.greeting-without-name');
+export const renderNewsletterWelcome1 = (input: NewsletterWelcomeInput): Promise<RenderedEmailContent> => {
+	const { language, firstName, unsubscribe } = input;
+	const t = createEmailTranslator(input);
 
 	return renderEmail(
-		subject,
-		<LetterLayout
-			language={language}
-			preview={preview}
+		firstName ? t('newsletter-welcome-1.subject', { name: firstName }) : t('newsletter-welcome-1.subject-without-name'),
+		<NewsletterWelcomeLetter
+			{...input}
+			preview={
+				firstName ? t('newsletter-welcome-1.preview', { name: firstName }) : t('newsletter-welcome-1.preview-without-name')
+			}
 			title={t('newsletter-welcome-1.title')}
 			notice={t.rich('newsletter-welcome-1.series-note', { b: strong, link: linkTo(unsubscribe.preferencesUrl) })}
-			signer={{
-				name: 'Aurélie Schmiedlin',
-				role: t('newsletter-welcome-1.signer-role'),
-				signOff: t('newsletter-welcome-1.sign-off'),
-				portraitUrl: `${imageBaseUrl}/aurelie-schmiedlin.png`,
-				signatureUrl: `${imageBaseUrl}/aurelie-schmiedlin-signature.png`,
-				profileUrl: 'https://www.linkedin.com/in/aur%C3%A9lie-schmiedlin/',
-			}}
-			footer={{
-				address: t('layout.address'),
-				preferencesLabel: t('layout.preferences'),
-				preferencesUrl: unsubscribe.preferencesUrl,
-				unsubscribeLabel: t('layout.unsubscribe'),
-				unsubscribeUrl: unsubscribe.unsubscribeUrl,
-			}}
 		>
-			<LetterParagraph>{greeting}</LetterParagraph>
 			<LetterParagraph>{t('newsletter-welcome-1.intro')}</LetterParagraph>
 			<LetterList>
 				<LetterListItem>{t.rich('newsletter-welcome-1.connecting', { b: strong })}</LetterListItem>
@@ -84,7 +47,7 @@ export const renderNewsletterWelcome1 = ({
 			<LetterParagraph>
 				{t.rich('newsletter-welcome-1.achieved', {
 					link: linkTo(`${websiteUrl}/${language}/transparency`),
-					highlight: (chunks) => <LetterHighlight>{chunks}</LetterHighlight>,
+					highlight,
 				})}
 			</LetterParagraph>
 			<LetterParagraph>{t('newsletter-welcome-1.recipients')}</LetterParagraph>
@@ -94,6 +57,6 @@ export const renderNewsletterWelcome1 = ({
 				alt={t('newsletter-welcome-1.video-alt')}
 			/>
 			<LetterQuote>{t('newsletter-welcome-1.quote')}</LetterQuote>
-		</LetterLayout>,
+		</NewsletterWelcomeLetter>,
 	);
 };

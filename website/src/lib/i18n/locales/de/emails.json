@@ -4,6 +4,12 @@
 		"preferences": "Einstellungen",
 		"unsubscribe": "Abmelden"
 	},
+	"newsletter-welcome": {
+		"greeting": "Hallo {name}",
+		"greeting-without-name": "Hallo",
+		"sign-off": "Grüsse aus Genf",
+		"signer-role": "Kommunikation"
+	},
 	"newsletter-welcome-1": {
 		"subject": "Willkommen {name} | Social Income",
 		"subject-without-name": "Willkommen bei Social Income",
@@ -11,8 +17,6 @@
 		"preview-without-name": "Willkommen bei Social Income. Du bist jetzt Teil einer engagierten Community, die Ungleichheit mit direkten Geldüberweisungen bekämpft.",
 		"title": "Von Mensch zu Mensch. Von Telefon zu Telefon.",
 		"series-note": "<b>Willkommen:</b> Dies ist die erste von vier E-Mails über unsere Arbeit und Impact. <link>Abbestellen</link>",
-		"greeting": "Hallo {name}",
-		"greeting-without-name": "Hallo",
 		"intro": "Nun bist du Teil einer engagierten Gemeinschaft, die Ungleichheit und Armut mit Direktzahlungen angeht. Das machen wir so:",
 		"connecting": "<b>Matching:</b> Wir bringen diejenigen zusammen, die helfen können, mit denen, die davon am meisten profitieren.",
 		"solidarity": "<b>Solidarität:</b> Wir werden von Menschen finanziert, die 1% ihres monatlichen Einkommens spenden.",
@@ -21,8 +25,53 @@
 		"achieved": "Seit 2020 konnten wir bereits <link>tausende</link> von Social Income Zahlungen an Bedürftige leisten. <highlight>Mit welchem Impact?</highlight>",
 		"recipients": "Empfänger:innen erzählen:",
 		"video-alt": "Video mit Empfänger:innen von Social Income ansehen",
-		"quote": "Meine Erkenntnis ist klar: Um Armut zu überwinden, geht es darum, Menschen zu ermächtigen, ihren eigenen Weg zu wählen!",
-		"sign-off": "Grüsse aus Genf",
-		"signer-role": "Kommunikation"
+		"quote": "Meine Erkenntnis ist klar: Um Armut zu überwinden, geht es darum, Menschen zu ermächtigen, ihren eigenen Weg zu wählen!"
+	},
+	"newsletter-welcome-2": {
+		"subject": "Wenn nicht wir, wer?",
+		"preview": "Eine Frage an dich, {name}: Sollen wir Menschen in Armut helfen? Lass mich vier sehr persönliche Antworten geben.",
+		"preview-without-name": "Eine Frage an dich: Sollen wir Menschen in Armut helfen? Lass mich vier sehr persönliche Antworten geben.",
+		"title": "Armut bekämpfen. Wenn nicht wir, wer?",
+		"question": "Warum sollten wir Menschen in Armut helfen? <highlight>Nun, ich kann nur für mich sprechen</highlight> und dir meine vier Gründe nennen:",
+		"born-lucky": "<b>Jackpot bei Geburt:</b> Als Schweizerin hatte ich von Beginn an Vorteile im Leben, die anderen oft verwehrt sind.",
+		"dare-to-care": "<b>Handeln ist gefragt:</b> Allein das Wissen um die globale Armut bewirkt keine Veränderung. Wir müssen handeln, um etwas zu bewegen.",
+		"now-not-later": "<b>Jetzt, nicht später:</b> Wir finden oft Ausreden, um nicht zu handeln, weil Untätigkeit schlicht bequemer ist. Lasst uns das ändern!",
+		"self-fulfillment": "<b>Grosszügig sein:</b> Seien wir ehrlich – anderen zu helfen, bringt nicht nur ihnen Vorteile, sondern erfüllt auch unser eigenes Leben mit Freude.",
+		"in-short": "Kurz gefasst: Haben wir die Mittel, sollten wir niemanden <b>im Regen der Armut stehen lassen.</b>",
+		"involved-title": "Hauptsache anfangen",
+		"involved": "Ich habe im Januar 2021 angefangen, monatlich CHF 33 zu spenden – 1% meines Praktikumsgehalts bei der Schweizer Regierung. Mit steigendem Einkommen wuchs auch mein Spendebetrag.",
+		"insignificant": "<highlight>Meinst du, meine Spende ist unbedeutend?</highlight> In Sierra Leone, wo das Durchschnittseinkommen bei USD 40 liegt, macht auch ein kleiner Beitrag einen grossen Unterschied. <source>Quelle: Weltbank</source>"
+	},
+	"newsletter-welcome-3": {
+		"subject": "Transparenz schafft Vertrauen.",
+		"preview": "Kurze Frage, {name}: Sollten wir uns gegenseitig vertrauen? Lass mich die Menschen hinter Social Income vorstellen.",
+		"preview-without-name": "Kurze Frage an dich: Sollten wir uns gegenseitig vertrauen? Lass mich die Menschen hinter Social Income vorstellen.",
+		"title": "Transparenz schafft Vertrauen. Vertrauen fördert Solidarität.",
+		"trust": "Spenden beruhen vor allem auf dem <highlight>Vertrauen in die Personen, die die NGO leiten,</highlight> und ihre Fähigkeit, transparent und effizient zu handeln.",
+		"finances": "Um Vertrauen zu schaffen, veröffentlichen wir schon seit Langem unsere <link>Finanzen in Echtzeit</link>.",
+		"present-title": "Darf ich vorstellen",
+		"field-workers": "Zuerst unsere Mitarbeiterinnen vor Ort – <link>Mabel und Mariatu</link>. Sie stehen mit allen Empfänger:innen in direktem Kontakt und unterstützen diese auf <b>dem Weg aus der Armut.</b>",
+		"team-alt": "Porträts des Teams in Sierra Leone",
+		"volunteers": "Dann unser weltweites <link>Netzwerk von Freiwilligen</link> – wir <highlight>engagieren uns ehrenamtlich,</highlight> sei es Kommunizieren, Spendensammeln oder Programmieren. Uns eint die Überzeugung, dass die <highlight>Hilfe für Menschen in Not</highlight> eine soziale Verantwortung ist.",
+		"volunteers-alt": "Porträts der Freiwilligen weltweit",
+		"volunteer-hours": "Mit mehr als <highlight>3000 Stunden Freiwilligenarbeit pro Jahr</highlight> minimieren wir unsere <link>administrativen Kosten,</link> sodass die grösstmögliche Summe an Spendengeldern ausbezahlt werden kann.",
+		"skills-title": "Deine Skills sind gesucht",
+		"skills": "Jetzt kommst du ins Spiel: Wie könnten deine Fähigkeiten uns helfen, <highlight>noch mehr Menschen aus der Armut zu befreien?</highlight> <link>Schreib mir</link>"
+	},
+	"newsletter-welcome-4": {
+		"subject": "Wenn nicht jetzt, wann?",
+		"preview": "Um Menschen aus der Armut zu befreien, ist Handeln notwendig. Findest du auch, {name}?",
+		"preview-without-name": "Um Menschen aus der Armut zu befreien, ist Handeln notwendig. Findest du auch, oder?",
+		"title": "Wenn nicht jetzt, wann? Gemeinsam handeln.",
+		"title-without-name": "Wenn nicht jetzt, wann? Gemeinsam handeln.",
+		"option": "Natürlich haben wir stets die Option, nichts zu tun. <highlight>Wir haben uns bewusst dagegen entschieden.</highlight>",
+		"social-income": "So entstand Social Income – <highlight>ein neuer Weg, Armut im Globalen Süden zu bekämpfen</highlight> und echte Veränderungen von Mensch zu Mensch zu schaffen.",
+		"action-title": "Handle heute",
+		"action": "Wir stellen sicher, dass deine Spende diejenigen erreicht, <highlight>die sie am meisten brauchen.</highlight> Um unsere Mission zu priorisieren und Fundraising-Kosten zu senken, empfehlen wir eine <highlight>wiederkehrende Spende von 1% deines Einkommens.</highlight> Jederzeit kündbar.",
+		"donate": "Spenden",
+		"payment-alt": "Zahlungsmittel",
+		"video-title": "In 81 Sekunden erklärt",
+		"video": "Was würde sich ändern, wenn du jeden Monat 1% deines Einkommens spenden würdest? <highlight>Nicht viel, richtig?</highlight> Dein Leben würde wie gewohnt weitergehen. Aber die Auswirkungen auf die Empfänger:innen sind enorm und lebensverändernd. <link>Video ansehen</link>",
+		"video-alt": "Video ansehen, das Social Income erklärt"
 	}
 }

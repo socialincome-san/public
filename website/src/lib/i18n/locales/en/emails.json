@@ -4,6 +4,12 @@
 		"preferences": "Preferences",
 		"unsubscribe": "Unsubscribe"
 	},
+	"newsletter-welcome": {
+		"greeting": "Hi {name},",
+		"greeting-without-name": "Hi there,",
+		"sign-off": "From Geneva with 💙",
+		"signer-role": "Communication"
+	},
 	"newsletter-welcome-1": {
 		"subject": "Welcome {name} | Social Income",
 		"subject-without-name": "Welcome to Social Income",
@@ -11,8 +17,6 @@
 		"preview-without-name": "Hi there, you are now part of a committed community that addresses inequality with direct cash transfers.",
 		"title": "From human to human. From phone to phone.",
 		"series-note": "<b>Welcome Series:</b> This is the first of four emails outlining our work and impact. <link>Opt out anytime</link>",
-		"greeting": "Hi {name},",
-		"greeting-without-name": "Hi there,",
 		"intro": "You are now part of a committed community that addresses inequality with direct cash transfers. Here is how we do this:",
 		"connecting": "<b>Connecting:</b> We bring together those who can help and those who can benefit the most.",
 		"solidarity": "<b>Solidarity:</b> We are financed by people like you, who mostly donate 1% of their monthly income.",
@@ -21,8 +25,53 @@
 		"achieved": "Since 2020 we have made <link>thousands</link> of contributions to individuals in need. <highlight>What's the impact?</highlight>",
 		"recipients": "Let's hear from the recipients:",
 		"video-alt": "Watch the video with recipients of Social Income",
-		"quote": "My takeaway is that there is never just one route to overcoming poverty. That is why I believe in empowering people to choose their own path.",
-		"sign-off": "From Geneva with 💙",
-		"signer-role": "Communication"
+		"quote": "My takeaway is that there is never just one route to overcoming poverty. That is why I believe in empowering people to choose their own path."
+	},
+	"newsletter-welcome-2": {
+		"subject": "Who should, if not us?",
+		"preview": "Hi {name}, let me give you four very personal answers as to why we should help people in poverty.",
+		"preview-without-name": "Hi there, let me give you four very personal answers as to why we should help people in poverty.",
+		"title": "Taking action against poverty. If not us, who?",
+		"question": "Should we help people in poverty? <highlight>Here are a few personal reasons:</highlight>",
+		"born-lucky": "<b>Born lucky:</b> I had a head start in life that many others don’t, simply by being from Switzerland.",
+		"dare-to-care": "<b>Dare to care:</b> Simply being aware of global poverty doesn’t actually help anyone escape it.",
+		"now-not-later": "<b>Now, not later:</b> We often find excuses to avoid taking action because inaction is easier. Let's change that.",
+		"self-fulfillment": "<b>Self-fulfillment:</b> The act of helping others unexpectedly brings joy into one's own life.",
+		"in-short": "In short: Let's not <b>leave people out in the rain</b> if we have the means.",
+		"involved-title": "How did I get involved?",
+		"involved": "I began in January 2021 by donating $33 per month – 1% of my internship salary at the Swiss government. As my salary increased, my contributions grew.",
+		"insignificant": "<highlight>Think my donation is insignificant?</highlight> Think again. In a country with an average monthly income of $40, this makes a substantial difference. <source>Source: World Bank</source>"
+	},
+	"newsletter-welcome-3": {
+		"subject": "Transparency builds trust.",
+		"preview": "Hi {name}, can you trust us? Meet the people behind Social Income.",
+		"preview-without-name": "Hi there, can you trust us? Meet the people behind Social Income.",
+		"title": "Transparency builds trust. Trust builds solidarity.",
+		"trust": "Donating is about trust, primarily in the <highlight>people managing the NGO</highlight> and their ability to operate transparently and efficiently.",
+		"finances": "To build trust, we have long been publishing <link>our finances in real time</link>.",
+		"present-title": "Allow me to present",
+		"field-workers": "First, our irreplaceable field workers in Sierra Leone, <link>Mabel and Mariatu</link>, who are in touch with every recipient, dedicated to <b>helping them break free from poverty.</b>",
+		"team-alt": "Portraits of the team in Sierra Leone",
+		"volunteers": "Then there are our <link>global volunteers</link>—communicating, coding and fundraising from <highlight>virtually everywhere in the world.</highlight> We all believe helping others in need is a social responsibility.",
+		"volunteers-alt": "Portraits of global volunteers",
+		"volunteer-hours": "<highlight>3000+ annual hours of volunteer work</highlight> help to minimize our overhead costs, which are detailed on our <link>transparency page</link>. This is how we maximize the amount paid out from your donation.",
+		"skills-title": "Your skills matter",
+		"skills": "Can you picture yourself as part of our team? <link>Let me know</link> how your skills could help us <highlight>lift even more people out of poverty.</highlight>"
+	},
+	"newsletter-welcome-4": {
+		"subject": "If not now, when?",
+		"preview": "Hi {name}, simply knowing isn't enough to make a difference. Action is what's needed to lift people out of poverty.",
+		"preview-without-name": "Hi there, simply knowing isn't enough to make a difference. Action is what's needed to lift people out of poverty.",
+		"title": "If not now, when? Join us, {name}.",
+		"title-without-name": "If not now, when? Join us today.",
+		"option": "Of course, we had the option to do nothing, but <highlight>we decided against it.</highlight>",
+		"social-income": "<highlight>Social Income is a new way to fight poverty</highlight> across the Global South by creating real change, human to human.",
+		"action-title": "Take action today",
+		"action": "We'll ensure your donation reaches those <highlight>who need it most.</highlight> To fully focus on our mission and minimize fundraising costs, we suggest donating 1% of your income as a recurring donation. Cancel anytime.",
+		"donate": "Donate",
+		"payment-alt": "Payment methods",
+		"video-title": "Explained in 81 seconds",
+		"video": "Consider what would change if you gave away 1% of your income every month. <highlight>Not much, right?</highlight> Your life would go on as usual. But the effect on the recipients of a Social Income is tremendous, and <highlight>literally life-changing.</highlight> <link>Watch video</link>",
+		"video-alt": "Watch the video explaining Social Income"
 	}
 }

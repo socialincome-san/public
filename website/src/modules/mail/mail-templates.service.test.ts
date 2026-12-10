@@ -156,7 +156,7 @@ describe('renderNotification', () => {
 		expect(email?.subject).toBe(messages.subject.replace('{name}', 'Lea'));
 		expect(email?.html).toContain(`lang="${language}"`);
 		expect(email?.html).toContain(messages.title);
-		expect(email?.html).toContain(messages.greeting.replace('{name}', 'Lea'));
+		expect(email?.html).toContain(emailMessages[language]['newsletter-welcome'].greeting.replace('{name}', 'Lea'));
 		expect(email?.html).toContain(`alt="${messages['video-alt']}"`);
 		expect(email?.text).toContain(messages.quote);
 	});
@@ -166,13 +166,41 @@ describe('renderNotification', () => {
 
 		const email = result.success ? result.data : null;
 		expect(email?.subject).toBe(it['newsletter-welcome-1']['subject-without-name']);
-		expect(email?.text).toContain(it['newsletter-welcome-1']['greeting-without-name']);
+		expect(email?.text).toContain(it['newsletter-welcome']['greeting-without-name']);
 	});
 
-	test('does not send the newsletter welcome email before it has unsubscribe links', async () => {
-		await expect(
-			renderNotification({ type: 'newsletter-welcome-1', data: { firstName: 'Lea' } }, 'de', 'send'),
-		).resolves.toEqual({ success: false, error: 'Unsubscribe links are not set up for this email' });
+	test.each(
+		emailLanguages.flatMap((language) =>
+			(['newsletter-welcome-2', 'newsletter-welcome-3', 'newsletter-welcome-4'] as const).map((type) => ({
+				type,
+				language,
+			})),
+		),
+	)('previews $type in $language', async ({ type, language }) => {
+		const messages = emailMessages[language][type];
+
+		const result = await renderNotification({ type, data: { firstName: null } }, language, 'preview');
+
+		const email = result.success ? result.data : null;
+		expect(email?.subject).toBe(messages.subject);
+		expect(email?.html).toContain(`lang="${language}"`);
+		expect(email?.text).toContain(emailMessages[language]['newsletter-welcome']['greeting-without-name']);
+	});
+
+	test('greets by name in the title of the last welcome email', async () => {
+		const result = await renderNotification({ type: 'newsletter-welcome-4', data: { firstName: 'Lea' } }, 'en', 'preview');
+
+		expect(result.success && result.data.html).toContain('If not now, when? Join us, Lea.');
+	});
+
+	test('sends the newsletter welcome emails with the SendGrid unsubscribe links', async () => {
+		const result = await renderNotification({ type: 'newsletter-welcome-2', data: { firstName: 'Lea' } }, 'de', 'send');
+
+		const email = result.success ? result.data : null;
+		expect(email?.html).toContain('href="<%asm_group_unsubscribe_raw_url%>"');
+		expect(email?.html).toContain('href="<%asm_preferences_raw_url%>"');
+		expect(email?.text).toContain('<%asm_group_unsubscribe_raw_url%>');
+		expect(`${email?.html}${email?.text}`).not.toContain('unsubscribe.invalid');
 	});
 
 	test.each(['de', 'fr', 'it'] as const)('translates every email text into %s', (language) => {
