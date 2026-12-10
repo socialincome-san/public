@@ -380,6 +380,11 @@ off in the same release and delete its HTML from
    (receipts, certificates)?
 10. **Recipients:** should recipients or local partners ever get email,
     or stay on SMS and WhatsApp?
-11. **HTML in the log:** each sent email keeps about 10 KB of HTML in
+11. **Video anchors:** donor welcome 1 and 3 link to `/videos#changes`
+    and `/videos#edward`. The videos page in Storyblok has these anchors
+    only in English, so German, French and Italian readers land at the
+    top of the page. Add them to the other languages before the donor
+    series goes live.
+12. **HTML in the log:** each sent email keeps about 10 KB of HTML in
     `body_html`, so the welcome series alone adds about 40 KB per
     subscriber. How long do we keep it before clearing it to `null`?

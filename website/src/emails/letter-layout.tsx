@@ -163,7 +163,7 @@ export const LetterCard = ({
 		<Text style={styles.cardTitle}>{title}</Text>
 		<Text style={styles.cardText}>{children}</Text>
 		{actions?.map((action) => (
-			<Button key={action.href} href={action.href} style={styles.outlineButton}>
+			<Button key={action.label} href={action.href} style={styles.outlineButton}>
 				{action.label}
 			</Button>
 		))}

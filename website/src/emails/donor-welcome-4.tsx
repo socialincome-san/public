@@ -29,6 +29,7 @@ export const renderDonorWelcome4 = (input: WelcomeLetterInput): Promise<Rendered
 			</LetterCard>
 			<LetterCard
 				title={t('donor-welcome-4.skills-title')}
+				// Offers of help go to the shared inbox, as in Lea's draft, not to the signer.
 				actions={[{ href: 'mailto:hello@socialincome.org', label: t('donor-welcome-4.skills-button') }]}
 			>
 				{t.rich('donor-welcome-4.skills', { link: linkTo(peopleUrl) })}
