@@ -7,7 +7,7 @@ import {
 	COUNTRY_CACHE_TAG,
 	type CountryEligibilityRow,
 	type CountryPageStats,
-	type CountryStatisticRow,
+	type CountryStatisticEntry,
 	type PublicCountryStatsMap,
 } from './country.types';
 
@@ -25,14 +25,11 @@ export const getPublicCountryStatsByIsoCodes = async (isoCodes: string[]): Promi
 	return cacheResult(service.getPublicCountryStatsByIsoCodes(isoCodes));
 };
 
-export const getCountryStatisticsComparison = async (
-	countryCode: CountryCode,
-	visitorCountryCode: CountryCode,
-): Promise<Result<CountryStatisticRow[]>> => {
+export const getCountryStatistics = async (countryCode: CountryCode): Promise<Result<CountryStatisticEntry[]>> => {
 	'use cache';
 	cacheTag(COUNTRY_CACHE_TAG);
 
-	return cacheResult(service.getCountryStatisticsComparison(countryCode, visitorCountryCode));
+	return cacheResult(service.getCountryStatistics(countryCode));
 };
 
 export const getCountryEligibility = async (): Promise<Result<CountryEligibilityRow[]>> => {

@@ -65,7 +65,20 @@
 			"poverty-level": "Poverty Level",
 			"life-expectancy": "Life Expectancy",
 			"years": "Years",
-			"vs": "vs"
+			"no-data": "No data",
+			"add-country": "Add a country",
+			"remove-country-aria": "Remove {country}",
+			"search-placeholder": "Search 190+ countries",
+			"empty-search": "No country found.",
+			"group-where-we-work": "Where we work",
+			"group-where-donors-live": "Where donors live",
+			"group-all-countries": "All countries",
+			"max-countries-hint": "3 of 3 countries. Remove one to add another.",
+			"mobile-tap-hint": "Tap a country name to change the comparison.",
+			"mobile-picker-title": "Compare {country} with",
+			"mobile-change-country-aria": "Change comparison country ({country})",
+			"close-picker-aria": "Close",
+			"error-loading": "Could not load statistics."
 		}
 	},
 	"local-partners-page": {
