@@ -144,10 +144,14 @@ const UniversitiesOverview = async ({ lang, currency, searchParams }: Omit<Props
 	);
 };
 
-export const UniversityGridBlock = ({ blok, lang, currency, searchParams }: Props) => (
-	<BlockWrapper {...blockMargins(blok)} {...storyblokEditable(blok)}>
-		<Suspense fallback={<AppLoadingSkeleton />}>
-			<UniversitiesOverview lang={lang} currency={currency} searchParams={searchParams} />
-		</Suspense>
-	</BlockWrapper>
-);
+export const UniversityGridBlock = async ({ blok, lang, currency, searchParams }: Props) => {
+	const t = await getTranslations('website-common');
+
+	return (
+		<BlockWrapper {...blockMargins(blok)} {...storyblokEditable(blok)}>
+			<Suspense fallback={<AppLoadingSkeleton message={t('universities-page.loading')} />}>
+				<UniversitiesOverview lang={lang} currency={currency} searchParams={searchParams} />
+			</Suspense>
+		</BlockWrapper>
+	);
+};

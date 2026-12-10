@@ -115,8 +115,9 @@
 		"assessment-with-reviewer": "Évaluation de l’ONG menée par <leadLink>{lead}</leadLink>, relue par <reviewerLink>{reviewer}</reviewerLink>"
 	},
 	"universities-page": {
-		"empty": "Pas encore d’universités.",
+		"empty": "Pas encore d’universités avec des bénévoles.",
 		"no-results": "Aucune université ne correspond aux filtres sélectionnés.",
+		"loading": "Chargement des universités…",
 		"load-error": "Impossible de charger les universités.",
 		"search-label": "Rechercher des universités",
 		"search-placeholder": "Rechercher",

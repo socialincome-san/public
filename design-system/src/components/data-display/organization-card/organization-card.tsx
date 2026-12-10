@@ -41,7 +41,10 @@ export const OrganizationCard = ({ title, logoSrc, country, people = [], peopleL
 			</div>
 			{people.length > 0 || peopleLabel ? (
 				<div className="border-border mt-auto flex items-center gap-2.5 border-t pt-4">
-					{people.length > 0 ? <AvatarStack people={people.slice(0, MAX_FACES)} size="default" showNamesOnHover /> : null}
+					{people.length > 0 ? (
+						// No names stand next to the faces, so they carry the names and the links themselves
+						<AvatarStack people={people.slice(0, MAX_FACES)} size="default" showNamesOnHover interactive />
+					) : null}
 					{peopleLabel ? <p className="text-muted-foreground text-sm">{peopleLabel}</p> : null}
 				</div>
 			) : null}

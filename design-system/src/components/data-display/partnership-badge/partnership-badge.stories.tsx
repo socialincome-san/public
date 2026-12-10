@@ -44,6 +44,23 @@ export const WithCount: Story = {
 	},
 };
 
+export const Wrapping: Story = {
+	args: {
+		name: 'University of Applied Sciences and Arts Northwestern Switzerland',
+		href: undefined,
+		count: 3,
+		countLabel: '3 volunteers',
+		wrap: true,
+	},
+	decorators: [
+		(Story) => (
+			<div className="flex w-64">
+				<Story />
+			</div>
+		),
+	],
+};
+
 export const WithoutLink: Story = {
 	args: {
 		href: undefined,

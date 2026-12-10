@@ -115,8 +115,9 @@
 		"assessment-with-reviewer": "NGO-Prüfung geleitet von <leadLink>{lead}</leadLink>, gegengeprüft von <reviewerLink>{reviewer}</reviewerLink>"
 	},
 	"universities-page": {
-		"empty": "Noch keine Hochschulen.",
+		"empty": "Noch keine Hochschulen mit Freiwilligen.",
 		"no-results": "Keine Hochschulen entsprechen den gewählten Filtern.",
+		"loading": "Hochschulen werden geladen…",
 		"load-error": "Die Hochschulen konnten nicht geladen werden.",
 		"search-label": "Hochschulen suchen",
 		"search-placeholder": "Suchen",

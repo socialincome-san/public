@@ -25,6 +25,7 @@ export const PersonUniversities = ({ universities, volunteerCounts }: Props) => 
 								logoSrc={content.logoIcon?.filename ?? undefined}
 								count={count}
 								countLabel={count === undefined ? undefined : t('person.university-volunteers', { count })}
+								wrap
 							/>
 						</li>
 					);

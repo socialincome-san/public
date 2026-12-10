@@ -1,5 +1,7 @@
+import { cva } from 'class-variance-authority';
 import Image from 'next/image';
 import Link from 'next/link';
+import { cn } from '../../../cn';
 import { Badge } from '../badge/badge';
 
 type PartnershipBadgeProps = {
@@ -17,10 +19,19 @@ type PartnershipBadgeProps = {
 	countLabel?: string;
 	// Read out after the name of a linked badge, e.g. "(opens in a new tab)"
 	externalLinkLabel?: string;
+	// For long names in a narrow place: the badge stays within its container and the name wraps, so it grows taller
+	wrap?: boolean;
 };
 
-const badgeClassName =
-	'border-border bg-muted inline-flex h-12 shrink-0 items-center gap-2.5 rounded-full border py-0 pr-4 pl-3 shadow-sm';
+const badgeVariants = cva('border-border bg-muted inline-flex items-center gap-2.5 border pr-4 pl-3 shadow-sm', {
+	variants: {
+		wrap: {
+			false: 'h-12 shrink-0 rounded-full py-0',
+			// Same corners as the pill at one line; a full radius would cut into the text of a taller badge
+			true: 'min-h-12 max-w-full rounded-3xl py-1.5',
+		},
+	},
+});
 
 export const PartnershipBadge = ({
 	name,
@@ -31,7 +42,9 @@ export const PartnershipBadge = ({
 	count,
 	countLabel,
 	externalLinkLabel,
+	wrap = false,
 }: PartnershipBadgeProps) => {
+	const badgeClassName = badgeVariants({ wrap });
 	const content = (
 		<>
 			{logoSrc && (
@@ -39,7 +52,11 @@ export const PartnershipBadge = ({
 					<Image src={logoSrc} alt={logoAlt?.trim() ?? ''} width={24} height={24} className="size-6 object-contain" />
 				</span>
 			)}
-			<span className="text-foreground text-sm leading-5 font-medium whitespace-nowrap">{name}</span>
+			<span
+				className={cn('text-foreground text-sm leading-5 font-medium', wrap ? 'min-w-0 break-words' : 'whitespace-nowrap')}
+			>
+				{name}
+			</span>
 			{count === undefined ? null : (
 				<Badge variant="tint" size="sm" title={countLabel}>
 					<span aria-hidden={countLabel ? true : undefined}>{count}</span>

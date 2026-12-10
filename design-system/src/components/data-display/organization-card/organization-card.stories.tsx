@@ -14,8 +14,8 @@ const meta = {
 		logoSrc: mark,
 		country: { code: 'CH', name: 'Switzerland' },
 		people: [
-			{ name: 'Aminata Kamara', imageSrc: portrait },
-			{ name: 'Lukas Meier' },
+			{ name: 'Aminata Kamara', imageSrc: portrait, href: '#' },
+			{ name: 'Lukas Meier', href: '#' },
 			{ name: 'Sara Rossi', imageSrc: portrait },
 		],
 		peopleLabel: '3 volunteers',
@@ -24,7 +24,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'A small card for an organization such as a university: its mark, its name, its country and the faces of the people who belong to it. The card is not a link; the faces can link to profiles and show the names on hover. Made for a `CardGrid` with four columns.',
+					'A small card for an organization such as a university: its mark, its name, its country and the faces of the people who belong to it. The card is not a link; the faces are a list of named people, can link to profiles, take keyboard focus and show the names on hover and focus. Made for a `CardGrid` with four columns.',
 			},
 		},
 	},

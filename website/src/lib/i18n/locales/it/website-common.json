@@ -115,8 +115,9 @@
 		"assessment-with-reviewer": "Valutazione dell’ONG condotta da <leadLink>{lead}</leadLink>, verificata da <reviewerLink>{reviewer}</reviewerLink>"
 	},
 	"universities-page": {
-		"empty": "Ancora nessuna università.",
+		"empty": "Ancora nessuna università con volontari.",
 		"no-results": "Nessuna università corrisponde ai filtri selezionati.",
+		"loading": "Caricamento delle università…",
 		"load-error": "Impossibile caricare le università.",
 		"search-label": "Cerca università",
 		"search-placeholder": "Cerca",

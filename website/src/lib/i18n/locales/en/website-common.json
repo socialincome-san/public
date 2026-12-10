@@ -115,8 +115,9 @@
 		"assessment-with-reviewer": "NGO assessment led by <leadLink>{lead}</leadLink>, reviewed by <reviewerLink>{reviewer}</reviewerLink>"
 	},
 	"universities-page": {
-		"empty": "No universities yet.",
+		"empty": "No universities with volunteers yet.",
 		"no-results": "No universities match the selected filters.",
+		"loading": "Loading universities…",
 		"load-error": "Could not load the universities.",
 		"search-label": "Search universities",
 		"search-placeholder": "Search",

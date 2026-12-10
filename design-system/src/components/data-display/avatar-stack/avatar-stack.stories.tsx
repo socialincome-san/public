@@ -19,7 +19,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Overlapping faces for a group of people. Decorative: name the people in text next to it. People without a photo show their initials.',
+					'Overlapping faces for a group of people. Decorative by default: name the people in text next to it. Where no names stand next to it, `interactive` makes it a list of named faces whose links take keyboard focus. People without a photo show their initials.',
 			},
 		},
 	},
@@ -41,6 +41,18 @@ export const ExtraLarge: Story = {
 
 export const NamesOnHover: Story = {
 	args: { showNamesOnHover: true },
+};
+
+export const Interactive: Story = {
+	args: {
+		interactive: true,
+		showNamesOnHover: true,
+		people: [
+			{ name: 'Aminata Kamara', imageSrc: portrait, href: '#' },
+			{ name: 'Lukas Meier', href: '#' },
+			{ name: 'Sara Rossi', imageSrc: portrait },
+		],
+	},
 };
 
 export const OnForeground: Story = {
