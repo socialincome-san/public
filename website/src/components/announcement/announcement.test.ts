@@ -1,28 +1,55 @@
-import type { Layout } from '@/generated/storyblok/types/109655/storyblok-components';
+import type { Announcement as AnnouncementBlok, Layout } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { StoryblokRichTextDoc } from '@/generated/storyblok/types/storyblok';
 import { websiteCurrencies } from '@/lib/i18n/utils';
-import { getAnnouncement, isAnnouncementActive } from './announcement';
+import { getAnnouncements, isAnnouncementActive } from './announcement';
 
 const doc = (...content: StoryblokRichTextDoc['content']): StoryblokRichTextDoc => ({ type: 'doc', content });
 
 const paragraph = (text: string) => doc({ type: 'paragraph', content: [{ type: 'text', text }] });
 
-const layout = (fields: Partial<Layout> = {}): Layout => ({
-	component: 'layout',
-	_uid: 'layout',
-	footerMenu: [],
-	announcementEnabled: true,
-	announcementText: paragraph('Donations until 31 December count for this tax year.'),
+const blok = (fields: Partial<AnnouncementBlok> = {}): AnnouncementBlok => ({
+	component: 'announcement',
+	_uid: 'announcement',
+	enabled: true,
+	text: paragraph('Donations until 31 December count for this tax year.'),
 	...fields,
 });
 
-const announcementFor = (fields: Partial<Layout> = {}, currency: (typeof websiteCurrencies)[number] = 'CHF') => {
-	const content = layout(fields);
+const layout = (...announcements: AnnouncementBlok[]): Layout => ({
+	component: 'layout',
+	_uid: 'layout',
+	footerMenu: [],
+	announcements,
+});
 
-	return getAnnouncement(content, content, 'en', currency);
+const announcementFor = (fields: Partial<AnnouncementBlok> = {}, currency: (typeof websiteCurrencies)[number] = 'CHF') => {
+	const content = layout(blok(fields));
+
+	return getAnnouncements(content, content, 'en', currency).at(0);
 };
 
-describe('getAnnouncement', () => {
+describe('getAnnouncements', () => {
+	it('has none while editors added none', () => {
+		const content: Layout = { component: 'layout', _uid: 'layout', footerMenu: [] };
+
+		expect(getAnnouncements(content, content, 'en', 'CHF')).toEqual([]);
+		expect(getAnnouncements(layout(), layout(), 'en', 'CHF')).toEqual([]);
+	});
+
+	it('keeps the order of the editors and leaves out what is switched off or for another currency', () => {
+		const content = layout(
+			blok({ _uid: 'ch', text: paragraph('For Switzerland.'), countries: ['ch'] }),
+			blok({ _uid: 'off', text: paragraph('Switched off.'), enabled: false }),
+			blok({ _uid: 'eur', text: paragraph('For euro pages.'), currencies: ['EUR'] }),
+			blok({ _uid: 'fr', text: paragraph('For France.'), countries: ['fr'] }),
+		);
+
+		expect(getAnnouncements(content, content, 'en', 'CHF')).toMatchObject([
+			{ text: [{ text: 'For Switzerland.' }], countries: ['CH'] },
+			{ text: [{ text: 'For France.' }], countries: ['FR'] },
+		]);
+	});
+
 	it('is shown when it is switched on and has text', () => {
 		expect(announcementFor()).toMatchObject({
 			style: 'info',
@@ -32,33 +59,43 @@ describe('getAnnouncement', () => {
 	});
 
 	it('is not shown while switched off or without text', () => {
-		expect(announcementFor({ announcementEnabled: false })).toBeUndefined();
-		expect(announcementFor({ announcementEnabled: undefined })).toBeUndefined();
-		expect(announcementFor({ announcementText: undefined })).toBeUndefined();
-		expect(announcementFor({ announcementText: doc({ type: 'paragraph' }) })).toBeUndefined();
-		expect(announcementFor({ announcementText: paragraph('   ') })).toBeUndefined();
+		expect(announcementFor({ enabled: false })).toBeUndefined();
+		expect(announcementFor({ enabled: undefined })).toBeUndefined();
+		expect(announcementFor({ text: undefined })).toBeUndefined();
+		expect(announcementFor({ text: doc({ type: 'paragraph' }) })).toBeUndefined();
+		expect(announcementFor({ text: paragraph('   ') })).toBeUndefined();
 	});
 
 	it('is shown for every currency while none is selected', () => {
 		for (const currency of websiteCurrencies) {
-			expect(announcementFor({ announcementCurrencies: [] }, currency)).toBeDefined();
-			expect(announcementFor({ announcementCurrencies: undefined }, currency)).toBeDefined();
+			expect(announcementFor({ currencies: [] }, currency)).toBeDefined();
+			expect(announcementFor({ currencies: undefined }, currency)).toBeDefined();
 		}
 	});
 
 	it('is only shown for the selected currencies', () => {
-		expect(announcementFor({ announcementCurrencies: ['CHF'] }, 'CHF')).toBeDefined();
-		expect(announcementFor({ announcementCurrencies: ['CHF'] }, 'EUR')).toBeUndefined();
-		expect(announcementFor({ announcementCurrencies: ['CHF', 'EUR'] }, 'EUR')).toBeDefined();
-		expect(announcementFor({ announcementCurrencies: ['CHF', 'EUR'] }, 'USD')).toBeUndefined();
+		expect(announcementFor({ currencies: ['CHF'] }, 'CHF')).toBeDefined();
+		expect(announcementFor({ currencies: ['CHF'] }, 'EUR')).toBeUndefined();
+		expect(announcementFor({ currencies: ['CHF', 'EUR'] }, 'EUR')).toBeDefined();
+		expect(announcementFor({ currencies: ['CHF', 'EUR'] }, 'USD')).toBeUndefined();
+	});
+
+	it('is for visitors from everywhere while no country is selected', () => {
+		expect(announcementFor()?.countries).toEqual([]);
+		expect(announcementFor({ countries: [] })?.countries).toEqual([]);
+		expect(announcementFor({ countries: [''] })?.countries).toEqual([]);
+	});
+
+	it('names the selected countries as the visitor country is named', () => {
+		expect(announcementFor({ countries: ['ch', 'de'] })?.countries).toEqual(['CH', 'DE']);
 	});
 
 	it('reads start and end as the UTC time Storyblok delivers', () => {
-		expect(announcementFor({ announcementStart: '2026-12-01 07:00', announcementEnd: '2026-12-31 22:59' })).toMatchObject({
+		expect(announcementFor({ start: '2026-12-01 07:00', end: '2026-12-31 22:59' })).toMatchObject({
 			startsAt: Date.UTC(2026, 11, 1, 7, 0),
 			endsAt: Date.UTC(2026, 11, 31, 22, 59),
 		});
-		expect(announcementFor({ announcementStart: '', announcementEnd: 'soon' })).toMatchObject({
+		expect(announcementFor({ start: '', end: 'soon' })).toMatchObject({
 			startsAt: undefined,
 			endsAt: undefined,
 		});
@@ -66,7 +103,7 @@ describe('getAnnouncement', () => {
 
 	it('keeps bold and links and drops everything else, such as headings and images', () => {
 		const announcement = announcementFor({
-			announcementText: doc(
+			text: doc(
 				{
 					type: 'heading',
 					attrs: { level: 1, textAlign: null },
@@ -139,7 +176,7 @@ describe('getAnnouncement', () => {
 			content: [{ type: 'paragraph', content }],
 		});
 		const announcement = announcementFor({
-			announcementText: doc(
+			text: doc(
 				{ type: 'paragraph', content: [{ type: 'text', text: 'Year-end:' }] },
 				{
 					type: 'bullet_list',
@@ -162,14 +199,14 @@ describe('getAnnouncement', () => {
 	});
 
 	it('has a button for the donation form or for a link, and none without a label or target', () => {
-		const link: NonNullable<Layout['announcementLink']> = {
+		const link: NonNullable<AnnouncementBlok['link']> = {
 			fieldtype: 'multilink',
 			id: '',
 			linktype: 'url',
 			url: 'https://www.socialincome.org/en/chf/donate?utm_campaign=year-end',
 			cached_url: 'https://www.socialincome.org/en/chf/donate?utm_campaign=year-end',
 		};
-		const storyLink: NonNullable<Layout['announcementLink']> = {
+		const storyLink: NonNullable<AnnouncementBlok['link']> = {
 			fieldtype: 'multilink',
 			id: 'story',
 			linktype: 'story',
@@ -178,45 +215,43 @@ describe('getAnnouncement', () => {
 			target: '_blank',
 		};
 
-		expect(
-			announcementFor({ announcementButtonLabel: 'Donate', announcementButtonAction: 'donate', announcementLink: link })
-				?.action,
-		).toEqual({ type: 'donate', label: 'Donate' });
-		expect(announcementFor({ announcementButtonLabel: ' Donate ', announcementLink: link })?.action).toEqual({
+		expect(announcementFor({ buttonLabel: 'Donate', buttonAction: 'donate', link: link })?.action).toEqual({
+			type: 'donate',
+			label: 'Donate',
+		});
+		expect(announcementFor({ buttonLabel: ' Donate ', link: link })?.action).toEqual({
 			type: 'link',
 			label: 'Donate',
 			href: 'https://www.socialincome.org/en/chf/donate?utm_campaign=year-end',
 			newTab: false,
 		});
-		expect(announcementFor({ announcementButtonLabel: 'Learn more', announcementLink: storyLink })?.action).toEqual({
+		expect(announcementFor({ buttonLabel: 'Learn more', link: storyLink })?.action).toEqual({
 			type: 'link',
 			label: 'Learn more',
 			href: '/en/chf/transparency',
 			newTab: true,
 		});
-		expect(announcementFor({ announcementButtonLabel: 'Donate' })?.action).toBeUndefined();
-		expect(announcementFor({ announcementLink: link })?.action).toBeUndefined();
+		expect(announcementFor({ buttonLabel: 'Donate' })?.action).toBeUndefined();
+		expect(announcementFor({ link: link })?.action).toBeUndefined();
 	});
 
 	it('can only be closed while editors did not switch that off', () => {
-		expect(announcementFor({ announcementDismissible: true })?.dismissible).toBe(true);
-		expect(announcementFor({ announcementDismissible: false })?.dismissible).toBe(false);
+		expect(announcementFor({ dismissible: true })?.dismissible).toBe(true);
+		expect(announcementFor({ dismissible: false })?.dismissible).toBe(false);
 	});
 
 	it('has the same id in every language and a new one for a new text or start', () => {
-		const english = layout({ announcementStart: '2026-12-01 07:00' });
-		const german = layout({
-			announcementStart: '2026-12-01 07:00',
-			announcementText: paragraph('Spenden bis 31. Dezember.'),
-		});
-		const id = getAnnouncement(english, english, 'en', 'CHF')?.id;
+		// The other one has the same start, so only the block tells which English text belongs to the German one
+		const other = blok({ _uid: 'other', start: '2026-12-01 07:00', text: paragraph('For France.') });
+		const english = layout(other, blok({ start: '2026-12-01 07:00' }));
+		const german = layout(other, blok({ start: '2026-12-01 07:00', text: paragraph('Spenden bis 31. Dezember.') }));
+		const id = getAnnouncements(english, english, 'en', 'CHF').at(1)?.id;
 
 		expect(id).toMatch(/^[0-9a-f]{12}$/);
-		expect(getAnnouncement(german, english, 'de', 'CHF')?.id).toBe(id);
-		expect(announcementFor({ announcementStart: '2026-12-02 07:00' })?.id).not.toBe(id);
-		expect(
-			announcementFor({ announcementStart: '2026-12-01 07:00', announcementText: paragraph('A new message.') })?.id,
-		).not.toBe(id);
+		expect(getAnnouncements(german, english, 'de', 'CHF').at(1)?.id).toBe(id);
+		expect(getAnnouncements(german, english, 'de', 'CHF').at(0)?.id).not.toBe(id);
+		expect(announcementFor({ start: '2026-12-02 07:00' })?.id).not.toBe(id);
+		expect(announcementFor({ start: '2026-12-01 07:00', text: paragraph('A new message.') })?.id).not.toBe(id);
 	});
 });
 

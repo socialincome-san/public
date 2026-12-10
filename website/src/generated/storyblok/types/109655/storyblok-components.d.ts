@@ -29,6 +29,24 @@ export interface AfricaMap {
   [k: string]: unknown;
 }
 
+export interface Announcement {
+  enabled?: boolean;
+  text?: StoryblokRichTextDoc;
+  buttonLabel?: string;
+  buttonAction?: "" | "donate";
+  link?: Exclude<StoryblokMultilink, {linktype?: "email"} | {linktype?: "asset"}>;
+  style?: "" | "info" | "highlight" | "urgent";
+  start?: string;
+  end?: string;
+  countries?: (number | string)[];
+  currencies?: ("" | "CHF" | "EUR" | "USD")[];
+  dismissible?: boolean;
+  component: "announcement";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
 export interface Article {
   image: StoryblokAsset;
   useImageOnlyForPreview?: boolean;
@@ -539,6 +557,7 @@ export interface Layout {
   supportedByUrl?: Exclude<StoryblokMultilink, {linktype?: "email"} | {linktype?: "asset"}>;
   mainMenu?: (MenuItem | DropdownItem)[];
   donateLink?: Exclude<StoryblokMultilink, {linktype?: "email"} | {linktype?: "asset"}>;
+  announcements?: Announcement[];
   announcementEnabled?: boolean;
   announcementText?: StoryblokRichTextDoc;
   announcementButtonLabel?: string;
