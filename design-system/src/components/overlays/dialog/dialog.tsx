@@ -132,7 +132,8 @@ const paddingVariants = cva('', {
 const roundButtonClassName =
 	'border-input/60 bg-background text-foreground hover:bg-muted focus-visible:ring-ring grid size-10 shrink-0 place-items-center rounded-full border transition-colors focus-visible:ring-2 focus-visible:outline-hidden [&_svg]:size-5';
 
-const closeButtonPositionClassName = 'absolute top-4 right-4 sm:top-6 sm:right-6';
+// Above the header, which is raised for its scroll shadow and would otherwise catch the click
+const closeButtonPositionClassName = 'absolute top-4 right-4 z-20 sm:top-6 sm:right-6';
 
 type DialogContentProps = WithoutClassName<React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>> & {
 	size?: 'sm' | 'md' | 'lg' | 'xl';
@@ -349,6 +350,7 @@ DialogFooter.displayName = 'DialogFooter';
 const dialogTitleVariants = cva('text-primary leading-snug font-medium tracking-tight text-balance focus:outline-none', {
 	variants: {
 		size: {
+			sm: 'text-base',
 			default: 'text-xl',
 			lg: 'text-xl sm:text-2xl',
 			xl: 'text-2xl',

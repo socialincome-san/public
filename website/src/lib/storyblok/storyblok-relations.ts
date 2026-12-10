@@ -5,6 +5,7 @@ export const STANDARD_STORY_RELATIONS = [
 	'campaignGlobals.faq',
 	'program.faq',
 	'downloads.documents',
+	'galleryBlock.gallery',
 	'partnershipsCarousel.partnerships',
 	'partnershipsCard.partnerships',
 	'Country.partners',

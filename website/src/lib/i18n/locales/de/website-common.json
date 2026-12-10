@@ -585,5 +585,13 @@
 		"pool": "Pool für die Verlosung",
 		"candidates": "Kandidat:innen",
 		"recipients": "Empfänger:innen"
+	},
+	"photo-gallery": {
+		"close": "Schließen",
+		"previous": "Vorheriges Foto",
+		"next": "Nächstes Foto",
+		"open": "Foto {index} von {total} öffnen: {alt}",
+		"open-without-alt": "Foto {index} von {total} öffnen",
+		"photo": "Foto {index} von {total}"
 	}
 }

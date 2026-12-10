@@ -12,6 +12,7 @@ import { DonationsTotalBlockServer } from '@/components/content-blocks/donations
 import { DownloadsBlock } from '@/components/content-blocks/downloads';
 import { ExplainerVideoHeaderBlock } from '@/components/content-blocks/explainer-video-header';
 import { FaqSelectionBlock } from '@/components/content-blocks/faq-selection';
+import { GalleryBlock } from '@/components/content-blocks/gallery';
 import { HeroVideoBlockServer } from '@/components/content-blocks/hero-video-server';
 import { IframeEmbedBlock } from '@/components/content-blocks/iframe-embed';
 import { ImageGeneratorGalleryBlock } from '@/components/content-blocks/image-generator-gallery';
@@ -92,6 +93,8 @@ const renderPageBlock = (
 	switch (block.component) {
 		case 'africaMap':
 			return <AfricaMapBlock blok={block} lang={lang} currency={currency} />;
+		case 'galleryBlock':
+			return <GalleryBlock blok={block} lang={lang} />;
 		case 'campaignGrid':
 			return <CampaignGridBlock blok={block} lang={lang} currency={currency} />;
 		case 'circleGrid':

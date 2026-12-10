@@ -7,6 +7,7 @@ import type {
 	Country,
 	Document,
 	Focus,
+	Gallery,
 	LocalPartner,
 	Page,
 	Person,
@@ -76,6 +77,15 @@ export const getPersonsByUuids = async (
 	'use cache';
 
 	return withStoryblokCache(service.getPersonsByUuids(language, personUuids));
+};
+
+export const getGalleriesByUuids = async (
+	language: string,
+	galleryUuids: string[],
+): Promise<Result<ISbStoryData<Gallery>[]>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getGalleriesByUuids(language, galleryUuids));
 };
 
 export const getOverviewAuthors = async (language: string): Promise<Result<ISbStoryData<Person>[]>> => {

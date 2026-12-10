@@ -585,5 +585,13 @@
 		"pool": "Groupe pour le tirage au sort",
 		"candidates": "Candidats",
 		"recipients": "Bénéficiaires"
+	},
+	"photo-gallery": {
+		"close": "Fermer",
+		"previous": "Photo précédente",
+		"next": "Photo suivante",
+		"open": "Ouvrir la photo {index} sur {total} : {alt}",
+		"open-without-alt": "Ouvrir la photo {index} sur {total}",
+		"photo": "Photo {index} sur {total}"
 	}
 }

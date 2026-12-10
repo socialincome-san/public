@@ -4,6 +4,7 @@ import type {
 	Campaign,
 	Country,
 	Focus,
+	Gallery,
 	LocalPartner,
 	Person,
 	Program,
@@ -22,6 +23,7 @@ import {
 	getCountryByIsoCode,
 	getFocusBySlug,
 	getFocuses,
+	getGalleriesByUuids,
 	getLocalPartners,
 	getPagelessFolderName,
 	getPathsWithoutFooterDonationForm,
@@ -40,6 +42,7 @@ import {
 	storyblokSlugInputSchema,
 	storyblokStoryInputSchema,
 	storyblokStringListInputSchema,
+	storyblokUuidListInputSchema,
 } from './storyblok-content.schemas';
 import type { StoryTitleData } from './storyblok-content.types';
 
@@ -147,6 +150,14 @@ export const getPersonsByUuidsAction = async (input: unknown): Promise<Result<IS
 	return parsed.success
 		? getPersonsByUuids(parsed.data.language, parsed.data.values)
 		: resultFail('Invalid Storyblok persons request');
+};
+
+export const getGalleriesByUuidsAction = async (input: unknown): Promise<Result<ISbStoryData<Gallery>[]>> => {
+	const parsed = storyblokUuidListInputSchema.safeParse(input);
+
+	return parsed.success
+		? getGalleriesByUuids(parsed.data.language, parsed.data.values)
+		: resultFail('Invalid Storyblok galleries request');
 };
 
 export const getPersonsByCountryOfficeAction = async (input: unknown): Promise<Result<ISbStoryData<Person>[]>> => {

@@ -1,11 +1,17 @@
 import { AfricaMapBlock } from '@/components/content-blocks/africa-map';
+import { GalleryBlock } from '@/components/content-blocks/gallery';
 import { PeoplePillBlock } from '@/components/content-blocks/people-pill';
 import { SelectionFunnelBlock } from '@/components/content-blocks/selection-funnel';
 import { DonationForm } from '@/components/donation-wizard/donation-form';
 import { ArticleRichText } from '@/components/storyblok/journal/article-rich-text';
 import { OriginalLanguageLink } from '@/components/storyblok/journal/original-language-link';
 import { TagBadge } from '@/components/storyblok/journal/tag-badge';
-import type { AfricaMap, PeoplePill, SelectionFunnel } from '@/generated/storyblok/types/109655/storyblok-components';
+import type {
+	AfricaMap,
+	GalleryBlock as GalleryBlok,
+	PeoplePill,
+	SelectionFunnel,
+} from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import { getRichTextBloks } from '@/lib/storyblok/storyblok-richtext';
 import type { JournalArticle } from '@/modules/journal/journal.types';
@@ -19,11 +25,14 @@ type Props = {
 	currency: WebsiteCurrency;
 };
 
-const isServerBlok = (blok: unknown): blok is AfricaMap | PeoplePill | SelectionFunnel =>
+const isServerBlok = (blok: unknown): blok is AfricaMap | GalleryBlok | PeoplePill | SelectionFunnel =>
 	typeof blok === 'object' &&
 	blok !== null &&
 	'component' in blok &&
-	(blok.component === 'africaMap' || blok.component === 'peoplePill' || blok.component === 'selectionFunnel') &&
+	(blok.component === 'africaMap' ||
+		blok.component === 'galleryBlock' ||
+		blok.component === 'peoplePill' ||
+		blok.component === 'selectionFunnel') &&
 	'_uid' in blok &&
 	typeof blok._uid === 'string';
 
@@ -38,6 +47,8 @@ export const ArticleDetailBody = async ({ story, slug, lang, currency }: Props) 
 				blok._uid,
 				blok.component === 'africaMap' ? (
 					<AfricaMapBlock key={blok._uid} blok={blok} lang={lang} currency={currency} placement="article" />
+				) : blok.component === 'galleryBlock' ? (
+					<GalleryBlock key={blok._uid} blok={blok} lang={lang} placement="article" />
 				) : blok.component === 'peoplePill' ? (
 					<PeoplePillBlock key={blok._uid} blok={blok} lang={lang} currency={currency} placement="article" />
 				) : (
