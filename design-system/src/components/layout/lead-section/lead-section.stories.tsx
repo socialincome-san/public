@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { PartnershipBadge } from '../../data-display/partnership-badge/partnership-badge';
 import { LeadSection } from './lead-section';
 
 const meta = {
@@ -35,4 +36,19 @@ export const Default: Story = {};
 
 export const ShortBio: Story = {
 	args: { children: 'Founder of Social Income.', rest: undefined },
+};
+
+export const WithFooter: Story = {
+	args: {
+		footer: (
+			<ul className="flex flex-wrap gap-2">
+				<li>
+					<PartnershipBadge name="ETH" href="https://example.com" />
+				</li>
+				<li>
+					<PartnershipBadge name="University of Sierra Leone" />
+				</li>
+			</ul>
+		),
+	},
 };

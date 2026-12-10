@@ -46,6 +46,8 @@
 		"status-active": "Volontariato attivo",
 		"status-inactive": "Volontariato concluso",
 		"about": "Su {name}",
+		"universities": "Studi",
+		"university-volunteers": "{count, plural, one {# volontario} other {# volontari}}",
 		"articles": "Articoli di {name}",
 		"opens-in-new-tab": "(si apre in una nuova scheda)",
 		"volunteering-since": "Volontariato dal",

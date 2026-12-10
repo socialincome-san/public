@@ -26,3 +26,43 @@ export const WithoutLogo: Story = {
 		logoAlt: undefined,
 	},
 };
+
+export const Abbreviation: Story = {
+	args: {
+		name: 'ETH',
+		title: 'ETH Zurich',
+		logoAlt: undefined,
+		externalLinkLabel: '(opens in a new tab)',
+	},
+};
+
+export const WithCount: Story = {
+	args: {
+		href: undefined,
+		count: 3,
+		countLabel: '3 volunteers',
+	},
+};
+
+export const Wrapping: Story = {
+	args: {
+		name: 'University of Applied Sciences and Arts Northwestern Switzerland',
+		href: undefined,
+		count: 3,
+		countLabel: '3 volunteers',
+		wrap: true,
+	},
+	decorators: [
+		(Story) => (
+			<div className="flex w-64">
+				<Story />
+			</div>
+		),
+	],
+};
+
+export const WithoutLink: Story = {
+	args: {
+		href: undefined,
+	},
+};
