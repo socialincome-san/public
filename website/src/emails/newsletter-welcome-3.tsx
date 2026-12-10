@@ -1,16 +1,9 @@
-import { newsletterWelcomeSender } from '@/modules/mail/mail.types';
+import { welcomeSender } from '@/modules/mail/mail.types';
 import { LetterImage, LetterParagraph, LetterSubheading, imageBaseUrl, websiteUrl } from './letter-layout';
-import {
-	NewsletterWelcomeLetter,
-	createEmailTranslator,
-	highlight,
-	linkTo,
-	strong,
-	type NewsletterWelcomeInput,
-} from './newsletter-welcome-letter';
 import { renderEmail, type RenderedEmailContent } from './render-email';
+import { WelcomeLetter, createEmailTranslator, highlight, linkTo, strong, type WelcomeLetterInput } from './welcome-letter';
 
-export const renderNewsletterWelcome3 = (input: NewsletterWelcomeInput): Promise<RenderedEmailContent> => {
+export const renderNewsletterWelcome3 = (input: WelcomeLetterInput): Promise<RenderedEmailContent> => {
 	const { language, firstName } = input;
 	const t = createEmailTranslator(input);
 	const transparencyUrl = `${websiteUrl}/${language}/transparency`;
@@ -18,7 +11,7 @@ export const renderNewsletterWelcome3 = (input: NewsletterWelcomeInput): Promise
 
 	return renderEmail(
 		t('newsletter-welcome-3.subject'),
-		<NewsletterWelcomeLetter
+		<WelcomeLetter
 			{...input}
 			preview={
 				firstName ? t('newsletter-welcome-3.preview', { name: firstName }) : t('newsletter-welcome-3.preview-without-name')
@@ -37,8 +30,8 @@ export const renderNewsletterWelcome3 = (input: NewsletterWelcomeInput): Promise
 			</LetterParagraph>
 			<LetterSubheading>{t('newsletter-welcome-3.skills-title')}</LetterSubheading>
 			<LetterParagraph>
-				{t.rich('newsletter-welcome-3.skills', { link: linkTo(`mailto:${newsletterWelcomeSender.email}`), highlight })}
+				{t.rich('newsletter-welcome-3.skills', { link: linkTo(`mailto:${welcomeSender.email}`), highlight })}
 			</LetterParagraph>
-		</NewsletterWelcomeLetter>,
+		</WelcomeLetter>,
 	);
 };

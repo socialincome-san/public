@@ -8,24 +8,18 @@ import {
 	imageBaseUrl,
 	websiteUrl,
 } from './letter-layout';
-import {
-	NewsletterWelcomeLetter,
-	createEmailTranslator,
-	highlight,
-	strong,
-	type NewsletterWelcomeInput,
-} from './newsletter-welcome-letter';
 import { renderEmail, type RenderedEmailContent } from './render-email';
+import { WelcomeLetter, createEmailTranslator, highlight, strong, type WelcomeLetterInput } from './welcome-letter';
 
 const incomeSourceUrl = 'https://data.worldbank.org/indicator/NY.GNP.PCAP.CD?locations=SL';
 
-export const renderNewsletterWelcome2 = (input: NewsletterWelcomeInput): Promise<RenderedEmailContent> => {
+export const renderNewsletterWelcome2 = (input: WelcomeLetterInput): Promise<RenderedEmailContent> => {
 	const { firstName } = input;
 	const t = createEmailTranslator(input);
 
 	return renderEmail(
 		t('newsletter-welcome-2.subject'),
-		<NewsletterWelcomeLetter
+		<WelcomeLetter
 			{...input}
 			preview={
 				firstName ? t('newsletter-welcome-2.preview', { name: firstName }) : t('newsletter-welcome-2.preview-without-name')
@@ -53,6 +47,6 @@ export const renderNewsletterWelcome2 = (input: NewsletterWelcomeInput): Promise
 					source: (chunks) => <LetterSourceLink href={incomeSourceUrl}>{chunks}</LetterSourceLink>,
 				})}
 			</LetterParagraph>
-		</NewsletterWelcomeLetter>,
+		</WelcomeLetter>,
 	);
 };

@@ -219,6 +219,10 @@ const notificationSamples: { [Type in NotificationType]: Extract<NotificationCon
 	'newsletter-welcome-2': { type: 'newsletter-welcome-2', data: { firstName: 'Lea' } },
 	'newsletter-welcome-3': { type: 'newsletter-welcome-3', data: { firstName: 'Lea' } },
 	'newsletter-welcome-4': { type: 'newsletter-welcome-4', data: { firstName: 'Lea' } },
+	'donor-welcome-1': { type: 'donor-welcome-1', data: { firstName: 'Lea' } },
+	'donor-welcome-2': { type: 'donor-welcome-2', data: { firstName: 'Lea' } },
+	'donor-welcome-3': { type: 'donor-welcome-3', data: { firstName: 'Lea' } },
+	'donor-welcome-4': { type: 'donor-welcome-4', data: { firstName: 'Lea' } },
 };
 
 const sampleReceiver = 'lea@example.com';

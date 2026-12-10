@@ -4,14 +4,14 @@ import { createTranslator } from 'next-intl';
 import type { ReactNode } from 'react';
 import { LetterHighlight, LetterLayout, LetterLink, LetterParagraph, LetterStrong, imageBaseUrl } from './letter-layout';
 
-export type NewsletterWelcomeInput = {
+export type WelcomeLetterInput = {
 	language: WebsiteLanguage;
 	messages: Messages;
 	firstName: string | null;
 	unsubscribe: { preferencesUrl: string; unsubscribeUrl: string };
 };
 
-export const createEmailTranslator = ({ language, messages }: Pick<NewsletterWelcomeInput, 'language' | 'messages'>) =>
+export const createEmailTranslator = ({ language, messages }: Pick<WelcomeLetterInput, 'language' | 'messages'>) =>
 	createTranslator({ locale: language, messages, namespace: 'emails', timeZone: TIME_ZONE });
 
 export const strong = (chunks: ReactNode) => <LetterStrong>{chunks}</LetterStrong>;
@@ -20,14 +20,14 @@ export const highlight = (chunks: ReactNode) => <LetterHighlight>{chunks}</Lette
 
 export const linkTo = (href: string) => (chunks: ReactNode) => <LetterLink href={href}>{chunks}</LetterLink>;
 
-type NewsletterWelcomeLetterProps = NewsletterWelcomeInput & {
+type WelcomeLetterProps = WelcomeLetterInput & {
 	preview: string;
-	title: string;
+	title: ReactNode;
 	notice?: ReactNode;
 	children: ReactNode;
 };
 
-export const NewsletterWelcomeLetter = ({
+export const WelcomeLetter = ({
 	language,
 	messages,
 	firstName,
@@ -36,7 +36,7 @@ export const NewsletterWelcomeLetter = ({
 	title,
 	notice,
 	children,
-}: NewsletterWelcomeLetterProps) => {
+}: WelcomeLetterProps) => {
 	const t = createEmailTranslator({ language, messages });
 
 	return (
@@ -47,8 +47,8 @@ export const NewsletterWelcomeLetter = ({
 			notice={notice}
 			signer={{
 				name: 'Aurélie Schmiedlin',
-				role: t('newsletter-welcome.signer-role'),
-				signOff: t('newsletter-welcome.sign-off'),
+				role: t('welcome-letter.signer-role'),
+				signOff: t('welcome-letter.sign-off'),
 				portraitUrl: `${imageBaseUrl}/aurelie-schmiedlin.png`,
 				signatureUrl: `${imageBaseUrl}/aurelie-schmiedlin-signature.png`,
 				profileUrl: 'https://www.linkedin.com/in/aur%C3%A9lie-schmiedlin/',
@@ -62,7 +62,7 @@ export const NewsletterWelcomeLetter = ({
 			}}
 		>
 			<LetterParagraph>
-				{firstName ? t('newsletter-welcome.greeting', { name: firstName }) : t('newsletter-welcome.greeting-without-name')}
+				{firstName ? t('welcome-letter.greeting', { name: firstName }) : t('welcome-letter.greeting-without-name')}
 			</LetterParagraph>
 			{children}
 		</LetterLayout>

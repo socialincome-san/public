@@ -8,29 +8,22 @@ import {
 	imageBaseUrl,
 	websiteUrl,
 } from './letter-layout';
-import {
-	NewsletterWelcomeLetter,
-	createEmailTranslator,
-	highlight,
-	linkTo,
-	strong,
-	type NewsletterWelcomeInput,
-} from './newsletter-welcome-letter';
 import { renderEmail, type RenderedEmailContent } from './render-email';
+import { WelcomeLetter, createEmailTranslator, highlight, linkTo, strong, type WelcomeLetterInput } from './welcome-letter';
 
-export const renderNewsletterWelcome1 = (input: NewsletterWelcomeInput): Promise<RenderedEmailContent> => {
+export const renderNewsletterWelcome1 = (input: WelcomeLetterInput): Promise<RenderedEmailContent> => {
 	const { language, firstName, unsubscribe } = input;
 	const t = createEmailTranslator(input);
 
 	return renderEmail(
 		firstName ? t('newsletter-welcome-1.subject', { name: firstName }) : t('newsletter-welcome-1.subject-without-name'),
-		<NewsletterWelcomeLetter
+		<WelcomeLetter
 			{...input}
 			preview={
 				firstName ? t('newsletter-welcome-1.preview', { name: firstName }) : t('newsletter-welcome-1.preview-without-name')
 			}
 			title={t('newsletter-welcome-1.title')}
-			notice={t.rich('newsletter-welcome-1.series-note', { b: strong, link: linkTo(unsubscribe.preferencesUrl) })}
+			notice={t.rich('welcome-letter.series-note', { b: strong, link: linkTo(unsubscribe.preferencesUrl) })}
 		>
 			<LetterParagraph>{t('newsletter-welcome-1.intro')}</LetterParagraph>
 			<LetterList>
@@ -57,6 +50,6 @@ export const renderNewsletterWelcome1 = (input: NewsletterWelcomeInput): Promise
 				alt={t('newsletter-welcome-1.video-alt')}
 			/>
 			<LetterQuote>{t('newsletter-welcome-1.quote')}</LetterQuote>
-		</NewsletterWelcomeLetter>,
+		</WelcomeLetter>,
 	);
 };

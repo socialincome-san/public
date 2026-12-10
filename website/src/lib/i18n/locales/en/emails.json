@@ -4,11 +4,12 @@
 		"preferences": "Preferences",
 		"unsubscribe": "Unsubscribe"
 	},
-	"newsletter-welcome": {
+	"welcome-letter": {
 		"greeting": "Hi {name},",
 		"greeting-without-name": "Hi there,",
 		"sign-off": "From Geneva with 💙",
-		"signer-role": "Communication"
+		"signer-role": "Communication",
+		"series-note": "<b>Welcome Series:</b> This is the first of four emails outlining our work and impact. <link>Opt out anytime</link>"
 	},
 	"newsletter-welcome-1": {
 		"subject": "Welcome {name} | Social Income",
@@ -16,7 +17,6 @@
 		"preview": "Hi {name}, you are now part of a committed community that addresses inequality with direct cash transfers.",
 		"preview-without-name": "Hi there, you are now part of a committed community that addresses inequality with direct cash transfers.",
 		"title": "From human to human. From phone to phone.",
-		"series-note": "<b>Welcome Series:</b> This is the first of four emails outlining our work and impact. <link>Opt out anytime</link>",
 		"intro": "You are now part of a committed community that addresses inequality with direct cash transfers. Here is how we do this:",
 		"connecting": "<b>Connecting:</b> We bring together those who can help and those who can benefit the most.",
 		"solidarity": "<b>Solidarity:</b> We are financed by people like you, who mostly donate 1% of their monthly income.",
@@ -74,5 +74,80 @@
 		"video-title": "Explained in 81 seconds",
 		"video": "Consider what would change if you gave away 1% of your income every month. <highlight>Not much, right?</highlight> Your life would go on as usual. But the effect on the recipients of a Social Income is tremendous, and <highlight>literally life-changing.</highlight> <link>Watch video</link>",
 		"video-alt": "Watch the video explaining Social Income"
+	},
+	"donor-welcome": {
+		"thanks": "Thank you for being part of Social Income."
+	},
+	"donor-welcome-1": {
+		"subject": "Your donation is already on its way",
+		"preview": "From your account to a phone in West Africa",
+		"title": "Your donation is already <highlight>on its way.</highlight>",
+		"intro": "Thank you for supporting Social Income. Your donation is on the move. And we believe you deserve to know exactly what happens next. Here is how your donation makes its way to <highlight>someone who needs it</highlight>.",
+		"day-1-label": "Day 1",
+		"day-1-title": "Your donation gets moving",
+		"day-1": "Your donation arrives and is earmarked for the next payout. Its value is unlocked on our mobile money wallet in West Africa the same day.",
+		"day-5-label": "Day 5",
+		"day-5-title": "Matched to a program",
+		"day-5": "If you supported a specific campaign or program, your donation goes directly there. If you gave without choosing one, we check where the need is greatest right now and add it to the programs that need funding most, for example <ebola>Ebola survivors</ebola>, <mothers>young mothers</mothers>, or <skills>youth following professional education</skills>.",
+		"payout-label": "Next payout day",
+		"payout-title": "Sent on the 15th of the month",
+		"payout": "Your money goes straight to a recipient’s phone: no middlemen, no delay. Because it’s usually shared within a household, on average <highlight>six people benefit</highlight> from every transfer.",
+		"summary": "That’s it: in a few days <highlight>from you to someone who needs it.</highlight> If you want to put a face to it, check out this short video.",
+		"video-alt": "Play the video about what a Social Income changes",
+		"next": "Over the next couple of weeks we’ll take you behind the scenes and show you exactly how our model works, who it reaches, and what your support makes possible. Can’t wait? <link>Explore our journal</link>."
+	},
+	"donor-welcome-2": {
+		"subject": "Five principles, one honest model",
+		"preview": "Why your donation reaches someone in need, instead of covering our costs.",
+		"title": "Five principles. <highlight>One honest model.</highlight>",
+		"question": "A lot of people ask us some version of the same question before they donate: <highlight>how much of my money actually reaches the people it’s meant to help?</highlight>",
+		"principles": "We built Social Income around five principles specifically to answer that:",
+		"volunteers": "<b>Volunteer-driven.</b> Our team contributes more than 3,000 hours of volunteer work a year, which is most of why our overhead stays as low as it does.",
+		"cash": "<b>Direct cash, no conditions.</b> We send money to people, and trust them to decide what they need, without spending hours on supervision and oversight.",
+		"selection": "<b>Random selection.</b> To ensure fairness, recipients are chosen at random within each program, not picked by us.",
+		"digital": "<b>Digital-first.</b> Everything runs on mobile money, which is what keeps a transfer cheap, fast, and traceable instead of going through layers of intermediaries.",
+		"recurring": "<b>1% recurring, not one-off fundraising.</b> Predictable monthly contributions mean we spend less time and money on fundraising. This is also why we’ll eventually ask you to consider going recurring, if you haven’t already.",
+		"image-alt": "Mobile money booth on the street",
+		"transparency": "<highlight>Transparency matters just as much to us:</highlight> our finances are public in real time, and our platform itself is <link>open-source</link>, so you can check both for yourself.",
+		"finances-button": "See our finances, published in real time",
+		"next": "Next time, we’ll introduce you to some of the people your support actually reaches and what receiving direct cash can mean for them."
+	},
+	"donor-welcome-3": {
+		"subject": "There is never just one route out of poverty",
+		"preview": "One recipient’s own words on what this money actually changes.",
+		"title": "There is never just one route <highlight>out of poverty.</highlight>",
+		"intro": "We could describe our recipients in statistics. Instead, here’s one of them in her own words:",
+		"quote": "“Since I started receiving a Social Income, I have been using it to pay school fees and school lunch for my children and to expand my market business.”",
+		"quote-source": "Agnes, Recipient",
+		"freedom": "These words by Agnes capture something fundamental about unconditional cash support: <highlight>people should have the freedom to decide what they need most.</highlight>",
+		"image-alt": "Market scene",
+		"videos-button": "Watch recipient videos from Sierra Leone",
+		"listening": "Our role is to make sure the transfer actually reaches them, while trusting them to decide how to best use it. <highlight>This also means listening.</highlight>",
+		"field-notes": "On our last trip to Sierra Leone, our team sat down with 50 recipients and local partners to hear, directly, what the transfers had changed and what hadn’t worked yet. <link>Check out our latest updates from the field.</link>",
+		"fairness-title": "And what about fairness?",
+		"fairness": "If you’re wondering how we choose who receives support in the first place, it’s not us picking favorites. We set up our programs with vetted local partner organizations. Within each program, selection is done at random from a pool of eligible recipients.",
+		"selection": "Full detail, if you want it: <recipients>How we select our recipients</recipients> and <partners>How we select our partner organizations</partners>.",
+		"next": "Next up: the part where you decide what happens next."
+	},
+	"donor-welcome-4": {
+		"subject": "If not now, when?",
+		"preview": "Your donation is already making a difference. Here’s what else you could do.",
+		"title": "If not now, <highlight>when?</highlight>",
+		"intro": "Over the past month, you’ve seen where your donation went, how we keep overhead low, who’s on the receiving end and received your first monthly Social Income newsletter. Social Income grows through people like you, so here are <highlight>a few ways to get more involved</highlight>, most of which take just a few minutes.",
+		"share-title": "Tell someone about Social Income.",
+		"share": "The fastest way to reach more people isn’t a bigger ad budget, it’s someone like you telling someone like them.",
+		"share-button": "Share Social Income with a friend",
+		"follow-title": "Follow along.",
+		"follow": "We share the ideas, numbers, and stories that drive this work on Instagram and LinkedIn. Help us expand the reach of our work by following and liking our posts on social media.",
+		"instagram-button": "Follow us on Instagram",
+		"linkedin-button": "Follow us on LinkedIn",
+		"skills-title": "Offer a skill.",
+		"skills": "We run on volunteers. <link>People like you</link> are contributing more than 3,000 hours a year, in communications, code, fundraising, and more. If you’ve got 2–3 hours a month and a skill you’re proud of, we probably have a use for it.",
+		"skills-button": "Tell us how you’d like to help",
+		"recurring-title": "Go recurring, if you haven’t already.",
+		"recurring": "For most donors, 1% of their income is about the cost of a weekly cappuccino or two: barely noticeable day-to-day, but steady support for someone who’s counting on it. You’re always in control: pause or cancel anytime.",
+		"recurring-button": "Switch to a recurring 1% donation",
+		"image-alt": "Social Income volunteers at a meeting",
+		"closing": "Whatever you decide, thank you again for the gift you’ve already made. It matters and we’re glad you’re part of Social Income."
 	}
 }

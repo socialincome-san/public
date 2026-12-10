@@ -4,11 +4,12 @@
 		"preferences": "Preferenze",
 		"unsubscribe": "Annulla iscrizione"
 	},
-	"newsletter-welcome": {
+	"welcome-letter": {
 		"greeting": "Ciao {name},",
 		"greeting-without-name": "Ciao a te,",
 		"sign-off": "Da Ginevra con 💙",
-		"signer-role": "Comunicazione"
+		"signer-role": "Comunicazione",
+		"series-note": "<b>Benvenuto!</b> Questa è la prima di quattro email che spiegano il nostro lavoro e il nostro impatto. <link>Puoi annullare l'iscrizione in qualsiasi momento.</link>"
 	},
 	"newsletter-welcome-1": {
 		"subject": "Benvenuto {name} | Social Income",
@@ -16,7 +17,6 @@
 		"preview": "Ciao {name}, ora fai parte di una comunità impegnata a combattere le disuguaglianze con trasferimenti diretti di denaro.",
 		"preview-without-name": "Ciao a te, ora fai parte di una comunità impegnata a combattere le disuguaglianze con trasferimenti diretti di denaro.",
 		"title": "Da persona a persona. Da telefono a telefono.",
-		"series-note": "<b>Benvenuto!</b> Questa è la prima di quattro email che spiegano il nostro lavoro e il nostro impatto. <link>Puoi annullare l'iscrizione in qualsiasi momento.</link>",
 		"intro": "Ora fai parte di una comunità impegnata a combattere le disuguaglianze con trasferimenti diretti di denaro. Ecco come facciamo:",
 		"connecting": "<b>Connessioni:</b> Mettiamo in contatto chi può aiutare con chi ha più bisogno.",
 		"solidarity": "<b>Solidarietà:</b> Siamo finanziati da persone come te, che di solito donano l'1% del loro reddito mensile.",
@@ -74,5 +74,80 @@
 		"video-title": "Spiegato in 81 secondi",
 		"video": "Pensa a cosa cambierebbe se donassi l'1% del tuo reddito ogni mese. <highlight>Probabilmente poco per te.</highlight> La tua vita continuerebbe come sempre. Ma per chi riceve il Social Income, l'impatto sarebbe enorme, <highlight>cambiando letteralmente la loro vita.</highlight> <link>Guarda il video</link>",
 		"video-alt": "Guarda il video che spiega Social Income"
+	},
+	"donor-welcome": {
+		"thanks": "Grazie di far parte di Social Income."
+	},
+	"donor-welcome-1": {
+		"subject": "La tua donazione è già in viaggio",
+		"preview": "Dal tuo conto a un telefono in Africa occidentale",
+		"title": "La tua donazione è già <highlight>in viaggio.</highlight>",
+		"intro": "Grazie per sostenere Social Income. La tua donazione è in movimento. E crediamo che tu meriti di sapere esattamente cosa succede adesso. Ecco come la tua donazione arriva a <highlight>qualcuno che ne ha bisogno</highlight>.",
+		"day-1-label": "Giorno 1",
+		"day-1-title": "La tua donazione si mette in moto",
+		"day-1": "La tua donazione arriva e viene riservata per il prossimo pagamento. Lo stesso giorno il suo valore è disponibile sul nostro conto mobile money in Africa occidentale.",
+		"day-5-label": "Giorno 5",
+		"day-5-title": "Assegnata a un programma",
+		"day-5": "Se hai sostenuto una campagna o un programma specifico, la tua donazione va direttamente lì. Se non hai scelto nulla, guardiamo dove il bisogno è più grande in questo momento e la assegniamo ai programmi che hanno più bisogno di fondi, per esempio <ebola>i sopravvissuti all’Ebola</ebola>, <mothers>le giovani madri</mothers> o <skills>i giovani in formazione professionale</skills>.",
+		"payout-label": "Prossimo giorno di pagamento",
+		"payout-title": "Inviata il 15 del mese",
+		"payout": "Il tuo denaro va direttamente sul telefono di una persona beneficiaria: senza intermediari, senza ritardi. Poiché di solito viene condiviso in famiglia, in media <highlight>ne beneficiano sei persone</highlight> per ogni pagamento.",
+		"summary": "Ecco fatto: in pochi giorni <highlight>da te a qualcuno che ne ha bisogno.</highlight> Se vuoi dare un volto a tutto questo, guarda questo breve video.",
+		"video-alt": "Guarda il video su cosa cambia un Social Income",
+		"next": "Nelle prossime settimane ti porteremo dietro le quinte e ti mostreremo esattamente come funziona il nostro modello, chi raggiunge e cosa rende possibile il tuo sostegno. Non vuoi aspettare? <link>Scopri il nostro journal</link>."
+	},
+	"donor-welcome-2": {
+		"subject": "Cinque principi, un modello onesto",
+		"preview": "Perché la tua donazione arriva a chi ne ha bisogno invece di coprire i nostri costi.",
+		"title": "Cinque principi. <highlight>Un modello onesto.</highlight>",
+		"question": "Prima di donare, molte persone ci fanno una versione della stessa domanda: <highlight>quanto del mio denaro arriva davvero alle persone che deve aiutare?</highlight>",
+		"principles": "Abbiamo costruito Social Income attorno a cinque principi proprio per rispondere a questa domanda:",
+		"volunteers": "<b>Basato sul volontariato.</b> Il nostro team presta più di 3000 ore di volontariato all’anno. È il motivo principale per cui i nostri costi di gestione restano così bassi.",
+		"cash": "<b>Denaro diretto, senza condizioni.</b> Mandiamo denaro alle persone e ci fidiamo che decidano loro di cosa hanno bisogno, senza passare ore a sorvegliare e controllare.",
+		"selection": "<b>Selezione casuale.</b> Per garantire l’equità, le persone beneficiarie vengono estratte a sorte all’interno di ogni programma, non scelte da noi.",
+		"digital": "<b>Prima di tutto digitale.</b> Tutto funziona con il mobile money. È questo che rende un pagamento economico, veloce e tracciabile, invece di passare attraverso diversi intermediari.",
+		"recurring": "<b>1% ogni mese invece di raccolte fondi occasionali.</b> Contributi mensili prevedibili significano meno tempo e denaro spesi nella raccolta fondi. Per questo un giorno ti chiederemo anche di passare a una donazione mensile, se non lo fai già.",
+		"image-alt": "Chiosco di mobile money in strada",
+		"transparency": "<highlight>La trasparenza conta altrettanto per noi:</highlight> le nostre finanze sono pubbliche in tempo reale e la nostra piattaforma stessa è <link>open source</link>, così puoi verificare entrambe da solo.",
+		"finances-button": "Guarda le nostre finanze, pubblicate in tempo reale",
+		"next": "La prossima volta ti presenteremo alcune delle persone che il tuo sostegno raggiunge e cosa può significare per loro ricevere denaro direttamente."
+	},
+	"donor-welcome-3": {
+		"subject": "Non c’è mai una sola via d’uscita dalla povertà",
+		"preview": "Una beneficiaria racconta cosa cambia davvero questo denaro.",
+		"title": "Non c’è mai una sola via <highlight>d’uscita dalla povertà.</highlight>",
+		"intro": "Potremmo descrivere le persone beneficiarie con le statistiche. Invece, ecco una di loro con le sue parole:",
+		"quote": "«Da quando ricevo un Social Income, lo uso per pagare le tasse scolastiche e il pranzo a scuola dei miei figli e per ampliare la mia attività al mercato.»",
+		"quote-source": "Agnes, beneficiaria",
+		"freedom": "Queste parole di Agnes colgono qualcosa di fondamentale nel sostegno economico incondizionato: <highlight>le persone dovrebbero essere libere di decidere di cosa hanno più bisogno.</highlight>",
+		"image-alt": "Scena di mercato",
+		"videos-button": "Guarda i video delle persone beneficiarie in Sierra Leone",
+		"listening": "Il nostro compito è assicurarci che il pagamento arrivi davvero, fidandoci che siano loro a decidere come usarlo al meglio. <highlight>Questo significa anche ascoltare.</highlight>",
+		"field-notes": "Durante il nostro ultimo viaggio in Sierra Leone, il nostro team si è seduto con 50 persone beneficiarie e partner locali per sentire direttamente cosa avevano cambiato i pagamenti e cosa non funzionava ancora. <link>Leggi i nostri ultimi aggiornamenti dal campo.</link>",
+		"fairness-title": "E l’equità?",
+		"fairness": "Se ti chiedi come scegliamo chi riceve sostegno, non si tratta di favoritismi. Avviamo i nostri programmi con organizzazioni partner locali verificate. All’interno di ogni programma, la selezione avviene a caso tra le persone che ne hanno diritto.",
+		"selection": "Tutti i dettagli, se ti interessano: <recipients>Come selezioniamo le persone beneficiarie</recipients> e <partners>Come selezioniamo le organizzazioni partner</partners>.",
+		"next": "Prossimamente: la parte in cui sei tu a decidere cosa succede dopo."
+	},
+	"donor-welcome-4": {
+		"subject": "Se non ora, quando?",
+		"preview": "La tua donazione sta già facendo la differenza. Ecco cos’altro potresti fare.",
+		"title": "Se non ora, <highlight>quando?</highlight>",
+		"intro": "Nell’ultimo mese hai visto dove è andata la tua donazione, come teniamo bassi i costi di gestione e chi la riceve, e hai ricevuto la tua prima newsletter mensile di Social Income. Social Income cresce grazie a persone come te, quindi ecco <highlight>alcuni modi per partecipare di più</highlight>, la maggior parte richiede solo pochi minuti.",
+		"share-title": "Parla di Social Income a qualcuno.",
+		"share": "Il modo più veloce per raggiungere più persone non è un budget pubblicitario più grande, ma qualcuno come te che ne parla a qualcuno come loro.",
+		"share-button": "Condividi Social Income con un amico",
+		"follow-title": "Seguici.",
+		"follow": "Su Instagram e LinkedIn condividiamo le idee, i numeri e le storie che guidano questo lavoro. Aiutaci ad ampliare la nostra portata seguendoci e mettendo mi piace ai nostri post.",
+		"instagram-button": "Seguici su Instagram",
+		"linkedin-button": "Seguici su LinkedIn",
+		"skills-title": "Offri una competenza.",
+		"skills": "Funzioniamo grazie al volontariato. <link>Persone come te</link> contribuiscono con più di 3000 ore all’anno, in comunicazione, codice, raccolta fondi e altro. Se hai 2–3 ore al mese e una competenza di cui vai fiero, probabilmente ci serve.",
+		"skills-button": "Dicci come vorresti aiutare",
+		"recurring-title": "Passa alla donazione mensile, se non lo hai già fatto.",
+		"recurring": "Per la maggior parte delle persone, l’1% del reddito equivale più o meno a uno o due cappuccini alla settimana: quasi impercettibile nella vita di tutti i giorni, ma un sostegno costante per qualcuno che ci conta. Hai sempre il controllo: puoi sospendere o annullare in qualsiasi momento.",
+		"recurring-button": "Passa a una donazione mensile dell’1%",
+		"image-alt": "Volontari di Social Income durante un incontro",
+		"closing": "Qualunque cosa tu decida, grazie ancora per la donazione che hai già fatto. Conta davvero, e siamo felici che tu faccia parte di Social Income."
 	}
 }
