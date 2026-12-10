@@ -19,19 +19,30 @@ export type EmailLanguage = (typeof emailLanguages)[number];
 
 type EmailSender = { name: string; email: string };
 
-export const newsletterWelcomeSender = {
+export const welcomeSender = {
 	name: 'Aurélie Schmiedlin (Social Income)',
 	email: 'aurelie@socialincome.org',
 } as const satisfies EmailSender;
 
 // Marketing emails go through the SendGrid unsubscribe group whose id is in the named environment variable.
-const newsletterWelcomeEmail = {
-	trigger: 'Not sent yet: the welcome series in the code starts in a later step and replaces the SendGrid Automation.',
-	audience: 'subscriber',
+const welcomeSeriesEmail = {
 	category: 'marketing',
 	status: 'planned',
-	sender: newsletterWelcomeSender,
+	sender: welcomeSender,
 	unsubscribeGroupEnv: 'SENDGRID_WELCOME_GROUP_ID',
+} as const;
+
+const newsletterWelcomeEmail = {
+	...welcomeSeriesEmail,
+	trigger: 'Not sent yet: the welcome series in the code starts in a later step and replaces the SendGrid Automation.',
+	audience: 'subscriber',
+} as const;
+
+const donorWelcomeEmail = {
+	...welcomeSeriesEmail,
+	trigger:
+		'Not sent yet: a later step sends it on day 0, 2, 5 and 31 after the first donation and replaces the SendGrid draft.',
+	audience: 'contributor',
 } as const;
 
 // Every email the code sends is registered here and shown in the portal
@@ -89,6 +100,30 @@ export const notificationTypes = {
 		languages: ['de', 'en', 'fr', 'it'],
 		description: 'Fourth welcome email: asks for a recurring donation of 1% of the income.',
 	},
+	'donor-welcome-1': {
+		...donorWelcomeEmail,
+		name: 'Donor welcome 1',
+		languages: ['de', 'en', 'fr', 'it'],
+		description: 'First of four emails for new contributors: how a donation reaches a recipient within days.',
+	},
+	'donor-welcome-2': {
+		...donorWelcomeEmail,
+		name: 'Donor welcome 2',
+		languages: ['de', 'en', 'fr', 'it'],
+		description: 'Second donor welcome email: the five principles behind low overhead and transparency.',
+	},
+	'donor-welcome-3': {
+		...donorWelcomeEmail,
+		name: 'Donor welcome 3',
+		languages: ['de', 'en', 'fr', 'it'],
+		description: 'Third donor welcome email: a recipient in her own words and how recipients are selected.',
+	},
+	'donor-welcome-4': {
+		...donorWelcomeEmail,
+		name: 'Donor welcome 4',
+		languages: ['de', 'en', 'fr', 'it'],
+		description: 'Fourth donor welcome email: ways to get involved and to give 1% of the income every month.',
+	},
 } as const satisfies Record<
 	string,
 	EmailDescription & {
@@ -134,7 +169,8 @@ export const otherEmails: OtherEmail[] = [
 	{
 		key: 'donor-welcome-series',
 		name: 'Donor welcome series',
-		description: 'Four emails for new contributors, starting with "Your donation is already on its way". Draft.',
+		description:
+			'Four emails for new contributors, starting with "Your donation is already on its way". Draft, replaced by donor-welcome-1 to 4.',
 		trigger: 'SendGrid Automation, entry segment limited to one test address.',
 		audience: 'contributor',
 		category: 'marketing',
@@ -256,7 +292,7 @@ export type CampaignEditedEmailData = {
 	hadUnpublishedChanges: boolean;
 };
 
-type NewsletterWelcomeEmailData = {
+type WelcomeEmailData = {
 	firstName: string | null;
 };
 
@@ -264,10 +300,14 @@ type NotificationDataByType = {
 	'monthly-summary': MonthlySummary;
 	'campaign-created': CampaignCreatedEmailData;
 	'campaign-edited': CampaignEditedEmailData;
-	'newsletter-welcome-1': NewsletterWelcomeEmailData;
-	'newsletter-welcome-2': NewsletterWelcomeEmailData;
-	'newsletter-welcome-3': NewsletterWelcomeEmailData;
-	'newsletter-welcome-4': NewsletterWelcomeEmailData;
+	'newsletter-welcome-1': WelcomeEmailData;
+	'newsletter-welcome-2': WelcomeEmailData;
+	'newsletter-welcome-3': WelcomeEmailData;
+	'newsletter-welcome-4': WelcomeEmailData;
+	'donor-welcome-1': WelcomeEmailData;
+	'donor-welcome-2': WelcomeEmailData;
+	'donor-welcome-3': WelcomeEmailData;
+	'donor-welcome-4': WelcomeEmailData;
 };
 
 export type NotificationContent = {

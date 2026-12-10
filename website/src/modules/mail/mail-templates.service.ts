@@ -1,3 +1,7 @@
+import { renderDonorWelcome1 } from '@/emails/donor-welcome-1';
+import { renderDonorWelcome2 } from '@/emails/donor-welcome-2';
+import { renderDonorWelcome3 } from '@/emails/donor-welcome-3';
+import { renderDonorWelcome4 } from '@/emails/donor-welcome-4';
 import { renderNewsletterWelcome1 } from '@/emails/newsletter-welcome-1';
 import { renderNewsletterWelcome2 } from '@/emails/newsletter-welcome-2';
 import { renderNewsletterWelcome3 } from '@/emails/newsletter-welcome-3';
@@ -41,9 +45,13 @@ export const renderNotification = async (
 		case 'newsletter-welcome-2':
 		case 'newsletter-welcome-3':
 		case 'newsletter-welcome-4':
+		case 'donor-welcome-1':
+		case 'donor-welcome-2':
+		case 'donor-welcome-3':
+		case 'donor-welcome-4':
 			try {
 				const messages = await loadMessages(language);
-				const email = await newsletterWelcomeRenderers[content.type]({
+				const email = await welcomeRenderers[content.type]({
 					language,
 					messages,
 					firstName: content.data.firstName,
@@ -63,11 +71,15 @@ export const renderNotification = async (
 	}
 };
 
-const newsletterWelcomeRenderers = {
+const welcomeRenderers = {
 	'newsletter-welcome-1': renderNewsletterWelcome1,
 	'newsletter-welcome-2': renderNewsletterWelcome2,
 	'newsletter-welcome-3': renderNewsletterWelcome3,
 	'newsletter-welcome-4': renderNewsletterWelcome4,
+	'donor-welcome-1': renderDonorWelcome1,
+	'donor-welcome-2': renderDonorWelcome2,
+	'donor-welcome-3': renderDonorWelcome3,
+	'donor-welcome-4': renderDonorWelcome4,
 };
 
 // React escapes < and > in href, so the templates render these markers and

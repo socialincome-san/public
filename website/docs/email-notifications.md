@@ -23,7 +23,7 @@ confirm with the team (lives outside the repository).
 | Donation certificate ready            | Vercel cron, daily in January (`/api/v1/donation-certificates/annual-email`)                                                                                              | Contributors with a certificate for last year              | `sendMail`, plain text                                                                                                                                                                         | Yes; dedupe by recipient + subject         | en                                                                      | 🔵 PR [#3346](https://github.com/socialincome-san/public/pull/3346) |
 | Magic login link                      | Login form in the browser (`src/components/login/send-magic-login-link.ts`)                                                                                               | Contributors, portal and partner users                     | Firebase Auth client SDK `sendSignInLinkToEmail`, Firebase Console template ❓                                                                                                                 | No                                         | Firebase default copy ❓                                                | 🟢; branded version planned in #3144                                |
 | Welcome series 1–4                    | SendGrid Automations "Welcome Series (EN/DE/FR)", entered once via segments "Welcome Automation EN/DE/FR": `contributor = 'no'`, language, created after June/August 2024 | New newsletter contacts that are not marked as contributor | SendGrid Marketing, sender Aurélie, day 0, 4, 8, 12, suppression group "Welcome Emails", category `welcome`. Repo HTML in `website/emails/transactional/welcome-*` is a copy (in sync unknown) | No                                         | de, en, fr (no Italian automation, although `welcome-*-it.html` exists) | 🟠 all three paused on purpose since 24 Nov 2026, see below         |
-| Donor welcome series                  | SendGrid Automation "Donor Welcome Series", entry segment matches one test address                                                                                        | Contributors (planned)                                     | SendGrid Marketing; day 0, 2, 5, 31: "Your donation is already on its way", "Five principles, one honest model", "There is never just one route out of poverty", "If not now, when?"           | No                                         | en                                                                      | draft in SendGrid by Lea, never activated, not in the repo          |
+| Donor welcome series                  | SendGrid Automation "Donor Welcome Series", entry segment matches one test address                                                                                        | Contributors (planned)                                     | SendGrid Marketing; day 0, 2, 5, 31: "Your donation is already on its way", "Five principles, one honest model", "There is never just one route out of poverty", "If not now, when?"           | No                                         | en                                                                      | SendGrid draft, now `donor-welcome-1..4` in the code, not sent yet  |
 | First payout confirmation             | Legacy Firebase cron on the 16th (not in this repository any more)                                                                                                        | Contributors, about one month after the first donation     | SendGrid dynamic templates "First payout email (de/en)", last edited April 2024; HTML in `website/emails/transactional/payout-email-*` (de, en, fr, it)                                        | No                                         | de, en in SendGrid                                                      | 🟠 per #3356 and #1574                                              |
 | Fundraiser start / end / thanks       | Unknown; no code references them                                                                                                                                          | Campaign creators or donors ❓                             | SendGrid dynamic templates "Fundraiser start (en)", "Fundraiser end (en)", "Fundraiser thanks for donation (en)", created Nov–Dec 2024                                                         | No                                         | en                                                                      | ❓ probably unused                                                  |
 | Monthly newsletter                    | Person, manual Single Send                                                                                                                                                | Newsletter list minus suppression group                    | SendGrid Marketing; archive in `website/emails/newsletter`, built with the `monthly-newsletter` skill                                                                                          | No (SendGrid stats only)                   | en                                                                      | 🟢                                                                  |
@@ -235,8 +235,9 @@ and snapshot tests per type and language. Each email gets a web-view
 link to its archived copy (idea from #174).
 
 Built so far: the _letter_ layout (`src/emails/letter-layout.tsx`) and
-the four newsletter welcome emails in four languages, previewed under
-Admin › Emails with a language switch. Types other than staff types take
+the newsletter and donor welcome series (four emails each, four
+languages, same sender and unsubscribe group), previewed under Admin ›
+Emails with a language switch. Types other than staff types take
 `to: { contactId }` (email and language from the contact, English when
 the contact has none of the four) or `to: { email, language }`. The log
 stores `language` and `bodyHtml`. Marketing emails name their own sender
@@ -353,8 +354,10 @@ off in the same release and delete its HTML from
    Contributors counting as "no" is a bug, and the automations stay
    paused until the series runs from the code. Contributors get their
    own series, Lea's "Donor Welcome Series", first with the first name
-   only and later from the portal with amount and currency. Still open:
-   why Italian has no automation.
+   only and later from the portal with amount and currency. The monthly
+   newsletter stays a manual Single Send in SendGrid, because moving it
+   into the code would cost too much. Still open: why Italian has no
+   automation.
 2. **Template sources:** are `website/emails/transactional/*` the
    current copies of what is in SendGrid, or have they drifted? Are the
    fundraiser templates used anywhere, or can they go? Is the payout
@@ -377,6 +380,11 @@ off in the same release and delete its HTML from
    (receipts, certificates)?
 10. **Recipients:** should recipients or local partners ever get email,
     or stay on SMS and WhatsApp?
-11. **HTML in the log:** each sent email keeps about 10 KB of HTML in
+11. **Video anchors:** donor welcome 1 and 3 link to `/videos#changes`
+    and `/videos#edward`. The videos page in Storyblok has these anchors
+    only in English, so German, French and Italian readers land at the
+    top of the page. Add them to the other languages before the donor
+    series goes live.
+12. **HTML in the log:** each sent email keeps about 10 KB of HTML in
     `body_html`, so the welcome series alone adds about 40 KB per
     subscriber. How long do we keep it before clearing it to `null`?

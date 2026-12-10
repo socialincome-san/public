@@ -1,14 +1,8 @@
 import { LetterButton, LetterImage, LetterParagraph, LetterSubheading, imageBaseUrl, websiteUrl } from './letter-layout';
-import {
-	NewsletterWelcomeLetter,
-	createEmailTranslator,
-	highlight,
-	linkTo,
-	type NewsletterWelcomeInput,
-} from './newsletter-welcome-letter';
 import { renderEmail, type RenderedEmailContent } from './render-email';
+import { WelcomeLetter, createEmailTranslator, highlight, linkTo, type WelcomeLetterInput } from './welcome-letter';
 
-export const renderNewsletterWelcome4 = (input: NewsletterWelcomeInput): Promise<RenderedEmailContent> => {
+export const renderNewsletterWelcome4 = (input: WelcomeLetterInput): Promise<RenderedEmailContent> => {
 	const { language, firstName } = input;
 	const t = createEmailTranslator(input);
 	const donateUrl = `${websiteUrl}/${language}`;
@@ -16,7 +10,7 @@ export const renderNewsletterWelcome4 = (input: NewsletterWelcomeInput): Promise
 
 	return renderEmail(
 		t('newsletter-welcome-4.subject'),
-		<NewsletterWelcomeLetter
+		<WelcomeLetter
 			{...input}
 			preview={
 				firstName ? t('newsletter-welcome-4.preview', { name: firstName }) : t('newsletter-welcome-4.preview-without-name')
@@ -36,6 +30,6 @@ export const renderNewsletterWelcome4 = (input: NewsletterWelcomeInput): Promise
 			<LetterSubheading>{t('newsletter-welcome-4.video-title')}</LetterSubheading>
 			<LetterParagraph>{t.rich('newsletter-welcome-4.video', { highlight, link: linkTo(videoUrl) })}</LetterParagraph>
 			<LetterImage src={`${imageBaseUrl}/explainer-video.gif`} href={videoUrl} alt={t('newsletter-welcome-4.video-alt')} />
-		</NewsletterWelcomeLetter>,
+		</WelcomeLetter>,
 	);
 };

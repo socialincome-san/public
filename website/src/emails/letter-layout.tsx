@@ -11,6 +11,7 @@ const colors = {
 	muted: '#999999',
 	source: '#7d8082',
 	buttonText: '#ffffff',
+	card: '#ffffff',
 	divider: '#d4dadf',
 };
 const fontFamily = "'Unica77', Helvetica, Arial, sans-serif";
@@ -38,7 +39,7 @@ type LetterFooter = {
 type LetterLayoutProps = {
 	language: string;
 	preview: string;
-	title: string;
+	title: ReactNode;
 	notice?: ReactNode;
 	signer: LetterSigner;
 	footer: LetterFooter;
@@ -137,6 +138,38 @@ export const LetterHighlight = ({ children }: { children: ReactNode }) => <span 
 
 export const LetterQuote = ({ children }: { children: ReactNode }) => <Text style={styles.quote}>{children}</Text>;
 
+export const LetterTestimonial = ({ quote, source }: { quote: string; source: string }) => (
+	<Section style={styles.testimonial}>
+		<Text style={styles.testimonialQuote}>{quote}</Text>
+		<Text style={styles.testimonialSource}>{source}</Text>
+	</Section>
+);
+
+export const LetterDivider = () => <Hr style={styles.divider} />;
+
+export const LetterCard = ({
+	label,
+	title,
+	actions,
+	children,
+}: {
+	label?: string;
+	title: string;
+	actions?: { href: string; label: string }[];
+	children: ReactNode;
+}) => (
+	<Section style={styles.card}>
+		{label ? <Text style={styles.cardLabel}>{label}</Text> : null}
+		<Text style={styles.cardTitle}>{title}</Text>
+		<Text style={styles.cardText}>{children}</Text>
+		{actions?.map((action) => (
+			<Button key={action.label} href={action.href} style={styles.outlineButton}>
+				{action.label}
+			</Button>
+		))}
+	</Section>
+);
+
 export const LetterImage = ({ src, href, alt }: { src: string; href: string; alt: string }) => (
 	<Link href={href}>
 		<Img src={src} width={600} alt={alt} style={styles.image} />
@@ -199,6 +232,31 @@ const styles = {
 	strong: { fontWeight: 500, color: colors.link },
 	highlight: { color: colors.link },
 	quote: { ...paragraph, fontStyle: 'italic' },
+	testimonial: { margin: '16px 0', paddingLeft: '20px', borderLeft: `4px solid ${colors.highlight}` },
+	testimonialQuote: { ...paragraph, margin: '0 0 8px', fontSize: '24px', lineHeight: '32px', color: colors.link },
+	testimonialSource: { ...paragraph, margin: 0, fontSize: '16px', lineHeight: '24px', color: colors.muted },
+	card: { margin: '16px 0', padding: '20px 24px', borderRadius: '8px', backgroundColor: colors.card },
+	cardLabel: {
+		...paragraph,
+		margin: '0 0 4px',
+		fontSize: '13px',
+		lineHeight: '18px',
+		letterSpacing: '1px',
+		textTransform: 'uppercase',
+		color: colors.muted,
+	},
+	cardTitle: { ...paragraph, margin: '0 0 8px', fontWeight: 500 },
+	cardText: { ...paragraph, margin: '0 0 8px', fontSize: '18px', lineHeight: '26px' },
+	outlineButton: {
+		display: 'inline-block',
+		margin: '8px 8px 0 0',
+		padding: '10px 20px',
+		border: `2px solid ${colors.link}`,
+		borderRadius: '30px',
+		fontFamily,
+		fontSize: '16px',
+		color: colors.link,
+	},
 	image: { display: 'block', width: '100%', height: 'auto', margin: '16px 0' },
 	sourceLink: { fontSize: '18px', color: colors.source, textDecoration: 'underline' },
 	buttonRow: { padding: '10px 0', textAlign: 'center' },
