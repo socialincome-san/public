@@ -206,7 +206,7 @@ export type SurveyAnswerRecord = {
 
 export type SurveyImpactQuery = Omit<SurveyImpactFilters, 'recipientAgeGroups'> & {
 	recipientBirthDateRanges?: {
-		gte?: Date;
+		gt?: Date;
 		lte?: Date;
 	}[];
 };

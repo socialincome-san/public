@@ -28,7 +28,14 @@ const getVisitorFilters = async (searchParams: ParsedUrlQueryInput, scope?: Surv
 	);
 	const filterOptionsResult = await getSurveyImpactFilterOptions(scope);
 
-	return filterOptionsResult.success ? keepOfferedFilters(filters, filterOptionsResult.data, scope) : filters;
+	// After a failed lookup the panel has no options to show, so their filters must not apply unseen
+	return keepOfferedFilters(
+		filters,
+		filterOptionsResult.success
+			? filterOptionsResult.data
+			: { countries: [], focuses: [], programs: [], questionnaires: [] },
+		scope,
+	);
 };
 
 export const ImpactMeasurementView = async ({
@@ -45,16 +52,12 @@ export const ImpactMeasurementView = async ({
 
 	return (
 		<BlockWrapper marginTop={marginTop} marginBottom={marginBottom}>
-			<div className="space-y-9">
-				{searchParams || showStudyDetails ? (
-					<div className="space-y-6">
-						{searchParams ? <ImpactMeasurementFilterSection lang={lang} scope={scope} /> : null}
-						{showStudyDetails ? (
-							<Suspense key={suspenseKey} fallback={<ImpactMeasurementStudyDetailsSkeleton />}>
-								<ImpactMeasurementStudyDetails lang={lang} filters={filters} scope={scope} />
-							</Suspense>
-						) : null}
-					</div>
+			<div className="space-y-6">
+				{searchParams ? <ImpactMeasurementFilterSection lang={lang} scope={scope} /> : null}
+				{showStudyDetails ? (
+					<Suspense key={suspenseKey} fallback={<ImpactMeasurementStudyDetailsSkeleton />}>
+						<ImpactMeasurementStudyDetails lang={lang} filters={filters} scope={scope} />
+					</Suspense>
 				) : null}
 				<Suspense key={suspenseKey} fallback={<ImpactMeasurementResultsSkeleton />}>
 					<ImpactMeasurementResults filters={filters} scope={scope} />

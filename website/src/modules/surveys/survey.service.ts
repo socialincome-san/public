@@ -854,7 +854,8 @@ const toImpactQuery = (filters?: SurveyImpactFilters): SurveyImpactQuery => {
 			const bounds = RECIPIENT_AGE_GROUP_BOUNDS[group];
 
 			return {
-				...(bounds.maxAge !== undefined ? { gte: shiftYears(currentDate, -bounds.maxAge) } : {}),
+				// Someone stays `maxAge` until the day before the next birthday, so the range reaches a year further back
+				...(bounds.maxAge !== undefined ? { gt: shiftYears(currentDate, -(bounds.maxAge + 1)) } : {}),
 				...(bounds.minAge !== undefined ? { lte: shiftYears(currentDate, -bounds.minAge) } : {}),
 			};
 		},

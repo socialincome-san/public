@@ -390,6 +390,14 @@ describe('survey impact aggregation', () => {
 		});
 	});
 
+	// Shifted in local time, as the service does
+	const yearsAgo = (years: number) => {
+		const date = new Date('2026-06-15T12:00:00.000Z');
+		date.setFullYear(date.getFullYear() - years);
+
+		return date;
+	};
+
 	test('keeps the scope apart from the filters, so a filter can only narrow it', async () => {
 		mockFindCompletedSurveyImpactSource.mockResolvedValue([]);
 
@@ -398,12 +406,27 @@ describe('survey impact aggregation', () => {
 			{ programSlugs: ['program-one'], recipientAgeGroups: ['olderAdults'] },
 		);
 
-		// Older adults are 56 and up; shifted in local time, as the service does
-		const latestBirthDate = new Date('2026-06-15T12:00:00.000Z');
-		latestBirthDate.setFullYear(latestBirthDate.getFullYear() - 56);
 		expect(mockFindCompletedSurveyImpactSource).toHaveBeenCalledWith(
 			{ programIds: ['program-2'] },
-			{ programSlugs: ['program-one'], recipientBirthDateRanges: [{ lte: latestBirthDate }] },
+			{ programSlugs: ['program-one'], recipientBirthDateRanges: [{ lte: yearsAgo(56) }] },
+		);
+	});
+
+	test('keeps recipients in their age group until the day before the next birthday', async () => {
+		mockFindCompletedSurveyImpactSource.mockResolvedValue([]);
+
+		await getSurveyImpactMeasurements({ recipientAgeGroups: ['youth', 'youngAdults', 'middleAged'] });
+
+		// Each range starts where the next older group ends, so nobody aged 25, 35 or 55 falls between two groups
+		expect(mockFindCompletedSurveyImpactSource).toHaveBeenCalledWith(
+			{
+				recipientBirthDateRanges: [
+					{ gt: yearsAgo(26), lte: yearsAgo(16) },
+					{ gt: yearsAgo(36), lte: yearsAgo(26) },
+					{ gt: yearsAgo(56), lte: yearsAgo(36) },
+				],
+			},
+			undefined,
 		);
 	});
 });
