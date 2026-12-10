@@ -106,6 +106,31 @@ export type CreateRecipientInput = z.infer<typeof recipientCreateSchema>;
 export type UpdateRecipientInput = z.infer<typeof recipientUpdateSchema>;
 export type UpdateRecipientSelfInput = z.infer<typeof recipientSelfUpdateSchema>;
 
+export const bulkUpdateRecipientStartDateSchema = z.object({
+	updates: z
+		.array(
+			z.object({
+				recipientId: z.string().trim().min(1, 'Recipient id is required.'),
+				startDate: optionalDate,
+			}),
+		)
+		.min(1, 'Select at least one recipient.'),
+});
+
+export const bulkUpdateRecipientGenderSchema = z.object({
+	updates: z
+		.array(
+			z.object({
+				recipientId: z.string().trim().min(1, 'Recipient id is required.'),
+				gender: z.nativeEnum(Gender).nullable(),
+			}),
+		)
+		.min(1, 'Select at least one recipient.'),
+});
+
+export type BulkUpdateRecipientStartDateInput = z.infer<typeof bulkUpdateRecipientStartDateSchema>;
+export type BulkUpdateRecipientGenderInput = z.infer<typeof bulkUpdateRecipientGenderSchema>;
+
 export const recipientTableQuerySchema = tableQuerySchema.extend({
 	programId: tableQueryFilterSchema,
 	recipientStatus: tableQueryFilterSchema,

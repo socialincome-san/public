@@ -1,8 +1,10 @@
 import type { Prisma } from '@/generated/prisma/client';
+import type { Gender } from '@/generated/prisma/enums';
 import type { AuditContext } from '@/lib/audit/audit-types';
 import { auditedWrite, defineAuditedEntity } from '@/lib/audit/audited-write';
 import { recipientWithPaymentInformationSelect } from './recipient.repository.read';
 import type { CreateRecipientInput, UpdateRecipientInput, UpdateRecipientSelfInput } from './recipient.schemas';
+import type { BulkRecipientStartDateUpdate } from './recipient.types';
 
 // Every write here stores a recipient audit event in the same transaction.
 // Reads live in recipient.repository.read.ts.
@@ -77,6 +79,43 @@ export const removeRecipientsFromProgram = async (audit: AuditContext, recipient
 			data: { programId: null },
 		}),
 	);
+
+export const updateRecipientStartDatesBulk = async (
+	audit: AuditContext,
+	updates: readonly BulkRecipientStartDateUpdate[],
+) => {
+	for (const { recipientId, startDate } of updates) {
+		await auditedWrite({ entity: recipientEntity, context: audit, action: 'update', entityId: recipientId }, (transaction) =>
+			transaction.recipient.update({
+				where: { id: recipientId },
+				data: { startDate },
+			}),
+		);
+	}
+
+	return { updatedCount: updates.length };
+};
+
+export const updateRecipientGendersBulk = async (
+	audit: AuditContext,
+	contactUpdates: readonly { recipientId: string; contactId: string; gender: Gender | null }[],
+) => {
+	for (const { recipientId, contactId, gender } of contactUpdates) {
+		await auditedWrite(
+			{ entity: recipientEntity, context: audit, action: 'update', entityId: recipientId },
+			async (transaction) => {
+				await transaction.contact.update({
+					where: { id: contactId },
+					data: { gender },
+				});
+
+				return { id: recipientId };
+			},
+		);
+	}
+
+	return { updatedCount: contactUpdates.length };
+};
 
 export const deleteRecipient = async (audit: AuditContext, recipientId: string) =>
 	auditedWrite({ entity: recipientEntity, context: audit, action: 'delete', entityId: recipientId }, async (transaction) => {

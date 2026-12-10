@@ -566,6 +566,7 @@ const recipientTableSelect = {
 			firstName: true,
 			lastName: true,
 			dateOfBirth: true,
+			gender: true,
 			address: {
 				select: {
 					country: true,
@@ -955,6 +956,8 @@ const buildRecipientOrderBy = (query: RecipientTableQuery): Prisma.RecipientOrde
 			return [{ paymentInformation: { code: direction } }];
 		case 'dateOfBirth':
 			return [{ contact: { dateOfBirth: direction } }];
+		case 'gender':
+			return [{ contact: { gender: direction } }];
 		case 'localPartnerName':
 			return [{ localPartner: { name: direction } }];
 		case 'programName':
@@ -1022,5 +1025,15 @@ export const findRecipientsForStatusBreakdown = async (scope: RecipientStatusBre
 			program: { select: { programDurationInMonths: true, payoutInterval: true } },
 			_count: { select: { payouts: { where: paidOrConfirmedPayoutWhere } } },
 			payouts: { where: paidOrConfirmedPayoutWhere, orderBy: { paymentAt: 'asc' }, take: 1, select: { paymentAt: true } },
+		},
+	});
+
+export const findRecipientsForBulkUpdate = async (recipientIds: string[]) =>
+	prisma.recipient.findMany({
+		where: { id: { in: recipientIds } },
+		select: {
+			id: true,
+			programId: true,
+			contactId: true,
 		},
 	});
