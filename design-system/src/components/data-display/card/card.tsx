@@ -19,6 +19,8 @@ const cardVariants = cva('relative overflow-hidden rounded-3xl transition-all', 
 		surface: {
 			default: 'bg-background',
 			gradient: 'bg-donation-modal-gradient',
+			// Content inherits the light text; scheme-dark lets content colored with light-dark() adapt
+			primary: 'bg-primary text-primary-foreground scheme-dark',
 		},
 		interactive: {
 			true: 'hover:shadow-xl motion-safe:hover:-translate-y-1 motion-reduce:transition-none',
@@ -27,6 +29,10 @@ const cardVariants = cva('relative overflow-hidden rounded-3xl transition-all', 
 			true: 'h-full',
 		},
 	},
+	compoundVariants: [
+		// Keeps the border, so the card has the size of a flat light card next to it
+		{ surface: 'primary', elevation: 'flat', class: 'border-primary' },
+	],
 	defaultVariants: {
 		padding: 'default',
 		elevation: 'raised',

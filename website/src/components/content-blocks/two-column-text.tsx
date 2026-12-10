@@ -1,23 +1,28 @@
-import { blockMargins } from '@/components/content-blocks/block-margins';
+import { TextBlockFrame, type TextBlockPlacement } from '@/components/content-blocks/text-block-frame';
 import { TwoColumnTextContent } from '@/components/content-blocks/two-column-text-content';
 import type { TwoColumnText } from '@/generated/storyblok/types/109655/storyblok-components';
-import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
-import { storyblokEditable } from '@storyblok/react';
 
 type Props = {
 	blok: TwoColumnText;
+	placement?: TextBlockPlacement;
 };
 
-export const TwoColumnTextBlock = ({ blok }: Props) => {
-	const { columnRatio, leftText, rightText } = blok;
+export const TwoColumnTextBlock = ({ blok, placement = 'page' }: Props) => {
+	const { columnRatio, leftText, rightText, leftBackground, rightBackground } = blok;
 
 	if (!leftText && !rightText) {
 		return null;
 	}
 
 	return (
-		<BlockWrapper {...blockMargins(blok)} {...storyblokEditable(blok)}>
-			<TwoColumnTextContent leftText={leftText} rightText={rightText} columnRatio={columnRatio} />
-		</BlockWrapper>
+		<TextBlockFrame blok={blok} placement={placement} wide={blok.wide}>
+			<TwoColumnTextContent
+				leftText={leftText}
+				rightText={rightText}
+				columnRatio={columnRatio}
+				leftBackground={leftBackground}
+				rightBackground={rightBackground}
+			/>
+		</TextBlockFrame>
 	);
 };

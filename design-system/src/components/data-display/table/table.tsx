@@ -92,7 +92,7 @@ const tableHeaderVariants = cva('', {
 		variant: {
 			default: 'bg-muted',
 			// CMS tables: a rule under the header instead of a fill, which only the card surface keeps
-			content: 'group-data-[surface=card]/table:bg-muted [&>tr>*]:border-foreground/30',
+			content: 'group-data-[surface=card]/table:bg-muted [&>tr>*]:border-current/30',
 		},
 		sticky: {
 			true: 'sticky top-0 z-10',
@@ -160,10 +160,10 @@ const tableHeadVariants = cva('px-2 text-left', {
 	variants: {
 		variant: {
 			default: 'text-muted-foreground h-10 font-medium whitespace-nowrap group-data-[size=sm]/table:h-9',
-			// CMS tables: headers wrap and read like body text
-			content: 'text-foreground py-2 font-bold group-data-[surface=card]/table:py-3',
+			// CMS tables: headers wrap and read like body text, in the color of the text around the table
+			content: 'py-2 font-bold group-data-[surface=card]/table:py-3',
 			// Row labels in CMS tables: lighter than the column headers above them
-			contentRow: 'text-foreground py-2 font-medium group-data-[surface=card]/table:py-3',
+			contentRow: 'py-2 font-medium group-data-[surface=card]/table:py-3',
 		},
 	},
 	defaultVariants: {
