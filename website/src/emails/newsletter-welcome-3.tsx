@@ -1,3 +1,4 @@
+import { newsletterWelcomeSender } from '@/modules/mail/mail.types';
 import { LetterImage, LetterParagraph, LetterSubheading, imageBaseUrl, websiteUrl } from './letter-layout';
 import {
 	NewsletterWelcomeLetter,
@@ -36,7 +37,7 @@ export const renderNewsletterWelcome3 = (input: NewsletterWelcomeInput): Promise
 			</LetterParagraph>
 			<LetterSubheading>{t('newsletter-welcome-3.skills-title')}</LetterSubheading>
 			<LetterParagraph>
-				{t.rich('newsletter-welcome-3.skills', { link: linkTo('mailto:aurelie@socialincome.org'), highlight })}
+				{t.rich('newsletter-welcome-3.skills', { link: linkTo(`mailto:${newsletterWelcomeSender.email}`), highlight })}
 			</LetterParagraph>
 		</NewsletterWelcomeLetter>,
 	);

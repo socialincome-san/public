@@ -17,7 +17,7 @@ import {
 } from './newsletter-welcome-letter';
 import { renderEmail, type RenderedEmailContent } from './render-email';
 
-const incomeSourceUrl = 'https://en.wikipedia.org/wiki/List_of_countries_by_GDP_(nominal)_per_capita';
+const incomeSourceUrl = 'https://data.worldbank.org/indicator/NY.GNP.PCAP.CD?locations=SL';
 
 export const renderNewsletterWelcome2 = (input: NewsletterWelcomeInput): Promise<RenderedEmailContent> => {
 	const { firstName } = input;
