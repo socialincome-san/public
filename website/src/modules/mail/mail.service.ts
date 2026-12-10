@@ -5,6 +5,7 @@ import {
 } from '@/integrations/sendgrid/sendgrid-events.integration';
 import { sendSendgridEmail } from '@/integrations/sendgrid/sendgrid-mail.integration';
 import { resultFail, resultOk, type Result } from '@/lib/result';
+import { sendSlackAlert } from '@/lib/utils/slack-alert';
 import { parseCommaSeparatedList } from '@/lib/utils/string-utils';
 import { isAdmin } from '@/modules/users/user.service';
 import { renderNotification } from './mail-templates.service';
@@ -184,7 +185,7 @@ const resolveSender = (input: SendNotificationInput): Result<Sender> => {
 	// Without the group, SendGrid leaves the unsubscribe links empty and ignores who unsubscribed.
 	const unsubscribeGroupId = Number(process.env[definition.unsubscribeGroupEnv]);
 	if (!Number.isInteger(unsubscribeGroupId) || unsubscribeGroupId <= 0) {
-		console.warn('Unsubscribe group not set', { type: input.type });
+		sendSlackAlert(`Did not send ${input.type}: ${definition.unsubscribeGroupEnv} is not a SendGrid unsubscribe group id`);
 
 		return resultFail('Unsubscribe group not set');
 	}

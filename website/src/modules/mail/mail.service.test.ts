@@ -10,6 +10,11 @@ const mockUpdateSentEmailIfRetryable = jest.fn();
 const mockUpdateSentEmail = jest.fn();
 const mockUpdateSentEmailStatusIfIn = jest.fn();
 const mockRenderNotification = jest.fn();
+const mockSendSlackAlert = jest.fn();
+
+jest.mock('@/lib/utils/slack-alert', () => ({
+	sendSlackAlert: mockSendSlackAlert,
+}));
 
 jest.mock('@/integrations/sendgrid/sendgrid-mail.integration', () => ({
 	sendSendgridEmail: mockSendSendgridEmail,
@@ -283,10 +288,9 @@ describe('mail service', () => {
 				);
 			});
 
-			test.each([undefined, '', 'welcome'])(
+			test.each([undefined, '', 'welcome', '-1', '45640.5'])(
 				'refuses to send a marketing email with the unsubscribe group %p',
 				async (groupId) => {
-					jest.spyOn(console, 'warn').mockImplementation(() => undefined);
 					if (groupId === undefined) {
 						delete process.env.SENDGRID_WELCOME_GROUP_ID;
 					} else {
@@ -298,8 +302,18 @@ describe('mail service', () => {
 						error: 'Unsubscribe group not set',
 					});
 					expect(mockSendSendgridEmail).not.toHaveBeenCalled();
+					expect(mockSendSlackAlert).toHaveBeenCalledWith(
+						'Did not send newsletter-welcome-1: SENDGRID_WELCOME_GROUP_ID is not a SendGrid unsubscribe group id',
+					);
 				},
 			);
+
+			test('sends other emails without the unsubscribe group of the marketing emails', async () => {
+				delete process.env.SENDGRID_WELCOME_GROUP_ID;
+
+				await expect(sendNotification(input)).resolves.toEqual(expect.objectContaining({ success: true }));
+				expect(mockSendSlackAlert).not.toHaveBeenCalled();
+			});
 
 			test('sends to a contact in their language and logs the HTML', async () => {
 				mockFindContactEmailAndLanguage.mockResolvedValue({ email: 'lea@example.com', language: 'fr' });
