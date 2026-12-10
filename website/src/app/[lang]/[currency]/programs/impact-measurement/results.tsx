@@ -1,17 +1,16 @@
 import { getSurveyImpactMeasurements } from '@/modules/surveys/survey.cache';
-import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
+import { type SurveyImpactFilters } from '@/modules/surveys/survey.types';
 import { followUpConfigs, highlightedQuestionOrder, questionTypeLabelKeys } from './config';
-import { toImpactServiceFilters } from './filters.server';
 import { renderFollowUpSections } from './follow-ups';
 import { ImpactMeasurementQuestionCard } from './question-card';
 
 type ImpactMeasurementResultsProps = {
-	searchParams: Record<string, string | undefined>;
+	filters: SurveyImpactFilters;
+	scope?: SurveyImpactFilters;
 };
 
-export const ImpactMeasurementResults = async ({ searchParams }: ImpactMeasurementResultsProps) => {
-	const impactFilters = toImpactServiceFilters(searchParams);
-	const impactResult = await getSurveyImpactMeasurements(impactFilters);
+export const ImpactMeasurementResults = async ({ filters, scope }: ImpactMeasurementResultsProps) => {
+	const impactResult = await getSurveyImpactMeasurements(filters, scope);
 
 	if (!impactResult.success) {
 		return null;
@@ -33,26 +32,24 @@ export const ImpactMeasurementResults = async ({ searchParams }: ImpactMeasureme
 	];
 
 	return (
-		<BlockWrapper marginTop="none" marginBottom="none">
-			<div className="space-y-10">
-				{await Promise.all(
-					orderedQuestions.map(async (question, index) => (
-						<ImpactMeasurementQuestionCard
-							key={question.name}
-							question={question}
-							index={index}
-							questionTypeLabelKey={
-								questionTypeLabelKeys[question.inputType] ?? 'survey.impactMeasurement.questionTypes.fallback'
-							}
-							followUpSections={await renderFollowUpSections({
-								question,
-								questionsByName,
-								followUpConfigs,
-							})}
-						/>
-					)),
-				)}
-			</div>
-		</BlockWrapper>
+		<div className="space-y-10">
+			{await Promise.all(
+				orderedQuestions.map(async (question, index) => (
+					<ImpactMeasurementQuestionCard
+						key={question.name}
+						question={question}
+						index={index}
+						questionTypeLabelKey={
+							questionTypeLabelKeys[question.inputType] ?? 'survey.impactMeasurement.questionTypes.fallback'
+						}
+						followUpSections={await renderFollowUpSections({
+							question,
+							questionsByName,
+							followUpConfigs,
+						})}
+					/>
+				)),
+			)}
+		</div>
 	);
 };

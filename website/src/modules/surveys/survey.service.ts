@@ -553,9 +553,16 @@ export const detachProgramSurveys = async (audit: AuditContext, programId: strin
 	}
 };
 
-export const getSurveyImpactMeasurements = async (filters?: SurveyImpactFilters): Promise<Result<SurveyImpactData>> => {
+/** `scope` is a fixed selection, e.g. of a page block; `filters` narrow the data inside it and never beyond it. */
+export const getSurveyImpactMeasurements = async (
+	filters?: SurveyImpactFilters,
+	scope?: SurveyImpactFilters,
+): Promise<Result<SurveyImpactData>> => {
 	try {
-		const surveys = await surveyRepository.findCompletedSurveyImpactSource(toImpactQuery(filters));
+		const surveys = await surveyRepository.findCompletedSurveyImpactSource(
+			toImpactQuery(filters),
+			scope && toImpactQuery(scope),
+		);
 		const surveyAnswers: SurveyAnswerRecord[] = [];
 		for (const survey of surveys) {
 			const answers = toAnswerRecord(survey.data);
@@ -589,15 +596,18 @@ export const getSurveyImpactMeasurements = async (filters?: SurveyImpactFilters)
 			questions,
 		});
 	} catch (error) {
-		console.error('Could not load survey impact measurements', { filters, error });
+		console.error('Could not load survey impact measurements', { filters, scope, error });
 
 		return resultFail('Could not load survey impact measurements');
 	}
 };
 
-export const getSurveyImpactFilterOptions = async (): Promise<Result<SurveyImpactFilterOptions>> => {
+/** The options that have completed surveys, within `scope` if given. */
+export const getSurveyImpactFilterOptions = async (
+	scope?: SurveyImpactFilters,
+): Promise<Result<SurveyImpactFilterOptions>> => {
 	try {
-		const surveys = await surveyRepository.findSurveyImpactFilterSource();
+		const surveys = await surveyRepository.findSurveyImpactFilterSource(toImpactQuery(scope));
 		const countrySet = new Set<string>();
 		const focusMap = new Map<string, string>();
 		const programMap = new Map<string, string>();
@@ -606,7 +616,10 @@ export const getSurveyImpactFilterOptions = async (): Promise<Result<SurveyImpac
 		for (const survey of surveys) {
 			questionnaireSet.add(survey.questionnaire);
 			for (const { focus } of survey.recipient.localPartner.focuses) {
-				focusMap.set(focus.id, focus.slug);
+				// A local partner inside the scope can also have focuses outside it
+				if (isInScope(scope?.focusSlugs, focus.slug) && isInScope(scope?.focusIds, focus.id)) {
+					focusMap.set(focus.id, focus.slug);
+				}
 			}
 			const program = survey.recipient.program;
 			if (program) {
@@ -624,7 +637,7 @@ export const getSurveyImpactFilterOptions = async (): Promise<Result<SurveyImpac
 			questionnaires: toSortedFilterOptions(questionnaireSet),
 		});
 	} catch (error) {
-		console.error('Could not load survey impact filter options', { error });
+		console.error('Could not load survey impact filter options', { scope, error });
 
 		return resultFail('Could not load survey impact filter options');
 	}
@@ -632,9 +645,13 @@ export const getSurveyImpactFilterOptions = async (): Promise<Result<SurveyImpac
 
 export const getSurveyImpactStudyDetails = async (
 	filters?: SurveyImpactFilters,
+	scope?: SurveyImpactFilters,
 ): Promise<Result<SurveyImpactStudyDetails>> => {
 	try {
-		const surveys = await surveyRepository.findSurveyImpactStudySource(toImpactQuery(filters));
+		const surveys = await surveyRepository.findSurveyImpactStudySource(
+			toImpactQuery(filters),
+			scope && toImpactQuery(scope),
+		);
 		const uniqueRecipients = new Map<string, (typeof surveys)[number]['recipient']>();
 		for (const survey of surveys) {
 			if (!uniqueRecipients.has(survey.recipientId)) {
@@ -681,7 +698,7 @@ export const getSurveyImpactStudyDetails = async (
 			ageBreakdown: toBreakdownItems(ageCounts, uniqueRecipients.size, false),
 		});
 	} catch (error) {
-		console.error('Could not load survey impact study details', { filters, error });
+		console.error('Could not load survey impact study details', { filters, scope, error });
 
 		return resultFail('Could not load survey impact study details');
 	}
@@ -837,7 +854,8 @@ const toImpactQuery = (filters?: SurveyImpactFilters): SurveyImpactQuery => {
 			const bounds = RECIPIENT_AGE_GROUP_BOUNDS[group];
 
 			return {
-				...(bounds.maxAge !== undefined ? { gte: shiftYears(currentDate, -bounds.maxAge) } : {}),
+				// Someone stays `maxAge` until the day before the next birthday, so the range reaches a year further back
+				...(bounds.maxAge !== undefined ? { gt: shiftYears(currentDate, -(bounds.maxAge + 1)) } : {}),
 				...(bounds.minAge !== undefined ? { lte: shiftYears(currentDate, -bounds.minAge) } : {}),
 			};
 		},
@@ -1015,6 +1033,9 @@ const getQuestionQuestionnaires = (questionName: string): SurveyQuestionnaire[] 
 
 	return defaultQuestionnaires;
 };
+
+const isInScope = (scopedValues: string[] | undefined, value: string): boolean =>
+	!scopedValues?.length || scopedValues.includes(value);
 
 const toSortedFilterOptions = (values: Set<string>): { value: string; label: string }[] =>
 	Array.from(values)
