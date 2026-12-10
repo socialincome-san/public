@@ -65,6 +65,22 @@ describe('sendSendgridEmail', () => {
 		});
 	});
 
+	test('sends the HTML version along with the text', async () => {
+		process.env.SENDGRID_API_KEY = 'test-api-key';
+		mockSend.mockResolvedValue(sendResponse);
+
+		await sendSendgridEmail({
+			to: 'one@example.com',
+			from: 'sender@example.com',
+			subject: 'Subject',
+			text: 'Body',
+			html: '<p>Body</p>',
+			...tracking,
+		});
+
+		expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({ text: 'Body', html: '<p>Body</p>' }));
+	});
+
 	test('sends a dynamic template instead of the text when a template is given', async () => {
 		process.env.SENDGRID_API_KEY = 'test-api-key';
 		mockSend.mockResolvedValue(sendResponse);

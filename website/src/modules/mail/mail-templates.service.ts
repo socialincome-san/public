@@ -1,12 +1,25 @@
+import { renderNewsletterWelcome1 } from '@/emails/newsletter-welcome-1';
 import { campaignSubmissionConfig } from '@/lib/campaign-submission';
+import { loadMessages } from '@/lib/i18n/messages';
 import { defaultCurrency, defaultLanguage } from '@/lib/i18n/utils';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { getWebsitePublicPath } from '@/lib/storyblok/storyblok-paths';
 import { TRAILING_SLASHES_REGEX } from '@/lib/utils/regex';
 import { createMonthlySummaryEmail } from '@/modules/monthly-summaries/monthly-summary-email.service';
-import type { CampaignCreatedEmailData, CampaignEditedEmailData, NotificationContent, RenderedEmail } from './mail.types';
+import type {
+	CampaignCreatedEmailData,
+	CampaignEditedEmailData,
+	EmailLanguage,
+	NotificationContent,
+	RenderedEmail,
+} from './mail.types';
 
-export const renderNotification = (content: NotificationContent, purpose: 'send' | 'preview'): Result<RenderedEmail> => {
+// Staff emails are English only and ignore the language.
+export const renderNotification = async (
+	content: NotificationContent,
+	language: EmailLanguage,
+	purpose: 'send' | 'preview',
+): Promise<Result<RenderedEmail>> => {
 	switch (content.type) {
 		case 'monthly-summary': {
 			const result = createMonthlySummaryEmail(content.data);
@@ -21,6 +34,29 @@ export const renderNotification = (content: NotificationContent, purpose: 'send'
 			return resultOk(renderCampaignCreated(content.data));
 		case 'campaign-edited':
 			return resultOk(renderCampaignEdited(content.data));
+		case 'newsletter-welcome-1': {
+			// Marketing emails need working unsubscribe links, which come with the SendGrid unsubscribe group.
+			if (purpose === 'send') {
+				return resultFail('Unsubscribe links are not set up for this email');
+			}
+
+			try {
+				const messages = await loadMessages(language);
+
+				return resultOk(
+					await renderNewsletterWelcome1({
+						language,
+						messages,
+						firstName: content.data.firstName,
+						unsubscribe: { preferencesUrl: '#', unsubscribeUrl: '#' },
+					}),
+				);
+			} catch (error) {
+				console.error('Could not render email', { type: content.type, language, error });
+
+				return resultFail('Could not render email');
+			}
+		}
 	}
 };
 

@@ -23,6 +23,11 @@ export const makeSentEmailColumns = (): ColumnDef<SentEmailTableViewRow>[] => [
 		cell: (ctx) => <TextCell ctx={ctx} />,
 	},
 	{
+		accessorKey: 'language',
+		header: 'Language',
+		cell: (ctx) => <TextCell ctx={ctx} />,
+	},
+	{
 		accessorKey: 'status',
 		header: (ctx) => <SortableHeader ctx={ctx}>Status</SortableHeader>,
 		cell: (ctx) => <TextCell ctx={ctx} />,

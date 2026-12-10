@@ -1,0 +1,28 @@
+{
+	"layout": {
+		"address": "Zurich, Suisse",
+		"preferences": "Préférences",
+		"unsubscribe": "Se désabonner"
+	},
+	"newsletter-welcome-1": {
+		"subject": "Bienvenue {name} | Social Income",
+		"subject-without-name": "Bienvenue chez Social Income",
+		"preview": "Bonjour {name}, tu fais désormais partie d’une communauté qui s’engage à lutter contre les inégalités au moyen de transferts monétaires directs.",
+		"preview-without-name": "Bonjour, tu fais désormais partie d’une communauté qui s’engage à lutter contre les inégalités au moyen de transferts monétaires directs.",
+		"title": "D’une personne à une autre. D’un téléphone à un autre.",
+		"series-note": "Voici le premier de quatre emails présentant notre travail et notre impact. <link>Tu peux te désabonner à tout moment.</link>",
+		"greeting": "Bonjour {name},",
+		"greeting-without-name": "Bonjour,",
+		"intro": "Tu fais désormais partie d’une communauté qui s’engage à lutter contre les inégalités au moyen de transferts monétaires directs. Voici comment ça marche:",
+		"connecting": "<b>Connexion:</b> Nous réunissons les personnes qui peuvent apporter de l’aide et celles à qui cette aide sera le plus utile.",
+		"solidarity": "<b>Solidarité:</b> Nous sommes financés par des personnes comme toi qui donnent en général 1% de leur salaire mensuel.",
+		"technology": "<b>Technologie:</b> Nous avons créé une plateforme <link>100% open-source</link> pour gérer les dons et les paiements mobiles à des personnes vivant dans la pauvreté.",
+		"achieved-title": "Qu’avons-nous accompli à ce jour?",
+		"achieved": "Depuis 2020, nous avons versé des <link>milliers</link> de contributions à des individus dans le besoin. <highlight>Avec quel impact?</highlight>",
+		"recipients": "Laissons la parole aux bénéficiaires:",
+		"video-alt": "Regarder la vidéo avec des bénéficiaires de Social Income",
+		"quote": "Autrement dit, il n’y a pas une manière unique de vaincre la pauvreté. C’est pourquoi je suis convaincue qu’il faut donner aux gens les moyens de choisir leur propre voie.",
+		"sign-off": "Salutations de Genève 💙",
+		"signer-role": "Communication"
+	}
+}

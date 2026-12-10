@@ -1,5 +1,10 @@
+import de from '@/lib/i18n/locales/de/emails.json';
+import en from '@/lib/i18n/locales/en/emails.json';
+import fr from '@/lib/i18n/locales/fr/emails.json';
+import it from '@/lib/i18n/locales/it/emails.json';
 import type { MonthlySummary } from '@/modules/monthly-summaries/monthly-summary.types';
 import { renderNotification } from './mail-templates.service';
+import { emailLanguages } from './mail.types';
 
 const campaign = { id: 'campaign-1', slug: 'my-campaign', title: 'My Campaign', storyId: 42 };
 
@@ -17,6 +22,15 @@ const summary = {
 	stats: { overall: stats, countries: {}, localPartners: [] },
 } satisfies MonthlySummary;
 
+const emailMessages = { de, en, fr, it };
+
+const keysOf = (tree: Record<string, unknown>, prefix = ''): string[] =>
+	Object.entries(tree).flatMap(([key, value]) =>
+		typeof value === 'object' && value !== null && !Array.isArray(value)
+			? keysOf(Object.fromEntries(Object.entries(value)), `${prefix}${key}.`)
+			: [`${prefix}${key}`],
+	);
+
 describe('renderNotification', () => {
 	const originalTemplateId = process.env.SENDGRID_MONTHLY_SUMMARY_TEMPLATE_ID;
 
@@ -28,34 +42,34 @@ describe('renderNotification', () => {
 		}
 	});
 
-	test('refuses to send the monthly summary without its SendGrid template', () => {
+	test('refuses to send the monthly summary without its SendGrid template', async () => {
 		delete process.env.SENDGRID_MONTHLY_SUMMARY_TEMPLATE_ID;
 
-		expect(renderNotification({ type: 'monthly-summary', data: summary }, 'send')).toEqual({
+		await expect(renderNotification({ type: 'monthly-summary', data: summary }, 'en', 'send')).resolves.toEqual({
 			success: false,
 			error: 'Missing monthly summary SendGrid template',
 		});
 	});
 
-	test('previews the monthly summary as text without its SendGrid template', () => {
+	test('previews the monthly summary as text without its SendGrid template', async () => {
 		delete process.env.SENDGRID_MONTHLY_SUMMARY_TEMPLATE_ID;
 
-		const result = renderNotification({ type: 'monthly-summary', data: summary }, 'preview');
+		const result = await renderNotification({ type: 'monthly-summary', data: summary }, 'en', 'preview');
 
 		expect(result.success && result.data.subject).toBe('Monthly summary — August 2026');
 		expect(result.success && result.data.template).toBeUndefined();
 	});
 
-	test('sends the monthly summary with its SendGrid template', () => {
+	test('sends the monthly summary with its SendGrid template', async () => {
 		process.env.SENDGRID_MONTHLY_SUMMARY_TEMPLATE_ID = 'd-template-id';
 
-		const result = renderNotification({ type: 'monthly-summary', data: summary }, 'send');
+		const result = await renderNotification({ type: 'monthly-summary', data: summary }, 'en', 'send');
 
 		expect(result.success && result.data.template?.id).toBe('d-template-id');
 	});
 
-	test('renders the campaign created email', () => {
-		const result = renderNotification(
+	test('renders the campaign created email', async () => {
+		const result = await renderNotification(
 			{
 				type: 'campaign-created',
 				data: {
@@ -68,6 +82,7 @@ describe('renderNotification', () => {
 					hasAccount: false,
 				},
 			},
+			'en',
 			'send',
 		);
 
@@ -82,8 +97,8 @@ describe('renderNotification', () => {
 		expect(email?.text).toContain('/stories/0/0/42');
 	});
 
-	test('says when a created campaign is private and has no goal', () => {
-		const result = renderNotification(
+	test('says when a created campaign is private and has no goal', async () => {
+		const result = await renderNotification(
 			{
 				type: 'campaign-created',
 				data: {
@@ -96,6 +111,7 @@ describe('renderNotification', () => {
 					hasAccount: true,
 				},
 			},
+			'en',
 			'send',
 		);
 
@@ -105,8 +121,8 @@ describe('renderNotification', () => {
 		expect(text).not.toContain('no account yet');
 	});
 
-	test('renders the campaign edited email', () => {
-		const result = renderNotification(
+	test('renders the campaign edited email', async () => {
+		const result = await renderNotification(
 			{
 				type: 'campaign-edited',
 				data: {
@@ -116,6 +132,7 @@ describe('renderNotification', () => {
 					hadUnpublishedChanges: true,
 				},
 			},
+			'en',
 			'send',
 		);
 
@@ -124,5 +141,41 @@ describe('renderNotification', () => {
 		expect(email?.text).toContain('Ada edited the campaign "My Campaign"');
 		expect(email?.text).toContain('Changed: title, goal');
 		expect(email?.text).toContain('unpublished changes');
+	});
+
+	test.each(emailLanguages)('previews the first newsletter welcome email in %s', async (language) => {
+		const messages = emailMessages[language]['newsletter-welcome-1'];
+
+		const result = await renderNotification(
+			{ type: 'newsletter-welcome-1', data: { firstName: 'Lea' } },
+			language,
+			'preview',
+		);
+
+		const email = result.success ? result.data : null;
+		expect(email?.subject).toBe(messages.subject.replace('{name}', 'Lea'));
+		expect(email?.html).toContain(`lang="${language}"`);
+		expect(email?.html).toContain(messages.title);
+		expect(email?.html).toContain(messages.greeting.replace('{name}', 'Lea'));
+		expect(email?.html).toContain(`alt="${messages['video-alt']}"`);
+		expect(email?.text).toContain(messages.quote);
+	});
+
+	test('greets newsletter subscribers without a first name', async () => {
+		const result = await renderNotification({ type: 'newsletter-welcome-1', data: { firstName: null } }, 'it', 'preview');
+
+		const email = result.success ? result.data : null;
+		expect(email?.subject).toBe(it['newsletter-welcome-1']['subject-without-name']);
+		expect(email?.text).toContain(it['newsletter-welcome-1']['greeting-without-name']);
+	});
+
+	test('does not send the newsletter welcome email before it has unsubscribe links', async () => {
+		await expect(
+			renderNotification({ type: 'newsletter-welcome-1', data: { firstName: 'Lea' } }, 'de', 'send'),
+		).resolves.toEqual({ success: false, error: 'Unsubscribe links are not set up for this email' });
+	});
+
+	test.each(['de', 'fr', 'it'] as const)('translates every email text into %s', (language) => {
+		expect(keysOf(emailMessages[language])).toEqual(keysOf(en));
 	});
 });

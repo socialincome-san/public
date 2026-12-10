@@ -36,6 +36,7 @@ describe('mail repository', () => {
 				subject: true,
 				body: true,
 				type: true,
+				language: true,
 				status: true,
 				errorMessage: true,
 				contact: {

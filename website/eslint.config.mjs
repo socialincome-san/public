@@ -158,6 +158,13 @@ export default [
 		},
 	},
 	{
+		// Mail clients ignore stylesheets, so email templates style with inline style props.
+		files: ['src/emails/**/*.tsx'],
+		rules: {
+			'@smartive-eslint/forbid-component-props': 'off',
+		},
+	},
+	{
 		// gtag.js only treats a real arguments object in the data layer as a command; a rest array is ignored.
 		files: ['src/lib/analytics/analytics.ts'],
 		rules: { 'prefer-rest-params': 'off' },

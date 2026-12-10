@@ -1,7 +1,8 @@
 import type { SentEmailStatus } from '@/generated/prisma/enums';
+import type { WebsiteLanguage } from '@/lib/i18n/utils';
 import type { MonthlySummary } from '@/modules/monthly-summaries/monthly-summary.types';
 
-type EmailAudience = 'contributor' | 'staff' | 'recipient' | 'partner';
+type EmailAudience = 'contributor' | 'subscriber' | 'staff' | 'recipient' | 'partner';
 type EmailCategory = 'auth' | 'transactional' | 'marketing' | 'internal';
 
 type EmailDescription = {
@@ -13,9 +14,12 @@ type EmailDescription = {
 	languages: string[];
 };
 
+export const emailLanguages = ['de', 'en', 'fr', 'it'] as const satisfies readonly WebsiteLanguage[];
+export type EmailLanguage = (typeof emailLanguages)[number];
+
 // Every email the code sends is registered here and shown in the portal
 // under Admin › Emails. Staff receivers come from the named comma-separated
-// environment variable.
+// environment variable; every other type is sent to one person, given by the caller.
 export const notificationTypes = {
 	'monthly-summary': {
 		name: 'Monthly summary',
@@ -44,9 +48,24 @@ export const notificationTypes = {
 		languages: ['en'],
 		recipientsEnv: 'CAMPAIGN_NOTIFICATION_RECIPIENTS',
 	},
-} as const satisfies Record<string, EmailDescription & { recipientsEnv: string }>;
+	'newsletter-welcome-1': {
+		name: 'Newsletter welcome 1',
+		description: 'First of four emails introducing Social Income to new newsletter subscribers who have not donated.',
+		trigger: 'Not sent yet: the welcome series in the code starts in a later step and replaces the SendGrid Automation.',
+		audience: 'subscriber',
+		category: 'marketing',
+		languages: ['de', 'en', 'fr', 'it'],
+		status: 'planned',
+	},
+} as const satisfies Record<string, EmailDescription & { recipientsEnv?: string; status?: 'planned' }>;
 
 export type NotificationType = keyof typeof notificationTypes;
+
+type StaffNotificationType = {
+	[Type in NotificationType]: (typeof notificationTypes)[Type] extends { recipientsEnv: string } ? Type : never;
+}[NotificationType];
+
+type EmailRecipient = { contactId: string } | { email: string; language: EmailLanguage };
 
 type OtherEmail = EmailDescription & {
 	key: string;
@@ -197,17 +216,26 @@ export type CampaignEditedEmailData = {
 	hadUnpublishedChanges: boolean;
 };
 
+type NewsletterWelcomeEmailData = {
+	firstName: string | null;
+};
+
 type NotificationDataByType = {
 	'monthly-summary': MonthlySummary;
 	'campaign-created': CampaignCreatedEmailData;
 	'campaign-edited': CampaignEditedEmailData;
+	'newsletter-welcome-1': NewsletterWelcomeEmailData;
 };
 
 export type NotificationContent = {
 	[Type in NotificationType]: { type: Type; data: NotificationDataByType[Type] };
 }[NotificationType];
 
-export type SendNotificationInput = NotificationContent & {
+export type SendNotificationInput = {
+	[Type in NotificationType]: { type: Type; data: NotificationDataByType[Type] } & (Type extends StaffNotificationType
+		? object
+		: { to: EmailRecipient });
+}[NotificationType] & {
 	// Scoped per receiver, so a retry only sends to those who did not get it yet.
 	idempotencyKey?: string;
 	campaignId?: string;
@@ -217,6 +245,7 @@ export type RenderedEmail = {
 	subject: string;
 	// Stored as the sent email body; SendGrid renders the template instead when one is given.
 	text: string;
+	html?: string;
 	template?: { id: string; data: Record<string, unknown> };
 };
 
@@ -248,6 +277,8 @@ export type EmailPreview = {
 	to: string;
 	subject: string;
 	body: string;
+	html: string | null;
+	language: EmailLanguage;
 	sendgridTemplateId: string | null;
 };
 
@@ -278,6 +309,7 @@ export type SentEmailTableViewRow = {
 	body: string;
 	fromEmail: string;
 	type: string;
+	language: string;
 	status: SentEmailStatus;
 	errorMessage: string;
 	contact: string;

@@ -11,6 +11,7 @@ export type SendgridMailInput = {
 	from: string;
 	subject: string;
 	text: string;
+	html?: string;
 	template?: SendgridTemplate;
 	categories: string[];
 	customArgs: Record<string, string>;
@@ -39,6 +40,7 @@ export const sendSendgridEmail = async (input: SendgridMailInput): Promise<Resul
 						from: input.from,
 						subject: input.subject,
 						text: input.text,
+						...(input.html ? { html: input.html } : {}),
 						...tracking,
 					},
 		);

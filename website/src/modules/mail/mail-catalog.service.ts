@@ -11,6 +11,7 @@ import {
 	type EmailAutomationView,
 	type EmailCatalogDetail,
 	type EmailCatalogEntry,
+	type EmailLanguage,
 	type EmailPreview,
 	type NotificationContent,
 	type NotificationType,
@@ -32,7 +33,11 @@ export const getEmailCatalog = async (userId: string): Promise<Result<EmailCatal
 	}
 };
 
-export const getEmailCatalogDetail = async (userId: string, key: string): Promise<Result<EmailCatalogDetail>> => {
+export const getEmailCatalogDetail = async (
+	userId: string,
+	key: string,
+	language?: string,
+): Promise<Result<EmailCatalogDetail>> => {
 	try {
 		const isAdminResult = await isAdmin(userId);
 		if (!isAdminResult.success) {
@@ -48,13 +53,18 @@ export const getEmailCatalogDetail = async (userId: string, key: string): Promis
 			return resultOk({ ...entry, receivers: [], preview: null, previewError: null });
 		}
 
-		const receivers = parseCommaSeparatedList(process.env[notificationTypes[key].recipientsEnv]);
-		const renderResult = renderNotification(notificationSamples[key], 'preview');
+		const definition = notificationTypes[key];
+		const isStaffEmail = 'recipientsEnv' in definition;
+		const receivers = isStaffEmail ? parseCommaSeparatedList(process.env[definition.recipientsEnv]) : [];
+		const previewLanguage = definition.languages.find((candidate) => candidate === language) ?? definition.languages[0];
+		const renderResult = await renderNotification(notificationSamples[key], previewLanguage, 'preview');
 
 		return resultOk({
 			...entry,
 			receivers,
-			preview: renderResult.success ? toPreview(renderResult.data, receivers) : null,
+			preview: renderResult.success
+				? toPreview(renderResult.data, previewLanguage, isStaffEmail ? receivers : [sampleReceiver])
+				: null,
 			previewError: renderResult.success ? null : renderResult.error,
 		});
 	} catch (error) {
@@ -97,7 +107,7 @@ const buildCatalog = async (): Promise<EmailCatalogEntry[]> => {
 			audience: definition.audience,
 			category: definition.category,
 			languages: [...definition.languages],
-			status: 'live' as const,
+			status: 'status' in definition ? definition.status : ('live' as const),
 			source: 'Code',
 			sentCount: total?._count._all ?? 0,
 			problemCount30Days: problems.find((row) => row.type === key)?._count._all ?? 0,
@@ -116,11 +126,13 @@ const buildCatalog = async (): Promise<EmailCatalogEntry[]> => {
 
 const isNotificationType = (key: string): key is NotificationType => Object.hasOwn(notificationTypes, key);
 
-const toPreview = (email: RenderedEmail, receivers: string[]): EmailPreview => ({
+const toPreview = (email: RenderedEmail, language: EmailLanguage, receivers: string[]): EmailPreview => ({
 	from: process.env.SENDGRID_FROM_EMAIL?.trim() ?? '',
 	to: receivers.join(', '),
 	subject: email.subject,
 	body: email.text,
+	html: email.html ?? null,
+	language,
 	sendgridTemplateId: email.template?.id ?? null,
 });
 
@@ -199,4 +211,10 @@ const notificationSamples: { [Type in NotificationType]: Extract<NotificationCon
 			hadUnpublishedChanges: false,
 		},
 	},
+	'newsletter-welcome-1': {
+		type: 'newsletter-welcome-1',
+		data: { firstName: 'Lea' },
+	},
 };
+
+const sampleReceiver = 'lea@example.com';
