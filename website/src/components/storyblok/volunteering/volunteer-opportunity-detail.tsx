@@ -2,6 +2,7 @@ import { Breadcrumb } from '@/components/breadcrumb/breadcrumb';
 import { buildBreadcrumbLinks } from '@/components/breadcrumb/build-breadcrumb-links';
 import { FaqSelectionContent } from '@/components/content-blocks/faq-selection-content';
 import { resolveFaqItems } from '@/components/content-blocks/faq-selection.utils';
+import { getPersonPillProps } from '@/components/content-blocks/people-pill.utils';
 import { RichTextRenderer } from '@/components/storyblok/rich-text-renderer';
 import {
 	getVolunteerOpportunityHours,
@@ -13,11 +14,9 @@ import { getPageStoryPath, WEBSITE_VOLUNTEER_OPENINGS_PATH } from '@/lib/storybl
 import { isRichTextDoc } from '@/lib/storyblok/storyblok-richtext';
 import {
 	createWebsiteCirclePath,
-	createWebsitePersonLink,
 	formatStoryblokDateMedium,
 	getCircleLabel,
 	getOptionCode,
-	getPersonAvatarSrc,
 	getStoryblokPeriodStatus,
 	isResolvedRelation,
 } from '@/lib/storyblok/storyblok-utils';
@@ -98,7 +97,7 @@ export const VolunteerOpportunityDetail = async ({ opportunity, lang, currency, 
 					intro={
 						isRichTextDoc(content.text) ? (
 							<div className="text-foreground text-lg">
-								<RichTextRenderer richTextDocument={content.text} />
+								<RichTextRenderer richTextDocument={content.text} headings="subheadings" />
 							</div>
 						) : undefined
 					}
@@ -115,23 +114,11 @@ export const VolunteerOpportunityDetail = async ({ opportunity, lang, currency, 
 					{contacts.length > 0 ? (
 						<SplitSectionCard title={t('volunteering.contacts-title')} headingLevel={2}>
 							<ul className="flex flex-col items-start gap-3">
-								{contacts.map(({ person, role }) => {
-									const avatarSrc = getPersonAvatarSrc(person);
-									const { firstName, lastName, fullName } = person.content;
-
-									return (
-										<li key={role} className="flex max-w-full">
-											<PersonPill
-												firstName={firstName || fullName}
-												// The full name already ends with the last name
-												lastName={firstName ? lastName : undefined}
-												subline={role}
-												image={avatarSrc ? { src: avatarSrc, alt: '' } : null}
-												href={createWebsitePersonLink(person.slug, lang, currency)}
-											/>
-										</li>
-									);
-								})}
+								{contacts.map(({ person, role }) => (
+									<li key={role} className="flex max-w-full">
+										<PersonPill {...getPersonPillProps(person, lang, currency)} subline={role} />
+									</li>
+								))}
 							</ul>
 						</SplitSectionCard>
 					) : null}

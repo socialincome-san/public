@@ -1,16 +1,22 @@
 import { getPageMetadata } from '@/app/[lang]/[currency]/page-metadata';
-import type { Campaign } from '@/generated/storyblok/types/109655/storyblok-components';
+import type { Campaign, VolunteerOpportunity } from '@/generated/storyblok/types/109655/storyblok-components';
 import { mainWebsiteLanguages, type WebsiteLanguage } from '@/lib/i18n/utils';
 import { assetFixture, createStoryFixture } from '@/lib/storyblok/story-fixture';
 import { WEBSITE_ORIGIN } from '@/lib/utils/metadata-image';
-import { getCampaigns, getPublishedPageLinks } from '@/modules/storyblok-content/storyblok-content.cache';
+import {
+	getCampaigns,
+	getPublishedPageLinks,
+	getVolunteerOpportunities,
+} from '@/modules/storyblok-content/storyblok-content.cache';
 import type { StoryblokPublishedLink } from '@/modules/storyblok-content/storyblok-content.types';
 import sitemap, * as sitemapModule from './sitemap';
 
 jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({
 	getPublishedPageLinks: jest.fn(),
 	getCampaigns: jest.fn(),
+	getVolunteerOpportunities: jest.fn(),
 }));
+jest.mock('@/lib/utils/today', () => ({ getTodayMs: () => Promise.resolve(Date.parse('2026-12-10T12:00:00+01:00')) }));
 jest.mock('next/server', () => ({ connection: () => Promise.resolve() }));
 jest.mock('next-intl/server', () => ({
 	getMessages: () =>
@@ -56,6 +62,22 @@ const links: StoryblokPublishedLink[] = [
 	// Excluded in one language only
 	page('pages/answer', { de: 'pages/test-antwort', fr: 'pages/reponse', it: 'pages/risposta' }),
 	...['login', 'auth', 'dashboard', 'dashboard/contributions'].map((slug) => page(`pages/${slug}`)),
+	...['open-role', 'closed-role', 'upcoming-role'].map((slug) =>
+		page(`globals/volunteer-opportunities/${slug}`, { de: false, fr: false, it: false }),
+	),
+];
+
+const opening = (slug: string, content: Pick<VolunteerOpportunity, 'postingStart' | 'postingEnd'>) =>
+	createStoryFixture<VolunteerOpportunity>({
+		slug,
+		full_slug: `globals/volunteer-opportunities/${slug}`,
+		content: { title: slug, component: 'volunteerOpportunity', _uid: slug, ...content },
+	});
+
+const openings = [
+	opening('open-role', { postingEnd: '2026-12-10 00:00' }),
+	opening('closed-role', { postingEnd: '2026-12-09 00:00' }),
+	opening('upcoming-role', { postingStart: '2026-12-11 00:00' }),
 ];
 
 const campaign = (slug: string, content: Pick<Campaign, 'public' | 'approved'> & { portalSlug?: string }) =>
@@ -91,6 +113,7 @@ const excludedPathTails = [
 	...['login', 'auth', 'dashboard', 'dashboard/contributions'],
 	...['campaigns/private', 'campaigns/pending', 'campaigns/unflagged', 'campaigns/no-portal'],
 	'campaigns/test-campaign',
+	...['volunteering/openings/closed-role', 'volunteering/openings/upcoming-role'],
 ];
 
 const url = (path: string) => `${WEBSITE_ORIGIN}${path}`;
@@ -101,6 +124,7 @@ const getSitemap = async () => {
 		success: true,
 		data: campaigns,
 	});
+	jest.mocked(getVolunteerOpportunities).mockResolvedValue({ success: true, data: openings });
 
 	return sitemap();
 };
@@ -145,6 +169,7 @@ describe('sitemap', () => {
 				...['/en/usd/person/jane', '/de/usd/person/jane', '/fr/usd/person/jane', '/it/usd/person/jane'],
 				...['/en/usd/person/testa-maria', '/de/usd/person/testa-maria'],
 				...['/fr/usd/person/testa-maria', '/it/usd/person/testa-maria'],
+				'/en/usd/volunteering/openings/open-role',
 			].map(url),
 		);
 	});

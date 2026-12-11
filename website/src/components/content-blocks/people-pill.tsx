@@ -1,15 +1,9 @@
 import { blockMargins } from '@/components/content-blocks/block-margins';
 import { getStoryUuids } from '@/components/content-blocks/overview-grid.utils';
-import { pickPillCircle } from '@/components/content-blocks/people-pill.utils';
+import { getPersonPillProps, pickPillCircle } from '@/components/content-blocks/people-pill.utils';
 import type { PeoplePill, Person } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
-import {
-	createWebsitePersonLink,
-	formatStoryblokMonthYear,
-	getPersonAvatarSrc,
-	getPersonCircles,
-	getRoleLabel,
-} from '@/lib/storyblok/storyblok-utils';
+import { formatStoryblokMonthYear, getPersonCircles, getRoleLabel } from '@/lib/storyblok/storyblok-utils';
 import { toCountryCode } from '@/lib/types/country';
 import {
 	getCircleLabelsAction,
@@ -102,23 +96,11 @@ export const PeoplePillBlock = async ({ blok, lang, currency, circleSlug, placem
 				isCentered ? 'items-center sm:justify-center' : 'items-start sm:justify-start',
 			)}
 		>
-			{persons.map((person) => {
-				const avatarSrc = getPersonAvatarSrc(person);
-				const { firstName, lastName, fullName } = person.content;
-
-				return (
-					<li key={person.uuid} className="flex max-w-full">
-						<PersonPill
-							firstName={firstName || fullName}
-							// The full name already ends with the last name
-							lastName={firstName ? lastName : undefined}
-							image={avatarSrc ? { src: avatarSrc, alt: '' } : null}
-							href={createWebsitePersonLink(person.slug, lang, currency)}
-							{...getSubline(person)}
-						/>
-					</li>
-				);
-			})}
+			{persons.map((person) => (
+				<li key={person.uuid} className="flex max-w-full">
+					<PersonPill {...getPersonPillProps(person, lang, currency)} {...getSubline(person)} />
+				</li>
+			))}
 		</ul>
 	);
 

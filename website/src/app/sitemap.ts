@@ -1,12 +1,22 @@
 import { findPathTails, getLinkPathTails } from '@/app/[lang]/[currency]/page-metadata';
 import { getCampaignPortalSlug, getCampaignStoryblokSlug } from '@/components/storyblok/campaign/campaign.utils';
+import { isVolunteerOpportunityOpen } from '@/components/storyblok/volunteering/volunteer-opportunity.utils';
 import { type Campaign } from '@/generated/storyblok/types/109655/storyblok-components';
 import { defaultLanguage, mainWebsiteLanguages } from '@/lib/i18n/utils';
-import { getWebsitePathTailFromStoryblokSlug, WEBSITE_JOURNAL_PATH_SEGMENT } from '@/lib/storyblok/storyblok-paths';
+import {
+	getVolunteerOpportunitySlugFromStoryblokSlug,
+	getWebsitePathTailFromStoryblokSlug,
+	WEBSITE_JOURNAL_PATH_SEGMENT,
+} from '@/lib/storyblok/storyblok-paths';
 import { getCanonicalPath, getHreflangPaths } from '@/lib/utils/metadata';
 import { WEBSITE_ORIGIN } from '@/lib/utils/metadata-image';
 import { isExcludedFromSitemap } from '@/lib/utils/sitemap-exclusions';
-import { getCampaigns, getPublishedPageLinks } from '@/modules/storyblok-content/storyblok-content.cache';
+import { getTodayMs } from '@/lib/utils/today';
+import {
+	getCampaigns,
+	getPublishedPageLinks,
+	getVolunteerOpportunities,
+} from '@/modules/storyblok-content/storyblok-content.cache';
 import type { StoryblokPublishedLink } from '@/modules/storyblok-content/storyblok-content.types';
 import { type ISbStoryData } from '@storyblok/js';
 import type { MetadataRoute } from 'next';
@@ -15,10 +25,24 @@ import { connection } from 'next/server';
 // Resolved like the head's canonical and hreflang, which Next.js resolves against metadataBase.
 const absoluteUrl = (path: string) => new URL(path, WEBSITE_ORIGIN).href;
 
-const collectStoryblokPathTails = (links: StoryblokPublishedLink[]) =>
+// An opening outside its posting period keeps its page, which is not indexed
+const collectUnlistedOpeningSlugs = async () => {
+	const [result, todayMs] = await Promise.all([getVolunteerOpportunities(defaultLanguage), getTodayMs()]);
+
+	return new Set(
+		result.success
+			? result.data.filter(({ content }) => !isVolunteerOpportunityOpen(content, todayMs)).map(({ slug }) => slug)
+			: [],
+	);
+};
+
+const collectStoryblokPathTails = (links: StoryblokPublishedLink[], unlistedOpeningSlugs: Set<string>) =>
 	links.flatMap((link) => {
 		// Campaigns are listed from their own stories below.
 		if (link.is_folder || !link.published || getWebsitePathTailFromStoryblokSlug(link.slug).startsWith('campaigns/')) {
+			return [];
+		}
+		if (unlistedOpeningSlugs.has(getVolunteerOpportunitySlugFromStoryblokSlug(link.slug) ?? '')) {
 			return [];
 		}
 
@@ -84,7 +108,7 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
 		}
 
 		const pathTails = new Set([
-			...collectStoryblokPathTails(linksResult.data),
+			...collectStoryblokPathTails(linksResult.data, await collectUnlistedOpeningSlugs()),
 			...(await collectCampaignPathTails()),
 			...STATIC_PATH_TAILS,
 		]);

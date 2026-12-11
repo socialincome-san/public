@@ -189,8 +189,8 @@ describe('getStoryblokPeriodStatus', () => {
 		expect(status(start, end, today)).toBe(expected);
 	});
 
-	it('reads editor dates, which are stored in UTC, as days in the Storyblok timezone', () => {
-		// Picked as 1 December in Zurich
+	it('reads a date with a time, which is stored in UTC, as a day in the Storyblok timezone', () => {
+		// 1 December 00:00 in Zurich
 		expect(status('2026-11-30 23:00', undefined, '2026-11-30T23:30:00+01:00')).toBe('upcoming');
 		expect(status('2026-11-30 23:00', undefined, '2026-12-01T00:30:00+01:00')).toBe('current');
 	});

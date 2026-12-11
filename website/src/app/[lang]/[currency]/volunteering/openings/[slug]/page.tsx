@@ -5,6 +5,7 @@ import { VolunteerOpportunityDetail } from '@/components/storyblok/volunteering/
 import {
 	getVolunteerOpportunitySummary,
 	getVolunteerOpportunityTitle,
+	isVolunteerOpportunityOpen,
 } from '@/components/storyblok/volunteering/volunteer-opportunity.utils';
 import { toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
 import { WEBSITE_VOLUNTEER_OPENINGS_PATH } from '@/lib/storyblok/storyblok-paths';
@@ -16,7 +17,7 @@ export const generateStaticParams = () => getPublishedSlugParams(WEBSITE_VOLUNTE
 
 export const generateMetadata = async ({ params }: DefaultLayoutPropsWithSlug) => {
 	const { lang, slug } = await params;
-	const opportunityResult = await getVolunteerOpportunity(slug, lang);
+	const [opportunityResult, todayMs] = await Promise.all([getVolunteerOpportunity(slug, lang), getTodayMs()]);
 
 	return getPageMetadata(
 		toWebsiteLanguage(lang),
@@ -25,6 +26,8 @@ export const generateMetadata = async ({ params }: DefaultLayoutPropsWithSlug) =
 			? {
 					title: getVolunteerOpportunityTitle(opportunityResult.data),
 					description: getVolunteerOpportunitySummary(opportunityResult.data.content),
+					// Outside its posting period the page stays for those who have the link, but is not a search result
+					...(isVolunteerOpportunityOpen(opportunityResult.data.content, todayMs) ? {} : { robots: { index: false } }),
 				}
 			: {},
 	);

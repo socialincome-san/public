@@ -11,7 +11,7 @@ import type {
 import type { StoryblokRichTextDoc } from '@/generated/storyblok/types/storyblok';
 import { cn } from '@socialincome/design-system/cn';
 import { Table, TableBody, TableCell, TableHead, TableRow } from '@socialincome/design-system/data-display/table/table';
-import { headingStyles } from '@socialincome/design-system/layout/section-heading/heading-styles';
+import { headingStyles, type HeadingSize } from '@socialincome/design-system/layout/section-heading/heading-styles';
 import { createElement, ReactNode } from 'react';
 import {
 	MARK_LINK,
@@ -52,13 +52,32 @@ export const storyblokRichTextMarkResolvers = {
 	),
 };
 
+const renderHeading = (children: ReactNode, props: RichTextHeadingProps, level = props.level, size = level) =>
+	createElement(`h${level}`, { className: cn(headingStyles[size], 'my-4', getRichTextAlignmentClassName(props)) }, children);
+
+const HEADING_SIZES: HeadingSize[] = [2, 3, 4, 5, 6];
+const SUBHEADING_SIZE_STEPS = 2;
+
+const toSubheadingSize = (level: number) => HEADING_SIZES.find((size) => size >= level) ?? 6;
+
+/**
+ * Headings for a text right below a page title. Editors pick any level, so the largest one used becomes an h2 and
+ * the others follow, which keeps the outline without a gap. They are sized as subheadings, or a Heading 2 would be
+ * as large as the title above it.
+ */
+export const createSubheadingResolver = (document: StoryblokRichTextDoc) => {
+	const levels = document.content.flatMap((node) => (node.type === 'heading' && node.attrs.level ? [node.attrs.level] : []));
+	const shift = 2 - Math.min(...levels);
+
+	return (children: ReactNode, props: RichTextHeadingProps) => {
+		const level = toSubheadingSize(props.level + shift);
+
+		return renderHeading(children, props, level, toSubheadingSize(level + SUBHEADING_SIZE_STEPS));
+	};
+};
+
 const storyblokRichTextBasicNodeResolvers = {
-	[NODE_HEADING]: (children: ReactNode, props: RichTextHeadingProps) =>
-		createElement(
-			`h${props.level}`,
-			{ className: cn(headingStyles[props.level], 'my-4', getRichTextAlignmentClassName(props)) },
-			children,
-		),
+	[NODE_HEADING]: (children: ReactNode, props: RichTextHeadingProps) => renderHeading(children, props),
 	[NODE_UL]: (children: ReactNode) => <ul className="text-foreground my-4 list-disc space-y-1 pl-6">{children}</ul>,
 	[NODE_OL]: (children: ReactNode) => <ol className="text-foreground my-4 list-decimal space-y-1 pl-6">{children}</ol>,
 	[NODE_LI]: (children: ReactNode) => <li className="[&::marker]:text-foreground my-1 *:m-0 *:p-0">{children}</li>,
