@@ -136,6 +136,33 @@ export const notificationTypes = {
 
 export type NotificationType = keyof typeof notificationTypes;
 
+export type SequenceCondition = 'has-not-donated' | 'has-donated';
+
+const dayMinutes = 24 * 60;
+
+// A sequence is a series of emails after one event. The delay counts from the enrollment. The condition
+// is checked against our contributions when enrolling and again right before each send.
+export const emailSequences = {
+	'newsletter-welcome': [
+		{ type: 'newsletter-welcome-1', delayMinutes: 0, condition: 'has-not-donated' },
+		{ type: 'newsletter-welcome-2', delayMinutes: 4 * dayMinutes, condition: 'has-not-donated' },
+		{ type: 'newsletter-welcome-3', delayMinutes: 8 * dayMinutes, condition: 'has-not-donated' },
+		{ type: 'newsletter-welcome-4', delayMinutes: 12 * dayMinutes, condition: 'has-not-donated' },
+	],
+	'donor-welcome': [
+		// The Stripe webhook enrolls before the onboarding step has stored the language and the first name.
+		{ type: 'donor-welcome-1', delayMinutes: 30, condition: 'has-donated' },
+		{ type: 'donor-welcome-2', delayMinutes: 2 * dayMinutes, condition: 'has-donated' },
+		{ type: 'donor-welcome-3', delayMinutes: 5 * dayMinutes, condition: 'has-donated' },
+		{ type: 'donor-welcome-4', delayMinutes: 31 * dayMinutes, condition: 'has-donated' },
+	],
+} as const satisfies Record<
+	string,
+	readonly { type: NotificationType; delayMinutes: number; condition: SequenceCondition }[]
+>;
+
+export type EmailSequence = keyof typeof emailSequences;
+
 type StaffNotificationType = {
 	[Type in NotificationType]: (typeof notificationTypes)[Type] extends { recipientsEnv: string } ? Type : never;
 }[NotificationType];
@@ -332,8 +359,13 @@ export type RenderedEmail = {
 	template?: { id: string; data: Record<string, unknown> };
 };
 
+// A row stays queued when the process died between logging and sending;
+// after a while it no longer blocks a retry.
+export const STALE_QUEUED_MS = 15 * 60 * 1000;
+
 // SendGrid events arrive out of order; a status only replaces one with a lower rank.
 export const sentEmailStatusRank = {
+	scheduled: 0,
 	queued: 0,
 	failed: 0,
 	sent: 1,
@@ -343,6 +375,7 @@ export const sentEmailStatusRank = {
 	bounced: 5,
 	dropped: 5,
 	spam_reported: 5,
+	skipped: 5,
 } as const satisfies Record<SentEmailStatus, number>;
 
 export type EmailCatalogEntry = EmailDescription & {

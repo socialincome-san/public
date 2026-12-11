@@ -73,6 +73,21 @@ export const upsertSendgridNewsletterSubscription = async (input: SendgridNewsle
 	}
 };
 
+export const isSendgridGroupSuppressed = async (email: string, groupId: number): Promise<Result<boolean>> => {
+	const configResult = getSendgridConfig();
+	if (!configResult.success) {
+		return resultFail(configResult.error);
+	}
+
+	try {
+		return resultOk(await isSuppressed(configResult.data.client, email, groupId));
+	} catch (error) {
+		console.error('Could not get SendGrid suppressions', { email, groupId, error });
+
+		return resultFail('Could not get unsubscribe status');
+	}
+};
+
 type SendgridConfig = {
 	client: Client;
 	listId: string;
@@ -114,7 +129,7 @@ const findContact = async (config: SendgridConfig, email: string): Promise<Sendg
 			return null;
 		}
 
-		const suppressed = await isSuppressed(config, email);
+		const suppressed = await isSuppressed(config.client, email, config.suppressionListId);
 
 		return {
 			email: contact.email,
@@ -163,14 +178,14 @@ const updateCampaignNews = async (config: SendgridConfig, email: string, campaig
 	});
 };
 
-const isSuppressed = async (config: SendgridConfig, email: string): Promise<boolean> => {
-	const response = await config.client.request({
+const isSuppressed = async (client: Client, email: string, groupId: number): Promise<boolean> => {
+	const response = await client.request({
 		method: 'GET',
 		url: `/v3/asm/suppressions/${email}`,
 	});
 	const suppressions = readSuppressions(getRequestBody(response));
 
-	return suppressions.some((suppression) => suppression.id === config.suppressionListId && suppression.suppressed);
+	return suppressions.some((suppression) => suppression.id === groupId && suppression.suppressed);
 };
 
 const removeSuppression = async (config: SendgridConfig, email: string) => {
