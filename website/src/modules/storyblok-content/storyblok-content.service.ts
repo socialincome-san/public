@@ -508,7 +508,12 @@ export const getVolunteerOpportunity = async (
 	slug: string,
 	language: string,
 ): Promise<Result<ISbStoryData<VolunteerOpportunity>>> => {
-	const result = await fetchStoryWithLanguageFallback<unknown>(getVolunteerOpportunityStoryPath(slug), language);
+	const storyPath = getVolunteerOpportunityStoryPath(slug);
+	// A decoded route segment can hold a slash, which would reach a story in a subfolder
+	if (getVolunteerOpportunitySlugFromStoryblokSlug(storyPath) !== slug) {
+		return resultFail('Volunteer opportunity not found', 404);
+	}
+	const result = await fetchStoryWithLanguageFallback<unknown>(storyPath, language);
 	if (!result.success) {
 		return result;
 	}

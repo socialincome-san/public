@@ -25,24 +25,27 @@ import { connection } from 'next/server';
 // Resolved like the head's canonical and hreflang, which Next.js resolves against metadataBase.
 const absoluteUrl = (path: string) => new URL(path, WEBSITE_ORIGIN).href;
 
-// An opening outside its posting period keeps its page, which is not indexed
-const collectUnlistedOpeningSlugs = async () => {
+// An opening outside its posting period keeps its page, which is not indexed. When the openings cannot be loaded,
+// none is listed: a closed one must not get in.
+const collectListedOpeningSlugs = async () => {
 	const [result, todayMs] = await Promise.all([getVolunteerOpportunities(defaultLanguage), getTodayMs()]);
+	if (!result.success) {
+		console.error('Failed to load volunteer openings for the sitemap', result.error);
 
-	return new Set(
-		result.success
-			? result.data.filter(({ content }) => !isVolunteerOpportunityOpen(content, todayMs)).map(({ slug }) => slug)
-			: [],
-	);
+		return new Set<string>();
+	}
+
+	return new Set(result.data.filter(({ content }) => isVolunteerOpportunityOpen(content, todayMs)).map(({ slug }) => slug));
 };
 
-const collectStoryblokPathTails = (links: StoryblokPublishedLink[], unlistedOpeningSlugs: Set<string>) =>
+const collectStoryblokPathTails = (links: StoryblokPublishedLink[], listedOpeningSlugs: Set<string>) =>
 	links.flatMap((link) => {
 		// Campaigns are listed from their own stories below.
 		if (link.is_folder || !link.published || getWebsitePathTailFromStoryblokSlug(link.slug).startsWith('campaigns/')) {
 			return [];
 		}
-		if (unlistedOpeningSlugs.has(getVolunteerOpportunitySlugFromStoryblokSlug(link.slug) ?? '')) {
+		const openingSlug = getVolunteerOpportunitySlugFromStoryblokSlug(link.slug);
+		if (openingSlug !== undefined && !listedOpeningSlugs.has(openingSlug)) {
 			return [];
 		}
 
@@ -108,7 +111,7 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
 		}
 
 		const pathTails = new Set([
-			...collectStoryblokPathTails(linksResult.data, await collectUnlistedOpeningSlugs()),
+			...collectStoryblokPathTails(linksResult.data, await collectListedOpeningSlugs()),
 			...(await collectCampaignPathTails()),
 			...STATIC_PATH_TAILS,
 		]);

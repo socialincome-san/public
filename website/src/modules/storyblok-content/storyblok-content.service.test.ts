@@ -282,6 +282,15 @@ describe('getVolunteerOpportunity', () => {
 		expect(await getVolunteerOpportunity('how-it-works', 'en')).toMatchObject({ success: false, status: 404 });
 	});
 
+	test('does not fetch a path below the folder or the reserved preview slug', async () => {
+		mockFetchStoryblokStory.mockClear();
+
+		for (const slug of ['archive/old-role', 'archive/', 'preview']) {
+			expect(await getVolunteerOpportunity(slug, 'en')).toMatchObject({ success: false, status: 404 });
+		}
+		expect(mockFetchStoryblokStory).not.toHaveBeenCalled();
+	});
+
 	test('finds an opening', async () => {
 		const story = { uuid: 'open', content: { component: 'volunteerOpportunity', title: 'Frontend Engineer' } };
 		mockFetchStoryblokStory.mockResolvedValue({ success: true, data: story });

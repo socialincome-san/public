@@ -60,14 +60,20 @@ const SUBHEADING_SIZE_STEPS = 2;
 
 const toSubheadingSize = (level: number) => HEADING_SIZES.find((size) => size >= level) ?? 6;
 
+// A heading can sit in a blockquote or a list item
+const collectHeadingLevels = (nodes: StoryblokRichTextDoc['content']): number[] =>
+	nodes.flatMap((node) => [
+		...(node.type === 'heading' && node.attrs.level ? [node.attrs.level] : []),
+		...('content' in node && node.content ? collectHeadingLevels(node.content) : []),
+	]);
+
 /**
  * Headings for a text right below a page title. Editors pick any level, so the largest one used becomes an h2 and
  * the others follow, which keeps the outline without a gap. They are sized as subheadings, or a Heading 2 would be
  * as large as the title above it.
  */
 export const createSubheadingResolver = (document: StoryblokRichTextDoc) => {
-	const levels = document.content.flatMap((node) => (node.type === 'heading' && node.attrs.level ? [node.attrs.level] : []));
-	const shift = 2 - Math.min(...levels);
+	const shift = 2 - Math.min(...collectHeadingLevels(document.content));
 
 	return (children: ReactNode, props: RichTextHeadingProps) => {
 		const level = toSubheadingSize(props.level + shift);

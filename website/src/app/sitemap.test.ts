@@ -271,6 +271,16 @@ describe('sitemap', () => {
 		expect(sitemapModule).not.toHaveProperty('generateSitemaps');
 	});
 
+	it('lists the pages but no opening when the openings cannot be loaded', async () => {
+		await getSitemap();
+		jest.mocked(getVolunteerOpportunities).mockResolvedValue({ success: false, error: 'Failed' });
+		jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		const locs = (await sitemap()).map((entry) => entry.url);
+
+		expect(locs).toContain(url('/en/usd/about'));
+		expect(locs.filter((loc) => loc.includes('/volunteering/openings/'))).toEqual([]);
+	});
+
 	it('is empty when the links cannot be loaded', async () => {
 		jest.mocked(getPublishedPageLinks).mockResolvedValue({ success: false, error: 'Failed' });
 		jest.spyOn(console, 'error').mockImplementation(() => undefined);
