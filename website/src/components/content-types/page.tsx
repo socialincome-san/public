@@ -5,7 +5,6 @@ import { CampaignGridBlock } from '@/components/content-blocks/campaign-grid';
 import { CircleGridBlock } from '@/components/content-blocks/circle-grid';
 import { CountryEligibilityBlock, type CountryEligibilityBlok } from '@/components/content-blocks/country-eligibility';
 import { CountryOfficeBlock } from '@/components/content-blocks/country-office';
-import { CountryReadinessBlock, type CountryReadinessBlok } from '@/components/content-blocks/country-readiness';
 import { CtaBannerBlock } from '@/components/content-blocks/cta-banner';
 import { DonationCalculatorBlock } from '@/components/content-blocks/donation-calculator';
 import { DonationGlobeBlock } from '@/components/content-blocks/donation-globe-block';
@@ -65,11 +64,7 @@ import { Fragment, type ReactNode } from 'react';
 
 // The hand-written bloks join the generated union the next time the Storyblok types are regenerated
 export type PageBlock =
-	| Page['content'][number]
-	| CountryEligibilityBlok
-	| CountryReadinessBlok
-	| JournalArticleListBlok
-	| JournalArticleTypeFilterBlok;
+	Page['content'][number] | CountryEligibilityBlok | JournalArticleListBlok | JournalArticleTypeFilterBlok;
 type NestedPageBlock = TwoColumn['leftColumn'][number];
 
 type PageContentTypeProps = {
@@ -105,8 +100,6 @@ const renderPageBlock = (
 			return <CountryEligibilityBlock blok={block} lang={lang} currency={currency} />;
 		case 'countryOffice':
 			return <CountryOfficeBlock blok={block} lang={lang} />;
-		case 'countryReadiness':
-			return <CountryReadinessBlock blok={block} lang={lang} currency={currency} />;
 		case 'ctaBanner':
 			return <CtaBannerBlock blok={block} lang={lang} currency={currency} />;
 		case 'donationCalculator':
