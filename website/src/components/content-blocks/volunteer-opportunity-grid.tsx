@@ -2,6 +2,7 @@ import { blockMargins } from '@/components/content-blocks/block-margins';
 import {
 	getVolunteerOpportunityHours,
 	getVolunteerOpportunitySummary,
+	getVolunteerOpportunityTitle,
 	isVolunteerOpportunityOpen,
 } from '@/components/storyblok/volunteering/volunteer-opportunity.utils';
 import type { VolunteerOpportunityGrid } from '@/generated/storyblok/types/109655/storyblok-components';
@@ -52,7 +53,8 @@ export const VolunteerOpportunityGridBlock = async ({ blok, lang, currency }: Pr
 					</SectionHeading>
 				) : null}
 				<CardGrid emptyMessage={t('volunteering.empty')}>
-					{openings.map(({ uuid, slug, content }) => {
+					{openings.map((opportunity) => {
+						const { uuid, slug, content } = opportunity;
 						const circle = getOptionCode(content.circle);
 						const hours = getVolunteerOpportunityHours(content);
 						const endDate = formatStoryblokDateMedium(content.postingEnd, lang);
@@ -60,7 +62,7 @@ export const VolunteerOpportunityGridBlock = async ({ blok, lang, currency }: Pr
 						return (
 							<CardGridItem key={uuid}>
 								<LinkCard
-									title={content.title}
+									title={getVolunteerOpportunityTitle(opportunity)}
 									href={createWebsiteVolunteerOpeningLink(slug, lang, currency)}
 									badge={circle ? getCircleLabel(circle, circleLabels) : undefined}
 									{...(blok.smallCards

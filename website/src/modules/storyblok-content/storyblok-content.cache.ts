@@ -264,6 +264,15 @@ export const getVolunteerOpportunities = async (language: string): Promise<Resul
 	return withStoryblokCache(service.getVolunteerOpportunities(language));
 };
 
+export const getVolunteerOpportunity = async (
+	slug: string,
+	language: string,
+): Promise<Result<ISbStoryData<VolunteerOpportunity>>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getVolunteerOpportunity(slug, language));
+};
+
 export const getArticlesByTag = async (
 	tagId: string,
 	language: string,

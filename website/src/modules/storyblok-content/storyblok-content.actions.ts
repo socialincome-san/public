@@ -35,6 +35,7 @@ import {
 	getStoryTitle,
 	getStoryWithFallback,
 	getVolunteerOpportunities,
+	getVolunteerOpportunity,
 } from './storyblok-content.cache';
 import {
 	storyblokLanguageSchema,
@@ -171,6 +172,14 @@ export const getVolunteerOpportunitiesAction = async (
 	const parsed = storyblokLanguageSchema.safeParse(input);
 
 	return parsed.success ? getVolunteerOpportunities(parsed.data) : resultFail('Invalid Storyblok language');
+};
+
+export const getVolunteerOpportunityAction = async (input: unknown): Promise<Result<ISbStoryData<VolunteerOpportunity>>> => {
+	const parsed = storyblokSlugInputSchema.safeParse(input);
+
+	return parsed.success
+		? getVolunteerOpportunity(parsed.data.slug, parsed.data.language)
+		: resultFail('Invalid Storyblok slug');
 };
 
 export const getPrimaryRoleLabelsAction = async (input: unknown): Promise<Result<Record<string, string>>> => {

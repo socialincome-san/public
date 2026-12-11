@@ -37,6 +37,7 @@ import {
 	getPersonStoryPath,
 	getProgramStoryPath,
 	getVolunteerOpportunitySlugFromStoryblokSlug,
+	getVolunteerOpportunityStoryPath,
 	getWebsitePathTailFromStoryblokSlug,
 	isFolderOverviewStoryblokSlug,
 	normalizeStoryblokSlug,
@@ -473,21 +474,50 @@ export const getCampaignGlobals = async (language: string): Promise<Result<ISbSt
 export const getPerson = async (slug: string, language: string): Promise<Result<ISbStoryData<Person>>> =>
 	fetchTypedStoryWithFallback<ISbStoryData<Person>>(getPersonStoryPath(slug), language);
 
-/** The openings that have a page, in the order of the folder in Storyblok, which editors sort by hand. */
-export const getVolunteerOpportunities = async (language: string): Promise<Result<ISbStoryData<VolunteerOpportunity>[]>> => {
-	const result = await fetchStoryblokStories<ISbStoryData<VolunteerOpportunity>>({
+const fetchVolunteerOpportunities = async (language: string) =>
+	fetchStoryblokStories<ISbStoryData<VolunteerOpportunity>>({
 		...(await getStoryParams(language)),
 		content_type: CONTENT_TYPE.volunteerOpportunity,
 		starts_with: `${STORYBLOK_VOLUNTEER_OPPORTUNITIES_FOLDER}/`,
 		sort_by: 'position:asc',
 	});
+
+/** The openings that have a page, in the order of the folder in Storyblok, which editors sort by hand. */
+export const getVolunteerOpportunities = async (language: string): Promise<Result<ISbStoryData<VolunteerOpportunity>[]>> => {
+	// A page exists for what is published in the default language, whatever the state of its translations
+	const result = await fetchVolunteerOpportunities(defaultLanguage);
 	if (!result.success) {
 		return resultFail('Could not fetch volunteer opportunities');
 	}
-
-	return resultOk(
-		result.data.filter((story) => getVolunteerOpportunitySlugFromStoryblokSlug(story.full_slug) !== undefined),
+	const opportunities = result.data.filter(
+		(story) => getVolunteerOpportunitySlugFromStoryblokSlug(story.full_slug) !== undefined,
 	);
+	if (language === defaultLanguage) {
+		return resultOk(opportunities);
+	}
+
+	const translatedResult = await fetchVolunteerOpportunities(language);
+	if (!translatedResult.success) {
+		return resultFail('Could not fetch volunteer opportunities');
+	}
+	const translations = new Map(translatedResult.data.map((story) => [story.uuid, story]));
+
+	return resultOk(opportunities.map((story) => translations.get(story.uuid) ?? story));
+};
+
+export const getVolunteerOpportunity = async (
+	slug: string,
+	language: string,
+): Promise<Result<ISbStoryData<VolunteerOpportunity>>> => {
+	const result = await fetchStoryWithLanguageFallback<unknown>(getVolunteerOpportunityStoryPath(slug), language);
+	if (!result.success) {
+		return result;
+	}
+
+	// Any story saved in the folder has a published link, but only an opening has a page
+	return isVolunteerOpportunityStory(result.data)
+		? resultOk(result.data)
+		: resultFail('Volunteer opportunity not found', 404);
 };
 
 export const getArticlesByTag = async (tagId: string, language: string): Promise<Result<ISbStoryData<ResolvedArticle>[]>> =>
@@ -771,6 +801,9 @@ const isStoryWithComponent = (story: unknown, component: string): story is ISbSt
 	'component' in story.content &&
 	typeof story.content.component === 'string' &&
 	story.content.component.toLowerCase() === component.toLowerCase();
+
+const isVolunteerOpportunityStory = (story: unknown): story is ISbStoryData<VolunteerOpportunity> =>
+	isStoryWithComponent(story, CONTENT_TYPE.volunteerOpportunity);
 
 const isCountryStory = (story: unknown): story is ISbStoryData<Country> => isStoryWithComponent(story, CONTENT_TYPE.country);
 

@@ -4,29 +4,26 @@ import { getPublishedSlugParams } from '@/app/[lang]/[currency]/published-slug-p
 import { VolunteerOpportunityDetail } from '@/components/storyblok/volunteering/volunteer-opportunity-detail';
 import {
 	getVolunteerOpportunitySummary,
-	type VolunteerOpportunityStory,
+	getVolunteerOpportunityTitle,
 } from '@/components/storyblok/volunteering/volunteer-opportunity.utils';
 import { toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
-import { getVolunteerOpportunityStoryPath, WEBSITE_VOLUNTEER_OPENINGS_PATH } from '@/lib/storyblok/storyblok-paths';
+import { WEBSITE_VOLUNTEER_OPENINGS_PATH } from '@/lib/storyblok/storyblok-paths';
 import { getTodayMs } from '@/lib/utils/today';
-import { getStoryWithFallback } from '@/modules/storyblok-content/storyblok-content.cache';
+import { getVolunteerOpportunity } from '@/modules/storyblok-content/storyblok-content.cache';
 import { notFound } from 'next/navigation';
 
 export const generateStaticParams = () => getPublishedSlugParams(WEBSITE_VOLUNTEER_OPENINGS_PATH);
 
-const getOpportunity = (slug: string, lang: string) =>
-	getStoryWithFallback<VolunteerOpportunityStory>(getVolunteerOpportunityStoryPath(slug), lang);
-
 export const generateMetadata = async ({ params }: DefaultLayoutPropsWithSlug) => {
 	const { lang, slug } = await params;
-	const opportunityResult = await getOpportunity(slug, lang);
+	const opportunityResult = await getVolunteerOpportunity(slug, lang);
 
 	return getPageMetadata(
 		toWebsiteLanguage(lang),
 		`${WEBSITE_VOLUNTEER_OPENINGS_PATH}/${slug}`,
 		opportunityResult.success
 			? {
-					title: opportunityResult.data.content.title,
+					title: getVolunteerOpportunityTitle(opportunityResult.data),
 					description: getVolunteerOpportunitySummary(opportunityResult.data.content),
 				}
 			: {},
@@ -35,7 +32,7 @@ export const generateMetadata = async ({ params }: DefaultLayoutPropsWithSlug) =
 
 export default async function VolunteerOpeningPage({ params }: DefaultLayoutPropsWithSlug) {
 	const { slug, lang, currency } = await params;
-	const [opportunityResult, todayMs] = await Promise.all([getOpportunity(slug, lang), getTodayMs()]);
+	const [opportunityResult, todayMs] = await Promise.all([getVolunteerOpportunity(slug, lang), getTodayMs()]);
 
 	if (!opportunityResult.success) {
 		return notFound();

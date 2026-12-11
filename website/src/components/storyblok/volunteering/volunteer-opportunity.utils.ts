@@ -6,6 +6,10 @@ import type { ISbStoryData } from '@storyblok/js';
 
 export type VolunteerOpportunityStory = ISbStoryData<VolunteerOpportunity>;
 
+// A new story has no title until its first save
+export const getVolunteerOpportunityTitle = ({ content, name }: Pick<VolunteerOpportunityStory, 'content' | 'name'>) =>
+	content.title?.trim() || name;
+
 export const isVolunteerOpportunityOpen = ({ postingStart, postingEnd }: VolunteerOpportunity, todayMs: number) =>
 	getStoryblokPeriodStatus(postingStart, postingEnd, todayMs) === 'current';
 

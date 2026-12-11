@@ -96,6 +96,7 @@ export const STORYBLOK_FAQ_FOLDER = `${STORYBLOK_GLOBALS_FOLDER}/faqs`;
 // Openings are kept with the globals, but each one has a page below the openings overview (pages/volunteering/openings)
 export const STORYBLOK_VOLUNTEER_OPPORTUNITIES_FOLDER = `${STORYBLOK_GLOBALS_FOLDER}/volunteer-opportunities`;
 
+// Every path one level below belongs to an opening, so a page saved in pages/volunteering/openings is never shown
 export const WEBSITE_VOLUNTEER_OPENINGS_PATH = 'volunteering/openings';
 
 const volunteerOpportunitiesPrefix = `${STORYBLOK_VOLUNTEER_OPPORTUNITIES_FOLDER}/`;
@@ -103,8 +104,12 @@ const volunteerOpportunitiesPrefix = `${STORYBLOK_VOLUNTEER_OPPORTUNITIES_FOLDER
 export const getVolunteerOpportunityStoryPath = (opportunitySlug: string) =>
 	`${volunteerOpportunitiesPrefix}${opportunitySlug}`;
 
-// Only stories directly in the folder have a page: one in a subfolder, e.g. an archive, has none
+// Only stories directly in the folder have a page: one in a subfolder, e.g. an archive, has none. The start page of
+// a subfolder ends with a slash, which normalizing would drop.
 export const getVolunteerOpportunitySlugFromStoryblokSlug = (storyblokSlug: string): string | undefined => {
+	if (storyblokSlug.endsWith('/')) {
+		return undefined;
+	}
 	const slug = normalizeStoryblokSlug(storyblokSlug);
 	const opportunitySlug = slug.startsWith(volunteerOpportunitiesPrefix)
 		? slug.slice(volunteerOpportunitiesPrefix.length)

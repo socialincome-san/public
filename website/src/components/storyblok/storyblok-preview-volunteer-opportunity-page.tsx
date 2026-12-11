@@ -2,8 +2,9 @@ import { StoryblokPreviewStory } from '@/components/storyblok/storyblok-preview-
 import { VolunteerOpportunityDetail } from '@/components/storyblok/volunteering/volunteer-opportunity-detail';
 import type { VolunteerOpportunityStory } from '@/components/storyblok/volunteering/volunteer-opportunity.utils';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
+import { getVolunteerOpportunitySlugFromStoryblokSlug } from '@/lib/storyblok/storyblok-paths';
 import { getTodayMs } from '@/lib/utils/today';
-import { getStoryWithFallbackAction } from '@/modules/storyblok-content/storyblok-content.actions';
+import { getVolunteerOpportunityAction } from '@/modules/storyblok-content/storyblok-content.actions';
 
 type Props = {
 	storyPath: string;
@@ -29,7 +30,10 @@ export const StoryblokPreviewVolunteerOpportunityPage = async ({
 		previewRoutePath,
 		searchParams,
 		loadStory: async (path, language) => {
-			const storyResult = await getStoryWithFallbackAction<VolunteerOpportunityStory>({ storyPath: path, language });
+			const storyResult = await getVolunteerOpportunityAction({
+				slug: getVolunteerOpportunitySlugFromStoryblokSlug(path),
+				language,
+			});
 
 			return storyResult.success ? storyResult.data : null;
 		},

@@ -25,6 +25,7 @@ import {
 	getPublishedPageLinks,
 	getStoryWithFallback,
 	getVolunteerOpportunities,
+	getVolunteerOpportunity,
 } from './storyblok-content.service';
 
 const relation = { uuid: 'relation', content: {} };
@@ -240,21 +241,52 @@ describe('getPublishedPageLinks', () => {
 });
 
 describe('getVolunteerOpportunities', () => {
+	const opening = (uuid: string, slug: string, title = uuid) => ({
+		uuid,
+		full_slug: `globals/volunteer-opportunities/${slug}`,
+		content: { component: 'volunteerOpportunity', title },
+	});
+	const mockPublished = (byLanguage: Record<string, ReturnType<typeof opening>[]>) =>
+		mockFetchStoryblokStories.mockImplementation(({ language }: { language: string }) =>
+			Promise.resolve({ success: true, data: byLanguage[language] ?? [] }),
+		);
+	const listed = async (language: string) => {
+		const result = await getVolunteerOpportunities(language);
+
+		return result.success ? result.data.map(({ content }) => content.title) : undefined;
+	};
+
 	test('asks for the hand-sorted order and leaves out openings in a subfolder, which have no page', async () => {
-		mockFetchStoryblokStories.mockResolvedValue({
-			success: true,
-			data: [
-				{ uuid: 'open', full_slug: 'globals/volunteer-opportunities/frontend-engineer' },
-				{ uuid: 'archived', full_slug: 'globals/volunteer-opportunities/archive/old-role' },
-			],
-		});
+		mockPublished({ en: [opening('open', 'frontend-engineer'), opening('archived', 'archive/old-role')] });
 
-		const result = await getVolunteerOpportunities('en');
-
-		expect(result.success && result.data.map(({ uuid }) => uuid)).toEqual(['open']);
+		expect(await listed('en')).toEqual(['open']);
 		expect(mockFetchStoryblokStories).toHaveBeenLastCalledWith(
 			expect.objectContaining({ content_type: 'volunteerOpportunity', sort_by: 'position:asc' }),
 		);
+	});
+
+	test('lists what is published in the default language, translated where a translation is published', async () => {
+		mockPublished({
+			en: [opening('a', 'role-a', 'Role A'), opening('b', 'role-b', 'Role B')],
+			de: [opening('b', 'role-b', 'Rolle B'), opening('taken-down', 'role-c', 'Rolle C')],
+		});
+
+		expect(await listed('de')).toEqual(['Role A', 'Rolle B']);
+	});
+});
+
+describe('getVolunteerOpportunity', () => {
+	test('does not find a story of another content type saved in the openings folder', async () => {
+		mockFetchStoryblokStory.mockResolvedValue({ success: true, data: { uuid: 'faq', content: { component: 'faq' } } });
+
+		expect(await getVolunteerOpportunity('how-it-works', 'en')).toMatchObject({ success: false, status: 404 });
+	});
+
+	test('finds an opening', async () => {
+		const story = { uuid: 'open', content: { component: 'volunteerOpportunity', title: 'Frontend Engineer' } };
+		mockFetchStoryblokStory.mockResolvedValue({ success: true, data: story });
+
+		expect(await getVolunteerOpportunity('frontend-engineer', 'en')).toEqual({ success: true, data: story });
 	});
 });
 

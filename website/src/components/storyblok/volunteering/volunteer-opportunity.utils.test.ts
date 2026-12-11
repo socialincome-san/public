@@ -2,6 +2,7 @@ import type { VolunteerOpportunity } from '@/generated/storyblok/types/109655/st
 import {
 	getVolunteerOpportunityHours,
 	getVolunteerOpportunitySummary,
+	getVolunteerOpportunityTitle,
 	isVolunteerOpportunityOpen,
 } from './volunteer-opportunity.utils';
 
@@ -22,6 +23,11 @@ describe('volunteer opportunity', () => {
 		expect(isOpen({ postingStart: '2026-12-11 00:00' })).toBe(false);
 		expect(isOpen({ postingEnd: '2026-12-09 00:00' })).toBe(false);
 		expect(isOpen({})).toBe(true);
+	});
+
+	test('falls back to the story name while the title is empty', () => {
+		expect(getVolunteerOpportunityTitle({ content: opportunity({}), name: 'frontend-engineer' })).toBe('Frontend Engineer');
+		expect(getVolunteerOpportunityTitle({ content: opportunity({ title: ' ' }), name: 'New opening' })).toBe('New opening');
 	});
 
 	test('summarizes with the first paragraph that has text, not a heading before it', () => {

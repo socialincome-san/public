@@ -59,6 +59,7 @@ describe('storyblok-paths', () => {
 		const archived = 'globals/volunteer-opportunities/archive/old-role';
 
 		expect(getVolunteerOpportunitySlugFromStoryblokSlug(archived)).toBeUndefined();
+		expect(getVolunteerOpportunitySlugFromStoryblokSlug('globals/volunteer-opportunities/archive/')).toBeUndefined();
 		expect(getVolunteerOpportunitySlugFromStoryblokSlug('de/globals/volunteer-opportunities/old-role')).toBe('old-role');
 		expect(isAllowedStoryblokPreviewSlug(archived)).toBe(false);
 		expect(getPublishedWebsitePathTails([{ slug: archived, is_folder: false, published: true }])).toEqual(new Set());

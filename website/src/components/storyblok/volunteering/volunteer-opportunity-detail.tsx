@@ -5,6 +5,7 @@ import { resolveFaqItems } from '@/components/content-blocks/faq-selection.utils
 import { RichTextRenderer } from '@/components/storyblok/rich-text-renderer';
 import {
 	getVolunteerOpportunityHours,
+	getVolunteerOpportunityTitle,
 	type VolunteerOpportunityStory,
 } from '@/components/storyblok/volunteering/volunteer-opportunity.utils';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
@@ -39,6 +40,7 @@ type Props = {
 
 export const VolunteerOpportunityDetail = async ({ opportunity, lang, currency, todayMs }: Props) => {
 	const { content, slug } = opportunity;
+	const title = getVolunteerOpportunityTitle(opportunity);
 	const [t, tFaq, circleLabelsResult, breadcrumbLinks] = await Promise.all([
 		getTranslations('website-common'),
 		getTranslations('website-faq'),
@@ -46,7 +48,7 @@ export const VolunteerOpportunityDetail = async ({ opportunity, lang, currency, 
 		buildBreadcrumbLinks({
 			// The story is kept with the globals; its page is below the openings overview
 			fullSlug: getPageStoryPath(`${WEBSITE_VOLUNTEER_OPENINGS_PATH}/${slug}`),
-			currentLabel: content.title,
+			currentLabel: title,
 			lang,
 			currency,
 		}),
@@ -91,7 +93,7 @@ export const VolunteerOpportunityDetail = async ({ opportunity, lang, currency, 
 			<BlockWrapper marginTop="none" marginBottom="lg" {...storyblokEditable(content)}>
 				<SplitSection
 					eyebrow={t('volunteering.eyebrow')}
-					headline={content.title}
+					headline={title}
 					headingLevel={1}
 					intro={
 						isRichTextDoc(content.text) ? (
