@@ -17,7 +17,9 @@ jest.mock('@/components/country-eligibility/country-page-hrefs', () => ({
 }));
 
 jest.mock('@/components/create-program-wizard/create-program-button', () => ({
-	CreateProgramButton: ({ label }: { label: string }) => <button>{label}</button>,
+	CreateProgramButton: ({ label, initialCountryCode }: { label: string; initialCountryCode?: string }) => (
+		<button data-country={initialCountryCode}>{label}</button>
+	),
 }));
 
 jest.mock('@storyblok/react', () => ({
@@ -122,7 +124,7 @@ test('ends with how to start a program where we are active', async () => {
 	expect(markup).toContain(
 		'[country_readiness.start_here_with_candidates {&quot;country&quot;:&quot;Land SL&quot;,&quot;count&quot;:35}]',
 	);
-	expect(markup).toContain('<button>[country_readiness.start]</button>');
+	expect(markup).toContain('<button data-country="SL">[country_readiness.start]</button>');
 	expect(markup).not.toContain('country_readiness.inactive_title');
 	expect(getCountryPageStatsAction).toHaveBeenCalledTimes(1);
 
@@ -141,7 +143,31 @@ test('says where we are not active and offers the active countries instead, thos
 	expect(markup).toContain('1,540');
 	expect(markup).toContain('[step1.candidates_ready_to_enroll {&quot;count&quot;:35}]');
 	expect(markup).toContain('[step1.no_candidates]');
-	expect(markup.match(/<button>/g)).toHaveLength(2);
+	// Each card starts the wizard with its own country
+	expect(markup.match(/<button data-country="(\w+)">/g)).toEqual([
+		'<button data-country="SL">',
+		'<button data-country="GH">',
+	]);
+});
+
+test('leaves out counts that could not be loaded instead of showing zeros', async () => {
+	jest
+		.mocked(getCountryPageStatsAction)
+		.mockImplementation((code) =>
+			Promise.resolve(code === 'SL' ? resultFail('Could not count candidates') : stats(1, 40, 0)),
+		);
+
+	const markup = (await render({ country: 'ke' })) ?? '';
+
+	expect(markup.indexOf('Land GH')).toBeLessThan(markup.indexOf('Land SL'));
+	expect(markup).toContain('[country_readiness.start_here {&quot;country&quot;:&quot;Land SL&quot;}]');
+	expect(markup.match(/\[step1\.programs\]/g)).toHaveLength(1);
+	expect(markup.match(/\[step1\.no_candidates\]/g)).toHaveLength(1);
+	expect(markup).toContain('<button data-country="SL">');
+
+	const active = await render({ country: 'sl' });
+
+	expect(active).toContain('[country_readiness.start_here {&quot;country&quot;:&quot;Land SL&quot;}]');
 });
 
 test('can leave out how to start a program, but still says where we are not active', async () => {
@@ -149,11 +175,11 @@ test('can leave out how to start a program, but still says where we are not acti
 
 	expect(inactive).toContain('[country_readiness.inactive_title]');
 	expect(inactive).not.toContain('country_readiness.alternatives_label');
-	expect(inactive).not.toContain('<button>');
+	expect(inactive).not.toContain('<button');
 
 	const active = await render({ country: 'sl', showStartProgram: false });
 
-	expect(active).not.toContain('<button>');
+	expect(active).not.toContain('<button');
 	expect(active).not.toContain('country_readiness.start_here');
 	expect(getCountryPageStatsAction).not.toHaveBeenCalled();
 });

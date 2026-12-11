@@ -1,5 +1,5 @@
 import { activeCandidateFilters } from '@/components/candidate-selection/candidate-filters';
-import { Currency, PayoutInterval, Profile } from '@/generated/prisma/enums';
+import { type CountryCode, Currency, PayoutInterval, Profile } from '@/generated/prisma/enums';
 import { EMAIL_REGEX } from '@/lib/utils/regex';
 import { getIsAuthenticatedUserAction } from '@/modules/auth/auth.actions';
 import { getCandidateCountAction } from '@/modules/candidates/candidate.actions';
@@ -19,6 +19,7 @@ type CreateProgramMachineTypes = {
 	context: {
 		// step 1
 		countries: ProgramCountryFeasibilityRow[];
+		initialCountryCode?: CountryCode;
 		selectedCountryId: string | null;
 		openCountryRowIds: string[];
 
@@ -97,6 +98,20 @@ type CreateProgramMachineTypes = {
 
 	input: {
 		isAuthenticated: boolean;
+		// Chosen in step 1 when the wizard opens, e.g. from a button that belongs to one country
+		initialCountryCode?: CountryCode;
+	};
+};
+
+// The payout defaults follow the chosen country
+const selectCountry = (context: CreateProgramMachineTypes['context'], selectedCountryId: string) => {
+	const selectedCountry = context.countries.find((country) => country.id === selectedCountryId);
+
+	return {
+		selectedCountryId,
+		payoutPerInterval: selectedCountry?.country.defaultPayoutAmount ?? context.payoutPerInterval,
+		defaultPayoutPerInterval: selectedCountry?.country.defaultPayoutAmount ?? context.defaultPayoutPerInterval,
+		payoutCurrency: selectedCountry?.country.currency ?? context.payoutCurrency,
 	};
 };
 
@@ -235,6 +250,7 @@ export const createProgramWizardMachine = setup({
 	context: ({ input }) => ({
 		// step 1
 		countries: [],
+		initialCountryCode: input?.initialCountryCode,
 		selectedCountryId: null,
 		openCountryRowIds: [],
 
@@ -285,21 +301,7 @@ export const createProgramWizardMachine = setup({
 		countrySelection: {
 			on: {
 				SELECT_COUNTRY: {
-					actions: assign(({ context, event }) => {
-						const selectedCountryId = event.id;
-						const selectedCountry = context.countries.find((country) => country.id === selectedCountryId);
-						const payoutPerInterval = selectedCountry?.country.defaultPayoutAmount ?? context.payoutPerInterval;
-						const defaultPayoutPerInterval =
-							selectedCountry?.country.defaultPayoutAmount ?? context.defaultPayoutPerInterval;
-						const payoutCurrency = selectedCountry?.country.currency ?? context.payoutCurrency;
-
-						return {
-							selectedCountryId,
-							payoutPerInterval,
-							defaultPayoutPerInterval,
-							payoutCurrency,
-						};
-					}),
+					actions: assign(({ context, event }) => selectCountry(context, event.id)),
 				},
 				TOGGLE_COUNTRY_ROW: {
 					actions: assign({
@@ -496,15 +498,25 @@ export const createProgramWizardMachine = setup({
 				input: ({ context }) => ({ isAuthenticated: context.isAuthenticated }),
 				onDone: {
 					target: 'countrySelection',
-					actions: assign({
-						countries: ({ event }) => event.output.countries,
-						focusOptions: ({ event }) => event.output.focusOptions,
-						focusOptionsError: ({ event }) => event.output.focusOptionsError,
-						localPartnerOptions: ({ event }) => event.output.localPartnerOptions,
-						localPartnerOptionsError: ({ event }) => event.output.localPartnerOptionsError,
-						isAuthenticated: ({ event }) => event.output.isAuthenticated,
-						error: () => undefined,
-					}),
+					actions: [
+						assign({
+							countries: ({ event }) => event.output.countries,
+							focusOptions: ({ event }) => event.output.focusOptions,
+							focusOptionsError: ({ event }) => event.output.focusOptionsError,
+							localPartnerOptions: ({ event }) => event.output.localPartnerOptions,
+							localPartnerOptionsError: ({ event }) => event.output.localPartnerOptionsError,
+							isAuthenticated: ({ event }) => event.output.isAuthenticated,
+							error: () => undefined,
+						}),
+						// A choice the visitor made before closing the wizard stays
+						assign(({ context }) => {
+							const initialCountry = context.selectedCountryId
+								? undefined
+								: context.countries.find((row) => row.country.isoCode === context.initialCountryCode);
+
+							return initialCountry ? selectCountry(context, initialCountry.id) : {};
+						}),
+					],
 				},
 				onError: {
 					target: 'error',

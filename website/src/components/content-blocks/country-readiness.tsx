@@ -4,6 +4,7 @@ import { CountryFlag } from '@/components/country-flag';
 import { CreateProgramButton } from '@/components/create-program-wizard/create-program-button';
 import { CONDITION_TEXT_KEYS, COUNTRY_CONDITION_KEYS } from '@/components/create-program-wizard/step-1/country-conditions';
 import { WIDE_BREAKOUT_CLASSES } from '@/components/storyblok/journal/rich-text/image-with-caption';
+import type { CountryCode } from '@/generated/prisma/enums';
 import { isMessageKey } from '@/lib/i18n/message-keys';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import { toCountryCode } from '@/lib/types/country';
@@ -100,7 +101,14 @@ export const CountryReadinessBlock = async ({ blok, lang, currency, placement = 
 	const total = COUNTRY_CONDITION_KEYS.length;
 	// German follows Swiss conventions: 1’200
 	const numberFormat = new Intl.NumberFormat(lang === 'de' ? 'de-CH' : lang);
-	const startButton = <CreateProgramButton label={t('country_readiness.start')} variant="outline" size="sm" />;
+	const startButton = (initialCountryCode: CountryCode) => (
+		<CreateProgramButton
+			label={t('country_readiness.start')}
+			initialCountryCode={initialCountryCode}
+			variant="outline"
+			size="sm"
+		/>
+	);
 
 	// The texts of the eligibility list, with the country named in the visitor's language
 	const describe = ({ translationKey, translationContext }: ConditionDetails) =>
@@ -125,6 +133,7 @@ export const CountryReadinessBlock = async ({ blok, lang, currency, placement = 
 	let alternatives: ComponentProps<typeof AssessmentNote>['options'];
 	if (showStartProgram && row.country.isActive) {
 		const statsResult = await getCountryPageStatsAction(code);
+		// Without the count the line leaves the candidates out, it does not claim there are none
 		const candidatesCount = statsResult.success ? statsResult.data.candidatesCount : 0;
 		status = {
 			text:
@@ -132,7 +141,7 @@ export const CountryReadinessBlock = async ({ blok, lang, currency, placement = 
 					? t('country_readiness.start_here_with_candidates', { country, count: candidatesCount })
 					: t('country_readiness.start_here', { country }),
 			variant: candidatesCount > 0 ? 'confirm' : 'secondary',
-			action: startButton,
+			action: startButton(code),
 		};
 	} else if (showStartProgram) {
 		const activeCodes = result.data.filter((other) => other.country.isActive).map((other) => other.country.isoCode);
@@ -144,40 +153,52 @@ export const CountryReadinessBlock = async ({ blok, lang, currency, placement = 
 			.map((activeCode, index) => {
 				const statsResult = statsResults[index];
 
-				return {
-					code: activeCode,
-					programs: statsResult.success ? statsResult.data.activeProgramsCount : 0,
-					recipients: statsResult.success ? statsResult.data.recipientsCount : 0,
-					candidates: statsResult.success ? statsResult.data.candidatesCount : 0,
-				};
+				return { code: activeCode, stats: statsResult.success ? statsResult.data : undefined };
 			})
-			// As in the create program dialog: where candidates are waiting first
-			.sort((a, b) => b.candidates - a.candidates || b.programs - a.programs)
-			.map(({ code: activeCode, programs, recipients, candidates }) => ({
-				id: activeCode,
-				card: (
-					<StatusCard
-						inset="sm"
-						href={countryPageHrefs[activeCode]}
-						status={{
-							text: candidates > 0 ? t('step1.candidates_ready_to_enroll', { count: candidates }) : t('step1.no_candidates'),
-							variant: candidates > 0 ? 'confirm' : 'secondary',
-							action: startButton,
-						}}
-					>
-						<div className="flex flex-col gap-3">
-							<div className="flex items-center gap-2">
-								<CountryFlag country={activeCode} size="md" decorative />
-								<span className="text-foreground font-medium">{tCountries(activeCode)}</span>
+			// As in the create program dialog: where candidates are waiting first. Last those whose counts failed to load.
+			.sort(
+				(a, b) =>
+					(b.stats?.candidatesCount ?? -1) - (a.stats?.candidatesCount ?? -1) ||
+					(b.stats?.activeProgramsCount ?? -1) - (a.stats?.activeProgramsCount ?? -1),
+			)
+			.map(({ code: activeCode, stats }) => {
+				const name = tCountries(activeCode);
+				const hasCandidates = (stats?.candidatesCount ?? 0) > 0;
+				// Counts that failed to load are left out: zeros would read as an empty country
+				const statusText = !stats
+					? t('country_readiness.start_here', { country: name })
+					: hasCandidates
+						? t('step1.candidates_ready_to_enroll', { count: stats.candidatesCount })
+						: t('step1.no_candidates');
+
+				return {
+					id: activeCode,
+					card: (
+						<StatusCard
+							inset="sm"
+							href={countryPageHrefs[activeCode]}
+							status={{
+								text: statusText,
+								variant: hasCandidates ? 'confirm' : 'secondary',
+								action: startButton(activeCode),
+							}}
+						>
+							<div className="flex flex-col gap-3">
+								<div className="flex items-center gap-2">
+									<CountryFlag country={activeCode} size="md" decorative />
+									<span className="text-foreground font-medium">{name}</span>
+								</div>
+								{stats && (
+									<div className="grid grid-cols-2 gap-3">
+										<Stat label={t('step1.programs')} value={numberFormat.format(stats.activeProgramsCount)} size="lg" />
+										<Stat label={t('step1.recipients')} value={numberFormat.format(stats.recipientsCount)} size="lg" />
+									</div>
+								)}
 							</div>
-							<div className="grid grid-cols-2 gap-3">
-								<Stat label={t('step1.programs')} value={numberFormat.format(programs)} size="lg" />
-								<Stat label={t('step1.recipients')} value={numberFormat.format(recipients)} size="lg" />
-							</div>
-						</div>
-					</StatusCard>
-				),
-			}));
+						</StatusCard>
+					),
+				};
+			});
 	}
 
 	return wrap(
