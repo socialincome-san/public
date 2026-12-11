@@ -9,7 +9,7 @@
 		"greeting-without-name": "Hallo",
 		"sign-off": "Grüsse aus Genf",
 		"signer-role": "Kommunikation",
-		"series-note": "<b>Willkommen:</b> Dies ist die erste von vier E-Mails über unsere Arbeit und Impact. <link>Abbestellen</link>"
+		"series-note": "<b>Willkommen:</b> Dies ist die erste von vier E-Mails über unsere Arbeit und unseren Impact. <link>Jederzeit abbestellen</link>"
 	},
 	"newsletter-welcome-1": {
 		"subject": "Willkommen {name} | Social Income",
@@ -20,7 +20,7 @@
 		"intro": "Nun bist du Teil einer engagierten Gemeinschaft, die Ungleichheit und Armut mit Direktzahlungen angeht. Das machen wir so:",
 		"connecting": "<b>Matching:</b> Wir bringen diejenigen zusammen, die helfen können, mit denen, die davon am meisten profitieren.",
 		"solidarity": "<b>Solidarität:</b> Wir werden von Menschen finanziert, die 1% ihres monatlichen Einkommens spenden.",
-		"technology": "<b>Technology:</b> Wir haben eine Software entwickelt, die Spenden und mobile Geldzahlungen an Menschen in Armut ermöglicht – <link>100% Open Source</link>.",
+		"technology": "<b>Technologie:</b> Wir haben eine Software entwickelt, die Spenden und mobile Geldzahlungen an Menschen in Armut ermöglicht – <link>100% Open Source</link>.",
 		"achieved-title": "Was haben wir bereits erreicht?",
 		"achieved": "Seit 2020 konnten wir bereits <link>tausende</link> von Social Income Zahlungen an Bedürftige leisten. <highlight>Mit welchem Impact?</highlight>",
 		"recipients": "Empfänger:innen erzählen:",
