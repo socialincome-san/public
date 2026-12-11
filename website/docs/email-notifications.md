@@ -414,9 +414,10 @@ off in the same release and delete its HTML from
    paused until the series runs from the code. Contributors get their
    own series, Lea's "Donor Welcome Series", first with the first name
    only and later from the portal with amount and currency. The monthly
-   newsletter stays a manual Single Send in SendGrid, because moving it
-   into the code would cost too much. Still open: why Italian has no
-   automation.
+   newsletter stays a manual Single Send in SendGrid: the team knows the
+   process well, and moving it into the code adds little compared to
+   other work (Sandino, 11 December 2026). It is on the longlist
+   for 2027. Still open: why Italian has no automation.
 2. **Template sources:** are `website/emails/transactional/*` the
    current copies of what is in SendGrid, or have they drifted? Are the
    fundraiser templates used anywhere, or can they go? Is the payout
