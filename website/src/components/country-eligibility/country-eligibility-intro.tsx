@@ -1,18 +1,15 @@
 import type { CountryEligibilityContact } from '@/components/country-eligibility/country-eligibility-contact';
-import { COUNTRY_CONDITION_KEYS, meetsAllConditions } from '@/components/create-program-wizard/step-1/country-conditions';
+import {
+	CONDITION_TEXT_KEYS,
+	COUNTRY_CONDITION_KEYS,
+	meetsAllConditions,
+} from '@/components/create-program-wizard/step-1/country-conditions';
 import { CountryCondition, type CountryEligibilityRow } from '@/modules/countries/country.types';
 import { BreakdownList, BreakdownRow } from '@socialincome/design-system/data-display/breakdown-list/breakdown-list';
 import { PersonNote, PersonNoteLink } from '@socialincome/design-system/data-display/person-note/person-note';
 import { Progress } from '@socialincome/design-system/feedback/progress/progress';
 import { SplitSection, SplitSectionCard } from '@socialincome/design-system/layout/split-section/split-section';
 import { getTranslations } from 'next-intl/server';
-
-const CONDITION_TEXT_KEYS = {
-	cash: 'cash',
-	mobileMoney: 'mobile_money',
-	mobileNetwork: 'mobile_network',
-	sanctions: 'sanctions',
-} as const;
 
 type Props = {
 	rows: CountryEligibilityRow[];
