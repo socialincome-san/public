@@ -1,6 +1,7 @@
 {
 	"modal": {
 		"title": "Fai una donazione",
+		"title-for-name": "Fai una donazione, {name}",
 		"campaign-for": "Per {title}",
 		"currency": "Valuta"
 	},
@@ -35,6 +36,8 @@
 		"per-year": "{amount} all'anno",
 		"helps-more": "ci aiutano ancora di più",
 		"double-impact-badge": "Raddoppia l'impatto",
+		"payback-extra": "Aggiungi 20 %",
+		"payback-extra-badge": "20 % di impatto in più",
 		"back": "Indietro",
 		"choose-payment": "Scegli metodo di pagamento",
 		"impact-short": "<b>{directCount}</b> {directCount, plural, one {diretto} other {diretti}} · <b>{indirectCount}</b> {indirectCount, plural, one {indiretto} other {indiretti}}",

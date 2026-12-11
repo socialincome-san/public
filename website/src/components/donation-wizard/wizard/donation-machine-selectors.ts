@@ -6,6 +6,7 @@ import {
 	getMonthlyUpsellAmount,
 	getOnePercentAmount,
 	getOnlineTransactionCost,
+	getPaybackAmountWithExtra,
 	getTierAmounts,
 	isAmountValid,
 	isOnePercentPlanSelected,
@@ -61,6 +62,21 @@ export const selectOneTimePlanView = (context: DonationWizardContext) => {
 		oneTimeAmount,
 		monthlyUpsellAmount,
 		oneTimeImpact: getBeneficiaryImpact(oneTimeAmount),
+	};
+};
+
+export const selectPaybackPlanView = ({ payback, customAmount }: DonationWizardContext) => {
+	if (!payback) {
+		return null;
+	}
+	const extraAmount = getPaybackAmountWithExtra(payback.amount);
+
+	return {
+		amount: payback.amount,
+		extraAmount,
+		extraSelected: customAmount !== payback.amount,
+		impact: getBeneficiaryImpact(payback.amount),
+		extraImpact: getBeneficiaryImpact(extraAmount),
 	};
 };
 

@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, type ReactNode } from 'react';
 import { useDonationCampaignTitle } from '../hooks/use-donation-campaign-title';
 import { DonationModalContext } from '../hooks/use-donation-modal';
+import { parsePaybackRequest } from '../payback/payback-link';
 import { DonationResumeBar } from '../resume-bar/donation-resume-bar';
 import {
 	clearResumableDonation,
@@ -105,14 +106,20 @@ export const DonationModalProvider = ({ children }: Props) => {
 	const isOnboardingReferral = state.matches('stepOnboardingReferral');
 	const isPostCheckoutStep = isThankYou || isOnboardingPersonal || isOnboardingReferral;
 	const campaignId = state.context.campaignId;
-	const canChangeCurrency = state.hasTag('currencyEditable');
+	const { payback } = state.context;
+	// A payback link fixes the amount, the currency and the one-time cadence
+	const canChangeCurrency = state.hasTag('currencyEditable') && !payback;
 	const showWizardHeader = !isPostCheckoutStep;
 	const campaignTitle = useDonationCampaignTitle(campaignId, isOpen && showWizardHeader);
 	const activeStep = getActiveWizardStep(state);
 	const { isPlanStep } = getDonationWizardLayout(activeStep);
-	const showCadenceToggle = isPlanStep || activeStep === 'stepAmount';
+	const showCadenceToggle = (isPlanStep || activeStep === 'stepAmount') && !payback;
 	const canGoBack = state.can({ type: 'BACK' });
-	const title = <DialogTitle size="xl">{t('modal.title')}</DialogTitle>;
+	const title = (
+		<DialogTitle size="xl">
+			{payback?.name ? t('modal.title-for-name', { name: payback.name }) : t('modal.title')}
+		</DialogTitle>
+	);
 	const currencySelect = canChangeCurrency ? (
 		<div className="w-fit shrink-0">
 			<DonationCurrencySelect
@@ -130,6 +137,12 @@ export const DonationModalProvider = ({ children }: Props) => {
 		const url = new URL(window.location.href);
 		const sessionId = url.searchParams.get(STRIPE_CHECKOUT_SESSION_ID_PARAM);
 		if (!sessionId) {
+			// The link stays in the address bar, so reloading it opens the same donation again.
+			const paybackRequest = parsePaybackRequest(url.searchParams);
+			if (paybackRequest) {
+				send({ type: 'OPEN_FOR_PAYBACK', payback: paybackRequest, currency: websiteCurrency });
+			}
+
 			return;
 		}
 

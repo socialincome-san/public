@@ -7,8 +7,10 @@ import {
 	getMonthlyUpsellAmount,
 	getOnePercentAmount,
 	getOnlineTransactionCost,
+	getPaybackAmountWithExtra,
 	getTierAmounts,
 	isAmountValid,
+	PAYBACK_AMOUNT_MAX,
 	resolveAmount,
 	type DonationAmountContext,
 } from './donation-amount';
@@ -129,5 +131,22 @@ describe('donation-amount', () => {
 			expect(getBeneficiaryImpact(60)).toEqual({ directCount: 2, indirectCount: 12 });
 			expect(getBeneficiaryImpact(90)).toEqual({ directCount: 3, indirectCount: 18 });
 		});
+	});
+});
+
+describe('getPaybackAmountWithExtra', () => {
+	it.each([
+		[50, 60],
+		[33, 40],
+		[1, 2],
+		[2, 3],
+	])('adds 20 %%, rounded up, to %i', (amount, expected) => {
+		expect(getPaybackAmountWithExtra(amount)).toBe(expected);
+	});
+
+	it('stays a valid donation for the largest payback amount', () => {
+		const extra = getPaybackAmountWithExtra(PAYBACK_AMOUNT_MAX);
+
+		expect(isAmountValid(withContext({ selectedAmount: 'other', customAmount: extra }))).toBe(true);
 	});
 });

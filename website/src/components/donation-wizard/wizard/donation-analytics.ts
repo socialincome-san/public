@@ -8,6 +8,7 @@ type DonationWizardEventType = Parameters<DonationWizardSend>[0]['type'];
 // Event names are the Custom Event triggers in Google Tag Manager (GTM-M38KPW6).
 const funnelEventNames: Partial<Record<DonationWizardEventType, string>> = {
 	OPEN_FROM_FORM: 'donation_amount_confirmed',
+	OPEN_FOR_PAYBACK: 'donation_amount_confirmed',
 	SUBMIT: 'donation_amount_confirmed',
 	PROCEED_TO_PAYMENT: 'donation_payment_method_click',
 	START_STRIPE_CHECKOUT: 'donation_online_payment_click',

@@ -3,5 +3,25 @@
 	"amount": "Betrag",
 	"donation-form": {
 		"donate-now": "Jetzt spenden"
+	},
+	"payback": {
+		"title": "Spendenlink",
+		"description": "Lass dir Geld, das man dir schuldet, als Spende an Social Income zurückzahlen. Der Link öffnet das Spendenformular mit dem Betrag als einmalige Spende.",
+		"amount": "Betrag",
+		"currency": "Währung",
+		"name": "Name (optional)",
+		"name-placeholder": "z. B. Mike",
+		"audience": "Spenden als",
+		"individual": "Privatperson",
+		"company": "Unternehmen",
+		"language": "Sprache",
+		"link": "Dein Link",
+		"link-missing": "Gib einen ganzen Betrag ein, um einen Link zu erhalten",
+		"copy": "Link kopieren",
+		"copied": "Kopiert",
+		"share": "Teilen",
+		"open": "Öffnen",
+		"preview-title-for-name": "{name} Rückzahlung: {amount}",
+		"preview-title": "Rückzahlung: {amount}"
 	}
 }
