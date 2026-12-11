@@ -62,14 +62,22 @@ const countryRow: ProgramCountryFeasibilityRow = {
 	sanctions: metFeasibility,
 };
 
+const otherCountryRow: ProgramCountryFeasibilityRow = {
+	...countryRow,
+	id: 'country-gh',
+	country: { isoCode: CountryCode.GH, isActive: true, currency: 'GHS', defaultPayoutAmount: 500 },
+};
+
 type CreateWizardActorOptions = {
 	isAuthenticated: boolean;
+	initialCountryCode?: CountryCode;
 	resolvedIsAuthenticated?: boolean;
 	onSave?: (input: SaveProgramInput) => void;
 };
 
 const createWizardActor = ({
 	isAuthenticated,
+	initialCountryCode,
 	resolvedIsAuthenticated = isAuthenticated,
 	onSave,
 }: CreateWizardActorOptions) => {
@@ -77,7 +85,7 @@ const createWizardActor = ({
 		actors: {
 			loadCountries: fromPromise((): Promise<LoadCountriesOutput> =>
 				Promise.resolve({
-					countries: [countryRow],
+					countries: [countryRow, otherCountryRow],
 					focusOptions: [],
 					focusOptionsError: undefined,
 					localPartnerOptions: [{ id: 'partner-1', name: 'Partner One' }],
@@ -110,7 +118,7 @@ const createWizardActor = ({
 		},
 	});
 
-	return createActor(machine, { input: { isAuthenticated } }).start();
+	return createActor(machine, { input: { isAuthenticated, initialCountryCode } }).start();
 };
 
 const walkToBudget = async (actor: ReturnType<typeof createWizardActor>) => {
@@ -184,6 +192,40 @@ describe('createProgramWizardMachine', () => {
 		actor.send({ type: 'NEXT' });
 
 		expect(actor.getSnapshot().matches('accountDetails')).toBe(true);
+
+		actor.stop();
+	});
+
+	test('opens with the given country chosen and keeps a choice the visitor made since', async () => {
+		const actor = createWizardActor({ isAuthenticated: true, initialCountryCode: CountryCode.GH });
+
+		actor.send({ type: 'OPEN' });
+		await waitFor(actor, (state) => state.matches('countrySelection'));
+
+		expect(actor.getSnapshot().context).toMatchObject({
+			selectedCountryId: 'country-gh',
+			payoutCurrency: 'GHS',
+			payoutPerInterval: 500,
+			defaultPayoutPerInterval: 500,
+		});
+
+		actor.send({ type: 'SELECT_COUNTRY', id: 'country-sl' });
+		actor.send({ type: 'CLOSE' });
+		actor.send({ type: 'OPEN' });
+		await waitFor(actor, (state) => state.matches('countrySelection'));
+
+		expect(actor.getSnapshot().context.selectedCountryId).toBe('country-sl');
+
+		actor.stop();
+	});
+
+	test('opens without a choice when no country is given', async () => {
+		const actor = createWizardActor({ isAuthenticated: true });
+
+		actor.send({ type: 'OPEN' });
+		await waitFor(actor, (state) => state.matches('countrySelection'));
+
+		expect(actor.getSnapshot().context.selectedCountryId).toBeNull();
 
 		actor.stop();
 	});

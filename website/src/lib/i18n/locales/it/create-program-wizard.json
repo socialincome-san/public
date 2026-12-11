@@ -181,5 +181,25 @@
 		"eligible_summary": "{eligible} paesi soddisfano tutte e quattro le condizioni. Siamo attivi in {active}.",
 		"contact_text": "{name} cura l'accuratezza di questi dati e accoglie volentieri <link>le segnalazioni</link>.",
 		"unavailable": "I dati sull'idoneità non sono disponibili al momento. Riprova più tardi."
+	},
+	"country_readiness": {
+		"headline": {
+			"all": "{country} soddisfa le condizioni per i trasferimenti diretti di denaro",
+			"some": "{country} soddisfa solo in parte le condizioni per i trasferimenti diretti di denaro",
+			"none": "{country} non soddisfa nessuna delle condizioni per i trasferimenti diretti di denaro"
+		},
+		"score_label": "Idoneità del paese",
+		"criteria": {
+			"cash": "Funzionamento dei mercati",
+			"mobile_money": "Infrastruttura mobile money",
+			"mobile_network": "Copertura della rete mobile",
+			"sanctions": "Sanzioni"
+		},
+		"inactive_title": "Social Income non è ancora attiva",
+		"inactive_text": "Al momento non abbiamo programmi in questo paese.",
+		"alternatives_label": "Avvia invece un programma in uno dei paesi attivi",
+		"start": "Inizia",
+		"start_here": "Crea il tuo programma in questo paese",
+		"start_here_with_candidates": "{count, plural, one {Crea il tuo programma in questo paese con {count} beneficiario} other {Crea il tuo programma in questo paese con un massimo di {count} beneficiari}}"
 	}
 }

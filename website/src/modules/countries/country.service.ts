@@ -169,22 +169,6 @@ export const getProgramCountryFeasibility = async (): Promise<Result<ProgramCoun
 	}
 };
 
-const getPublicCountryStatsByIsoCode = async (isoCode: string): Promise<Result<PublicCountryStats>> => {
-	const normalizedIsoCode = isoCode.trim().toUpperCase();
-	if (!isValidCountryCode(normalizedIsoCode)) {
-		return resultFail(normalizedIsoCode ? 'Country not found' : 'Missing isoCode');
-	}
-
-	const statsByIsoCodesResult = await getPublicCountryStatsByIsoCodes([normalizedIsoCode]);
-	if (!statsByIsoCodesResult.success) {
-		return resultFail(statsByIsoCodesResult.error);
-	}
-
-	const countryStats = statsByIsoCodesResult.data[normalizedIsoCode];
-
-	return countryStats ? resultOk(countryStats) : resultFail('Country not found');
-};
-
 const emptyCountryPageStats: CountryPageStats = {
 	activeProgramsCount: 0,
 	recipientsCount: 0,
@@ -216,14 +200,24 @@ export const getCountryPageStats = async (isoCode: string): Promise<Result<Count
 	}
 
 	const [statsResult, candidatesCountResult] = await Promise.all([
-		getPublicCountryStatsByIsoCode(countryCode),
+		getPublicCountryStatsByIsoCodes([countryCode]),
 		countCandidatesForCountry(countryCode),
 	]);
+	// A failed count must not pass as zero: the result is cached, and a failure expires within minutes
+	if (!statsResult.success) {
+		return resultFail(statsResult.error);
+	}
+	if (!candidatesCountResult.success) {
+		return resultFail(candidatesCountResult.error);
+	}
+
+	// A country without a record has no programs yet
+	const stats: PublicCountryStats | undefined = statsResult.data[countryCode];
 
 	return resultOk({
-		activeProgramsCount: statsResult.success ? statsResult.data.programsCount : 0,
-		recipientsCount: statsResult.success ? statsResult.data.recipientsCount : 0,
-		candidatesCount: candidatesCountResult.success ? candidatesCountResult.data : 0,
+		activeProgramsCount: stats?.programsCount ?? 0,
+		recipientsCount: stats?.recipientsCount ?? 0,
+		candidatesCount: candidatesCountResult.data,
 	});
 };
 

@@ -1,5 +1,6 @@
 'use client';
 
+import type { CountryCode } from '@/generated/prisma/enums';
 import { useWebsiteBasePath } from '@/lib/i18n/website-currency';
 import { useMachine } from '@xstate/react';
 import { useTranslations } from 'next-intl';
@@ -19,11 +20,13 @@ type RenderTriggerProps = {
 type Props = {
 	trigger: ReactNode | ((props: RenderTriggerProps) => ReactNode);
 	isAuthenticated?: boolean;
+	// Chosen in step 1 when the wizard opens
+	initialCountryCode?: CountryCode;
 };
 
-export const CreateProgramModal = ({ trigger, isAuthenticated = false }: Props) => {
+export const CreateProgramModal = ({ trigger, isAuthenticated = false, initialCountryCode }: Props) => {
 	const [state, send] = useMachine(createProgramWizardMachine, {
-		input: { isAuthenticated },
+		input: { isAuthenticated, initialCountryCode },
 	});
 	const t = useTranslations('create-program-wizard');
 
