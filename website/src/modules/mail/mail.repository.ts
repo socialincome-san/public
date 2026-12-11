@@ -71,7 +71,7 @@ export const groupSentEmailCountsByType = async (problemStatuses: SentEmailStatu
 	const [totals, problems] = await Promise.all([
 		prisma.sentEmail.groupBy({
 			by: ['type'],
-			where: { type: { not: null }, status: { notIn: ['queued', 'failed'] } },
+			where: { type: { not: null }, status: { notIn: ['scheduled', 'skipped', 'queued', 'failed'] } },
 			_count: { _all: true },
 			_max: { sentAt: true },
 		}),
@@ -103,6 +103,7 @@ export const updateSentEmailIfRetryable = async (
 			id,
 			providerMessageId: null,
 			OR: [
+				{ status: 'scheduled' },
 				{ status: 'failed' },
 				{ status: 'queued', updatedAt: { lt: staleQueuedBefore } },
 				{ status: 'queued', updatedAt: null, createdAt: { lt: staleQueuedBefore } },
@@ -136,6 +137,76 @@ export const createSentEmail = async (data: {
 		throw error;
 	}
 };
+
+// Subject and body are rendered when the email is sent. Until then sentAt holds the planned time,
+// so the log sorts scheduled emails by it.
+export const createScheduledSentEmails = async (
+	rows: {
+		toEmail: string;
+		fromEmail: string;
+		language: string | null;
+		contactId: string | null;
+		type: string;
+		scheduledFor: Date;
+		idempotencyKey: string;
+		data: { firstName: string | null };
+	}[],
+) =>
+	prisma.sentEmail.createMany({
+		data: rows.map((row) => ({
+			...row,
+			subject: '',
+			body: '',
+			status: 'scheduled' as const,
+			sentAt: row.scheduledFor,
+		})),
+		skipDuplicates: true,
+	});
+
+export const findDueSentEmails = async (now: Date, staleQueuedBefore: Date, maxAttempts: number, take: number) =>
+	prisma.sentEmail.findMany({
+		where: {
+			scheduledFor: { lte: now },
+			providerMessageId: null,
+			attempts: { lt: maxAttempts },
+			OR: [{ status: { in: ['scheduled', 'failed'] } }, { status: 'queued', updatedAt: { lt: staleQueuedBefore } }],
+		},
+		select: {
+			id: true,
+			type: true,
+			toEmail: true,
+			language: true,
+			data: true,
+			attempts: true,
+			contact: { select: { language: true, firstName: true } },
+		},
+		orderBy: [{ scheduledFor: 'asc' }, { id: 'asc' }],
+		take,
+	});
+
+export const updateSentEmailForRetry = async (id: string, data: { scheduledFor: Date; errorMessage: string }) =>
+	prisma.sentEmail.updateMany({
+		where: { id, providerMessageId: null },
+		data: { ...data, status: 'failed', attempts: { increment: 1 }, statusUpdatedAt: new Date() },
+	});
+
+// Skips the given row and what is still planned of the same series for that address.
+export const updateSentEmailsToSkipped = async (row: { id: string; toEmail: string }, types: string[], reason: string) =>
+	prisma.sentEmail.updateMany({
+		where: {
+			providerMessageId: null,
+			OR: [
+				{ id: row.id },
+				{
+					toEmail: row.toEmail,
+					type: { in: types },
+					status: { in: ['scheduled', 'failed'] },
+					scheduledFor: { not: null },
+				},
+			],
+		},
+		data: { status: 'skipped', errorMessage: reason, statusUpdatedAt: new Date() },
+	});
 
 export const updateSentEmail = async (
 	id: string,

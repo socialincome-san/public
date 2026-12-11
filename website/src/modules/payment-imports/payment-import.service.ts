@@ -21,6 +21,7 @@ import { findContributorsByPaymentReferenceIds } from '@/modules/contributors/co
 import { convertAmount } from '@/modules/currency-display/currency-display.service';
 import { getLatestRates } from '@/modules/exchange-rates/exchange-rate.service';
 import type { ExchangeRates } from '@/modules/exchange-rates/exchange-rate.types';
+import { enrollFirstTimeDonor } from '@/modules/mail/mail-sequences.service';
 import { parseQrBillReference } from '@/modules/qr-bills/qr-bill-reference.service';
 import type { QrBillReferenceParts } from '@/modules/qr-bills/qr-bill.types';
 import { getBankStandingOrderCampaignId } from '@/modules/subscriptions/subscription.service';
@@ -351,6 +352,14 @@ const createOrUpdateContributions = async (bankContributions: BankContribution[]
 					failedPaymentEvents.push(contributionReferenceId);
 				} else {
 					created.push(paymentEventResult.data);
+					const enrollResult = await enrollFirstTimeDonor(contributor, paymentEventResult.data.createdAt);
+					// The payment is stored, so a welcome series that could not be planned does not fail the import.
+					if (!enrollResult.success) {
+						console.error('Could not plan the donor welcome series', {
+							contributionId: paymentEventResult.data.contributionId,
+							error: enrollResult.error,
+						});
+					}
 				}
 			} catch (error) {
 				console.error('Could not create payment event from payment file', {

@@ -18,6 +18,10 @@
 		{
 			"path": "/api/v1/monthly-summary",
 			"schedule": "0 8 1 * *"
+		},
+		{
+			"path": "/api/v1/notifications/dispatch",
+			"schedule": "*/15 * * * *"
 		}
 	],
 	"git": {

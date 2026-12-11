@@ -16,6 +16,7 @@ import {
 import type { PaymentEventRecord } from '@/modules/contributions/contribution.types';
 import { findContributorsByPaymentReferenceIds } from '@/modules/contributors/contributor.service';
 import { getLatestRates } from '@/modules/exchange-rates/exchange-rate.service';
+import { enrollFirstTimeDonor } from '@/modules/mail/mail-sequences.service';
 import { getBankStandingOrderCampaignId } from '@/modules/subscriptions/subscription.service';
 import { importPaymentFiles, parseCamt054Contributions } from './payment-import.service';
 
@@ -47,6 +48,9 @@ jest.mock('@/modules/contributors/contributor.service', () => ({
 }));
 jest.mock('@/modules/exchange-rates/exchange-rate.service', () => ({
 	getLatestRates: jest.fn(),
+}));
+jest.mock('@/modules/mail/mail-sequences.service', () => ({
+	enrollFirstTimeDonor: jest.fn(),
 }));
 jest.mock('@/modules/qr-bills/qr-bill-reference.service', () => ({
 	parseQrBillReference: (referenceId: string) => ({
@@ -210,6 +214,7 @@ describe('importPaymentFiles', () => {
 		jest.resetAllMocks();
 		jest.mocked(getContributionCampaignIdByTransactionId).mockResolvedValue({ success: true, data: undefined });
 		jest.mocked(getBankStandingOrderCampaignId).mockResolvedValue({ success: true, data: undefined });
+		jest.mocked(enrollFirstTimeDonor).mockResolvedValue({ success: true, data: { scheduled: 4 } });
 	});
 
 	test('skips stored reports, imports matching contributions, and archives every new report', async () => {
@@ -284,6 +289,58 @@ describe('importPaymentFiles', () => {
 		});
 		expect(uploadBufferToFirebaseStorage).toHaveBeenNthCalledWith(1, 'test-bucket', paymentContents, paymentReportName);
 		expect(uploadBufferToFirebaseStorage).toHaveBeenNthCalledWith(2, 'test-bucket', balanceContents, balanceReportName);
+		expect(enrollFirstTimeDonor).toHaveBeenCalledWith(
+			expect.objectContaining({ id: 'contributor-id', contactId: 'contact-id' }),
+			paymentEvent.createdAt,
+		);
+	});
+
+	test('still imports and archives when the donor welcome series cannot be planned', async () => {
+		const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		const paymentReportName = 'camt.054_P_welcome.xml';
+		const referenceId = '000176590200045017659021118';
+		const paymentContents = Buffer.from(camt054TwoEntries.replace('000000017368904740340000019', referenceId));
+		const paymentEvent: PaymentEventRecord = {
+			id: 'payment-event-id',
+			type: PaymentEventType.bank_transfer,
+			transactionId: referenceId.slice(16, 26),
+			contributionId: 'contribution-id',
+			createdAt: new Date('2026-01-16T00:00:00Z'),
+			updatedAt: null,
+		};
+		jest.mocked(listFirebaseStorageFileNames).mockResolvedValue({ success: true, data: [] });
+		jest.mocked(listPostFinanceReportFileNames).mockResolvedValue({ success: true, data: [paymentReportName] });
+		jest.mocked(downloadPostFinanceReports).mockResolvedValue({
+			success: true,
+			data: [{ name: paymentReportName, contents: paymentContents }],
+		});
+		jest.mocked(uploadBufferToFirebaseStorage).mockResolvedValue({ success: true, data: undefined });
+		jest.mocked(getFallbackCampaign).mockResolvedValue({
+			success: true,
+			data: {
+				id: 'fallback-campaign-id',
+				slug: null,
+				endDate: new Date('2026-12-31T00:00:00Z'),
+				programId: 'program-id',
+			},
+		});
+		jest.mocked(findContributorsByPaymentReferenceIds).mockResolvedValue({
+			success: true,
+			data: [{ ...contributor, paymentReferenceId: referenceId.slice(3, 16) }],
+		});
+		jest.mocked(upsertFromBankTransfer).mockResolvedValue({ success: true, data: paymentEvent });
+		jest.mocked(enrollFirstTimeDonor).mockResolvedValue({ success: false, error: 'Could not enroll in sequence' });
+
+		await expect(importPaymentFiles('test-bucket')).resolves.toEqual({
+			success: true,
+			data: [paymentEvent, paymentEvent],
+		});
+		expect(uploadBufferToFirebaseStorage).toHaveBeenCalledWith('test-bucket', paymentContents, paymentReportName);
+		expect(consoleError).toHaveBeenCalledWith('Could not plan the donor welcome series', {
+			contributionId: 'contribution-id',
+			error: 'Could not enroll in sequence',
+		});
+		consoleError.mockRestore();
 	});
 
 	test('does not archive a CAMT file when persist fails so the next import can retry it', async () => {

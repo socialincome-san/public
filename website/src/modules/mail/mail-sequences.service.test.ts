@@ -1,0 +1,404 @@
+const mockHasContributionsByEmail = jest.fn();
+const mockHasSucceededContributionsBefore = jest.fn();
+const mockSendScheduledNotification = jest.fn();
+const mockSendSlackAlert = jest.fn();
+const mockFindContactIdByEmail = jest.fn();
+const mockFindContactEmailAndLanguage = jest.fn();
+const mockCreateScheduledSentEmails = jest.fn();
+const mockFindDueSentEmails = jest.fn();
+const mockUpdateSentEmailForRetry = jest.fn();
+const mockUpdateSentEmailsToSkipped = jest.fn();
+
+jest.mock('@/modules/contributions/contribution.service', () => ({
+	hasContributionsByEmail: mockHasContributionsByEmail,
+	hasSucceededContributionsBefore: mockHasSucceededContributionsBefore,
+}));
+
+jest.mock('@/lib/utils/slack-alert', () => ({
+	sendSlackAlert: mockSendSlackAlert,
+}));
+
+jest.mock('./mail.service', () => ({
+	sendScheduledNotification: mockSendScheduledNotification,
+}));
+
+jest.mock('./mail.repository', () => ({
+	findContactIdByEmail: mockFindContactIdByEmail,
+	findContactEmailAndLanguage: mockFindContactEmailAndLanguage,
+	createScheduledSentEmails: mockCreateScheduledSentEmails,
+	findDueSentEmails: mockFindDueSentEmails,
+	updateSentEmailForRetry: mockUpdateSentEmailForRetry,
+	updateSentEmailsToSkipped: mockUpdateSentEmailsToSkipped,
+}));
+
+import { dispatchScheduledNotifications, enrollFirstTimeDonor, enrollInSequence } from './mail-sequences.service';
+
+const now = new Date('2026-12-10T12:00:00.000Z');
+const minutesFromNow = (minutes: number) => new Date(now.getTime() + minutes * 60 * 1000);
+const daysFromNow = (days: number) => minutesFromNow(days * 24 * 60);
+
+const newsletterTypes = ['newsletter-welcome-1', 'newsletter-welcome-2', 'newsletter-welcome-3', 'newsletter-welcome-4'];
+const donorTypes = ['donor-welcome-1', 'donor-welcome-2', 'donor-welcome-3', 'donor-welcome-4'];
+
+const dueSentEmail = (overrides: Record<string, unknown> = {}) => ({
+	id: 'email-1',
+	type: 'newsletter-welcome-2',
+	toEmail: 'lea@example.com',
+	language: 'fr',
+	data: { firstName: 'Lea' },
+	attempts: 0,
+	contact: null,
+	...overrides,
+});
+
+describe('mail sequences service', () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+		jest.useFakeTimers().setSystemTime(now);
+		mockHasContributionsByEmail.mockResolvedValue({ success: true, data: false });
+		mockSendScheduledNotification.mockResolvedValue({ success: true, data: 'sent' });
+		mockFindContactIdByEmail.mockResolvedValue(null);
+		mockCreateScheduledSentEmails.mockResolvedValue({ count: 4 });
+		mockFindDueSentEmails.mockResolvedValue([]);
+		mockUpdateSentEmailForRetry.mockResolvedValue({ count: 1 });
+		mockUpdateSentEmailsToSkipped.mockResolvedValue({ count: 1 });
+	});
+
+	afterEach(() => {
+		jest.useRealTimers();
+	});
+
+	describe('enrollInSequence', () => {
+		test('plans the newsletter series on day 0, 4, 8 and 12 for a subscriber who has not donated', async () => {
+			await expect(
+				enrollInSequence('newsletter-welcome', { email: 'Lea@Example.com', language: 'fr', firstName: 'Lea' }),
+			).resolves.toEqual({ success: true, data: { scheduled: 4 } });
+
+			expect(mockHasContributionsByEmail).toHaveBeenCalledWith('Lea@Example.com', ['pending', 'succeeded']);
+			expect(mockCreateScheduledSentEmails).toHaveBeenCalledWith(
+				[0, 4, 8, 12].map((day, index) => ({
+					toEmail: 'Lea@Example.com',
+					fromEmail: 'aurelie@socialincome.org',
+					language: 'fr',
+					contactId: null,
+					type: newsletterTypes[index],
+					scheduledFor: daysFromNow(day),
+					idempotencyKey: `sequence:${newsletterTypes[index]}:lea@example.com`,
+					data: { firstName: 'Lea' },
+				})),
+			);
+		});
+
+		test('does not plan the newsletter series for someone with a pending or succeeded contribution', async () => {
+			mockHasContributionsByEmail.mockResolvedValue({ success: true, data: true });
+
+			await expect(
+				enrollInSequence('newsletter-welcome', { email: 'donor@example.com', language: 'en', firstName: null }),
+			).resolves.toEqual({ success: true, data: { scheduled: 0 } });
+			expect(mockCreateScheduledSentEmails).not.toHaveBeenCalled();
+		});
+
+		test('links the contact that has the address', async () => {
+			mockFindContactIdByEmail.mockResolvedValue({ id: 'contact-2' });
+
+			await enrollInSequence('newsletter-welcome', { email: 'lea@example.com', language: 'en', firstName: null });
+
+			expect(mockCreateScheduledSentEmails).toHaveBeenCalledWith(
+				expect.arrayContaining([expect.objectContaining({ contactId: 'contact-2' })]),
+			);
+		});
+
+		test('plans the donor series after 30 minutes and on day 2, 5 and 31 for a contributor', async () => {
+			mockHasContributionsByEmail.mockResolvedValue({ success: true, data: true });
+			mockFindContactEmailAndLanguage.mockResolvedValue({ email: 'donor@example.com', language: null });
+
+			await expect(enrollInSequence('donor-welcome', { contactId: 'contact-1' })).resolves.toEqual({
+				success: true,
+				data: { scheduled: 4 },
+			});
+
+			expect(mockHasContributionsByEmail).toHaveBeenCalledWith('donor@example.com', ['succeeded']);
+			expect(mockCreateScheduledSentEmails).toHaveBeenCalledWith(
+				[minutesFromNow(30), daysFromNow(2), daysFromNow(5), daysFromNow(31)].map((scheduledFor, index) => ({
+					toEmail: 'donor@example.com',
+					fromEmail: 'aurelie@socialincome.org',
+					language: null,
+					contactId: 'contact-1',
+					type: donorTypes[index],
+					scheduledFor,
+					idempotencyKey: `sequence:${donorTypes[index]}:donor@example.com`,
+					data: { firstName: null },
+				})),
+			);
+		});
+
+		test('reports nothing planned for someone who is already enrolled', async () => {
+			mockCreateScheduledSentEmails.mockResolvedValue({ count: 0 });
+
+			await expect(
+				enrollInSequence('newsletter-welcome', { email: 'lea@example.com', language: 'en', firstName: null }),
+			).resolves.toEqual({ success: true, data: { scheduled: 0 } });
+		});
+
+		test('returns an error for a contact without an email address', async () => {
+			jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+			mockFindContactEmailAndLanguage.mockResolvedValue({ email: null, language: 'de' });
+
+			await expect(enrollInSequence('donor-welcome', { contactId: 'contact-1' })).resolves.toEqual({
+				success: false,
+				error: 'Contact has no email address',
+			});
+			expect(mockCreateScheduledSentEmails).not.toHaveBeenCalled();
+		});
+
+		test('returns an error when the contributions cannot be read', async () => {
+			mockHasContributionsByEmail.mockResolvedValue({ success: false, error: 'Could not count contributions' });
+
+			await expect(
+				enrollInSequence('newsletter-welcome', { email: 'lea@example.com', language: 'en', firstName: null }),
+			).resolves.toEqual({ success: false, error: 'Could not count contributions' });
+			expect(mockCreateScheduledSentEmails).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('enrollFirstTimeDonor', () => {
+		const contributor = { id: 'contributor-1', contactId: 'contact-1' };
+		const paidAt = new Date('2026-12-10T11:59:00.000Z');
+
+		beforeEach(() => {
+			mockHasSucceededContributionsBefore.mockResolvedValue({ success: true, data: false });
+			mockHasContributionsByEmail.mockResolvedValue({ success: true, data: true });
+			mockFindContactEmailAndLanguage.mockResolvedValue({ email: 'donor@example.com', language: 'de' });
+		});
+
+		test('plans the donor series after the first successful donation', async () => {
+			await expect(enrollFirstTimeDonor(contributor, paidAt)).resolves.toEqual({
+				success: true,
+				data: { scheduled: 4 },
+			});
+
+			expect(mockHasSucceededContributionsBefore).toHaveBeenCalledWith('contributor-1', paidAt);
+			expect(mockCreateScheduledSentEmails).toHaveBeenCalledWith(
+				expect.arrayContaining([expect.objectContaining({ type: 'donor-welcome-1', contactId: 'contact-1' })]),
+			);
+		});
+
+		test('plans nothing for someone who has donated before', async () => {
+			mockHasSucceededContributionsBefore.mockResolvedValue({ success: true, data: true });
+
+			await expect(enrollFirstTimeDonor(contributor, paidAt)).resolves.toEqual({
+				success: true,
+				data: { scheduled: 0 },
+			});
+			expect(mockCreateScheduledSentEmails).not.toHaveBeenCalled();
+		});
+
+		test('returns an error when the earlier contributions cannot be read', async () => {
+			mockHasSucceededContributionsBefore.mockResolvedValue({ success: false, error: 'Could not count contributions' });
+
+			await expect(enrollFirstTimeDonor(contributor, paidAt)).resolves.toEqual({
+				success: false,
+				error: 'Could not count contributions',
+			});
+			expect(mockCreateScheduledSentEmails).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('dispatchScheduledNotifications', () => {
+		test('asks for due rows with the retry limit and a batch size', async () => {
+			await expect(dispatchScheduledNotifications()).resolves.toEqual({
+				success: true,
+				data: { sent: 0, skipped: 0, failed: 0 },
+			});
+
+			expect(mockFindDueSentEmails).toHaveBeenCalledWith(now, minutesFromNow(-15), 5, 50);
+		});
+
+		test('sends a due email to a subscriber with the stored language and first name', async () => {
+			mockFindDueSentEmails.mockResolvedValue([dueSentEmail()]);
+
+			await expect(dispatchScheduledNotifications()).resolves.toEqual({
+				success: true,
+				data: { sent: 1, skipped: 0, failed: 0 },
+			});
+
+			expect(mockHasContributionsByEmail).toHaveBeenCalledWith('lea@example.com', ['pending', 'succeeded']);
+			expect(mockSendScheduledNotification).toHaveBeenCalledWith(
+				'email-1',
+				{ type: 'newsletter-welcome-2', data: { firstName: 'Lea' } },
+				{ email: 'lea@example.com', language: 'fr' },
+			);
+		});
+
+		test('takes language and first name from the contact when it has them', async () => {
+			mockHasContributionsByEmail.mockResolvedValue({ success: true, data: true });
+			mockFindDueSentEmails.mockResolvedValue([
+				dueSentEmail({
+					type: 'donor-welcome-1',
+					language: null,
+					data: { firstName: null },
+					contact: { language: 'de', firstName: ' Ada ' },
+				}),
+			]);
+
+			await dispatchScheduledNotifications();
+
+			expect(mockSendScheduledNotification).toHaveBeenCalledWith(
+				'email-1',
+				{ type: 'donor-welcome-1', data: { firstName: 'Ada' } },
+				{ email: 'lea@example.com', language: 'de' },
+			);
+		});
+
+		test('falls back to the stored values for a contact without language and name', async () => {
+			mockFindDueSentEmails.mockResolvedValue([dueSentEmail({ contact: { language: null, firstName: '' } })]);
+
+			await dispatchScheduledNotifications();
+
+			expect(mockSendScheduledNotification).toHaveBeenCalledWith(
+				'email-1',
+				{ type: 'newsletter-welcome-2', data: { firstName: 'Lea' } },
+				{ email: 'lea@example.com', language: 'fr' },
+			);
+		});
+
+		test('sends without a name and language when neither the contact nor the row has them', async () => {
+			mockFindDueSentEmails.mockResolvedValue([dueSentEmail({ language: null, data: null })]);
+
+			await dispatchScheduledNotifications();
+
+			expect(mockSendScheduledNotification).toHaveBeenCalledWith(
+				'email-1',
+				{ type: 'newsletter-welcome-2', data: { firstName: null } },
+				{ email: 'lea@example.com', language: null },
+			);
+		});
+
+		test('skips the rest of the newsletter series for someone who has donated since', async () => {
+			mockHasContributionsByEmail.mockResolvedValue({ success: true, data: true });
+			const sentEmail = dueSentEmail();
+			mockFindDueSentEmails.mockResolvedValue([sentEmail]);
+
+			await expect(dispatchScheduledNotifications()).resolves.toEqual({
+				success: true,
+				data: { sent: 0, skipped: 1, failed: 0 },
+			});
+
+			expect(mockUpdateSentEmailsToSkipped).toHaveBeenCalledWith(sentEmail, newsletterTypes, 'Has donated since the signup');
+			expect(mockSendScheduledNotification).not.toHaveBeenCalled();
+		});
+
+		test('skips the rest of the donor series when the donation did not succeed after all', async () => {
+			const sentEmail = dueSentEmail({ type: 'donor-welcome-3' });
+			mockFindDueSentEmails.mockResolvedValue([sentEmail]);
+
+			await dispatchScheduledNotifications();
+
+			expect(mockHasContributionsByEmail).toHaveBeenCalledWith('lea@example.com', ['succeeded']);
+			expect(mockUpdateSentEmailsToSkipped).toHaveBeenCalledWith(sentEmail, donorTypes, 'Has no successful donation');
+		});
+
+		test('skips the rest of the series for someone who unsubscribed', async () => {
+			mockSendScheduledNotification.mockResolvedValue({ success: true, data: 'unsubscribed' });
+			const sentEmail = dueSentEmail();
+			mockFindDueSentEmails.mockResolvedValue([sentEmail]);
+
+			await expect(dispatchScheduledNotifications()).resolves.toEqual({
+				success: true,
+				data: { sent: 0, skipped: 1, failed: 0 },
+			});
+
+			expect(mockUpdateSentEmailsToSkipped).toHaveBeenCalledWith(
+				sentEmail,
+				newsletterTypes,
+				'Unsubscribed from these emails',
+			);
+		});
+
+		test('counts a row another run has claimed as skipped without touching it', async () => {
+			mockSendScheduledNotification.mockResolvedValue({ success: true, data: 'skipped' });
+			mockFindDueSentEmails.mockResolvedValue([dueSentEmail()]);
+
+			await expect(dispatchScheduledNotifications()).resolves.toEqual({
+				success: true,
+				data: { sent: 0, skipped: 1, failed: 0 },
+			});
+			expect(mockUpdateSentEmailsToSkipped).not.toHaveBeenCalled();
+		});
+
+		test.each([
+			[0, 15],
+			[1, 30],
+			[3, 120],
+		])('retries a failed send after %i earlier attempts in %i minutes', async (attempts, minutes) => {
+			mockSendScheduledNotification.mockResolvedValue({ success: false, error: 'Could not send email' });
+			mockFindDueSentEmails.mockResolvedValue([dueSentEmail({ attempts })]);
+
+			await expect(dispatchScheduledNotifications()).resolves.toEqual({
+				success: true,
+				data: { sent: 0, skipped: 0, failed: 1 },
+			});
+
+			expect(mockUpdateSentEmailForRetry).toHaveBeenCalledWith('email-1', {
+				scheduledFor: minutesFromNow(minutes),
+				errorMessage: 'Could not send email',
+			});
+			expect(mockSendSlackAlert).not.toHaveBeenCalled();
+		});
+
+		test('alerts Slack when the last attempt fails', async () => {
+			mockSendScheduledNotification.mockResolvedValue({ success: false, error: 'Could not send email' });
+			mockFindDueSentEmails.mockResolvedValue([dueSentEmail({ attempts: 4 })]);
+
+			await dispatchScheduledNotifications();
+
+			expect(mockSendSlackAlert).toHaveBeenCalledWith('Gave up sending newsletter-welcome-2 after 5 attempts', {
+				sentEmailId: 'email-1',
+			});
+		});
+
+		test('leaves a row for the next run when the contributions cannot be read', async () => {
+			mockHasContributionsByEmail.mockResolvedValue({ success: false, error: 'Could not count contributions' });
+			mockFindDueSentEmails.mockResolvedValue([dueSentEmail()]);
+
+			await expect(dispatchScheduledNotifications()).resolves.toEqual({
+				success: true,
+				data: { sent: 0, skipped: 0, failed: 1 },
+			});
+			expect(mockSendScheduledNotification).not.toHaveBeenCalled();
+			expect(mockUpdateSentEmailForRetry).not.toHaveBeenCalled();
+		});
+
+		test('goes on with the next row when one throws', async () => {
+			jest.spyOn(console, 'error').mockImplementation(() => undefined);
+			mockSendScheduledNotification.mockRejectedValueOnce(new Error('boom'));
+			mockFindDueSentEmails.mockResolvedValue([dueSentEmail(), dueSentEmail({ id: 'email-2' })]);
+
+			await expect(dispatchScheduledNotifications()).resolves.toEqual({
+				success: true,
+				data: { sent: 1, skipped: 0, failed: 1 },
+			});
+		});
+
+		test('skips a scheduled row whose type belongs to no sequence', async () => {
+			const sentEmail = dueSentEmail({ type: 'monthly-summary' });
+			mockFindDueSentEmails.mockResolvedValue([sentEmail]);
+
+			await expect(dispatchScheduledNotifications()).resolves.toEqual({
+				success: true,
+				data: { sent: 0, skipped: 1, failed: 0 },
+			});
+			expect(mockUpdateSentEmailsToSkipped).toHaveBeenCalledWith(sentEmail, [], 'Not part of a sequence');
+		});
+
+		test('returns an error when the due rows cannot be read', async () => {
+			jest.spyOn(console, 'error').mockImplementation(() => undefined);
+			mockFindDueSentEmails.mockRejectedValue(new Error('database down'));
+
+			await expect(dispatchScheduledNotifications()).resolves.toEqual({
+				success: false,
+				error: 'Could not dispatch scheduled notifications',
+			});
+		});
+	});
+});

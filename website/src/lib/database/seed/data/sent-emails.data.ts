@@ -1,6 +1,6 @@
 import { SentEmail } from '@/generated/prisma/client';
 
-export const sentEmailsData: SentEmail[] = [
+export const sentEmailsData: Omit<SentEmail, 'data'>[] = [
 	{
 		id: 'sent-email-1',
 		toEmail: 'smh1@portal.test',
@@ -18,6 +18,8 @@ export const sentEmailsData: SentEmail[] = [
 		providerMessageId: 'seed-message-1',
 		idempotencyKey: 'monthly-summary:2026-08:smh1@portal.test',
 		campaignId: null,
+		scheduledFor: null,
+		attempts: 0,
 		createdAt: new Date('2026-09-01T08:00:00.000Z'),
 		updatedAt: null,
 	},
@@ -38,6 +40,8 @@ export const sentEmailsData: SentEmail[] = [
 		providerMessageId: 'seed-message-2',
 		idempotencyKey: null,
 		campaignId: null,
+		scheduledFor: null,
+		attempts: 0,
 		createdAt: new Date('2026-08-15T10:30:00.000Z'),
 		updatedAt: null,
 	},

@@ -711,6 +711,8 @@ enum SentEmailStatus {
   bounced
   dropped
   spam_reported
+  scheduled
+  skipped
 }
 
 model SentEmail {
@@ -732,12 +734,16 @@ model SentEmail {
   idempotencyKey    String?         @unique @map("idempotency_key")
   campaignId        String?         @map("campaign_id")
   campaign          Campaign?       @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  scheduledFor      DateTime?       @map("scheduled_for") @db.Timestamptz(3)
+  attempts          Int             @default(0) @map("attempts")
+  data              Json?           @map("data")
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime? @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([sentAt])
   @@index([campaignId])
+  @@index([status, scheduledFor])
   @@map("sent_email")
 }
 

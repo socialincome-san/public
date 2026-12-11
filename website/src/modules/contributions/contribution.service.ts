@@ -377,6 +377,16 @@ export const hasSucceededContributionsBefore = async (contributorId: string, bef
 	}
 };
 
+export const hasContributionsByEmail = async (email: string, statuses: ContributionStatus[]): Promise<Result<boolean>> => {
+	try {
+		return resultOk((await contributionRepository.countContributionsByEmail(email, statuses)) > 0);
+	} catch (error) {
+		console.error(error);
+
+		return resultFail('Could not count contributions');
+	}
+};
+
 export const getContributorContributionSummary = async (
 	contributorId: string,
 ): Promise<Result<ContributorContributionSummary>> => {
