@@ -10,7 +10,7 @@ type PageStory = { content?: Record<string, unknown>[] } & Partial<
 	Pick<Page, 'metaTitle' | 'metaDescription' | 'metaImage'>
 >;
 
-const isRichTextDoc = (value: unknown): value is StoryblokRichTextDoc =>
+export const isRichTextDoc = (value: unknown): value is StoryblokRichTextDoc =>
 	typeof value === 'object' && value !== null && 'type' in value && value.type === 'doc' && 'content' in value;
 
 const toText = (node: RichTextNode): string => {

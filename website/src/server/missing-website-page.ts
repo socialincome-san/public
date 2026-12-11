@@ -2,8 +2,8 @@ import { getPublishedWebsitePathTails } from '@/lib/storyblok/storyblok-paths';
 import { getLatestPublishedPageLinks } from '@/modules/storyblok-content/storyblok-content.service';
 
 // Known pages refresh the list in the background. A path that is not on the list waits for a newer one, so a
-// page published a moment ago is not answered with 404, and unknown URLs cost at most one Storyblok request
-// per interval.
+// page published a moment ago is not answered with 404, and unknown URLs cost at most one refresh per interval
+// (one links request per folder with pages).
 const REFRESH_INTERVAL_MS = 60_000;
 const MISSING_RECHECK_INTERVAL_MS = 10_000;
 

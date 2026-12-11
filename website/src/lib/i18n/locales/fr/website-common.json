@@ -577,6 +577,22 @@
 		"volunteer-since": "Bénévole depuis {date}",
 		"circle-more": "{circle} et {count, plural, one {# autre cercle} other {# autres cercles}}"
 	},
+	"volunteering": {
+		"eyebrow": "Mission bénévole",
+		"empty": "Aucune mission n’est ouverte pour le moment.",
+		"hours": "{hours} heures par semaine",
+		"open": "Ouverte aux candidatures",
+		"open-until": "Ouverte jusqu’au {date}",
+		"opens-on": "Ouverte à partir du {date}",
+		"closed": "Cette mission n’est plus ouverte",
+		"facts-title": "En bref",
+		"circle": "Cercle",
+		"hours-label": "Heures par semaine",
+		"onboarding": "Accueil par",
+		"contacts-title": "Avec qui tu travailles",
+		"direct-colleague": "Collègue direct",
+		"contact-person": "Personne de contact"
+	},
 	"selection-funnel": {
 		"previous": "Étape précédente",
 		"next-step": "Étape suivante",

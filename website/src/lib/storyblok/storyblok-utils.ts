@@ -15,6 +15,7 @@ import {
 	WEBSITE_CIRCLE_PATH_SEGMENT,
 	WEBSITE_PEOPLE_PATH_SEGMENT,
 	WEBSITE_PERSON_PATH_SEGMENT,
+	WEBSITE_VOLUNTEER_OPENINGS_PATH,
 } from './storyblok-paths';
 
 export const toStringArray = (value: string | number | (string | number)[] | undefined): string[] => {
@@ -23,7 +24,7 @@ export const toStringArray = (value: string | number | (string | number)[] | und
 	return list.map((entry) => (typeof entry === 'string' ? entry.trim() : String(entry))).filter(Boolean);
 };
 
-const isResolvedRelation = (value: unknown): value is ISbStoryData =>
+export const isResolvedRelation = (value: unknown): value is ISbStoryData =>
 	typeof value === 'object' &&
 	value !== null &&
 	'content' in value &&
@@ -123,7 +124,7 @@ export type PersonCircle = {
 };
 
 // Untranslated `circles` datasource entries are labelled with the circle slug (e.g. "partnership-circle")
-const getCircleLabel = (code: string, circleLabels?: Record<string, string>): string => {
+export const getCircleLabel = (code: string, circleLabels?: Record<string, string>): string => {
 	const label = circleLabels?.[code] ?? code;
 
 	return label === code ? humanizeIdentifier(code) : label;
@@ -300,6 +301,32 @@ export const getVolunteerDurationParts = (
 	return { unit: 'years', years: wholeYears, isAnniversary: wholeMonths === 0 && remainderDays === 0 };
 };
 
+export type StoryblokPeriodStatus = 'upcoming' | 'current' | 'past';
+
+/**
+ * Where today lies in a period of whole days in the time zone of the space; the last day still counts.
+ * An empty or unreadable date leaves that side of the period open.
+ */
+export const getStoryblokPeriodStatus = (
+	start: string | null | undefined,
+	end: string | null | undefined,
+	todayMs: number,
+): StoryblokPeriodStatus => {
+	const toDay = (date: string | null | undefined) => {
+		const dateObject = date ? toDateObject(date, defaultLanguage) : undefined;
+
+		return dateObject?.isValid ? dateObject.startOf('day') : undefined;
+	};
+	const today = DateTime.fromMillis(todayMs, { zone: STORYBLOK_SPACE_TIMEZONE }).startOf('day');
+	const startDay = toDay(start);
+	const endDay = toDay(end);
+	if (startDay && today < startDay) {
+		return 'upcoming';
+	}
+
+	return endDay && today > endDay ? 'past' : 'current';
+};
+
 /** How long someone has volunteered, in full years, or in months during the first year. Nothing before a full month. */
 export const getVolunteeringStat = (
 	parts: VolunteerDurationParts | null,
@@ -347,6 +374,9 @@ export const createWebsiteCirclePath = (circleCode: string, language: string, cu
 
 export const createWebsitePeoplePath = (language: string, currency: WebsiteCurrency) =>
 	createWebsitePath(language, currency, WEBSITE_PEOPLE_PATH_SEGMENT);
+
+export const createWebsiteVolunteerOpeningLink = (slug: string, language: string, currency: WebsiteCurrency) =>
+	createWebsitePath(language, currency, WEBSITE_VOLUNTEER_OPENINGS_PATH, slug);
 
 export const resolveStoryblokLink = (
 	link: StoryblokMultilink | undefined,

@@ -835,6 +835,7 @@ export interface Page {
     | LocalPartnerGrid
     | PeoplePill
     | SelectionFunnel
+    | VolunteerOpportunityGrid
   )[];
   communityEnabled?: boolean;
   communityContributors?: CommunityContributorGroup[];
@@ -1465,6 +1466,34 @@ export interface VideoText {
   [k: string]: unknown;
 }
 
+export interface VolunteerOpportunity {
+  title: string;
+  text?: StoryblokRichTextDoc;
+  circle?: number | string;
+  directColleague?: ISbStoryData<Person> | string;
+  onboardingCircle?: number | string;
+  contactPerson?: ISbStoryData<Person> | string;
+  timeCommitment?: number | string;
+  postingStart?: string;
+  postingEnd?: string;
+  faq?: (ISbStoryData<Faq> | string)[];
+  component: "volunteerOpportunity";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
+export interface VolunteerOpportunityGrid {
+  title?: string;
+  smallCards?: boolean;
+  marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  component: "volunteerOpportunityGrid";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
 export type ContentType =
   | ActionButton
   | Article
@@ -1489,4 +1518,5 @@ export type ContentType =
   | ProgramOverview
   | ReferenceArticle
   | Study
-  | Tag;
+  | Tag
+  | VolunteerOpportunity;

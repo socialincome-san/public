@@ -36,6 +36,7 @@ describe('isExcludedFromSitemap', () => {
 		'contest-test',
 		'person/jane',
 		'person/testa-maria',
+		'volunteering/openings/test-engineer',
 	])('keeps %s', (pathTail) => {
 		expect(isExcludedFromSitemap(pathTail)).toBe(false);
 	});

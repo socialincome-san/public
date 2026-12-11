@@ -1,4 +1,4 @@
-import { WEBSITE_PERSON_PATH_SEGMENT } from '@/lib/storyblok/storyblok-paths';
+import { WEBSITE_PERSON_PATH_SEGMENT, WEBSITE_VOLUNTEER_OPENINGS_PATH } from '@/lib/storyblok/storyblok-paths';
 
 /**
  * Pages that stay published but are never listed in sitemap.xml, in any language or currency. Paths are matched
@@ -35,8 +35,9 @@ export const isExcludedFromSitemap = (pathTail: string): boolean => {
 		return true;
 	}
 
-	// Person pages are always listed: a name such as "Testa" is not a test page.
-	if (firstSegment === WEBSITE_PERSON_PATH_SEGMENT) {
+	// Person pages and openings are always listed: a name such as "Testa" or a role such as "Test Engineer" is not a
+	// test page.
+	if (firstSegment === WEBSITE_PERSON_PATH_SEGMENT || segments.join('/').startsWith(`${WEBSITE_VOLUNTEER_OPENINGS_PATH}/`)) {
 		return false;
 	}
 

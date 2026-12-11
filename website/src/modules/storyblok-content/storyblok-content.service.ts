@@ -12,6 +12,7 @@ import type {
 	Person,
 	Program,
 	Tag,
+	VolunteerOpportunity,
 } from '@/generated/storyblok/types/109655/storyblok-components';
 import { fetchStoryblokCampaignGlobals } from '@/integrations/storyblok/storyblok-campaign.integration';
 import {
@@ -35,6 +36,8 @@ import {
 	getJournalTagStoryPath,
 	getPersonStoryPath,
 	getProgramStoryPath,
+	getVolunteerOpportunitySlugFromStoryblokSlug,
+	getVolunteerOpportunityStoryPath,
 	getWebsitePathTailFromStoryblokSlug,
 	isFolderOverviewStoryblokSlug,
 	normalizeStoryblokSlug,
@@ -44,6 +47,7 @@ import {
 	STORYBLOK_FOCUSES_FOLDER,
 	STORYBLOK_LOCAL_PARTNERS_FOLDER,
 	STORYBLOK_PAGES_FOLDER,
+	STORYBLOK_VOLUNTEER_OPPORTUNITIES_FOLDER,
 } from '@/lib/storyblok/storyblok-paths';
 import {
 	COUNTRY_RELATIONS,
@@ -68,6 +72,7 @@ const CONTENT_TYPE = {
 	localPartner: 'Local Partner',
 	person: 'person',
 	tag: 'tag',
+	volunteerOpportunity: 'volunteerOpportunity',
 } as const;
 const DEFAULT_PAGE_SIZE = 50;
 const CONTENT_FIELD = 'content';
@@ -82,6 +87,7 @@ const PRIMARY_ROLES_DATASOURCE = 'primaryroles';
 const CIRCLES_DATASOURCE = 'circles';
 const WORK_STYLES_DATASOURCE = 'work-style';
 const CONTRIBUTION_AREAS_DATASOURCE = 'contribution-areas';
+const ROUTABLE_FOLDERS = [STORYBLOK_PAGES_FOLDER, STORYBLOK_VOLUNTEER_OPPORTUNITIES_FOLDER];
 
 const JOURNAL_TEASER_LIMIT = 3;
 
@@ -290,27 +296,12 @@ export const getOverviewArticleTypes = async (language: string): Promise<Result<
 	return result.success ? result : resultOk([]);
 };
 
-export const getPublishedPageLinks = async (): Promise<Result<StoryblokPublishedLink[]>> => {
-	const result = await fetchStoryblokLinks<unknown>({
-		version: 'published',
-		starts_with: `${STORYBLOK_PAGES_FOLDER}/`,
-	});
-	if (!result.success) {
-		return resultFail('Could not fetch Storyblok page links');
-	}
-
-	return resultOk(toPublishedLinks(result.data));
-};
+export const getPublishedPageLinks = async (): Promise<Result<StoryblokPublishedLink[]>> =>
+	fetchRoutableLinks((startsWith) => fetchStoryblokLinks<unknown>({ version: 'published', starts_with: startsWith }));
 
 /** For the proxy, which runs outside the cached render and must see pages published since the deployment. */
-export const getLatestPublishedPageLinks = async (): Promise<Result<StoryblokPublishedLink[]>> => {
-	const result = await fetchLatestPublishedStoryblokLinks<unknown>({ starts_with: `${STORYBLOK_PAGES_FOLDER}/` });
-	if (!result.success) {
-		return resultFail('Could not fetch Storyblok page links');
-	}
-
-	return resultOk(toPublishedLinks(result.data));
-};
+export const getLatestPublishedPageLinks = async (): Promise<Result<StoryblokPublishedLink[]>> =>
+	fetchRoutableLinks((startsWith) => fetchLatestPublishedStoryblokLinks<unknown>({ starts_with: startsWith }));
 
 /** Fails for folders whose path has a page, such as pages/programs with its overview page. */
 export const getPagelessFolderName = async (folderPath: string, language: string): Promise<Result<string>> => {
@@ -481,6 +472,57 @@ export const getCampaignGlobals = async (language: string): Promise<Result<ISbSt
 
 export const getPerson = async (slug: string, language: string): Promise<Result<ISbStoryData<Person>>> =>
 	fetchTypedStoryWithFallback<ISbStoryData<Person>>(getPersonStoryPath(slug), language);
+
+const fetchVolunteerOpportunities = async (language: string) =>
+	fetchStoryblokStories<ISbStoryData<VolunteerOpportunity>>({
+		...(await getStoryParams(language)),
+		content_type: CONTENT_TYPE.volunteerOpportunity,
+		starts_with: `${STORYBLOK_VOLUNTEER_OPPORTUNITIES_FOLDER}/`,
+		sort_by: 'position:asc',
+	});
+
+/** The openings that have a page, in the order of the folder in Storyblok, which editors sort by hand. */
+export const getVolunteerOpportunities = async (language: string): Promise<Result<ISbStoryData<VolunteerOpportunity>[]>> => {
+	// A page exists for what is published in the default language, whatever the state of its translations
+	const result = await fetchVolunteerOpportunities(defaultLanguage);
+	if (!result.success) {
+		return resultFail('Could not fetch volunteer opportunities');
+	}
+	const opportunities = result.data.filter(
+		(story) => getVolunteerOpportunitySlugFromStoryblokSlug(story.full_slug) !== undefined,
+	);
+	if (language === defaultLanguage) {
+		return resultOk(opportunities);
+	}
+
+	const translatedResult = await fetchVolunteerOpportunities(language);
+	if (!translatedResult.success) {
+		return resultFail('Could not fetch volunteer opportunities');
+	}
+	const translations = new Map(translatedResult.data.map((story) => [story.uuid, story]));
+
+	return resultOk(opportunities.map((story) => translations.get(story.uuid) ?? story));
+};
+
+export const getVolunteerOpportunity = async (
+	slug: string,
+	language: string,
+): Promise<Result<ISbStoryData<VolunteerOpportunity>>> => {
+	const storyPath = getVolunteerOpportunityStoryPath(slug);
+	// A decoded route segment can hold a slash, which would reach a story in a subfolder
+	if (getVolunteerOpportunitySlugFromStoryblokSlug(storyPath) !== slug) {
+		return resultFail('Volunteer opportunity not found', 404);
+	}
+	const result = await fetchStoryWithLanguageFallback<unknown>(storyPath, language);
+	if (!result.success) {
+		return result;
+	}
+
+	// Any story saved in the folder has a published link, but only an opening has a page
+	return isVolunteerOpportunityStory(result.data)
+		? resultOk(result.data)
+		: resultFail('Volunteer opportunity not found', 404);
+};
 
 export const getArticlesByTag = async (tagId: string, language: string): Promise<Result<ISbStoryData<ResolvedArticle>[]>> =>
 	fetchResolvedArticles(language, articleByTagsFilter(tagId));
@@ -764,6 +806,9 @@ const isStoryWithComponent = (story: unknown, component: string): story is ISbSt
 	typeof story.content.component === 'string' &&
 	story.content.component.toLowerCase() === component.toLowerCase();
 
+const isVolunteerOpportunityStory = (story: unknown): story is ISbStoryData<VolunteerOpportunity> =>
+	isStoryWithComponent(story, CONTENT_TYPE.volunteerOpportunity);
+
 const isCountryStory = (story: unknown): story is ISbStoryData<Country> => isStoryWithComponent(story, CONTENT_TYPE.country);
 
 const isCampaignStory = (story: unknown): story is ISbStoryData<Campaign> =>
@@ -802,6 +847,22 @@ const toPublishedLinks = (values: unknown[]): StoryblokPublishedLink[] =>
 
 		return { ...link, alternates: Array.isArray(alternates) ? alternates.filter(isPublishedLinkAlternate) : undefined };
 	});
+
+// One failed folder fails the whole list: a partial list would answer 404 for the pages it lacks
+const fetchRoutableLinks = async (
+	fetchLinks: (startsWith: string) => Promise<Result<unknown[]>>,
+): Promise<Result<StoryblokPublishedLink[]>> => {
+	const results = await Promise.all(ROUTABLE_FOLDERS.map((folder) => fetchLinks(`${folder}/`)));
+	const links: unknown[] = [];
+	for (const result of results) {
+		if (!result.success) {
+			return resultFail('Could not fetch Storyblok page links');
+		}
+		links.push(...result.data);
+	}
+
+	return resultOk(toPublishedLinks(links));
+};
 
 const uniqueTrimmed = (values: string[]): string[] => [...new Set(values.map((value) => value.trim()).filter(Boolean))];
 
