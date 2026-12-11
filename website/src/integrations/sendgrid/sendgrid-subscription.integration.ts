@@ -37,7 +37,9 @@ export const searchSendgridNewsletterContact = async (email: string): Promise<Re
 	}
 };
 
-export const upsertSendgridNewsletterSubscription = async (input: SendgridNewsletterUpsertInput): Promise<Result<void>> => {
+export const upsertSendgridNewsletterSubscription = async (
+	input: SendgridNewsletterUpsertInput,
+): Promise<Result<{ isNewContact: boolean }>> => {
 	const configResult = getSendgridConfig();
 	if (!configResult.success) {
 		return resultFail(configResult.error);
@@ -65,7 +67,7 @@ export const upsertSendgridNewsletterSubscription = async (input: SendgridNewsle
 			await addSuppression(configResult.data, input.email);
 		}
 
-		return resultOk(undefined);
+		return resultOk({ isNewContact: !contact });
 	} catch (error) {
 		console.error('Could not update SendGrid newsletter subscription', { email: input.email, error });
 

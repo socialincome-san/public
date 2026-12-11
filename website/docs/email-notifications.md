@@ -15,22 +15,22 @@ and only repeats it where needed; read both together.
 Legend: 🟢 live · 🟠 switched off · 🔵 open PR or planned · ❓ to
 confirm with the team (lives outside the repository).
 
-| Email                                 | Trigger                                                                                                                                                                   | Receiver                                                   | Sent from                                                                                                                                                                                      | Logged in `sent_email`                     | Languages                                                               | State                                                               |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Monthly summary                       | Vercel cron, 1st of month 08:00 (`src/app/api/v1/monthly-summary/route.ts`)                                                                                               | Staff, `MONTHLY_SUMMARY_RECIPIENTS`                        | `sendMail` → SendGrid dynamic template (ID in env), text fallback built in code                                                                                                                | Yes, text fallback only; dedupe by subject | en                                                                      | 🟢                                                                  |
-| Campaign edited                       | Contributor edits own campaign in the dashboard (`campaign-edit.service.ts`)                                                                                              | Staff, `CAMPAIGN_EDIT_NOTIFICATION_RECIPIENTS`             | `sendMail`, plain text                                                                                                                                                                         | Yes                                        | en                                                                      | 🔵 PR [#3444](https://github.com/socialincome-san/public/pull/3444) |
-| Campaign created                      | —                                                                                                                                                                         | —                                                          | No email exists; staff learn about new campaigns elsewhere ❓                                                                                                                                  | —                                          | —                                                                       | missing                                                             |
-| Donation certificate ready            | Vercel cron, daily in January (`/api/v1/donation-certificates/annual-email`)                                                                                              | Contributors with a certificate for last year              | `sendMail`, plain text                                                                                                                                                                         | Yes; dedupe by recipient + subject         | en                                                                      | 🔵 PR [#3346](https://github.com/socialincome-san/public/pull/3346) |
-| Magic login link                      | Login form in the browser (`src/components/login/send-magic-login-link.ts`)                                                                                               | Contributors, portal and partner users                     | Firebase Auth client SDK `sendSignInLinkToEmail`, Firebase Console template ❓                                                                                                                 | No                                         | Firebase default copy ❓                                                | 🟢; branded version planned in #3144                                |
-| Welcome series 1–4                    | SendGrid Automations "Welcome Series (EN/DE/FR)", entered once via segments "Welcome Automation EN/DE/FR": `contributor = 'no'`, language, created after June/August 2024 | New newsletter contacts that are not marked as contributor | SendGrid Marketing, sender Aurélie, day 0, 4, 8, 12, suppression group "Welcome Emails", category `welcome`. Repo HTML in `website/emails/transactional/welcome-*` is a copy (in sync unknown) | No                                         | de, en, fr (no Italian automation, although `welcome-*-it.html` exists) | 🟠 all three paused on purpose since 24 Nov 2026, see below         |
-| Donor welcome series                  | SendGrid Automation "Donor Welcome Series", entry segment matches one test address                                                                                        | Contributors (planned)                                     | SendGrid Marketing; day 0, 2, 5, 31: "Your donation is already on its way", "Five principles, one honest model", "There is never just one route out of poverty", "If not now, when?"           | No                                         | en                                                                      | SendGrid draft, now `donor-welcome-1..4` in the code, not sent yet  |
-| First payout confirmation             | Legacy Firebase cron on the 16th (not in this repository any more)                                                                                                        | Contributors, about one month after the first donation     | SendGrid dynamic templates "First payout email (de/en)", last edited April 2024; HTML in `website/emails/transactional/payout-email-*` (de, en, fr, it)                                        | No                                         | de, en in SendGrid                                                      | 🟠 per #3356 and #1574                                              |
-| Fundraiser start / end / thanks       | Unknown; no code references them                                                                                                                                          | Campaign creators or donors ❓                             | SendGrid dynamic templates "Fundraiser start (en)", "Fundraiser end (en)", "Fundraiser thanks for donation (en)", created Nov–Dec 2024                                                         | No                                         | en                                                                      | ❓ probably unused                                                  |
-| Monthly newsletter                    | Person, manual Single Send                                                                                                                                                | Newsletter list minus suppression group                    | SendGrid Marketing; archive in `website/emails/newsletter`, built with the `monthly-newsletter` skill                                                                                          | No (SendGrid stats only)                   | en                                                                      | 🟢                                                                  |
-| Campaign news                         | —                                                                                                                                                                         | Followers of a campaign                                    | Only the campaign ID is stored in the SendGrid custom field `campaign_news` (`sendgrid-subscription.integration.ts`); nothing sends yet                                                        | —                                          | —                                                                       | 🔵 #1026                                                            |
-| Stripe payment receipt                | Successful card payment                                                                                                                                                   | Contributors paying by card                                | Stripe itself, if "Email customers about successful payments" is on. The code sets no `receipt_email` and sends no receipt of its own                                                          | No (Stripe dashboard only)                 | Stripe's locale handling ❓                                             | ❓                                                                  |
-| Stripe failed payment / card expiring | Subscription payment fails or card expires                                                                                                                                | Contributors with a monthly donation                       | Stripe Billing customer emails, if enabled. The webhook handles `charge.failed` but sends nothing                                                                                              | No                                         | ❓                                                                      | ❓                                                                  |
-| Simple template                       | —                                                                                                                                                                         | —                                                          | `website/emails/transactional/simple-template.html`, generic letter layout with placeholders, not used by code                                                                                 | —                                          | en                                                                      | draft                                                               |
+| Email                                 | Trigger                                                                                                                                                                   | Receiver                                                   | Sent from                                                                                                                                                                            | Logged in `sent_email`                     | Languages                          | State                                                                                                           |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ | ---------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Monthly summary                       | Vercel cron, 1st of month 08:00 (`src/app/api/v1/monthly-summary/route.ts`)                                                                                               | Staff, `MONTHLY_SUMMARY_RECIPIENTS`                        | `sendMail` → SendGrid dynamic template (ID in env), text fallback built in code                                                                                                      | Yes, text fallback only; dedupe by subject | en                                 | 🟢                                                                                                              |
+| Campaign edited                       | Contributor edits own campaign in the dashboard (`campaign-edit.service.ts`)                                                                                              | Staff, `CAMPAIGN_EDIT_NOTIFICATION_RECIPIENTS`             | `sendMail`, plain text                                                                                                                                                               | Yes                                        | en                                 | 🔵 PR [#3444](https://github.com/socialincome-san/public/pull/3444)                                             |
+| Campaign created                      | —                                                                                                                                                                         | —                                                          | No email exists; staff learn about new campaigns elsewhere ❓                                                                                                                        | —                                          | —                                  | missing                                                                                                         |
+| Donation certificate ready            | Vercel cron, daily in January (`/api/v1/donation-certificates/annual-email`)                                                                                              | Contributors with a certificate for last year              | `sendMail`, plain text                                                                                                                                                               | Yes; dedupe by recipient + subject         | en                                 | 🔵 PR [#3346](https://github.com/socialincome-san/public/pull/3346)                                             |
+| Magic login link                      | Login form in the browser (`src/components/login/send-magic-login-link.ts`)                                                                                               | Contributors, portal and partner users                     | Firebase Auth client SDK `sendSignInLinkToEmail`, Firebase Console template ❓                                                                                                       | No                                         | Firebase default copy ❓           | 🟢; branded version planned in #3144                                                                            |
+| Welcome series 1–4                    | SendGrid Automations "Welcome Series (EN/DE/FR)", entered once via segments "Welcome Automation EN/DE/FR": `contributor = 'no'`, language, created after June/August 2024 | New newsletter contacts that are not marked as contributor | SendGrid Marketing, sender Aurélie, day 0, 4, 8, 12, suppression group "Welcome Emails", category `welcome`                                                                          | No                                         | de, en, fr (no Italian automation) | 🟠 paused since 24 Nov 2026, replaced by `newsletter-welcome-1..4` in the code (3.6); to be deleted in SendGrid |
+| Donor welcome series                  | SendGrid Automation "Donor Welcome Series", entry segment matches one test address                                                                                        | Contributors (planned)                                     | SendGrid Marketing; day 0, 2, 5, 31: "Your donation is already on its way", "Five principles, one honest model", "There is never just one route out of poverty", "If not now, when?" | No                                         | en                                 | SendGrid draft, replaced by `donor-welcome-1..4` in the code (3.6); to be deleted in SendGrid                   |
+| First payout confirmation             | Legacy Firebase cron on the 16th (not in this repository any more)                                                                                                        | Contributors, about one month after the first donation     | SendGrid dynamic templates "First payout email (de/en)", last edited April 2024; HTML in `website/emails/transactional/payout-email-*` (de, en, fr, it)                              | No                                         | de, en in SendGrid                 | 🟠 per #3356 and #1574                                                                                          |
+| Fundraiser start / end / thanks       | Unknown; no code references them                                                                                                                                          | Campaign creators or donors ❓                             | SendGrid dynamic templates "Fundraiser start (en)", "Fundraiser end (en)", "Fundraiser thanks for donation (en)", created Nov–Dec 2024                                               | No                                         | en                                 | ❓ probably unused                                                                                              |
+| Monthly newsletter                    | Person, manual Single Send                                                                                                                                                | Newsletter list minus suppression group                    | SendGrid Marketing; archive in `website/emails/newsletter`, built with the `monthly-newsletter` skill                                                                                | No (SendGrid stats only)                   | en                                 | 🟢                                                                                                              |
+| Campaign news                         | —                                                                                                                                                                         | Followers of a campaign                                    | Only the campaign ID is stored in the SendGrid custom field `campaign_news` (`sendgrid-subscription.integration.ts`); nothing sends yet                                              | —                                          | —                                  | 🔵 #1026                                                                                                        |
+| Stripe payment receipt                | Successful card payment                                                                                                                                                   | Contributors paying by card                                | Stripe itself, if "Email customers about successful payments" is on. The code sets no `receipt_email` and sends no receipt of its own                                                | No (Stripe dashboard only)                 | Stripe's locale handling ❓        | ❓                                                                                                              |
+| Stripe failed payment / card expiring | Subscription payment fails or card expires                                                                                                                                | Contributors with a monthly donation                       | Stripe Billing customer emails, if enabled. The webhook handles `charge.failed` but sends nothing                                                                                    | No                                         | ❓                                 | ❓                                                                                                              |
+| Simple template                       | —                                                                                                                                                                         | —                                                          | `website/emails/transactional/simple-template.html`, generic letter layout with placeholders, not used by code                                                                       | —                                          | en                                 | draft                                                                                                           |
 
 Related, but not email:
 
@@ -46,7 +46,9 @@ Related, but not email:
   only the dashboard profile sets. So contributors who sign up through
   the donation wizard or bank transfer get the series meant for
   non-contributors. Donors received emails asking them to donate, which
-  is why Sandino paused all three automations on 24 November 2026.
+  is why Sandino paused all three automations on 24 November 2026. Both
+  series now run from the code (3.6), which reads our own contributions
+  and ignores the `contributor` field.
 
 ### SendGrid setup (read via API, 18 November 2026)
 
@@ -185,16 +187,16 @@ Extend `SentEmail` (`src/lib/database/schema.prisma`) instead of adding
 a second table, so the admin page and seeds keep working. New nullable
 columns, backwards compatible:
 
-| Column                                        | Purpose                                                                                                                                                     |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`                                        | registry key; null for legacy rows                                                                                                                          |
-| `category`, `locale`, `signerKey`             | what was sent and how                                                                                                                                       |
-| `status`                                      | `queued` · `sent` · `failed` · `deferred` · `delivered` · `opened` · `bounced` · `dropped` · `spam_reported`; `scheduled` and `skipped` come with sequences |
-| `scheduledFor`                                | turns a row into an outbox entry for sequences and retries                                                                                                  |
-| `providerMessageId`                           | SendGrid `X-Message-Id`, to find the email in SendGrid; set once SendGrid accepted it                                                                       |
-| `idempotencyKey` (unique)                     | replaces subject-based dedupe                                                                                                                               |
-| `campaignId`, `contributionId`, …             | related entity, so the campaign view can query by foreign key                                                                                               |
-| `bodyHtml`, `errorMessage`, `statusUpdatedAt` | preview and troubleshooting                                                                                                                                 |
+| Column                                        | Purpose                                                                                                                                                                                                                              |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`                                        | registry key; null for legacy rows                                                                                                                                                                                                   |
+| `category`, `locale`, `signerKey`             | what was sent and how                                                                                                                                                                                                                |
+| `status`                                      | `queued` · `sent` · `failed` · `deferred` · `delivered` · `opened` · `bounced` · `dropped` · `spam_reported`; `scheduled` (planned, not sent yet) and `skipped` (no longer applies, with the reason in `errorMessage`) for sequences |
+| `scheduledFor`, `attempts`, `data`            | turn a row into an outbox entry: when it is due (after a failure: when to retry), how often it failed, and what the template needs that the contact does not hold (the first name of a subscriber)                                   |
+| `providerMessageId`                           | SendGrid `X-Message-Id`, to find the email in SendGrid; set once SendGrid accepted it                                                                                                                                                |
+| `idempotencyKey` (unique)                     | replaces subject-based dedupe                                                                                                                                                                                                        |
+| `campaignId`, `contributionId`, …             | related entity, so the campaign view can query by foreign key                                                                                                                                                                        |
+| `bodyHtml`, `errorMessage`, `statusUpdatedAt` | preview and troubleshooting                                                                                                                                                                                                          |
 
 Delivery is at least once. The idempotency key stops a second send once
 the row has a provider message ID or is sent or further along, and while
@@ -249,14 +251,60 @@ SendGrid would leave the unsubscribe links empty. There is no
 
 ### 3.6 Sequences
 
-A sequence is a list of `{ type, delay, condition }` (for example
-welcome 1 on day 0, welcome 2 on day 3). Enrolling writes `scheduled`
-rows with `scheduledFor`; a Vercel cron
-(`/api/v1/notifications/dispatch`, every 15 minutes, scheduler auth)
-sends due rows, re-checks the condition and the person's preferences at
-send time, and marks rows `skipped` when they no longer apply (e.g. skip
-"become a monthly donor" for monthly donors). Same cron retries `failed`
-rows with backoff.
+Built (`src/modules/mail/mail-sequences.service.ts`). A sequence is a
+list of `{ type, delayMinutes, condition }` in `mail.types.ts`:
+
+| Sequence             | Steps                         | Condition         | Starts                                                                 |
+| -------------------- | ----------------------------- | ----------------- | ---------------------------------------------------------------------- |
+| `newsletter-welcome` | day 0, 4, 8, 12               | `has-not-donated` | `subscribeToNewsletter`, when the address is new in SendGrid           |
+| `donor-welcome`      | 30 minutes, then day 2, 5, 31 | `has-donated`     | first successful contribution: Stripe charge webhook, bank file import |
+
+`has-not-donated` means no pending or succeeded contribution under the
+address, `has-donated` at least one succeeded. Both read our
+contributions by the contact's email address, never the SendGrid
+`contributor` field.
+
+`enrollInSequence` checks the condition of the first step and writes one
+`scheduled` row per step, with `scheduledFor`, an empty subject and body
+and the idempotency key `sequence:<type>:<address>`. The key makes a
+series start once per address, ever. A row holds the language and first
+name of a subscriber, a contributor's come from the contact when the
+email is sent.
+
+Who gets which series:
+
+- A subscriber who has not donated gets the newsletter series. A first
+  donation skips what is left of it and starts the donor series.
+- A donor's first successful contribution starts the donor series. The
+  30 minutes let the onboarding step store the language and first name.
+- Someone who chooses a bank transfer gets nothing until the payment
+  arrives: the pending contribution blocks the newsletter series, and
+  the import of the payment starts the donor series. Never paid, no
+  series.
+- A Stripe event on a charge older than 14 days starts nothing, so an
+  edit in the Stripe dashboard does not welcome an old donor.
+  Contributions added in the portal start nothing either.
+- Nobody was enrolled for the time the automations were paused (24
+  November 2026 until the release). See open question 13.
+
+A Vercel cron (`/api/v1/notifications/dispatch`, every 15 minutes,
+scheduler auth) takes up to 50 due rows and for each:
+
+1. re-checks the condition. If it no longer holds, the row and the rest
+   of the series become `skipped` with the reason;
+2. asks SendGrid whether the address is unsubscribed from the group of
+   the type (`GET /v3/asm/suppressions/{email}`). If so, the row and the
+   rest of the series become `skipped`. The email is sent anyway when
+   the check itself fails, because SendGrid drops a suppressed email on
+   its side;
+3. renders the email in the contact's current language and sends it;
+4. on a failure sets `failed`, counts the attempt and moves
+   `scheduledFor` by 15 minutes times 2 to the power of the attempts.
+   After 5 attempts the row stays `failed` and a Slack alert goes out.
+
+The cron only picks up rows with `scheduledFor`, so it does not resend
+failed emails of other types. A row that stayed `queued` for more than
+15 minutes (the function died mid-send) is picked up again.
 
 ### 3.7 Visibility in the portal
 
@@ -265,8 +313,10 @@ rows with backoff.
   send today, with trigger, audience, languages, sent count, problems in
   the last 30 days and last sent date. The detail page shows a preview
   with sample data, the receivers and the log of that type; for SendGrid
-  automations it reads status and steps live from SendGrid. Scheduled
-  sends of sequences will appear there too.
+  automations it reads status and steps live from SendGrid. Planned
+  emails of a sequence show in the log as `scheduled` with their planned
+  time, skipped ones as `skipped` with the reason. Neither counts as
+  sent.
 - `/portal/admin/sent-mails`: columns for type, category, language,
   status; filters by type, status and date; preview on row click; link
   to the contact.
@@ -318,7 +368,16 @@ first pull request (only staff types so far; the per-type receiver
 variables stay until a settings page replaces them). Certificate ready
 (#3346) moves onto the new path when that PR is rebased. Step 4 has
 started: receivers with a language, the letter layout and the first
-welcome email (see 3.5); the staff emails stay plain text for now.
+welcome email (see 3.5); the staff emails stay plain text for now. Of
+step 8 the sequences, the dispatch cron and both welcome series are
+built (3.6); preferences and the campaign emails are not.
+
+To do in SendGrid in the release that turns the series on (Sandino or
+Kevin): delete the three paused automations "Welcome Series (EN/DE/FR)",
+the draft "Donor Welcome Series" and the segments "Welcome Automation
+EN/DE/FR". Then remove the two catalog entries `welcome-series` and
+`donor-welcome-series` from `otherEmails` in `mail.types.ts`. The
+unsubscribe group "Welcome Emails" stays, the code sends through it.
 
 1. **Foundation with the existing emails.** Registry,
    `sendNotification`, `SentEmail` columns, idempotency key. Move
@@ -388,3 +447,15 @@ off in the same release and delete its HTML from
 12. **HTML in the log:** each sent email keeps about 10 KB of HTML in
     `body_html`, so the welcome series alone adds about 40 KB per
     subscriber. How long do we keep it before clearing it to `null`?
+13. **Backfill:** people who subscribed or first donated while the
+    automations were paused (since 24 November 2026) got no welcome
+    series and are not enrolled by the release. Enroll them once with a
+    script, or leave them out?
+14. **Newsletter toggle and the welcome series:** turning the newsletter
+    off in the dashboard unsubscribes from the group "Monthly
+    Newsletter" only. The welcome series stops through the unsubscribe
+    link in its own emails (group "Welcome Emails"). Should the toggle
+    stop both?
+15. **Footer signup language:** the footer form sends `de` or `en` only,
+    so a French or Italian visitor gets the newsletter series in
+    English.

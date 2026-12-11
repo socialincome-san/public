@@ -1,7 +1,7 @@
 import { ContributionStatus } from '@/generated/prisma/enums';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { sendSlackAlert } from '@/lib/utils/slack-alert';
-import { hasContributionsByEmail } from '@/modules/contributions/contribution.service';
+import { hasContributionsByEmail, hasSucceededContributionsBefore } from '@/modules/contributions/contribution.service';
 import * as mailRepository from './mail.repository';
 import { scheduledEmailDataSchema } from './mail.schemas';
 import { sendScheduledNotification } from './mail.service';
@@ -62,6 +62,23 @@ export const enrollInSequence = async (
 
 		return resultFail('Could not enroll in sequence');
 	}
+};
+
+// The donor series welcomes someone after their first successful donation, so nobody who has given
+// before gets it for a later one.
+export const enrollFirstTimeDonor = async (
+	contributor: { id: string; contactId: string },
+	contributionCreatedAt: Date,
+): Promise<Result<{ scheduled: number }>> => {
+	const earlierResult = await hasSucceededContributionsBefore(contributor.id, contributionCreatedAt);
+	if (!earlierResult.success) {
+		return resultFail(earlierResult.error);
+	}
+	if (earlierResult.data) {
+		return resultOk({ scheduled: 0 });
+	}
+
+	return enrollInSequence('donor-welcome', { contactId: contributor.contactId });
 };
 
 // Sends what is due, skips what no longer applies and retries what failed. Safe to run in parallel:

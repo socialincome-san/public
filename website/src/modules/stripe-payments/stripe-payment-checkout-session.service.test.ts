@@ -13,6 +13,7 @@ import {
 	findContributorByStripeCustomerOrEmail,
 	getOrCreateContributorWithFirebaseAuth,
 } from '@/modules/contributors/contributor.service';
+import { enrollFirstTimeDonor } from '@/modules/mail/mail-sequences.service';
 import { syncStripeSubscription } from '@/modules/subscriptions/subscription.service';
 import { handleWebhookEvent } from './stripe-payment.service';
 
@@ -71,6 +72,10 @@ jest.mock('@/modules/contributions/contribution.service', () => ({
 	upsertFromStripeEvent: jest.fn(),
 }));
 
+jest.mock('@/modules/mail/mail-sequences.service', () => ({
+	enrollFirstTimeDonor: jest.fn(),
+}));
+
 jest.mock('@/modules/program-access/program-access.service', () => ({
 	getAccessiblePrograms: jest.fn(),
 }));
@@ -92,6 +97,7 @@ const mockFindContributorByStripeCustomerOrEmail: jest.Mock = jest.mocked(findCo
 const mockGetFallbackCampaign: jest.Mock = jest.mocked(getFallbackCampaign);
 const mockSyncStripeSubscription: jest.Mock = jest.mocked(syncStripeSubscription);
 const mockUpsertFromStripeEvent = jest.mocked(upsertFromStripeEvent);
+const mockEnrollFirstTimeDonor = jest.mocked(enrollFirstTimeDonor);
 
 const oneTimeCharge = {
 	id: 'ch_one_time',
@@ -267,6 +273,66 @@ describe('checkout session ID on Stripe payment events', () => {
 			paymentIntentId: 'pi_one_time',
 			balanceTransactionId: 'txn_1',
 			checkoutSessionId: 'cs_one_time',
+		});
+	});
+
+	describe('donor welcome series', () => {
+		const storedContribution = (status: 'succeeded' | 'pending', createdAt: Date) => ({
+			success: true as const,
+			data: {
+				id: 'contribution_1',
+				amount: 50,
+				currency: 'CHF' as const,
+				amountChf: 50,
+				feesChf: 0,
+				status,
+				sourceType: 'individual' as const,
+				contributorId: 'contributor_1',
+				campaignId: 'campaign_1',
+				createdAt,
+				updatedAt: null,
+			},
+		});
+
+		beforeEach(() => {
+			mockResolveStripeCheckoutSessionIdForCharge.mockResolvedValue({ success: true, data: null });
+			mockEnrollFirstTimeDonor.mockResolvedValue({ success: true, data: { scheduled: 4 } });
+		});
+
+		test('is planned after a charge that just succeeded', async () => {
+			const paidAt = new Date(Date.now() - 60 * 1000);
+			mockUpsertFromStripeEvent.mockResolvedValue(storedContribution('succeeded', paidAt));
+
+			expect(await handleChargeSucceeded(oneTimeCharge)).toEqual(written);
+			expect(mockEnrollFirstTimeDonor).toHaveBeenCalledWith({ id: 'contributor_1' }, paidAt);
+		});
+
+		test('is not planned while the charge is pending', async () => {
+			mockUpsertFromStripeEvent.mockResolvedValue(storedContribution('pending', new Date()));
+
+			expect(await handleChargeSucceeded(oneTimeCharge)).toEqual(written);
+			expect(mockEnrollFirstTimeDonor).not.toHaveBeenCalled();
+		});
+
+		test('is not planned for an event on a charge older than two weeks', async () => {
+			const paidAt = new Date(Date.now() - 15 * 24 * 60 * 60 * 1000);
+			mockUpsertFromStripeEvent.mockResolvedValue(storedContribution('succeeded', paidAt));
+
+			expect(await handleChargeSucceeded(oneTimeCharge)).toEqual(written);
+			expect(mockEnrollFirstTimeDonor).not.toHaveBeenCalled();
+		});
+
+		test('does not fail the webhook when it cannot be planned', async () => {
+			const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+			mockUpsertFromStripeEvent.mockResolvedValue(storedContribution('succeeded', new Date()));
+			mockEnrollFirstTimeDonor.mockResolvedValue({ success: false, error: 'Could not enroll in sequence' });
+
+			expect(await handleChargeSucceeded(oneTimeCharge)).toEqual(written);
+			expect(consoleError).toHaveBeenCalledWith('Could not plan the donor welcome series', {
+				contributionId: 'contribution_1',
+				error: 'Could not enroll in sequence',
+			});
+			consoleError.mockRestore();
 		});
 	});
 });

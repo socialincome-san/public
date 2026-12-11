@@ -111,7 +111,7 @@ const buildCatalog = async (): Promise<EmailCatalogEntry[]> => {
 			audience: definition.audience,
 			category: definition.category,
 			languages: [...definition.languages],
-			status: 'status' in definition ? definition.status : ('live' as const),
+			status: 'live' as const,
 			source: 'Code',
 			sentCount: total?._count._all ?? 0,
 			problemCount30Days: problems.find((row) => row.type === key)?._count._all ?? 0,

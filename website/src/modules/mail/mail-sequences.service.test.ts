@@ -1,4 +1,5 @@
 const mockHasContributionsByEmail = jest.fn();
+const mockHasSucceededContributionsBefore = jest.fn();
 const mockSendScheduledNotification = jest.fn();
 const mockSendSlackAlert = jest.fn();
 const mockFindContactIdByEmail = jest.fn();
@@ -10,6 +11,7 @@ const mockUpdateSentEmailsToSkipped = jest.fn();
 
 jest.mock('@/modules/contributions/contribution.service', () => ({
 	hasContributionsByEmail: mockHasContributionsByEmail,
+	hasSucceededContributionsBefore: mockHasSucceededContributionsBefore,
 }));
 
 jest.mock('@/lib/utils/slack-alert', () => ({
@@ -29,7 +31,7 @@ jest.mock('./mail.repository', () => ({
 	updateSentEmailsToSkipped: mockUpdateSentEmailsToSkipped,
 }));
 
-import { dispatchScheduledNotifications, enrollInSequence } from './mail-sequences.service';
+import { dispatchScheduledNotifications, enrollFirstTimeDonor, enrollInSequence } from './mail-sequences.service';
 
 const now = new Date('2026-12-10T12:00:00.000Z');
 const minutesFromNow = (minutes: number) => new Date(now.getTime() + minutes * 60 * 1000);
@@ -155,6 +157,49 @@ describe('mail sequences service', () => {
 			await expect(
 				enrollInSequence('newsletter-welcome', { email: 'lea@example.com', language: 'en', firstName: null }),
 			).resolves.toEqual({ success: false, error: 'Could not count contributions' });
+			expect(mockCreateScheduledSentEmails).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('enrollFirstTimeDonor', () => {
+		const contributor = { id: 'contributor-1', contactId: 'contact-1' };
+		const paidAt = new Date('2026-12-10T11:59:00.000Z');
+
+		beforeEach(() => {
+			mockHasSucceededContributionsBefore.mockResolvedValue({ success: true, data: false });
+			mockHasContributionsByEmail.mockResolvedValue({ success: true, data: true });
+			mockFindContactEmailAndLanguage.mockResolvedValue({ email: 'donor@example.com', language: 'de' });
+		});
+
+		test('plans the donor series after the first successful donation', async () => {
+			await expect(enrollFirstTimeDonor(contributor, paidAt)).resolves.toEqual({
+				success: true,
+				data: { scheduled: 4 },
+			});
+
+			expect(mockHasSucceededContributionsBefore).toHaveBeenCalledWith('contributor-1', paidAt);
+			expect(mockCreateScheduledSentEmails).toHaveBeenCalledWith(
+				expect.arrayContaining([expect.objectContaining({ type: 'donor-welcome-1', contactId: 'contact-1' })]),
+			);
+		});
+
+		test('plans nothing for someone who has donated before', async () => {
+			mockHasSucceededContributionsBefore.mockResolvedValue({ success: true, data: true });
+
+			await expect(enrollFirstTimeDonor(contributor, paidAt)).resolves.toEqual({
+				success: true,
+				data: { scheduled: 0 },
+			});
+			expect(mockCreateScheduledSentEmails).not.toHaveBeenCalled();
+		});
+
+		test('returns an error when the earlier contributions cannot be read', async () => {
+			mockHasSucceededContributionsBefore.mockResolvedValue({ success: false, error: 'Could not count contributions' });
+
+			await expect(enrollFirstTimeDonor(contributor, paidAt)).resolves.toEqual({
+				success: false,
+				error: 'Could not count contributions',
+			});
 			expect(mockCreateScheduledSentEmails).not.toHaveBeenCalled();
 		});
 	});

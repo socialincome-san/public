@@ -54,6 +54,7 @@ import {
 	updateContributorSelf,
 } from '@/modules/contributors/contributor.service';
 import type { ContributorWithContact, StripeContributorData } from '@/modules/contributors/contributor.types';
+import { enrollFirstTimeDonor } from '@/modules/mail/mail-sequences.service';
 import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
 import { subscriptionAmount } from '@/modules/subscriptions/subscription-amount.service';
 import { subscriptionCancellation } from '@/modules/subscriptions/subscription-cancellation.service';
@@ -106,6 +107,8 @@ const stripeWebhookAudit: AuditContext = { actor: { type: 'system', id: 'stripe-
 
 const DONATION_CUSTOM_AMOUNT_MIN = 1;
 const DONATION_CUSTOM_AMOUNT_MAX = 1_000_000;
+// Long enough for a bank debit, which Stripe confirms days after the charge was created.
+const NEW_DONOR_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
 
 export const createPortalProgramDonationCheckout = async (
 	userId: string,
@@ -865,6 +868,20 @@ const processChargeEvent = async (charge: StripeApiCharge): Promise<Result<Strip
 		}
 
 		console.info('Created contribution', { contributionId: contributionResult.data.id });
+
+		const contribution = contributionResult.data;
+		// Events also arrive for old charges, e.g. after an edit in the Stripe dashboard. Their donors are not new.
+		const isRecentCharge = Date.now() - contribution.createdAt.getTime() < NEW_DONOR_WINDOW_MS;
+		if (contribution.status === ContributionStatus.succeeded && isRecentCharge) {
+			const enrollResult = await enrollFirstTimeDonor(contributor, contribution.createdAt);
+			// The donation is stored, so a welcome series that could not be planned does not fail the webhook.
+			if (!enrollResult.success) {
+				console.error('Could not plan the donor welcome series', {
+					contributionId: contribution.id,
+					error: enrollResult.error,
+				});
+			}
+		}
 
 		return resultOk({
 			contributionId: contributionResult.data.id,

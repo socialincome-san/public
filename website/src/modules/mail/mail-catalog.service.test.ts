@@ -52,7 +52,7 @@ describe('mail catalog service', () => {
 			problemCount30Days: 1,
 			lastSentAt: new Date('2026-11-01T10:00:00.000Z'),
 		});
-		expect(entries.find((entry) => entry.key === 'newsletter-welcome-1')).toMatchObject({ status: 'planned' });
+		expect(entries.find((entry) => entry.key === 'newsletter-welcome-1')).toMatchObject({ status: 'live' });
 		expect(entries.find((entry) => entry.key === 'welcome-series')).toMatchObject({ status: 'external' });
 		expect(entries.find((entry) => entry.key === 'donation-thank-you')).toMatchObject({ status: 'planned' });
 	});

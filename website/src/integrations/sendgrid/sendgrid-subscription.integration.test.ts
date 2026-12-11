@@ -64,7 +64,7 @@ describe('sendgrid subscription integration', () => {
 				firstname: 'Ada',
 				status: 'subscribed',
 			}),
-		).resolves.toEqual(resultOk(undefined));
+		).resolves.toEqual(resultOk({ isNewContact: true }));
 		expect(mockRequest).toHaveBeenCalledTimes(3);
 	});
 
@@ -91,7 +91,7 @@ describe('sendgrid subscription integration', () => {
 				status: 'subscribed',
 				campaignId: 'campaign-new',
 			}),
-		).resolves.toEqual(resultOk(undefined));
+		).resolves.toEqual(resultOk({ isNewContact: false }));
 
 		expect(mockRequest).toHaveBeenNthCalledWith(3, {
 			method: 'PUT',
@@ -124,7 +124,7 @@ describe('sendgrid subscription integration', () => {
 				status: 'subscribed',
 				campaignId: 'campaign-123',
 			}),
-		).resolves.toEqual(resultOk(undefined));
+		).resolves.toEqual(resultOk({ isNewContact: false }));
 
 		expect(mockRequest).toHaveBeenCalledTimes(3);
 	});

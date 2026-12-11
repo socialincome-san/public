@@ -62,6 +62,8 @@ jest.mock('@/modules/contributions/contribution.service', () => ({
 	upsertFromStripeEvent: jest.fn(),
 }));
 
+jest.mock('@/modules/mail/mail-sequences.service', () => ({}));
+
 jest.mock('@/modules/program-access/program-access.service', () => ({
 	getAccessiblePrograms: jest.fn(),
 }));

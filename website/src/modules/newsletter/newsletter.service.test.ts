@@ -2,10 +2,15 @@ import { resultFail, resultOk } from '@/lib/result';
 
 const mockSearchSendgridNewsletterContact = jest.fn();
 const mockUpsertSendgridNewsletterSubscription = jest.fn();
+const mockEnrollInSequence = jest.fn();
 
 jest.mock('@/integrations/sendgrid/sendgrid-subscription.integration', () => ({
 	searchSendgridNewsletterContact: mockSearchSendgridNewsletterContact,
 	upsertSendgridNewsletterSubscription: mockUpsertSendgridNewsletterSubscription,
+}));
+
+jest.mock('@/modules/mail/mail-sequences.service', () => ({
+	enrollInSequence: mockEnrollInSequence,
 }));
 
 import { getActiveNewsletterSubscription, subscribeToNewsletter, unsubscribeFromNewsletter } from './newsletter.service';
@@ -13,7 +18,64 @@ import { getActiveNewsletterSubscription, subscribeToNewsletter, unsubscribeFrom
 describe('newsletter service', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
-		mockUpsertSendgridNewsletterSubscription.mockResolvedValue(resultOk(undefined));
+		mockUpsertSendgridNewsletterSubscription.mockResolvedValue(resultOk({ isNewContact: false }));
+		mockEnrollInSequence.mockResolvedValue(resultOk({ scheduled: 4 }));
+	});
+
+	describe('welcome series', () => {
+		const signup = { email: 'ada@example.com', language: 'fr', firstname: 'Ada' } as const;
+
+		test('starts for a contact that is new in SendGrid', async () => {
+			mockUpsertSendgridNewsletterSubscription.mockResolvedValue(resultOk({ isNewContact: true }));
+
+			await expect(subscribeToNewsletter(signup)).resolves.toEqual(resultOk(undefined));
+			expect(mockEnrollInSequence).toHaveBeenCalledWith('newsletter-welcome', {
+				email: 'ada@example.com',
+				language: 'fr',
+				firstName: 'Ada',
+			});
+		});
+
+		test('starts without a first name when the signup has none', async () => {
+			mockUpsertSendgridNewsletterSubscription.mockResolvedValue(resultOk({ isNewContact: true }));
+
+			await subscribeToNewsletter({ email: 'ada@example.com', language: 'en' });
+
+			expect(mockEnrollInSequence).toHaveBeenCalledWith('newsletter-welcome', {
+				email: 'ada@example.com',
+				language: 'en',
+				firstName: null,
+			});
+		});
+
+		test('does not start again for a contact SendGrid already knows', async () => {
+			await subscribeToNewsletter(signup);
+
+			expect(mockEnrollInSequence).not.toHaveBeenCalled();
+		});
+
+		test('does not start when the caller leaves the welcome to the donor series', async () => {
+			mockUpsertSendgridNewsletterSubscription.mockResolvedValue(resultOk({ isNewContact: true }));
+
+			await subscribeToNewsletter(signup, { welcome: false });
+
+			expect(mockEnrollInSequence).not.toHaveBeenCalled();
+		});
+
+		test('does not fail the signup when the series cannot be planned', async () => {
+			jest.spyOn(console, 'error').mockImplementation(() => undefined);
+			mockUpsertSendgridNewsletterSubscription.mockResolvedValue(resultOk({ isNewContact: true }));
+			mockEnrollInSequence.mockResolvedValue(resultFail('Could not enroll in sequence'));
+
+			await expect(subscribeToNewsletter(signup)).resolves.toEqual(resultOk(undefined));
+		});
+
+		test('does not start when the subscription failed', async () => {
+			mockUpsertSendgridNewsletterSubscription.mockResolvedValue(resultFail('Could not update newsletter subscription'));
+
+			await expect(subscribeToNewsletter(signup)).resolves.toEqual(resultFail('Could not update newsletter subscription'));
+			expect(mockEnrollInSequence).not.toHaveBeenCalled();
+		});
 	});
 
 	test('requires an email to read the active subscription', async () => {
