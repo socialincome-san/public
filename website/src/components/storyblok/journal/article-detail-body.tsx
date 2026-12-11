@@ -1,4 +1,5 @@
 import { AfricaMapBlock } from '@/components/content-blocks/africa-map';
+import { CountryReadinessBlock, type CountryReadinessBlok } from '@/components/content-blocks/country-readiness';
 import { PeoplePillBlock } from '@/components/content-blocks/people-pill';
 import { SelectionFunnelBlock } from '@/components/content-blocks/selection-funnel';
 import { DonationForm } from '@/components/donation-wizard/donation-form';
@@ -19,11 +20,14 @@ type Props = {
 	currency: WebsiteCurrency;
 };
 
-const isServerBlok = (blok: unknown): blok is AfricaMap | PeoplePill | SelectionFunnel =>
+const isServerBlok = (blok: unknown): blok is AfricaMap | CountryReadinessBlok | PeoplePill | SelectionFunnel =>
 	typeof blok === 'object' &&
 	blok !== null &&
 	'component' in blok &&
-	(blok.component === 'africaMap' || blok.component === 'peoplePill' || blok.component === 'selectionFunnel') &&
+	(blok.component === 'africaMap' ||
+		blok.component === 'countryReadiness' ||
+		blok.component === 'peoplePill' ||
+		blok.component === 'selectionFunnel') &&
 	'_uid' in blok &&
 	typeof blok._uid === 'string';
 
@@ -38,6 +42,8 @@ export const ArticleDetailBody = async ({ story, slug, lang, currency }: Props) 
 				blok._uid,
 				blok.component === 'africaMap' ? (
 					<AfricaMapBlock key={blok._uid} blok={blok} lang={lang} currency={currency} placement="article" />
+				) : blok.component === 'countryReadiness' ? (
+					<CountryReadinessBlock key={blok._uid} blok={blok} lang={lang} currency={currency} placement="article" />
 				) : blok.component === 'peoplePill' ? (
 					<PeoplePillBlock key={blok._uid} blok={blok} lang={lang} currency={currency} placement="article" />
 				) : (
