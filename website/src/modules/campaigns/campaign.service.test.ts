@@ -30,6 +30,7 @@ import * as campaignRepository from './campaign.repository.read';
 import {
 	getCampaignsForCmsJoin,
 	getCampaignTableEntries,
+	getCampaignTableEntriesForProgram,
 	getPublicCampaignStatsByIds,
 	getPublicCampaignsWithStats,
 } from './campaign.service';
@@ -421,6 +422,30 @@ describe('getCampaignTableEntries', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		setExchangeRates();
+	});
+
+	test('returns only campaigns for the requested accessible program', async () => {
+		mockGetAccessiblePrograms.mockResolvedValue(
+			resultOk([{ programId: 'program-1', programName: 'Program', permission: ProgramPermission.operator }]),
+		);
+		mockFindCampaignTableEntries.mockResolvedValue([
+			{
+				id: 'campaign-1',
+				slug: 'program-campaign',
+				currency: 'CHF',
+				endDate: new Date('2025-07-15T12:00:00.000Z'),
+				goal: null,
+				additionalAmountChf: null,
+				program: { name: 'Program', slug: 'program' },
+				createdAt: new Date('2025-01-01T00:00:00.000Z'),
+				contributions: [{ amountChf: new Decimal(41.2) }],
+			},
+		]);
+
+		const entries = expectSuccess(await getCampaignTableEntriesForProgram('user-1', 'program-1'));
+
+		expect(entries).toEqual([expect.objectContaining({ id: 'campaign-1', programName: 'Program' })]);
+		expect(mockFindCampaignTableEntries).toHaveBeenCalledWith(['program-1']);
 	});
 
 	test('keeps campaigns without a slug', async () => {
