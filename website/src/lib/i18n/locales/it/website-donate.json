@@ -11,6 +11,7 @@
 		"title": "Link di donazione",
 		"description": "Chiedi a qualcuno di restituirti ciò che ti deve sotto forma di donazione a Social Income. Il link apre il modulo di donazione con l'importo già inserito, come donazione unica.",
 		"amount": "Importo",
+		"amount-too-high": "È troppo per un link di rimborso. Il massimo è {currency} {max, number}.",
 		"currency": "Valuta",
 		"name": "Nome (facoltativo)",
 		"name-placeholder": "ad es. Mike",

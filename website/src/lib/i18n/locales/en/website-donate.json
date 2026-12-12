@@ -8,6 +8,7 @@
 		"title": "Donation link",
 		"description": "Ask someone to pay back what they owe you as a donation to Social Income. The link opens the donation form with the amount already set as a one-time donation.",
 		"amount": "Amount",
+		"amount-too-high": "That's too much for a payback link. The maximum is {currency} {max, number}.",
 		"currency": "Currency",
 		"name": "Name (optional)",
 		"name-placeholder": "e.g. Mike",
