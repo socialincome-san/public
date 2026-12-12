@@ -1,0 +1,175 @@
+{
+	"label": "SDG {goal}: {title}",
+	"short": "SDG {goal}",
+	"opens-in-new-tab": "(öffnet in neuem Tab)",
+	"nav": {
+		"label": "Ziele für nachhaltige Entwicklung",
+		"previous": "Zurück",
+		"next": "Weiter",
+		"all": "Alle Ziele"
+	},
+	"stats": {
+		"goals": "{count, plural, one {Ziel} other {Ziele}} mit Bezug zu unserer Arbeit",
+		"focuses": "{count, plural, one {Schwerpunkt} other {Schwerpunkte}}",
+		"programs": "{count, plural, one {Programm} other {Programme}}",
+		"recipients": "{count, plural, one {Empfänger:​in} other {Empfänger:​innen}}"
+	},
+	"overview": {
+		"title": "Ziele für nachhaltige Entwicklung",
+		"meta-description": "Die 17 Ziele für nachhaltige Entwicklung der Vereinten Nationen und zu welchen davon unsere Schwerpunkte und Programme beitragen.",
+		"eyebrow": "Die Agenda 2030",
+		"description": "2015 haben sich alle Mitgliedstaaten der Vereinten Nationen auf 17 Ziele bis 2030 geeinigt. Hier siehst du, wo unsere Arbeit beiträgt.",
+		"action": "Alle Ziele ansehen",
+		"un-link": "Die Ziele bei den Vereinten Nationen (Englisch)",
+		"wheel-caption": "von 17 Zielen",
+		"wheel-active": "Mit unseren Schwerpunkten verknüpft",
+		"wheel-inactive": "Noch nicht verknüpft",
+		"lead-label": "Viele Ziele zugleich",
+		"lead": "Armut hat viele Seiten, ein Einkommen auch.",
+		"lead-rest": "Menschen geben es für das aus, was sie am dringendsten brauchen: Essen, Schulgeld, Medikamente, Saatgut oder ein kleines Geschäft. Darum ist jeder unserer Schwerpunkte mit mehreren Zielen zugleich verknüpft.",
+		"goals-title": "Alle 17 Ziele",
+		"card-meta": "{focuses, plural, one {# Schwerpunkt} other {# Schwerpunkte}}{programs, plural, =0 {} one { · # Programm} other { · # Programme}}",
+		"card-meta-none": "Noch mit keinem Schwerpunkt verknüpft"
+	},
+	"detail": {
+		"eyebrow": "Ziel {goal} für nachhaltige Entwicklung",
+		"recipients-description": "Alle, die in diesen Programmen aufgenommen sind oder waren",
+		"action-programs": "Zu den Programmen",
+		"action-focuses": "Zu den Schwerpunkten",
+		"action-all-focuses": "Unsere Schwerpunkte entdecken",
+		"un-link": "Ziel {goal} bei den Vereinten Nationen (Englisch)",
+		"legend-active": "Mit Programmen",
+		"legend-interested": "Noch ohne Programm",
+		"focuses-more": "{count, plural, one {# weiterer Schwerpunkt} other {# weitere Schwerpunkte}}",
+		"lead-label": "Warum es zählt",
+		"focuses-title": "Schwerpunkte zu diesem Ziel",
+		"focuses-empty": "Noch ist keiner unserer Schwerpunkte mit diesem Ziel verknüpft.",
+		"programs-title": "Programme in diesen Schwerpunkten",
+		"programs-empty": "In diesen Schwerpunkten läuft noch kein Programm.",
+		"target-title": "Zielvorgabe {target}",
+		"target-quote": "«{target}»",
+		"target-source": "Eine der Zielvorgaben von Ziel {goal}, im Wortlaut der <link>Vereinten Nationen</link>.",
+		"all-goals-title": "Alle 17 Ziele"
+	},
+	"goals": {
+		"1": {
+			"title": "Keine Armut",
+			"statement": "Armut in allen ihren Formen und überall beenden",
+			"target": "Den nationalen Gegebenheiten entsprechende Sozialschutzsysteme und -massnahmen für alle umsetzen, einschliesslich eines Basisschutzes, und bis 2030 eine breite Versorgung der Armen und Schwachen erreichen",
+			"why": "Armut ist ein Mangel an Geld, also beginnen wir mit Geld.",
+			"why-rest": "Empfänger:​innen erhalten jeden Monat ein Einkommen, direkt aufs Mobiltelefon und ohne Bedingungen."
+		},
+		"2": {
+			"title": "Kein Hunger",
+			"statement": "Den Hunger beenden, Ernährungssicherheit und eine bessere Ernährung erreichen und eine nachhaltige Landwirtschaft fördern",
+			"target": "Bis 2030 den Hunger beenden und sicherstellen, dass alle Menschen, insbesondere die Armen und Menschen in prekären Situationen, einschliesslich Kleinkindern, ganzjährig Zugang zu sicheren, nährstoffreichen und ausreichenden Nahrungsmitteln haben",
+			"why": "Wenn das Geld knapp wird, sparen Menschen zuerst beim Essen.",
+			"why-rest": "Ein regelmässiges Einkommen ermöglicht Familien, das ganze Jahr über genug zu essen, auch in den mageren Monaten vor der Ernte, und Bäuer:​innen können Saatgut und Werkzeug kaufen."
+		},
+		"3": {
+			"title": "Gesundheit und Wohlergehen",
+			"statement": "Ein gesundes Leben für alle Menschen jeden Alters gewährleisten und ihr Wohlergehen fördern",
+			"target": "Die allgemeine Gesundheitsversorgung, einschliesslich der Absicherung gegen finanzielle Risiken, den Zugang zu hochwertigen grundlegenden Gesundheitsdiensten und den Zugang zu sicheren, wirksamen, hochwertigen und bezahlbaren unentbehrlichen Arzneimitteln und Impfstoffen für alle erreichen",
+			"why": "Krankheit kostet doppelt: die Behandlung und die Tage ohne Arbeit.",
+			"why-rest": "Mit einem monatlichen Einkommen können sich Menschen behandeln lassen oder Medikamente kaufen, wenn sie sie brauchen, nicht erst, wenn es nicht mehr anders geht."
+		},
+		"4": {
+			"title": "Hochwertige Bildung",
+			"statement": "Inklusive, gleichberechtigte und hochwertige Bildung gewährleisten und Möglichkeiten lebenslangen Lernens für alle fördern",
+			"target": "Bis 2030 die Zahl der Jugendlichen und Erwachsenen wesentlich erhöhen, die über die entsprechenden Qualifikationen einschliesslich fachlicher und beruflicher Qualifikationen für eine Beschäftigung, eine menschenwürdige Arbeit und Unternehmertum verfügen",
+			"why": "Schulgeld, Uniformen und Bücher sind fällig, lange bevor sich Lernen auszahlt.",
+			"why-rest": "Ein regelmässiges Einkommen hält Kinder in der Schule und lässt Erwachsene einen Beruf lernen, ohne zwischen Lernen und Essen wählen zu müssen."
+		},
+		"5": {
+			"title": "Geschlechtergleichheit",
+			"statement": "Geschlechtergleichstellung erreichen und alle Frauen und Mädchen zur Selbstbestimmung befähigen",
+			"target": "Reformen durchführen, um Frauen die gleichen Rechte auf wirtschaftliche Ressourcen sowie Zugang zu Grundeigentum und zur Verfügungsgewalt über Grund und Boden und sonstige Vermögensformen, zu Finanzdienstleistungen, Erbschaften und natürlichen Ressourcen zu verschaffen, im Einklang mit den nationalen Rechtsvorschriften",
+			"why": "Eigenes Geld gibt einer Frau eine Stimme.",
+			"why-rest": "Ein Einkommen auf ihren Namen, auf ihr eigenes Telefon, stärkt ihre Stellung zu Hause und macht es leichter, eine Lage zu verlassen, die sie sonst ertragen müsste."
+		},
+		"6": {
+			"title": "Sauberes Wasser und Sanitäreinrichtungen",
+			"statement": "Verfügbarkeit und nachhaltige Bewirtschaftung von Wasser und Sanitärversorgung für alle gewährleisten",
+			"target": "Bis 2030 den allgemeinen und gerechten Zugang zu einwandfreiem und bezahlbarem Trinkwasser für alle erreichen",
+			"why": "Sauberes Wasser kostet Geld, oft am meisten für jene, die am wenigsten haben.",
+			"why-rest": "Ein regelmässiges Einkommen hilft Haushalten, sauberes Trinkwasser und eine richtige Toilette zu bezahlen."
+		},
+		"7": {
+			"title": "Bezahlbare und saubere Energie",
+			"statement": "Zugang zu bezahlbarer, verlässlicher, nachhaltiger und moderner Energie für alle sichern",
+			"target": "Bis 2030 den allgemeinen Zugang zu bezahlbaren, verlässlichen und modernen Energiedienstleistungen sichern",
+			"why": "Licht nach Einbruch der Dunkelheit, ein geladenes Telefon, ein Herd, der nicht raucht.",
+			"why-rest": "Kleine Anschaffungen wie eine Solarlampe machen einen grossen Unterschied, und mit einem regelmässigen Einkommen können Menschen sie sich leisten."
+		},
+		"8": {
+			"title": "Menschenwürdige Arbeit und Wirtschaftswachstum",
+			"statement": "Dauerhaftes, inklusives und nachhaltiges Wirtschaftswachstum, produktive Vollbeschäftigung und menschenwürdige Arbeit für alle fördern",
+			"target": "Entwicklungsorientierte Politiken fördern, die produktive Tätigkeiten, die Schaffung menschenwürdiger Arbeitsplätze, Unternehmertum, Kreativität und Innovation unterstützen, und die Formalisierung und das Wachstum von Kleinst-, Klein- und Mittelunternehmen unter anderem durch den Zugang zu Finanzdienstleistungen begünstigen",
+			"why": "Geld, das jeden Monat kommt, ist Geld, mit dem man planen kann.",
+			"why-rest": "Empfänger:​innen gründen damit ein kleines Geschäft oder bauen es aus, kaufen Ware oder Werkzeug und müssen nicht mehr jede Arbeit zu jedem Preis annehmen."
+		},
+		"9": {
+			"title": "Industrie, Innovation und Infrastruktur",
+			"statement": "Eine widerstandsfähige Infrastruktur aufbauen, inklusive und nachhaltige Industrialisierung fördern und Innovationen unterstützen",
+			"target": "Insbesondere in den Entwicklungsländern den Zugang kleiner Industrie- und anderer Unternehmen zu Finanzdienstleistungen, einschliesslich bezahlbaren Krediten, und ihre Einbindung in Wertschöpfungsketten und Märkte erhöhen",
+			"why": "Kleine Betriebe erhalten selten einen Kredit.",
+			"why-rest": "Ein monatliches Einkommen gibt ihnen Kapital ohne Schulden: genug für ein Werkzeug, einen Marktstand oder einen neuen Absatzmarkt."
+		},
+		"10": {
+			"title": "Weniger Ungleichheiten",
+			"statement": "Ungleichheit in und zwischen Ländern verringern",
+			"target": "Bis 2030 alle Menschen unabhängig von Alter, Geschlecht, Behinderung, Rasse, Ethnizität, Herkunft, Religion oder wirtschaftlichem oder sonstigem Status zu Selbstbestimmung befähigen und ihre soziale, wirtschaftliche und politische Inklusion fördern",
+			"why": "In einem Programm erhalten alle Empfänger:​innen denselben Betrag, wer auch immer sie sind.",
+			"why-rest": "Unsere Schwerpunkte erreichen Menschen, die oft vergessen gehen, etwa Menschen mit Behinderung oder Epilepsie, Überlebende von Polio oder Ebola und Witwen."
+		},
+		"11": {
+			"title": "Nachhaltige Städte und Gemeinden",
+			"statement": "Städte und Siedlungen inklusiv, sicher, widerstandsfähig und nachhaltig gestalten",
+			"target": "Bis 2030 die Zahl der durch Katastrophen, einschliesslich Wasserkatastrophen, bedingten Todesfälle und der davon betroffenen Menschen deutlich reduzieren und die dadurch verursachten unmittelbaren wirtschaftlichen Verluste im Verhältnis zum globalen Bruttoinlandsprodukt wesentlich verringern, mit Schwerpunkt auf dem Schutz der Armen und von Menschen in prekären Situationen",
+			"why": "Geld, das vor Ort ausgegeben wird, bleibt vor Ort.",
+			"why-rest": "Empfänger:​innen kaufen auf dem Markt und im Laden nebenan, so wird das Einkommen einiger zum Geschäft vieler, und Erspartes hilft Haushalten nach einer Überschwemmung oder einem Brand wieder auf die Beine."
+		},
+		"12": {
+			"title": "Nachhaltiger Konsum und Produktion",
+			"statement": "Nachhaltige Konsum- und Produktionsmuster sicherstellen",
+			"target": "Bis 2030 die weltweite Nahrungsmittelverschwendung pro Kopf auf Einzelhandels- und Verbraucherebene halbieren und die entlang der Produktions- und Lieferkette entstehenden Nahrungsmittelverluste einschliesslich Nachernteverlusten verringern",
+			"why": "Eine Ernte, die verdirbt, bevor sie verkauft ist, ist verlorenes Einkommen.",
+			"why-rest": "Mit regelmässigem Geld können Bäuer:​innen und Händler:​innen ihre Ernte lagern und verarbeiten, statt alles auf einmal und unter Wert zu verkaufen."
+		},
+		"13": {
+			"title": "Massnahmen zum Klimaschutz",
+			"statement": "Umgehend Massnahmen zur Bekämpfung des Klimawandels und seiner Auswirkungen ergreifen",
+			"target": "Die Widerstandskraft und die Anpassungsfähigkeit gegenüber klimabedingten Gefahren und Naturkatastrophen in allen Ländern stärken",
+			"why": "Wer am wenigsten zum Klimawandel beigetragen hat, den trifft er zuerst.",
+			"why-rest": "Ein monatliches Einkommen hilft Menschen, sich auf Überschwemmungen und Dürren vorzubereiten und sich danach schneller zu erholen."
+		},
+		"14": {
+			"title": "Leben unter Wasser",
+			"statement": "Ozeane, Meere und Meeresressourcen im Sinne nachhaltiger Entwicklung erhalten und nachhaltig nutzen",
+			"target": "Den Zugang der handwerklichen Kleinfischer zu den Meeresressourcen und Märkten gewährleisten",
+			"why": "An der Küste leben viele Familien vom Fischfang.",
+			"why-rest": "Ein regelmässiges Einkommen erlaubt es, Boote und Netze zu reparieren, und mindert den Druck, mehr zu fangen, als das Meer hergibt."
+		},
+		"15": {
+			"title": "Leben an Land",
+			"statement": "Landökosysteme schützen, wiederherstellen und ihre nachhaltige Nutzung fördern, Wälder nachhaltig bewirtschaften, Wüstenbildung bekämpfen, Bodendegradation beenden und umkehren und dem Verlust der biologischen Vielfalt ein Ende setzen",
+			"target": "Bis 2030 die Wüstenbildung bekämpfen, die geschädigten Flächen und Böden einschliesslich der von Wüstenbildung, Dürre und Überschwemmungen betroffenen Flächen sanieren und eine bodendegradationsneutrale Welt anstreben",
+			"why": "Wo das Geld fehlt, bezahlt der Wald.",
+			"why-rest": "Holzkohle und Holz sind oft die letzte Einnahmequelle. Ein regelmässiges Einkommen macht es leichter, die Bäume stehen zu lassen."
+		},
+		"16": {
+			"title": "Frieden, Gerechtigkeit und starke Institutionen",
+			"statement": "Friedliche und inklusive Gesellschaften für eine nachhaltige Entwicklung fördern, allen Menschen Zugang zur Justiz ermöglichen und leistungsfähige, rechenschaftspflichtige und inklusive Institutionen auf allen Ebenen aufbauen",
+			"target": "Alle Formen der Gewalt und die gewaltbedingte Sterblichkeit überall deutlich verringern",
+			"why": "Gewalt gedeiht, wo Menschen von anderen abhängig sind.",
+			"why-rest": "Eigenes Geld hilft Überlebenden von Gewalt, ihr Leben neu aufzubauen, und Zahlungen direkt aufs Telefon lassen wenig Raum für Korruption."
+		},
+		"17": {
+			"title": "Partnerschaften zur Erreichung der Ziele",
+			"statement": "Umsetzungsmittel stärken und die Globale Partnerschaft für nachhaltige Entwicklung mit neuem Leben erfüllen",
+			"target": "Zusätzliche finanzielle Mittel aus verschiedenen Quellen für die Entwicklungsländer mobilisieren",
+			"why": "Ein Prozent des Lohns, direkt weitergegeben.",
+			"why-rest": "Social Income verbindet Menschen, die geben, mit Menschen, die erhalten, und arbeitet in jedem Land mit lokalen Partnern zusammen. So kann eine Partnerschaft für die Ziele aussehen."
+		}
+	}
+}

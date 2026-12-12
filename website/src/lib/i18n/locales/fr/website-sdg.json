@@ -1,0 +1,175 @@
+{
+	"label": "ODD {goal} : {title}",
+	"short": "ODD {goal}",
+	"opens-in-new-tab": "(s’ouvre dans un nouvel onglet)",
+	"nav": {
+		"label": "Objectifs de développement durable",
+		"previous": "Précédent",
+		"next": "Suivant",
+		"all": "Tous les objectifs"
+	},
+	"stats": {
+		"goals": "{count, plural, one {objectif lié} other {objectifs liés}} à notre travail",
+		"focuses": "{count, plural, one {axe} other {axes}}",
+		"programs": "{count, plural, one {programme} other {programmes}}",
+		"recipients": "{count, plural, one {bénéficiaire} other {bénéficiaires}}"
+	},
+	"overview": {
+		"title": "Objectifs de développement durable",
+		"meta-description": "Les 17 objectifs de développement durable des Nations Unies, et ceux auxquels contribuent nos axes et nos programmes.",
+		"eyebrow": "Le Programme 2030",
+		"description": "En 2015, tous les États membres des Nations Unies ont adopté 17 objectifs à atteindre d’ici à 2030. Voici où notre travail y contribue.",
+		"action": "Voir tous les objectifs",
+		"un-link": "Les objectifs sur le site des Nations Unies",
+		"wheel-caption": "sur 17 objectifs",
+		"wheel-active": "Liés à nos axes",
+		"wheel-inactive": "Pas encore liés",
+		"lead-label": "Plusieurs objectifs à la fois",
+		"lead": "La pauvreté a de multiples facettes, un revenu aussi.",
+		"lead-rest": "Chacun le dépense pour ce dont il a le plus besoin : nourriture, frais de scolarité, médicaments, semences ou petite activité. C’est pourquoi chacun de nos axes est lié à plusieurs objectifs à la fois.",
+		"goals-title": "Les 17 objectifs",
+		"card-meta": "{focuses, plural, one {# axe} other {# axes}}{programs, plural, =0 {} one { · # programme} other { · # programmes}}",
+		"card-meta-none": "Pas encore lié à un axe"
+	},
+	"detail": {
+		"eyebrow": "Objectif de développement durable {goal}",
+		"recipients-description": "Toutes les personnes inscrites à ces programmes, actuelles et passées",
+		"action-programs": "Voir les programmes",
+		"action-focuses": "Voir les axes",
+		"action-all-focuses": "Découvrir nos axes",
+		"un-link": "L’objectif {goal} sur le site des Nations Unies",
+		"legend-active": "Avec programmes",
+		"legend-interested": "Pas encore de programme",
+		"focuses-more": "{count, plural, one {# autre axe} other {# autres axes}}",
+		"lead-label": "Pourquoi c’est important",
+		"focuses-title": "Axes liés à cet objectif",
+		"focuses-empty": "Aucun de nos axes n’est encore lié à cet objectif.",
+		"programs-title": "Programmes dans ces axes",
+		"programs-empty": "Aucun programme n’est encore en cours dans ces axes.",
+		"target-title": "Cible {target}",
+		"target-quote": "« {target} »",
+		"target-source": "L’une des cibles de l’objectif {goal}, dans la formulation des <link>Nations Unies</link>.",
+		"all-goals-title": "Les 17 objectifs"
+	},
+	"goals": {
+		"1": {
+			"title": "Pas de pauvreté",
+			"statement": "Éliminer la pauvreté sous toutes ses formes et partout dans le monde",
+			"target": "Mettre en place des systèmes et mesures de protection sociale pour tous, adaptés au contexte national, y compris des socles de protection sociale, et faire en sorte que, d’ici à 2030, une part importante des pauvres et des personnes vulnérables en bénéficient",
+			"why": "La pauvreté, c’est un manque d’argent : nous commençons donc par l’argent.",
+			"why-rest": "Les bénéficiaires reçoivent un revenu chaque mois, versé directement sur leur téléphone mobile, sans condition."
+		},
+		"2": {
+			"title": "Faim « zéro »",
+			"statement": "Éliminer la faim, assurer la sécurité alimentaire, améliorer la nutrition et promouvoir l’agriculture durable",
+			"target": "D’ici à 2030, éliminer la faim et faire en sorte que chacun, en particulier les pauvres et les personnes en situation vulnérable, y compris les nourrissons, ait accès toute l’année à une alimentation saine, nutritive et suffisante",
+			"why": "Quand l’argent manque, on rogne d’abord sur les repas.",
+			"why-rest": "Un revenu régulier permet aux familles de manger à leur faim toute l’année, même pendant la période de soudure avant la récolte, et aux agriculteurs d’acheter semences et outils."
+		},
+		"3": {
+			"title": "Bonne santé et bien-être",
+			"statement": "Permettre à tous de vivre en bonne santé et promouvoir le bien-être de tous à tout âge",
+			"target": "Faire en sorte que chacun bénéficie d’une couverture sanitaire universelle, comprenant une protection contre les risques financiers et donnant accès à des services de santé essentiels de qualité et à des médicaments et vaccins essentiels sûrs, efficaces, de qualité et d’un coût abordable",
+			"why": "La maladie coûte deux fois : le traitement, et les jours sans travail.",
+			"why-rest": "Avec un revenu mensuel, on peut consulter ou acheter des médicaments quand on en a besoin, et non quand on ne peut plus attendre."
+		},
+		"4": {
+			"title": "Éducation de qualité",
+			"statement": "Assurer à tous une éducation équitable, inclusive et de qualité et des possibilités d’apprentissage tout au long de la vie",
+			"target": "D’ici à 2030, augmenter nettement le nombre de jeunes et d’adultes disposant des compétences, notamment techniques et professionnelles, nécessaires à l’emploi, à l’obtention d’un travail décent et à l’entrepreneuriat",
+			"why": "Frais de scolarité, uniformes et livres sont dus bien avant que l’apprentissage ne porte ses fruits.",
+			"why-rest": "Un revenu régulier permet aux enfants de rester à l’école et aux adultes d’apprendre un métier, sans devoir choisir entre apprendre et manger."
+		},
+		"5": {
+			"title": "Égalité entre les sexes",
+			"statement": "Parvenir à l’égalité des sexes et autonomiser toutes les femmes et les filles",
+			"target": "Entreprendre des réformes visant à donner aux femmes les mêmes droits aux ressources économiques, ainsi que l’accès à la propriété et au contrôle des terres et d’autres formes de propriété, aux services financiers, à l’héritage et aux ressources naturelles, dans le respect de la législation interne",
+			"why": "Avoir son propre argent donne à une femme voix au chapitre.",
+			"why-rest": "Un revenu à son nom, versé sur son propre téléphone, renforce sa position au sein du foyer et l’aide à quitter une situation qu’elle devrait sinon subir."
+		},
+		"6": {
+			"title": "Eau propre et assainissement",
+			"statement": "Garantir l’accès de tous à des services d’alimentation en eau et d’assainissement gérés de façon durable",
+			"target": "D’ici à 2030, assurer l’accès universel et équitable à l’eau potable, à un coût abordable",
+			"why": "L’eau potable coûte de l’argent, souvent plus cher à celles et ceux qui ont le moins.",
+			"why-rest": "Un revenu régulier aide les ménages à payer l’eau potable et des toilettes dignes de ce nom."
+		},
+		"7": {
+			"title": "Énergie propre et d’un coût abordable",
+			"statement": "Garantir l’accès de tous à des services énergétiques fiables, durables et modernes, à un coût abordable",
+			"target": "D’ici à 2030, garantir l’accès de tous à des services énergétiques fiables et modernes, à un coût abordable",
+			"why": "De la lumière après la tombée de la nuit, un téléphone chargé, un foyer qui ne fume pas.",
+			"why-rest": "De petits achats comme une lampe solaire changent beaucoup de choses, et un revenu régulier les rend abordables."
+		},
+		"8": {
+			"title": "Travail décent et croissance économique",
+			"statement": "Promouvoir une croissance économique soutenue, partagée et durable, le plein emploi productif et un travail décent pour tous",
+			"target": "Promouvoir des politiques axées sur le développement qui favorisent les activités productives, la création d’emplois décents, l’entrepreneuriat, la créativité et l’innovation et stimulent la croissance des microentreprises et des petites et moyennes entreprises et facilitent leur intégration dans le secteur formel, y compris par l’accès aux services financiers",
+			"why": "Un argent qui arrive chaque mois permet de faire des projets.",
+			"why-rest": "Les bénéficiaires s’en servent pour lancer ou développer une petite activité, acheter du stock ou des outils, et ne sont plus obligés d’accepter n’importe quel travail à n’importe quel prix."
+		},
+		"9": {
+			"title": "Industrie, innovation et infrastructure",
+			"statement": "Bâtir une infrastructure résiliente, promouvoir une industrialisation durable qui profite à tous et encourager l’innovation",
+			"target": "Accroître, en particulier dans les pays en développement, l’accès des entreprises, notamment des petites entreprises industrielles, aux services financiers, y compris aux prêts consentis à des conditions abordables, et leur intégration aux chaînes de valeur et aux marchés",
+			"why": "Les petites entreprises obtiennent rarement un prêt.",
+			"why-rest": "Un revenu mensuel leur apporte un capital sans dette : de quoi acheter un outil, louer un étal ou accéder à un nouveau marché."
+		},
+		"10": {
+			"title": "Inégalités réduites",
+			"statement": "Réduire les inégalités dans les pays et d’un pays à l’autre",
+			"target": "D’ici à 2030, autonomiser toutes les personnes et favoriser leur intégration sociale, économique et politique, indépendamment de leur âge, de leur sexe, de leur handicap, de leur race, de leur appartenance ethnique, de leurs origines, de leur religion ou de leur statut économique ou autre",
+			"why": "Dans un programme, chaque bénéficiaire reçoit le même montant, qui qu’il ou elle soit.",
+			"why-rest": "Nos axes atteignent des personnes souvent laissées pour compte, comme les personnes handicapées ou épileptiques, les survivants de la polio ou d’Ebola, et les veuves."
+		},
+		"11": {
+			"title": "Villes et communautés durables",
+			"statement": "Faire en sorte que les villes et les établissements humains soient ouverts à tous, sûrs, résilients et durables",
+			"target": "D’ici à 2030, réduire nettement le nombre de personnes tuées et le nombre de personnes touchées par les catastrophes, y compris celles qui sont liées à l’eau, et réduire nettement la part du produit intérieur brut mondial représentée par les pertes économiques directement imputables à ces catastrophes, l’accent étant mis sur la protection des pauvres et des personnes en situation vulnérable",
+			"why": "L’argent dépensé sur place reste sur place.",
+			"why-rest": "Les bénéficiaires achètent au marché et à la boutique d’à côté : le revenu de quelques-uns devient l’activité de beaucoup, et l’épargne aide les ménages à se relever après une inondation ou un incendie."
+		},
+		"12": {
+			"title": "Consommation et production responsables",
+			"statement": "Établir des modes de consommation et de production durables",
+			"target": "D’ici à 2030, réduire de moitié à l’échelle mondiale le volume de déchets alimentaires par habitant, au niveau de la distribution comme de la consommation, et diminuer les pertes de produits alimentaires tout au long des chaînes de production et d’approvisionnement, y compris les pertes après récolte",
+			"why": "Une récolte qui pourrit avant d’être vendue, c’est un revenu perdu.",
+			"why-rest": "Avec un revenu régulier, agriculteurs et commerçants peuvent stocker et transformer leur récolte au lieu de tout vendre d’un coup, en dessous de sa valeur."
+		},
+		"13": {
+			"title": "Mesures relatives à la lutte contre les changements climatiques",
+			"statement": "Prendre d’urgence des mesures pour lutter contre les changements climatiques et leurs répercussions",
+			"target": "Renforcer, dans tous les pays, la résilience et les capacités d’adaptation face aux aléas climatiques et aux catastrophes naturelles liées au climat",
+			"why": "Celles et ceux qui ont le moins contribué au changement climatique en subissent les premiers les effets.",
+			"why-rest": "Un revenu mensuel aide à se préparer aux inondations et aux sécheresses, et à s’en remettre plus vite."
+		},
+		"14": {
+			"title": "Vie aquatique",
+			"statement": "Conserver et exploiter de manière durable les océans, les mers et les ressources marines aux fins du développement durable",
+			"target": "Garantir aux petits pêcheurs l’accès aux ressources marines et aux marchés",
+			"why": "Sur la côte, beaucoup de familles vivent de la pêche.",
+			"why-rest": "Un revenu régulier permet aux pêcheurs de réparer bateaux et filets, et réduit la pression de pêcher plus que la mer ne peut donner."
+		},
+		"15": {
+			"title": "Vie terrestre",
+			"statement": "Préserver et restaurer les écosystèmes terrestres, en veillant à les exploiter de façon durable, gérer durablement les forêts, lutter contre la désertification, enrayer et inverser le processus de dégradation des terres et mettre fin à l’appauvrissement de la biodiversité",
+			"target": "D’ici à 2030, lutter contre la désertification, restaurer les terres et sols dégradés, notamment les terres touchées par la désertification, la sécheresse et les inondations, et s’efforcer de parvenir à un monde sans dégradation des terres",
+			"why": "Quand l’argent manque, c’est la forêt qui paie.",
+			"why-rest": "Le charbon de bois et le bois sont souvent la dernière source de revenus. Un revenu régulier aide à laisser les arbres debout."
+		},
+		"16": {
+			"title": "Paix, justice et institutions efficaces",
+			"statement": "Promouvoir l’avènement de sociétés pacifiques et inclusives aux fins du développement durable, assurer l’accès de tous à la justice et mettre en place, à tous les niveaux, des institutions efficaces, responsables et ouvertes à tous",
+			"target": "Réduire nettement, partout dans le monde, toutes les formes de violence et les taux de mortalité qui y sont associés",
+			"why": "La violence prospère là où les gens dépendent des autres.",
+			"why-rest": "Avoir son propre argent aide les survivantes et survivants de violences à reconstruire leur vie, et les paiements directs sur le téléphone laissent peu de place à la corruption."
+		},
+		"17": {
+			"title": "Partenariats pour la réalisation des objectifs",
+			"statement": "Renforcer les moyens de mettre en œuvre le Partenariat mondial pour le développement durable et le revitaliser",
+			"target": "Mobiliser des ressources financières supplémentaires de diverses provenances en faveur des pays en développement",
+			"why": "Un pour cent du salaire, transmis directement.",
+			"why-rest": "Social Income relie celles et ceux qui donnent à celles et ceux qui reçoivent, et travaille avec des partenaires locaux dans chaque pays. Voilà à quoi peut ressembler un partenariat pour les objectifs."
+		}
+	}
+}
