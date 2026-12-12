@@ -17,7 +17,7 @@ design-system/ raphael@socialincome.org manuel@socialincome.org nando@socialinco
 *.md sandino@socialincome.org raphael@socialincome.org manuel@socialincome.org nando@socialincome.org kevin@socialincome.org fabrice@socialincome.org marco@socialincome.org levi@smartive.ch michael@socialincome.org
 
 # Mobile md files
-recipients_app/*.md verena@socialincome.org mikolaj@socialincome.org sandino@socialincome.org karin@socialincome.org
+recipients_app/**/*.md verena@socialincome.org mikolaj@socialincome.org sandino@socialincome.org karin@socialincome.org
 
 # Guardrails: the rules, checks and agent instructions every contribution is held to.
 # Last match wins, so these lines stay at the end.
