@@ -139,6 +139,8 @@ jobs:
     # Only the dependency scan gates installing; the other checks run in parallel
     needs:
       - safe-chain
+    # Without it, a failed `changes` job two levels up would skip the shards
+    if: ${{ !cancelled() && needs.safe-chain.result == 'success' }}
     strategy:
       fail-fast: false
       # The Stripe tests run real checkouts (~40s each); in their own job they don't slow down one shard

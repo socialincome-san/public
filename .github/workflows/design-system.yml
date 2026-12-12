@@ -102,6 +102,8 @@ jobs:
     timeout-minutes: 15
     needs:
       - storybook-build
+    # Without it, a failed `changes` job two levels up would skip the shards
+    if: ${{ !cancelled() && needs.storybook-build.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:
