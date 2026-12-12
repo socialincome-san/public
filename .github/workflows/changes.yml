@@ -2,6 +2,7 @@ name: Changes
 
 # Called by the web workflows: their jobs skip when a PR or merge group only changes the recipients app.
 # Skipped jobs count as passed for required checks; a paths filter on the trigger would leave them pending.
+# Callers gate on `!cancelled()` too: if this workflow fails, its jobs would otherwise be skipped and pass.
 on:
   workflow_call:
     outputs:
@@ -25,22 +26,25 @@ jobs:
           MERGE_BASE: ${{ github.event.merge_group.base_sha }}
           MERGE_HEAD: ${{ github.event.merge_group.head_sha }}
         run: |
-          files=""
+          # One line per changed file, with its previous path too: moving a file out of website/ changes the website
+          entry='[.filename, .previous_filename // .filename] | @tsv'
+          entries=""
           complete=false
           case "$EVENT" in
             pull_request)
               # The API lists at most 3000 files
-              files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename')
-              [ "$(grep -c . <<<"$files")" = "$PR_CHANGED_FILES" ] && complete=true
+              entries=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq ".[] | $entry")
+              [ "$(grep -c . <<<"$entries")" = "$PR_CHANGED_FILES" ] && complete=true
               ;;
             merge_group)
               # The API lists at most 300 files
-              files=$(gh api "repos/$REPO/compare/$MERGE_BASE...$MERGE_HEAD" --jq '.files[].filename')
-              [ "$(grep -c . <<<"$files")" -lt 300 ] && complete=true
+              entries=$(gh api "repos/$REPO/compare/$MERGE_BASE...$MERGE_HEAD" --jq ".files[] | $entry")
+              [ "$(grep -c . <<<"$entries")" -lt 300 ] && complete=true
               ;;
           esac
+          paths=$(tr '\t' '\n' <<<"$entries")
           only=false
-          if [ "$complete" = true ] && [ -n "$files" ] && ! grep -qv '^recipients_app/' <<<"$files"; then
+          if [ "$complete" = true ] && [ -n "$paths" ] && ! grep -qv '^recipients_app/' <<<"$paths"; then
             only=true
           fi
           echo "only-recipients-app=$only" >>"$GITHUB_OUTPUT"
