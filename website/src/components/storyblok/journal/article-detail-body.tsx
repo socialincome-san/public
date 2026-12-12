@@ -64,12 +64,24 @@ export const ArticleDetailBody = async ({ story, slug, lang, currency }: Props) 
 			/>
 
 			<div className="prose text-foreground prose-a:text-primary max-w-none [&_a]:[font-size:inherit]! [&_a]:[font-weight:inherit]! [&_a]:[color:inherit]!">
-				<ArticleRichText document={article.content} lang={lang} donationForm={<DonationForm />} serverBloks={serverBloks} />
+				<ArticleRichText
+					document={article.content}
+					lang={lang}
+					currency={currency}
+					donationForm={<DonationForm />}
+					serverBloks={serverBloks}
+				/>
 			</div>
 
 			{article.footnotes && (
 				<div className="text-muted-foreground">
-					<ArticleRichText document={article.footnotes} lang={lang} donationForm={<DonationForm />} variant="footnotes" />
+					<ArticleRichText
+						document={article.footnotes}
+						lang={lang}
+						currency={currency}
+						donationForm={<DonationForm />}
+						variant="footnotes"
+					/>
 				</div>
 			)}
 

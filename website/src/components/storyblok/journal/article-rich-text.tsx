@@ -29,7 +29,7 @@ import type {
 	Table,
 } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { StoryblokRichTextDoc } from '@/generated/storyblok/types/storyblok';
-import type { WebsiteLanguage } from '@/lib/i18n/utils';
+import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import { ReactElement, ReactNode } from 'react';
 
 type StoryblokBlockProps = Record<string, unknown>;
@@ -37,13 +37,14 @@ type StoryblokBlockProps = Record<string, unknown>;
 type Props = {
 	document: StoryblokRichTextDoc;
 	lang: WebsiteLanguage;
+	currency: WebsiteCurrency;
 	donationForm: ReactNode;
 	// Blocks that load data on the server come in already rendered, by the `_uid` of their block
 	serverBloks?: Partial<Record<string, ReactElement>>;
 	variant?: 'article' | 'footnotes';
 };
 
-export const ArticleRichText = ({ document, lang, donationForm, serverBloks = {}, variant = 'article' }: Props) => {
+export const ArticleRichText = ({ document, lang, currency, donationForm, serverBloks = {}, variant = 'article' }: Props) => {
 	const isFootnotes = variant === 'footnotes';
 	const serverBlok = ({ _uid }: StoryblokBlockProps) => (typeof _uid === 'string' ? (serverBloks[_uid] ?? null) : null);
 
@@ -85,7 +86,7 @@ export const ArticleRichText = ({ document, lang, donationForm, serverBloks = {}
 			}
 			switch (component) {
 				case 'newsletterSignup':
-					return <NewsletterSignup lang={lang} />;
+					return <NewsletterSignup lang={lang} currency={currency} />;
 				case 'campaignDonate':
 					return <div className="my-10">{donationForm}</div>;
 				case 'africaMap':
