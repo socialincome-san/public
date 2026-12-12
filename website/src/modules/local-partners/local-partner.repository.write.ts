@@ -8,8 +8,8 @@ import type { LocalPartnerCreateInput, LocalPartnerUpdateInput } from './local-p
 // transaction. Reads live in local-partner.repository.read.ts.
 
 export const createLocalPartner = async (audit: AuditContext, input: LocalPartnerCreateInput, firebaseAuthUserId: string) =>
-	auditedWrite({ entity: localPartnerEntity, context: audit, action: 'create' }, (transaction) =>
-		transaction.localPartner.create({
+	auditedWrite({ entity: localPartnerEntity, context: audit, action: 'create' }, async (transaction) => {
+		const localPartner = await transaction.localPartner.create({
 			data: {
 				name: input.name,
 				slug: input.slug,
@@ -17,9 +17,14 @@ export const createLocalPartner = async (audit: AuditContext, input: LocalPartne
 				account: { create: { firebaseAuthUserId } },
 				contact: { create: buildContactCreateData(input) },
 			},
-			select: localPartnerPayloadSelect,
-		}),
-	);
+			select: { ...localPartnerPayloadSelect, accountId: true },
+		});
+		await transaction.localPartnerAccount.create({
+			data: { localPartnerId: localPartner.id, accountId: localPartner.accountId },
+		});
+
+		return localPartner;
+	});
 
 export const updateLocalPartner = async (
 	audit: AuditContext,
