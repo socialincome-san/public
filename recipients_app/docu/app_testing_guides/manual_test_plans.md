@@ -77,6 +77,11 @@ https://staging.socialincome.org/en/int/login.
 - Offline banner should be shown if no internet connection
 - Offline on first launch of the app
 - Offline on non first app launch
+- Offline after the login token expired: Log in, keep the app closed
+  for more than 1 hour, switch on flight mode and open the app. => The
+  user is still logged in, the offline banner is shown and the
+  dashboard shows the cached payments and surveys, not an error
+  screen.
 - Offline and want to change data
   - Give payment feedback
   - Do recipient changes

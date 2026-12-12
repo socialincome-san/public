@@ -61,7 +61,7 @@ class AuthCubit extends Cubit<AuthState> {
             );
           },
           onError: (Object error, StackTrace stackTrace) {
-            if (error is SocketException) {
+            if (error is SocketException || error is HttpException || error is TimeoutException) {
               // Do not log this kind of errors in Sentry as they are caused by network issues on the client side
               // and do not indicate a problem in the app itself.
             } else {

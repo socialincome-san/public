@@ -51,7 +51,7 @@ class AuthenticatedClient extends http.BaseClient {
     // Add Firebase ID token as Bearer authentication if available.
     final user = _firebaseAuth.currentUser;
     if (user != null) {
-      final idToken = await user.getIdToken();
+      final idToken = await _getIdToken(user);
       request.headers["Authorization"] = "Bearer $idToken";
     }
 
@@ -65,7 +65,7 @@ class AuthenticatedClient extends http.BaseClient {
 
     // If statusCode 401 (Unauthorized) is returned, force-refresh id token and retry once.
     if (response.statusCode == 401) {
-      final newToken = await user?.getIdToken(true);
+      final newToken = user == null ? null : await _getIdToken(user, forceRefresh: true);
       if (newToken != null) {
         request.headers["Authorization"] = "Bearer $newToken";
         response = await _baseHttpClient
@@ -82,6 +82,18 @@ class AuthenticatedClient extends http.BaseClient {
 
   Uri resolveUri(String path) {
     return _baseUri.resolve(path);
+  }
+
+  Future<String?> _getIdToken(User user, {bool forceRefresh = false}) async {
+    try {
+      return await user.getIdToken(forceRefresh);
+    } on FirebaseAuthException catch (e) {
+      // An offline token refresh is a network error, so callers fall back to cached data.
+      if (e.code == "network-request-failed") {
+        throw HttpException("Failed to get ID token: ${e.message}");
+      }
+      rethrow;
+    }
   }
 
   Future<String> _getAppCheckToken() async {

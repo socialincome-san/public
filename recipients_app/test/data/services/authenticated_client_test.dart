@@ -13,8 +13,11 @@ class MockFirebaseAuth extends Mock implements FirebaseAuth {}
 
 class MockFirebaseAppCheck extends Mock implements FirebaseAppCheck {}
 
+class MockUser extends Mock implements User {}
+
 void main() {
   final baseUri = Uri.parse("https://example.org/api/");
+  late MockFirebaseAuth firebaseAuth;
   late MockFirebaseAppCheck appCheck;
   late List<http.Request> requests;
   late AuthenticatedClient client;
@@ -23,7 +26,7 @@ void main() {
       FirebaseException(plugin: "firebase_app_check", code: "unknown", message: message);
 
   setUp(() {
-    final firebaseAuth = MockFirebaseAuth();
+    firebaseAuth = MockFirebaseAuth();
     when(() => firebaseAuth.currentUser).thenReturn(null);
     appCheck = MockFirebaseAppCheck();
     requests = [];
@@ -81,5 +84,43 @@ void main() {
       client.get(client.resolveUri("recipients/me")),
       throwsA(isA<AuthException>().having((e) => e.code, "code", "play-integrity-unavailable")),
     );
+  });
+
+  group("with a signed-in user", () {
+    late MockUser user;
+
+    setUp(() {
+      user = MockUser();
+      when(() => firebaseAuth.currentUser).thenReturn(user);
+      when(() => appCheck.getToken()).thenAnswer((_) async => "token");
+    });
+
+    test("sends the ID token as Bearer header", () async {
+      when(() => user.getIdToken(any())).thenAnswer((_) async => "id-token");
+
+      await client.get(client.resolveUri("recipients/me"));
+
+      expect(requests.single.headers["Authorization"], "Bearer id-token");
+    });
+
+    test("throws a network error when the ID token cannot be refreshed offline", () async {
+      when(() => user.getIdToken(any())).thenThrow(FirebaseAuthException(code: "network-request-failed"));
+
+      await expectLater(
+        client.get(client.resolveUri("recipients/me")),
+        throwsA(isA<HttpException>()),
+      );
+
+      expect(requests, isEmpty);
+    });
+
+    test("keeps other ID token errors as auth errors", () async {
+      when(() => user.getIdToken(any())).thenThrow(FirebaseAuthException(code: "user-disabled"));
+
+      await expectLater(
+        client.get(client.resolveUri("recipients/me")),
+        throwsA(isA<FirebaseAuthException>().having((e) => e.code, "code", "user-disabled")),
+      );
+    });
   });
 }
