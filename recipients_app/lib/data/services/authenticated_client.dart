@@ -64,12 +64,15 @@ class AuthenticatedClient extends http.BaseClient {
         );
 
     // If statusCode 401 (Unauthorized) is returned, force-refresh id token and retry once.
-    if (response.statusCode == 401) {
+    // A sent request cannot be sent again, so only requests whose body can be copied are retried.
+    if (response.statusCode == 401 && request is http.Request) {
       final newToken = user == null ? null : await _getIdToken(user, forceRefresh: true);
       if (newToken != null) {
-        request.headers["Authorization"] = "Bearer $newToken";
+        await _releaseConnection(response);
+        final retryRequest = _copyRequest(request);
+        retryRequest.headers["Authorization"] = "Bearer $newToken";
         response = await _baseHttpClient
-            .send(request)
+            .send(retryRequest)
             .timeout(
               const Duration(seconds: 30),
               onTimeout: () => throw TimeoutException("Request to '${request.url}' timed out. Please try again."),
@@ -82,6 +85,23 @@ class AuthenticatedClient extends http.BaseClient {
 
   Uri resolveUri(String path) {
     return _baseUri.resolve(path);
+  }
+
+  /// Releases the connection of a [response] that will not be used, so it can be reused for
+  /// the next request. The connection stays busy until the body is read, so the body is read
+  /// and discarded.
+  static Future<void> _releaseConnection(http.StreamedResponse response) {
+    return response.stream.timeout(const Duration(seconds: 30)).drain<void>();
+  }
+
+  /// Returns an unsent copy of [request], since `http` refuses to send the same request twice.
+  static http.Request _copyRequest(http.Request request) {
+    return http.Request(request.method, request.url)
+      ..headers.addAll(request.headers)
+      ..followRedirects = request.followRedirects
+      ..maxRedirects = request.maxRedirects
+      ..persistentConnection = request.persistentConnection
+      ..bodyBytes = request.bodyBytes;
   }
 
   Future<String?> _getIdToken(User user, {bool forceRefresh = false}) async {

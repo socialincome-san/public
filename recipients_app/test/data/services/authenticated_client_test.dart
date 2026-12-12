@@ -122,5 +122,62 @@ void main() {
         throwsA(isA<FirebaseAuthException>().having((e) => e.code, "code", "user-disabled")),
       );
     });
+
+    group("when the API answers 401", () {
+      late List<int> statusCodes;
+
+      setUp(() {
+        statusCodes = [401, 200];
+        client = AuthenticatedClient(
+          firebaseAuth,
+          MockClient((request) async {
+            requests.add(request);
+            return http.Response("{}", statusCodes.removeAt(0));
+          }),
+          baseUri,
+          appCheck: appCheck,
+        );
+        when(() => user.getIdToken()).thenAnswer((_) async => "expired-token");
+      });
+
+      test("force-refreshes the ID token and retries with it", () async {
+        when(() => user.getIdToken(true)).thenAnswer((_) async => "fresh-token");
+
+        final response = await client.get(client.resolveUri("recipients/me"));
+
+        expect(response.statusCode, 200);
+        verify(() => user.getIdToken(true)).called(1);
+        expect(requests.map((r) => r.headers["Authorization"]), ["Bearer expired-token", "Bearer fresh-token"]);
+      });
+
+      test("sends the same body again when retrying", () async {
+        when(() => user.getIdToken(true)).thenAnswer((_) async => "fresh-token");
+
+        await client.post(client.resolveUri("payouts/1/confirm"), body: '{"a":1}');
+
+        expect(requests.map((r) => r.body), ['{"a":1}', '{"a":1}']);
+        expect(requests.last.method, "POST");
+      });
+
+      test("throws a network error when the forced refresh fails offline", () async {
+        when(() => user.getIdToken(true)).thenThrow(FirebaseAuthException(code: "network-request-failed"));
+
+        await expectLater(
+          client.get(client.resolveUri("recipients/me")),
+          throwsA(isA<HttpException>()),
+        );
+
+        expect(requests, hasLength(1));
+      });
+
+      test("keeps other forced refresh errors as auth errors", () async {
+        when(() => user.getIdToken(true)).thenThrow(FirebaseAuthException(code: "user-token-expired"));
+
+        await expectLater(
+          client.get(client.resolveUri("recipients/me")),
+          throwsA(isA<FirebaseAuthException>().having((e) => e.code, "code", "user-token-expired")),
+        );
+      });
+    });
   });
 }
