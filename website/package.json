@@ -88,7 +88,7 @@
 		"lucide-react": "1.87.0",
 		"luxon": "3.7.2",
 		"mdast-util-from-markdown": "2.1.0",
-		"motion": "14.14.0",
+		"motion": "15.0.2",
 		"next": "16.5.0",
 		"next-intl": "4.16.3",
 		"pdfkit": "0.21.0",
