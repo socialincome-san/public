@@ -819,6 +819,7 @@ export interface Page {
     | Inflows
     | Outflows
     | CircleGrid
+    | ProjectGrid
     | TaskCards
     | IframeEmbed
     | CountryOffice
@@ -931,6 +932,7 @@ export interface Person {
   countryOffice?: (number | string)[];
   interestedCircleMember?: (number | string)[];
   activeCircleMember?: (number | string)[];
+  projects?: (number | string)[];
   displayInOverviewPage?: boolean;
   workStyle?: number | string;
   likesDeadline?: boolean;
@@ -1070,6 +1072,17 @@ export interface ProgramOverview {
   metaDescription?: string;
   metaImage?: StoryblokAsset;
   component: "programOverview";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
+export interface ProjectGrid {
+  title?: string;
+  lead?: string;
+  marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  component: "projectGrid";
   _uid: string;
   _editable?: string | undefined;
   [k: string]: unknown;

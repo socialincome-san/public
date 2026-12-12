@@ -105,6 +105,12 @@ export const getCircleLabels = async (language: string): Promise<Result<Record<s
 	return withStoryblokCache(service.getCircleLabels(language));
 };
 
+export const getProjectLabels = async (language: string): Promise<Result<Record<string, string>>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getProjectLabels(language));
+};
+
 export const getWorkStyleLabels = async (language: string): Promise<Result<Record<string, string>>> => {
 	'use cache';
 

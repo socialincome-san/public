@@ -92,6 +92,7 @@ export type JournalPersonPageData = {
 	activePeopleCount: number;
 	roleLabels: Record<string, string>;
 	circleLabels: Record<string, string>;
+	projectLabels: Record<string, string>;
 	workStyleLabels: Record<string, string>;
 	contributions: PersonContribution[];
 	assessments: PersonAssessment[];

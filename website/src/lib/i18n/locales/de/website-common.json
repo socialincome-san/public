@@ -500,6 +500,7 @@
 	"circles": {
 		"title": "Kreise",
 		"empty": "Noch keine Kreise.",
+		"projects-empty": "Noch keine Projekte.",
 		"active-count": "{count, plural, one {# Mitglied} other {# Mitglieder}}",
 		"interested-count": "{count} Follower",
 		"legend-active": "Kreismitglieder",
@@ -575,7 +576,8 @@
 	},
 	"people-pill": {
 		"volunteer-since": "Freiwillig seit {date}",
-		"circle-more": "{circle} und {count, plural, one {# weiterer Kreis} other {# weitere Kreise}}"
+		"circle-more": "{circle} und {count, plural, one {# weiterer Kreis} other {# weitere Kreise}}",
+		"project-more": "{project} und {count, plural, one {# weiteres Projekt} other {# weitere Projekte}}"
 	},
 	"selection-funnel": {
 		"previous": "Vorheriger Schritt",

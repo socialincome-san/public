@@ -39,6 +39,7 @@ import { PartnershipsCarouselBlock } from '@/components/content-blocks/partnersh
 import { PeoplePillBlock } from '@/components/content-blocks/people-pill';
 import { PersonGridBlock } from '@/components/content-blocks/person-grid';
 import { ProgramGridBlock } from '@/components/content-blocks/program-grid';
+import { ProjectGridBlock } from '@/components/content-blocks/project-grid';
 import { ReservesBlock } from '@/components/content-blocks/reserves-block';
 import { RichtextButtonHeaderBlock } from '@/components/content-blocks/richtext-button-header';
 import { RunwayMonthGridBlock } from '@/components/content-blocks/runway-month-grid-block';
@@ -101,6 +102,8 @@ const renderPageBlock = (
 			return <CampaignGridBlock blok={block} lang={lang} currency={currency} />;
 		case 'circleGrid':
 			return <CircleGridBlock blok={block} lang={lang} currency={currency} />;
+		case 'projectGrid':
+			return <ProjectGridBlock blok={block} lang={lang} />;
 		case 'countryEligibility':
 			return <CountryEligibilityBlock blok={block} lang={lang} currency={currency} />;
 		case 'countryOffice':

@@ -80,6 +80,7 @@ const STORIES_PATH_PARAMS = {
 } as const;
 const PRIMARY_ROLES_DATASOURCE = 'primaryroles';
 const CIRCLES_DATASOURCE = 'circles';
+const PROJECTS_DATASOURCE = 'projects';
 const WORK_STYLES_DATASOURCE = 'work-style';
 const CONTRIBUTION_AREAS_DATASOURCE = 'contribution-areas';
 
@@ -233,6 +234,9 @@ export const getPrimaryRoleLabels = async (language: string): Promise<Result<Rec
 
 export const getCircleLabels = async (language: string): Promise<Result<Record<string, string>>> =>
 	getDatasourceEntries(CIRCLES_DATASOURCE, language, (entry) => humanizeIdentifier(entry.name));
+
+export const getProjectLabels = async (language: string): Promise<Result<Record<string, string>>> =>
+	getDatasourceEntries(PROJECTS_DATASOURCE, language);
 
 export const getWorkStyleLabels = async (language: string): Promise<Result<Record<string, string>>> =>
 	getDatasourceEntries(WORK_STYLES_DATASOURCE, language, getEntryValue);

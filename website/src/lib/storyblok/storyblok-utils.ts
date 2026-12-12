@@ -144,6 +144,17 @@ export const getPersonCircles = (
 	];
 };
 
+export type PersonProject = {
+	code: string;
+	label: string;
+};
+
+export const getPersonProjects = (
+	{ projects }: Pick<Person, 'projects'>,
+	projectLabels?: Record<string, string>,
+): PersonProject[] =>
+	toStringArray(projects).map((code) => ({ code, label: projectLabels?.[code] ?? humanizeIdentifier(code) }));
+
 export const getDimensionsFromStoryblokImageUrl = (url: string): { width?: number; height?: number } => {
 	const match = /\/f\/\d+\/(\d+)x(\d+)\//.exec(url);
 

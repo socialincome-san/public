@@ -500,6 +500,7 @@
 	"circles": {
 		"title": "Circles",
 		"empty": "No circles yet.",
+		"projects-empty": "No projects yet.",
 		"active-count": "{count, plural, one {# Member} other {# Members}}",
 		"interested-count": "{count, plural, one {# Follower} other {# Followers}}",
 		"legend-active": "Circle Members",
@@ -575,7 +576,8 @@
 	},
 	"people-pill": {
 		"volunteer-since": "Volunteer since {date}",
-		"circle-more": "{circle} and {count, plural, one {# more circle} other {# more circles}}"
+		"circle-more": "{circle} and {count, plural, one {# more circle} other {# more circles}}",
+		"project-more": "{project} and {count, plural, one {# more project} other {# more projects}}"
 	},
 	"selection-funnel": {
 		"previous": "Previous step",

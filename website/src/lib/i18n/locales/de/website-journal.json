@@ -39,6 +39,7 @@
 		"legend-active": "Aktives Mitglied",
 		"legend-interested": "Follower",
 		"circles-more": "{count, plural, one {# weiterer Kreis} other {# weitere Kreise}}",
+		"project": "Projekt",
 		"nav-label": "Freiwillige",
 		"nav-previous": "Zurück",
 		"nav-next": "Weiter",

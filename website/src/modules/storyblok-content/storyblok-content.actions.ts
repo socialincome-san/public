@@ -31,6 +31,7 @@ import {
 	getPrimaryRoleLabels,
 	getProgramBySlug,
 	getPrograms,
+	getProjectLabels,
 	getStoryTitle,
 	getStoryWithFallback,
 } from './storyblok-content.cache';
@@ -173,6 +174,12 @@ export const getCircleLabelsAction = async (input: unknown): Promise<Result<Reco
 	const parsed = storyblokLanguageSchema.safeParse(input);
 
 	return parsed.success ? getCircleLabels(parsed.data) : resultFail('Invalid Storyblok language');
+};
+
+export const getProjectLabelsAction = async (input: unknown): Promise<Result<Record<string, string>>> => {
+	const parsed = storyblokLanguageSchema.safeParse(input);
+
+	return parsed.success ? getProjectLabels(parsed.data) : resultFail('Invalid Storyblok language');
 };
 
 export const updateStoryblokPreviewAction = async (input: unknown): Promise<Result<void>> => {
