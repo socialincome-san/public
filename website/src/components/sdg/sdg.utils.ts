@@ -62,8 +62,6 @@ export const toSdgGoals = (values: (number | string)[] | undefined): SdgGoal[] =
 export type SdgGoalSummary = {
 	goal: SdgGoal;
 	focuses: FocusStory[];
-	// Portal slugs of the focuses above that have a public program
-	focusSlugsWithPrograms: Set<string>;
 	programs: ProgramStory[];
 	recipientsCount: number;
 };
@@ -91,20 +89,15 @@ export const getSdgGoalSummaries = ({
 	SDG_GOALS.map((goal) => {
 		const goalFocuses = focuses.filter((focus) => toSdgGoals(focus.content.sdgs).includes(goal));
 		const focusSlugs = new Set(goalFocuses.map((focus) => focus.content.portalSlug.trim()).filter(Boolean));
-		const focusSlugsWithPrograms = new Set<string>();
-		const goalPrograms = programs.filter((program) => {
-			const targetFocusSlugs = (filterDataByPortalSlug[getProgramPortalSlug(program.content)]?.focuses ?? [])
-				.map(({ slug }) => slug)
-				.filter((slug) => focusSlugs.has(slug));
-			targetFocusSlugs.forEach((slug) => focusSlugsWithPrograms.add(slug));
-
-			return targetFocusSlugs.length > 0;
-		});
+		const goalPrograms = programs.filter((program) =>
+			(filterDataByPortalSlug[getProgramPortalSlug(program.content)]?.focuses ?? []).some(({ slug }) =>
+				focusSlugs.has(slug),
+			),
+		);
 
 		return {
 			goal,
 			focuses: goalFocuses,
-			focusSlugsWithPrograms,
 			programs: goalPrograms,
 			recipientsCount: sumRecipients(goalPrograms, statsByPortalSlug),
 		};

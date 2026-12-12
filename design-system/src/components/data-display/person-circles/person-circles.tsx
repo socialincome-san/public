@@ -46,9 +46,7 @@ type PersonCirclesItem = {
 type PersonCirclesProps = {
 	image?: { src: string; alt: string } | null;
 	// Shown instead of a missing portrait
-	initials?: string;
-	// Takes the portrait's place for compositions around something else, e.g. an SdgBadge of size `fill`
-	center?: ReactNode;
+	initials: string;
 	activeCircles?: PersonCirclesItem[];
 	interestedCircles?: PersonCirclesItem[];
 	// Names the two kinds of discs below the composition, e.g. "Active member" and "Follower"
@@ -141,14 +139,12 @@ const LegendItem = ({ tone, label }: { tone: string; label: string }) => (
 );
 
 /**
- * A round portrait with the circles a person belongs to as discs that overlap its edge, or any other `center` with
- * the groups it links to. Every measure is a share of the frame width, so the whole composition scales with the
- * space it gets.
+ * A round portrait with the circles a person belongs to as discs that overlap its edge. Every measure is a share
+ * of the frame width, so the whole composition scales with the space it gets.
  */
 export const PersonCircles = ({
 	image,
 	initials,
-	center,
 	activeCircles = [],
 	interestedCircles = [],
 	legend,
@@ -182,24 +178,23 @@ export const PersonCircles = ({
 					className="shadow-overlay animate-fade-in absolute aspect-square -translate-1/2 overflow-hidden rounded-full motion-reduce:animate-none"
 					style={centered(2)}
 				>
-					{center ??
-						(image ? (
-							<NextImage
-								src={image.src}
-								alt={image.alt}
-								fill
-								priority
-								sizes="(min-width: 1024px) 280px, 50vw"
-								className="object-cover"
-							/>
-						) : (
-							<div
-								aria-hidden="true"
-								className="text-primary-foreground flex size-full items-center justify-center bg-linear-to-br from-[hsl(var(--gradient-card-from))] to-[hsl(var(--gradient-card-to))] text-[14cqw] font-bold"
-							>
-								{initials}
-							</div>
-						))}
+					{image ? (
+						<NextImage
+							src={image.src}
+							alt={image.alt}
+							fill
+							priority
+							sizes="(min-width: 1024px) 280px, 50vw"
+							className="object-cover"
+						/>
+					) : (
+						<div
+							aria-hidden="true"
+							className="text-primary-foreground flex size-full items-center justify-center bg-linear-to-br from-[hsl(var(--gradient-card-from))] to-[hsl(var(--gradient-card-to))] text-[14cqw] font-bold"
+						>
+							{initials}
+						</div>
+					)}
 				</div>
 
 				{/* All discs circle the portrait slowly and stop while the pointer or focus is on the composition */}

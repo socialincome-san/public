@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { SdgBadge } from '../sdg-badge/sdg-badge';
 import { PersonCircles } from './person-circles';
 
 const circle = (name: string) => ({ label: `${name} Circle`, href: `#${name.toLowerCase()}` });
@@ -13,7 +12,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'A round portrait with the circles a person belongs to as discs overlapping its edge: filled for circles they are active in, outlined for circles they are interested in. Made for dark surfaces. It scales with its width; discs appear one after another and drift slightly, unless the user prefers reduced motion. A `center` takes the place of the portrait, e.g. a goal with its focus areas around it.',
+					'A round portrait with the circles a person belongs to as discs overlapping its edge: filled for circles they are active in, outlined for circles they are interested in. Made for dark surfaces. It scales with its width; discs appear one after another and drift slightly, unless the user prefers reduced motion.',
 			},
 		},
 	},
@@ -66,25 +65,6 @@ export const NoCircles: Story = {
 
 export const WithoutPhoto: Story = {
 	args: { image: null, activeCircles: [circle('Technology')], interestedCircles: [] },
-};
-
-export const WithCenter: Story = {
-	args: {
-		image: undefined,
-		initials: undefined,
-		center: <SdgBadge goal={1} size="fill" label="Goal 1: No Poverty" />,
-		activeCircles: [
-			{ label: 'Poverty', href: '#poverty' },
-			{ label: 'Gender Based Violence', href: '#gender-based-violence' },
-		],
-		interestedCircles: [
-			{ label: 'Widows', href: '#widows' },
-			{ label: 'Skills Trainees', href: '#skills-trainees' },
-			{ label: 'Artisans', href: '#artisans' },
-		],
-		legend: { active: 'With programs', interested: 'No program yet' },
-		more: { href: '#focuses', getLabel: (count: number) => `${count} more focus areas` },
-	},
 };
 
 export const Small: Story = {

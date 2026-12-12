@@ -1,10 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { PersonCircles } from '../../data-display/person-circles/person-circles';
 import { SdgBadge } from '../../data-display/sdg-badge/sdg-badge';
 import { PersonNav } from '../../navigation/person-nav/person-nav';
 import { SpotlightHero } from './spotlight-hero';
 
-const focus = (label: string) => ({ label, href: `#${label.toLowerCase().replaceAll(' ', '-')}` });
+const getImage = (goal: number) => ({ src: `/assets/storybook/sdg/sdg-${String(goal).padStart(2, '0')}.webp` });
 
 const meta = {
 	title: 'Layout/SpotlightHero',
@@ -24,7 +23,7 @@ const meta = {
 		title: 'No Poverty',
 		description: 'End poverty in all its forms everywhere',
 		stats: [
-			{ value: '8', label: 'focus areas' },
+			{ value: '8', label: 'focus areas', description: 'The people and causes the programs are built around' },
 			{ value: '7', label: 'programs' },
 			{ value: '54', label: 'recipients', description: 'People who receive a monthly income in these programs' },
 		],
@@ -32,13 +31,9 @@ const meta = {
 		links: [{ label: 'Goal 1 at the United Nations', href: 'https://sdgs.un.org/goals/goal1' }],
 		externalLinkLabel: '(opens in a new tab)',
 		visual: (
-			<PersonCircles
-				center={<SdgBadge goal={1} size="fill" label="Goal 1: No Poverty" />}
-				activeCircles={['Poverty', 'Gender Based Violence'].map(focus)}
-				interestedCircles={['Widows', 'Skills Trainees', 'Artisans'].map(focus)}
-				legend={{ active: 'With programs', interested: 'No program yet' }}
-				more={{ href: '#focuses', getLabel: (count: number) => `${count} more focus areas` }}
-			/>
+			<div className="mx-auto max-w-sm">
+				<SdgBadge goal={1} size="fill" image={{ ...getImage(1), sizes: '24rem' }} label="Goal 1: No Poverty" />
+			</div>
 		),
 		footer: (
 			<PersonNav
@@ -48,9 +43,15 @@ const meta = {
 					name: 'Partnerships for the Goals',
 					shortName: 'Goal 17',
 					href: '#previous',
-					visual: <SdgBadge goal={17} />,
+					visual: <SdgBadge goal={17} image={getImage(17)} />,
 				}}
-				next={{ label: 'Next', name: 'Zero Hunger', shortName: 'Goal 2', href: '#next', visual: <SdgBadge goal={2} /> }}
+				next={{
+					label: 'Next',
+					name: 'Zero Hunger',
+					shortName: 'Goal 2',
+					href: '#next',
+					visual: <SdgBadge goal={2} image={getImage(2)} />,
+				}}
 				all={{ label: 'All goals', count: 17, href: '#all' }}
 			/>
 		),

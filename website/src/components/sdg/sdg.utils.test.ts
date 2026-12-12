@@ -104,7 +104,6 @@ describe('sdg.utils', () => {
 
 		expect(summaries).toHaveLength(17);
 		expect(noPoverty.focuses.map((focus) => focus.content.portalSlug)).toEqual(['poverty', 'widows']);
-		expect([...noPoverty.focusSlugsWithPrograms]).toEqual(['poverty']);
 		expect(noPoverty.programs.map((program) => program.content.portalSlug)).toEqual(['program-a', 'program-b']);
 		expect(noPoverty.recipientsCount).toBe(15);
 		// A program in two focuses of the same goal counts once

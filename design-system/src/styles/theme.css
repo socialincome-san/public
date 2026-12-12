@@ -92,6 +92,8 @@
 	--radius-sm: calc(var(--radius) - 4px);
 	--radius-5xl: 3.5rem;
 	--radius-control: 0.25rem;
+	/* In proportion to the element, so square tiles such as the goal icons keep their look at every size */
+	--radius-tile: 12%;
 
 	--spacing-content: 1400px;
 	--spacing-site-width: var(--site-width);

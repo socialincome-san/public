@@ -8,7 +8,7 @@ const twMerge = extendTailwindMerge({
 			shadow: ['card', 'raised', 'overlay', 'dock', 'backstage'],
 			ease: ['glide', 'orbit'],
 			'drop-shadow': ['card', 'on-media'],
-			radius: ['control'],
+			radius: ['control', 'tile'],
 		},
 	},
 });

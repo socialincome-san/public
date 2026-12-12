@@ -1,12 +1,9 @@
-import type { FocusStory } from '@/components/storyblok/focus/focus.types';
-import { getFocusSlug, getFocusTitle } from '@/components/storyblok/focus/focus.utils';
 import { FocusesOverview } from '@/components/storyblok/focus/focuses-overview';
 import { JournalPageShell } from '@/components/storyblok/journal/journal-page-shell';
 import { ProgramsOverview } from '@/components/storyblok/program/programs-overview';
 import { getWebsiteBasePath, type WebsiteCurrency, type WebsiteLanguage } from '@/lib/i18n/utils';
 import { Button } from '@socialincome/design-system/actions/button/button';
 import { Callout } from '@socialincome/design-system/data-display/callout/callout';
-import { PersonCircles } from '@socialincome/design-system/data-display/person-circles/person-circles';
 import { SDG_GOALS, SdgBadge, type SdgGoal } from '@socialincome/design-system/data-display/sdg-badge/sdg-badge';
 import { Separator } from '@socialincome/design-system/data-display/separator/separator';
 import { LeadSection } from '@socialincome/design-system/layout/lead-section/lead-section';
@@ -16,6 +13,7 @@ import { getTranslations } from 'next-intl/server';
 import NextLink from 'next/link';
 import { notFound } from 'next/navigation';
 import { loadSdgGoals } from './load-sdg-goals';
+import { getSdgIconUrl } from './sdg-icons';
 import { SdgSection } from './sdg-section';
 import { getNeighborGoals, getSdgPath, getUnSdgUrl, SDG_TARGETS } from './sdg.utils';
 
@@ -36,30 +34,33 @@ export const SdgDetail = async ({ goal, lang, currency }: Props) => {
 		notFound();
 	}
 
-	const { focuses, focusSlugsWithPrograms, programs, recipientsCount } = summary;
-	const basePath = getWebsiteBasePath(lang, currency);
-	const focusesPath = `${basePath}/focuses`;
+	const { focuses, programs, recipientsCount } = summary;
+	const focusesPath = `${getWebsiteBasePath(lang, currency)}/focuses`;
 	const getTitle = (item: SdgGoal) => t(`goals.${item}.title`);
 	const getLabel = (item: SdgGoal) => t('label', { goal: item, title: getTitle(item) });
+	const getImage = (item: SdgGoal, sizes?: string) => ({ src: getSdgIconUrl(lang, item), sizes });
 	const hasFocuses = focuses.length > 0;
 	const hasPrograms = programs.length > 0;
 	const { previous, next } = getNeighborGoals(goal);
 
-	const toCircle = (focus: FocusStory) => ({
-		label: getFocusTitle(focus.content),
-		href: `${focusesPath}/${getFocusSlug(focus)}`,
-	});
-	const hasProgram = (focus: FocusStory) => focusSlugsWithPrograms.has(focus.content.portalSlug.trim());
 	const toNeighbor = (neighbor: SdgGoal, label: string) => ({
 		label,
 		name: getTitle(neighbor),
 		shortName: t('short', { goal: neighbor }),
 		href: getSdgPath(lang, currency, neighbor),
-		visual: <SdgBadge goal={neighbor} />,
+		visual: <SdgBadge goal={neighbor} image={getImage(neighbor)} />,
 	});
 
 	const stats = [
-		...(hasFocuses ? [{ value: String(focuses.length), label: t('stats.focuses', { count: focuses.length }) }] : []),
+		...(hasFocuses
+			? [
+					{
+						value: String(focuses.length),
+						label: t('stats.focuses', { count: focuses.length }),
+						description: t('stats.focuses-description'),
+					},
+				]
+			: []),
 		...(hasPrograms
 			? [
 					{ value: String(programs.length), label: t('stats.programs', { count: programs.length }) },
@@ -88,16 +89,14 @@ export const SdgDetail = async ({ goal, lang, currency }: Props) => {
 				links={[{ label: t('detail.un-link', { goal }), href: getUnSdgUrl(lang, goal) }]}
 				externalLinkLabel={t('opens-in-new-tab')}
 				visual={
-					<PersonCircles
-						center={<SdgBadge goal={goal} size="fill" label={getLabel(goal)} />}
-						activeCircles={focuses.filter(hasProgram).map(toCircle)}
-						interestedCircles={focuses.filter((focus) => !hasProgram(focus)).map(toCircle)}
-						legend={{ active: t('detail.legend-active'), interested: t('detail.legend-interested') }}
-						more={{
-							href: `#${FOCUSES_SECTION_ID}`,
-							getLabel: (count) => t('detail.focuses-more', { count }),
-						}}
-					/>
+					<div className="mx-auto w-full max-w-sm">
+						<SdgBadge
+							goal={goal}
+							size="fill"
+							image={getImage(goal, '(min-width: 24rem) 24rem, 100vw')}
+							label={getLabel(goal)}
+						/>
+					</div>
 				}
 				footer={
 					<PersonNav
@@ -162,12 +161,13 @@ export const SdgDetail = async ({ goal, lang, currency }: Props) => {
 				</LeadSection>
 				<Separator />
 				<SdgSection title={t('detail.all-goals-title')}>
-					<ul className="flex flex-wrap gap-2">
+					<ul className="flex flex-wrap gap-3">
 						{SDG_GOALS.map((item) => (
 							<li key={item}>
 								<SdgBadge
 									goal={item}
-									size="lg"
+									size="xl"
+									image={getImage(item)}
 									label={getLabel(item)}
 									href={getSdgPath(lang, currency, item)}
 									current={item === goal}
