@@ -3,6 +3,7 @@ import type {
 	Cadence,
 	DonationAmountContext,
 	OneTimePlanChoice,
+	PaybackRequest,
 	PaymentMethod,
 	PlanTier,
 	PresetAmount,
@@ -31,6 +32,13 @@ const isPaymentMethod = (value: unknown): value is PaymentMethod => value === 'q
 
 const isOneTimePlanChoice = (value: unknown): value is OneTimePlanChoice => value === 'one-time' || value === 'monthly-half';
 
+const isOptionalPaybackRequest = (value: unknown): value is PaybackRequest | undefined =>
+	value === undefined ||
+	(isRecord(value) &&
+		typeof value.amount === 'number' &&
+		Number.isFinite(value.amount) &&
+		(value.name === null || typeof value.name === 'string'));
+
 const getStorageKey = (sessionId: string): string => `${STORAGE_KEY_PREFIX}${sessionId}`;
 
 export const parseStoredContext = (value: unknown, fallbackCurrency?: WebsiteCurrency): DonationAmountContext | null => {
@@ -52,6 +60,7 @@ export const parseStoredContext = (value: unknown, fallbackCurrency?: WebsiteCur
 		oneTimePlanChoice,
 		returnsToOneTimePlanStep,
 		campaignId,
+		payback,
 	} = value;
 
 	if (
@@ -67,7 +76,8 @@ export const parseStoredContext = (value: unknown, fallbackCurrency?: WebsiteCur
 		typeof coverTransactionCosts !== 'boolean' ||
 		!isOneTimePlanChoice(oneTimePlanChoice) ||
 		typeof returnsToOneTimePlanStep !== 'boolean' ||
-		(campaignId !== undefined && typeof campaignId !== 'string')
+		(campaignId !== undefined && typeof campaignId !== 'string') ||
+		!isOptionalPaybackRequest(payback)
 	) {
 		return null;
 	}
@@ -85,6 +95,7 @@ export const parseStoredContext = (value: unknown, fallbackCurrency?: WebsiteCur
 		oneTimePlanChoice,
 		returnsToOneTimePlanStep,
 		campaignId,
+		payback,
 	};
 };
 

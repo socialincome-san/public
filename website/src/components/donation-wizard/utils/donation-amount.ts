@@ -35,7 +35,20 @@ export type DonationAmountContext = {
 	oneTimePlanChoice: OneTimePlanChoice;
 	returnsToOneTimePlanStep: boolean;
 	campaignId?: string;
+	// Opened from a payback link: a fixed one-time amount, with the option to add a little extra
+	payback?: PaybackRequest;
 };
+
+export type PaybackRequest = {
+	amount: number;
+	name: string | null;
+};
+
+// Rounded up, so even the smallest amounts get something extra
+export const getPaybackAmountWithExtra = (amount: number): number => amount + Math.ceil(amount / 5);
+
+// Nobody owes this much in a payback; larger links are most likely fraud
+export const PAYBACK_AMOUNT_MAX = 10_000;
 
 export const getInitialDonationContext = (currency: WebsiteCurrency): DonationAmountContext => ({
 	currency,
@@ -50,6 +63,7 @@ export const getInitialDonationContext = (currency: WebsiteCurrency): DonationAm
 	oneTimePlanChoice: 'one-time',
 	returnsToOneTimePlanStep: false,
 	campaignId: undefined,
+	payback: undefined,
 });
 
 export const getOnePercentAmount = (monthlyIncome: number | null): number =>

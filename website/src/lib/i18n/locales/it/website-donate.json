@@ -6,5 +6,26 @@
 	"amount": "Importo",
 	"donation-form": {
 		"donate-now": "Dona ora"
+	},
+	"payback": {
+		"title": "Link di donazione",
+		"description": "Chiedi a qualcuno di restituirti ciò che ti deve sotto forma di donazione a Social Income. Il link apre il modulo di donazione con l'importo già inserito, come donazione unica.",
+		"amount": "Importo",
+		"amount-too-high": "È troppo per un link di rimborso. Il massimo è {currency} {max, number}.",
+		"currency": "Valuta",
+		"name": "Nome (facoltativo)",
+		"name-placeholder": "ad es. Mike",
+		"audience": "Dona come",
+		"individual": "Privato",
+		"company": "Azienda",
+		"language": "Lingua",
+		"link": "Il tuo link",
+		"link-missing": "Inserisci un importo intero per ottenere un link",
+		"copy": "Copia link",
+		"copied": "Copiato",
+		"share": "Condividi",
+		"open": "Apri",
+		"preview-title-for-name": "{name} rimborso: {amount}",
+		"preview-title": "Rimborso: {amount}"
 	}
 }

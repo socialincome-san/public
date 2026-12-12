@@ -51,15 +51,19 @@ export const DonationInfoCard = ({ context }: Props) => {
 							: []),
 					]}
 				/>
-				<Separator />
-				<ExplainerVideoTrigger
-					layout="compact"
-					label={whyOnePercent}
-					embedUrl={explainerVideo.embedUrl}
-					thumbnailSrc={explainerVideo.thumbnailSrc}
-					thumbnailAlt={whyOnePercent}
-					dialogTitle={whyOnePercent}
-				/>
+				{context.payback ? null : (
+					<>
+						<Separator />
+						<ExplainerVideoTrigger
+							layout="compact"
+							label={whyOnePercent}
+							embedUrl={explainerVideo.embedUrl}
+							thumbnailSrc={explainerVideo.thumbnailSrc}
+							thumbnailAlt={whyOnePercent}
+							dialogTitle={whyOnePercent}
+						/>
+					</>
+				)}
 			</div>
 		</Card>
 	);

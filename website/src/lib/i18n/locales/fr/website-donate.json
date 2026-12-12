@@ -3,5 +3,26 @@
 	"amount": "Montant",
 	"donation-form": {
 		"donate-now": "Faire un don"
+	},
+	"payback": {
+		"title": "Lien de don",
+		"description": "Demande à quelqu'un de te rembourser ce qu'il te doit sous forme de don à Social Income. Le lien ouvre le formulaire de don avec le montant déjà saisi, en don unique.",
+		"amount": "Montant",
+		"amount-too-high": "C'est trop pour un lien de remboursement. Le maximum est de {currency} {max, number}.",
+		"currency": "Devise",
+		"name": "Nom (facultatif)",
+		"name-placeholder": "p. ex. Mike",
+		"audience": "Donner en tant que",
+		"individual": "Particulier",
+		"company": "Entreprise",
+		"language": "Langue",
+		"link": "Ton lien",
+		"link-missing": "Saisis un montant entier pour obtenir un lien",
+		"copy": "Copier le lien",
+		"copied": "Copié",
+		"share": "Partager",
+		"open": "Ouvrir",
+		"preview-title-for-name": "{name} remboursement : {amount}",
+		"preview-title": "Remboursement : {amount}"
 	}
 }

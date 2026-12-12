@@ -23,7 +23,7 @@ const STATIC_PATH_TAILS = new Set([
 	'open-research/country-eligibility',
 	'programs',
 ]);
-const STATIC_FIRST_SEGMENTS = new Set(['auth', 'dashboard', 'survey']);
+const STATIC_FIRST_SEGMENTS = new Set(['auth', 'dashboard', 'payback', 'survey']);
 
 let publishedPathTails: Set<string> | undefined;
 let refreshedAt = 0;
