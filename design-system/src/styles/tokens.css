@@ -22,6 +22,8 @@
 		--input: 213 27% 84%;
 		--ring: 215 20% 65%;
 		--radius: 0.625rem;
+		/* In proportion to the element, so square tiles such as the goal icons keep their look at every size */
+		--tile-radius: 12%;
 		--chart-1: 189 94% 43%;
 		--chart-2: 193 86% 30%;
 		--chart-3: 193 36% 47%;

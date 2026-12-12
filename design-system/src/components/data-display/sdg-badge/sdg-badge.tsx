@@ -12,23 +12,23 @@ export const isSdgGoal = (value: number): value is SdgGoal => SDG_GOALS.some((go
 
 // The official color of each goal, with the text color that reads on it at 4.5:1 or more
 const sdgTones: Record<SdgGoal, { fill: string; text: string }> = {
-	1: { fill: 'bg-sdg-1', text: 'text-white' },
+	1: { fill: 'bg-sdg-1', text: 'text-background' },
 	2: { fill: 'bg-sdg-2', text: 'text-sdg-ink' },
 	3: { fill: 'bg-sdg-3', text: 'text-sdg-ink' },
-	4: { fill: 'bg-sdg-4', text: 'text-white' },
+	4: { fill: 'bg-sdg-4', text: 'text-background' },
 	5: { fill: 'bg-sdg-5', text: 'text-sdg-ink' },
 	6: { fill: 'bg-sdg-6', text: 'text-sdg-ink' },
 	7: { fill: 'bg-sdg-7', text: 'text-sdg-ink' },
-	8: { fill: 'bg-sdg-8', text: 'text-white' },
+	8: { fill: 'bg-sdg-8', text: 'text-background' },
 	9: { fill: 'bg-sdg-9', text: 'text-sdg-ink' },
-	10: { fill: 'bg-sdg-10', text: 'text-white' },
+	10: { fill: 'bg-sdg-10', text: 'text-background' },
 	11: { fill: 'bg-sdg-11', text: 'text-sdg-ink' },
 	12: { fill: 'bg-sdg-12', text: 'text-sdg-ink' },
-	13: { fill: 'bg-sdg-13', text: 'text-white' },
+	13: { fill: 'bg-sdg-13', text: 'text-background' },
 	14: { fill: 'bg-sdg-14', text: 'text-sdg-ink' },
 	15: { fill: 'bg-sdg-15', text: 'text-sdg-ink' },
-	16: { fill: 'bg-sdg-16', text: 'text-white' },
-	17: { fill: 'bg-sdg-17', text: 'text-white' },
+	16: { fill: 'bg-sdg-16', text: 'text-background' },
+	17: { fill: 'bg-sdg-17', text: 'text-background' },
 };
 
 // Square with rounded corners like the official icons, so goals never look like the circles of Social Income
