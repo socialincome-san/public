@@ -10,6 +10,9 @@ export type OneTimePlanChoice = 'one-time' | 'monthly-half';
 
 export const DONATION_MONTHLY_INCOME_MIN = 50;
 export const DONATION_MONTHLY_INCOME_MAX = 1000_000;
+const DONATION_DEFAULT_MONTHLY_INCOME_MIN = 1000;
+const DONATION_DEFAULT_MONTHLY_INCOME_MAX = 15_000;
+const DONATION_DEFAULT_MONTHLY_INCOME_STEP = 100;
 export const DONATION_CUSTOM_AMOUNT_MIN = 1;
 export const DONATION_CUSTOM_AMOUNT_MAX = 1000_000;
 export const CUSTOM_AMOUNT_QUICK_PICKS = [40, 60, 100];
@@ -37,9 +40,25 @@ export type DonationAmountContext = {
 	campaignId?: string;
 };
 
-export const getInitialDonationContext = (currency: WebsiteCurrency): DonationAmountContext => ({
+const normalizeInitialMonthlyIncome = (monthlyIncome: number | null | undefined): number => {
+	if (monthlyIncome === null || monthlyIncome === undefined || !Number.isFinite(monthlyIncome)) {
+		return 5000;
+	}
+
+	const clamped = Math.min(
+		DONATION_DEFAULT_MONTHLY_INCOME_MAX,
+		Math.max(DONATION_DEFAULT_MONTHLY_INCOME_MIN, monthlyIncome),
+	);
+
+	return Math.round(clamped / DONATION_DEFAULT_MONTHLY_INCOME_STEP) * DONATION_DEFAULT_MONTHLY_INCOME_STEP;
+};
+
+export const getInitialDonationContext = (
+	currency: WebsiteCurrency,
+	monthlyIncome?: number | null,
+): DonationAmountContext => ({
 	currency,
-	monthlyIncome: 5000,
+	monthlyIncome: normalizeInitialMonthlyIncome(monthlyIncome),
 	selectedAmount: null,
 	customAmount: null,
 	cadence: 'monthly',

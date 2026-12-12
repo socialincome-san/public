@@ -44,6 +44,7 @@ export type CountryPayload = {
 	isActive: boolean;
 	currency: Currency;
 	defaultPayoutAmount: number;
+	averageMonthlyIncome?: number | null;
 	microfinanceIndex?: number | null;
 	cashConditionOverride: boolean;
 	populationCoverage?: number | null;

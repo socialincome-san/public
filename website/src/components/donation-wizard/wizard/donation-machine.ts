@@ -36,7 +36,7 @@ type DonationMachineTypes = {
 	context: DonationWizardContext;
 	tags: 'currencyEditable';
 	events:
-		| { type: 'OPEN'; currency: WebsiteCurrency }
+		| { type: 'OPEN'; currency: WebsiteCurrency; monthlyIncome?: number | null }
 		| { type: 'OPEN_FROM_FORM'; context: DonationAmountContext }
 		| { type: 'RESUME'; context: DonationAmountContext; step: ResumableWizardStep }
 		| {
@@ -144,7 +144,7 @@ export const donationWizardMachine = setup({
 			on: {
 				OPEN: {
 					target: 'stepAmount',
-					actions: assign(({ event }) => getInitialWizardContext(event.currency)),
+					actions: assign(({ event }) => getInitialWizardContext(event.currency, event.monthlyIncome)),
 				},
 				OPEN_FROM_FORM: [
 					{

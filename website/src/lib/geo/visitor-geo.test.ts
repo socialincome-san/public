@@ -17,6 +17,10 @@ describe('getVisitorCountry', () => {
 		expect(getVisitorCountry(request({ cookie: 'si_country=DE', 'x-vercel-ip-country': 'CH' }))).toBe('DE');
 	});
 
+	test('uses the persisted geo country when the request header is unavailable', () => {
+		expect(getVisitorCountry(request({ cookie: 'visitor-country=AT' }))).toBe('AT');
+	});
+
 	test('ignores an invalid chosen country', () => {
 		expect(getVisitorCountry(request({ cookie: 'si_country=XX', 'x-vercel-ip-country': 'CH' }))).toBe('CH');
 	});

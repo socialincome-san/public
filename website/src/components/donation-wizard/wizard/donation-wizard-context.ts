@@ -63,8 +63,11 @@ export const resetQrBillContext = {
 	qrBillError: null,
 };
 
-export const getInitialWizardContext = (currency: WebsiteCurrency): DonationWizardContext => ({
-	...getInitialDonationContext(currency),
+export const getInitialWizardContext = (
+	currency: WebsiteCurrency,
+	monthlyIncome?: number | null,
+): DonationWizardContext => ({
+	...getInitialDonationContext(currency, monthlyIncome),
 	communityStats: null,
 	...resetStripeCheckoutContext,
 	completedDonationSummary: null,

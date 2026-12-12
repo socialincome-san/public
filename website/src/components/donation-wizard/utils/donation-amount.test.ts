@@ -19,6 +19,21 @@ const withContext = (overrides: Partial<DonationAmountContext>): DonationAmountC
 });
 
 describe('donation-amount', () => {
+	describe('getInitialDonationContext', () => {
+		test('uses the country income rounded to the supported step', () => {
+			expect(getInitialDonationContext('CHF', 8349).monthlyIncome).toBe(8300);
+		});
+
+		test('clamps country income to the supported range', () => {
+			expect(getInitialDonationContext('CHF', 500).monthlyIncome).toBe(1000);
+			expect(getInitialDonationContext('CHF', 20_000).monthlyIncome).toBe(15000);
+		});
+
+		test('keeps the existing default when no country income exists', () => {
+			expect(getInitialDonationContext('CHF', null).monthlyIncome).toBe(5000);
+		});
+	});
+
 	describe('getOnlineTransactionCost', () => {
 		test('returns 3% of the base amount rounded to two decimals', () => {
 			expect(getOnlineTransactionCost(100)).toBe(3);

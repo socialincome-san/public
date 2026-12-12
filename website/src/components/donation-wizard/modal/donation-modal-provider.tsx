@@ -1,6 +1,7 @@
 'use client';
 
 import { trackEvent } from '@/lib/analytics/analytics';
+import { useDonationInitialMonthlyIncomePromise } from '@/lib/geo/visitor-country';
 import { useWebsiteCurrency } from '@/lib/i18n/website-currency';
 import { getPaidStripeCheckoutDonationAction } from '@/modules/stripe-payments/stripe-payment.actions';
 import { SegmentedToggle } from '@socialincome/design-system/actions/segmented-toggle/segmented-toggle';
@@ -48,6 +49,7 @@ const completionEvents = new Set<Parameters<DonationWizardSend>[0]['type']>([
 export const DonationModalProvider = ({ children }: Props) => {
 	const [state, , actorRef] = useMachine(donationWizardMachine);
 	const websiteCurrency = useWebsiteCurrency();
+	const initialMonthlyIncome = useDonationInitialMonthlyIncomePromise();
 
 	// Every step sends through here, so the funnel is tracked in one place with the context after the transition.
 	const send = useCallback<DonationWizardSend>(
@@ -142,7 +144,9 @@ export const DonationModalProvider = ({ children }: Props) => {
 	}, [send, websiteCurrency]);
 
 	const openWizardAtAmountStep = () => {
-		send({ type: 'OPEN', currency: websiteCurrency });
+		void initialMonthlyIncome.then((monthlyIncome) => {
+			send({ type: 'OPEN', currency: websiteCurrency, monthlyIncome });
+		});
 	};
 
 	const openWizardWithFormAmount = (context: DonationAmountContext) => {

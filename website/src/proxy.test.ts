@@ -25,7 +25,7 @@ describe('proxy', () => {
 
 		expect(response.headers.get('location')).toBeNull();
 		expect(response.headers.get('x-middleware-next')).toBe('1');
-		expect(response.headers.get('set-cookie')).toBeNull();
+		expect(response.headers.get('set-cookie')).toContain('visitor-country=US');
 	});
 
 	test('permanently redirects old region URLs and keeps path and query', async () => {

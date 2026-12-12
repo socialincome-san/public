@@ -10,6 +10,7 @@ const mockFindUnassignedRecipientCountries = jest.fn();
 const mockFindPublicCountryStats = jest.fn();
 const mockCountCandidatesForLocalPartnerCountry = jest.fn();
 const mockFindCountryByIsoCode = jest.fn();
+const mockFindCountryAverageMonthlyIncome = jest.fn();
 const mockCreateCountry = jest.fn();
 const mockUpdateCountry = jest.fn();
 const mockFindCountryForDeletion = jest.fn();
@@ -34,6 +35,7 @@ jest.mock('./country.repository.read', () => ({
 	findCountriesForFeasibility: mockFindCountriesForFeasibility,
 	findPublicCountryStats: mockFindPublicCountryStats,
 	findCountryByIsoCode: mockFindCountryByIsoCode,
+	findCountryAverageMonthlyIncome: mockFindCountryAverageMonthlyIncome,
 	findCountryForDeletion: mockFindCountryForDeletion,
 }));
 
@@ -45,6 +47,7 @@ jest.mock('./country.repository.write', () => ({
 
 import {
 	deleteCountry,
+	getCountryAverageMonthlyIncome,
 	getCountryEligibility,
 	getCountryPageStats,
 	getPaginatedCountryTableView,
@@ -105,6 +108,19 @@ describe('country service', () => {
 			status: undefined,
 		});
 		expect(mockFindPaginatedCountries).not.toHaveBeenCalled();
+	});
+
+	test('returns the country average monthly income as a number', async () => {
+		mockFindCountryAverageMonthlyIncome.mockResolvedValue({ averageMonthlyIncome: '8100.00' });
+
+		expect(expectSuccess(await getCountryAverageMonthlyIncome('CH'))).toBe(8100);
+		expect(mockFindCountryAverageMonthlyIncome).toHaveBeenCalledWith('CH');
+	});
+
+	test('returns null when the country has no average monthly income', async () => {
+		mockFindCountryAverageMonthlyIncome.mockResolvedValue({ averageMonthlyIncome: null });
+
+		expect(expectSuccess(await getCountryAverageMonthlyIncome('CH'))).toBeNull();
 	});
 
 	test('passes the provider filter to the country repository', async () => {
