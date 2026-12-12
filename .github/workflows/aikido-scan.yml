@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
 
     container:
-      image: aikidosecurity/local-scanner:latest@sha256:f95176775e17a299a95e2daa4f3af12df94bed9aa46abdf77c2aa63e5aa1ecc7
+      image: aikidosecurity/local-scanner:latest@sha256:eee10eab43bb4b3ae1366d8e250e699464a3f431f6f6e5b26d6292e0909d07d2
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
