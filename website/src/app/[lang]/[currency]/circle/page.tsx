@@ -1,0 +1,23 @@
+import { DefaultLayoutProps, DefaultPageProps } from '@/app/[lang]/[currency]';
+import { ContentPage, getContentPageMetadata } from '@/app/[lang]/[currency]/content-page';
+import { toWebsiteLanguage } from '@/lib/i18n/utils';
+import { getCirclesOverviewStoryPath, WEBSITE_CIRCLE_PATH_SEGMENT } from '@/lib/storyblok/storyblok-paths';
+import { getTranslations } from 'next-intl/server';
+
+export const generateMetadata = async ({ params }: DefaultLayoutProps) =>
+	getContentPageMetadata(getCirclesOverviewStoryPath(), toWebsiteLanguage((await params).lang), WEBSITE_CIRCLE_PATH_SEGMENT);
+
+export default async function CirclesOverviewRoute({ params, searchParams }: DefaultPageProps) {
+	const { lang, currency } = await params;
+	const t = await getTranslations('website-common');
+
+	return (
+		<ContentPage
+			storyPath={getCirclesOverviewStoryPath()}
+			lang={lang}
+			currency={currency}
+			searchParams={searchParams}
+			folderBreadcrumb={{ label: t('circles.title') }}
+		/>
+	);
+}

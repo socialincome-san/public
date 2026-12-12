@@ -1,4 +1,6 @@
+import { ContributorReferralSource, ProgramPermission, UserRole } from '@/generated/prisma/enums';
 import type { Result } from '@/lib/result';
+import type { UserSession } from '@/modules/users/user.types';
 
 const mockFindContributorByEmail = jest.fn();
 const mockCreateContributorFromEmailAndName = jest.fn();
@@ -11,10 +13,20 @@ const mockFindContributorPaymentReferenceById = jest.fn();
 const mockFindContributorByPaymentReferenceId = jest.fn();
 const mockFindContributorForSelfUpdate = jest.fn();
 const mockUpdateContributorSelf = jest.fn();
+const mockUpdateContributor = jest.fn();
+const mockFindContributorForPortalUpdate = jest.fn();
+const mockFindContributorProgramIds = jest.fn();
+const mockFindContactByEmail = jest.fn();
+const mockFindContributorTableSource = jest.fn();
+const mockFindContributorCountryFilterSource = jest.fn();
+const mockGroupContributionSumsByContributorId = jest.fn();
+const mockUpdateFirebaseUserByUid = jest.fn();
+const mockGetAccessiblePrograms = jest.fn();
 
 jest.mock('./contributor.repository.write', () => ({
 	createContributorFromEmailAndName: mockCreateContributorFromEmailAndName,
 	updateContributorSelf: mockUpdateContributorSelf,
+	updateContributor: mockUpdateContributor,
 }));
 
 jest.mock('./contributor.repository.read', () => ({
@@ -24,27 +36,39 @@ jest.mock('./contributor.repository.read', () => ({
 	findContributorPaymentReferenceById: mockFindContributorPaymentReferenceById,
 	findContributorByPaymentReferenceId: mockFindContributorByPaymentReferenceId,
 	findContributorForSelfUpdate: mockFindContributorForSelfUpdate,
+	findContributorForPortalUpdate: mockFindContributorForPortalUpdate,
+	findContributorProgramIds: mockFindContributorProgramIds,
+	findContactByEmail: mockFindContactByEmail,
+	findContributorTableSource: mockFindContributorTableSource,
+	findContributorCountryFilterSource: mockFindContributorCountryFilterSource,
+	groupContributionSumsByContributorId: mockGroupContributionSumsByContributorId,
 }));
 
 jest.mock('@/modules/auth/auth.service', () => ({
 	findFirebaseUserByEmail: mockFindFirebaseUserByEmail,
 	createFirebaseUserByEmail: mockCreateFirebaseUserByEmail,
-	updateFirebaseUserByUid: jest.fn(),
+	updateFirebaseUserByUid: mockUpdateFirebaseUserByUid,
 }));
 
+const mockIsAdmin = jest.fn();
+jest.mock('@/modules/users/user.service', () => ({
+	isAdmin: mockIsAdmin,
+}));
 jest.mock('@/modules/newsletter/newsletter.service', () => ({
 	subscribeToNewsletter: jest.fn().mockResolvedValue({ success: true, data: undefined }),
 	toNewsletterLanguage: (language: string) => language,
 }));
 
 jest.mock('@/modules/program-access/program-access.service', () => ({
-	getAccessiblePrograms: jest.fn(),
+	getAccessiblePrograms: mockGetAccessiblePrograms,
 }));
 
 import {
 	getOrCreateContributorFromEmailAndName,
 	getOrCreateReferenceIdByEmail,
 	getOwnedPaymentReferenceId,
+	getPaginatedContributorTableView,
+	updateContributor,
 } from './contributor.service';
 
 const expectSuccess = <T>(result: Result<T>): T => {
@@ -201,6 +225,7 @@ describe('getOrCreateReferenceIdByEmail', () => {
 		expect(result).toEqual({
 			success: false,
 			error: 'An account already exists for this email. Please sign in.',
+			status: 409,
 		});
 	});
 
@@ -283,5 +308,144 @@ describe('getOrCreateReferenceIdByEmail', () => {
 			throw new Error(result.error);
 		}
 		expect(result.data).toBe(String(new Date('2023-11-14T22:13:20.000Z').getTime()));
+	});
+});
+
+const operator: UserSession = {
+	type: 'user',
+	id: 'user-1',
+	gender: null,
+	email: null,
+	firstName: 'Max',
+	lastName: 'Operator',
+	language: null,
+	street: null,
+	number: null,
+	city: null,
+	zip: null,
+	country: null,
+	role: UserRole.user,
+	activeOrganization: null,
+	organizations: [],
+	programs: [],
+	hasAnyOperatorProgramAccess: true,
+};
+
+describe('portal contributor management', () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+		mockGetAccessiblePrograms.mockResolvedValue({
+			success: true,
+			data: [{ programId: 'program-1', programName: 'Program 1', permission: ProgramPermission.operator }],
+		});
+	});
+
+	const existingContributor = (account: { user: { id: string } | null; localPartner: { id: string } | null }) => ({
+		id: 'contributor-1',
+		account: { firebaseAuthUserId: 'firebase-1', ...account },
+		contact: {
+			id: 'contact-1',
+			firstName: 'Ada',
+			lastName: 'Lovelace',
+			email: 'ada@example.com',
+			phone: null,
+			address: null,
+		},
+	});
+
+	const updateInput = (email: string) => ({
+		id: 'contributor-1',
+		referral: ContributorReferralSource.other,
+		paymentReferenceId: null,
+		contact: {
+			firstName: 'Ada',
+			lastName: 'Lovelace',
+			callingName: null,
+			email,
+			gender: null,
+			language: null,
+			dateOfBirth: null,
+			profession: null,
+			hasWhatsApp: false,
+			street: null,
+			number: null,
+			city: null,
+			zip: null,
+			country: null,
+		},
+	});
+
+	test('does not change the login email of an account shared with a staff user', async () => {
+		mockIsAdmin.mockResolvedValue({ success: false, error: 'Permission denied' });
+		mockFindContributorForPortalUpdate.mockResolvedValue(
+			existingContributor({ user: { id: 'user-2' }, localPartner: null }),
+		);
+		mockFindContributorProgramIds.mockResolvedValue([]);
+		mockFindContactByEmail.mockResolvedValue(null);
+
+		const result = await updateContributor(operator, updateInput('attacker@example.com'));
+
+		expect(result).toEqual({ success: false, error: 'This login email can only be changed by an admin.' });
+		expect(mockUpdateFirebaseUserByUid).not.toHaveBeenCalled();
+		expect(mockUpdateContributor).not.toHaveBeenCalled();
+	});
+
+	test('lets an admin change the login email of an account shared with a staff user', async () => {
+		mockIsAdmin.mockResolvedValue({ success: true, data: true });
+		mockFindContributorForPortalUpdate.mockResolvedValue(
+			existingContributor({ user: { id: 'user-2' }, localPartner: null }),
+		);
+		mockFindContributorProgramIds.mockResolvedValue([]);
+		mockFindContactByEmail.mockResolvedValue(null);
+		mockUpdateFirebaseUserByUid.mockResolvedValue({ success: true, data: {} });
+		mockUpdateContributor.mockResolvedValue({ id: 'contributor-1' });
+
+		expectSuccess(await updateContributor(operator, updateInput('ada.new@example.com')));
+	});
+
+	test('changes the login email of a contributor-only account', async () => {
+		mockFindContributorForPortalUpdate.mockResolvedValue(existingContributor({ user: null, localPartner: null }));
+		mockFindContributorProgramIds.mockResolvedValue([]);
+		mockFindContactByEmail.mockResolvedValue(null);
+		mockUpdateFirebaseUserByUid.mockResolvedValue({ success: true, data: {} });
+		mockUpdateContributor.mockResolvedValue({ id: 'contributor-1' });
+
+		expectSuccess(await updateContributor(operator, updateInput('ada.new@example.com')));
+		expect(mockUpdateFirebaseUserByUid).toHaveBeenCalledWith('firebase-1', {
+			email: 'ada.new@example.com',
+			displayName: 'Ada Lovelace',
+		});
+	});
+
+	test('sums contributions only from programs the operator can access', async () => {
+		mockFindContributorTableSource.mockResolvedValue({
+			contributors: [
+				{
+					id: 'contributor-1',
+					contact: { firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.com', address: null },
+					account: { firebaseAuthUserId: 'firebase-1' },
+					createdAt: new Date('2026-01-01T00:00:00.000Z'),
+				},
+			],
+			totalCount: 1,
+		});
+		mockFindContributorCountryFilterSource.mockResolvedValue([]);
+		mockGroupContributionSumsByContributorId.mockResolvedValue([
+			{ contributorId: 'contributor-1', _sum: { amountChf: 120 } },
+		]);
+
+		const view = expectSuccess(
+			await getPaginatedContributorTableView('user-1', {
+				page: 1,
+				pageSize: 10,
+				search: '',
+				sortBy: 'totalContributedChf',
+			}),
+		);
+
+		expect(view.tableRows.map(({ id, totalContributedChf }) => ({ id, totalContributedChf }))).toEqual([
+			{ id: 'contributor-1', totalContributedChf: 120 },
+		]);
+		expect(mockGroupContributionSumsByContributorId).toHaveBeenCalledWith(['contributor-1'], ['program-1']);
 	});
 });

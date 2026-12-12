@@ -13,15 +13,16 @@ export const YourDonationCertificateTable = ({
 	rows,
 	error,
 	query,
+	years,
 }: {
 	rows: YourDonationCertificateTableViewRow[];
 	error: string | null;
 	query?: TableQueryState & { totalRows: number };
+	years: number[];
 }) => {
 	const [open, setOpen] = useState<boolean>(false);
 	const t = useTranslations('website-me');
 	const config = getYourDonationCertificatesTableConfig({
-		title: t('sections.contributions.donation-certificates-long'),
 		emptyMessage: t.rich('donation-certificates.no-certificates-yet', {
 			br: () => <br />,
 			contact: (chunks) => (
@@ -34,7 +35,8 @@ export const YourDonationCertificateTable = ({
 
 	return (
 		<>
-			<GenerateDonationCertificateDialog open={open} setOpen={setOpen} />
+			<h2 className="sr-only">{t('sections.contributions.donation-certificates-long')}</h2>
+			<GenerateDonationCertificateDialog open={open} setOpen={setOpen} years={years} />
 			<ConfiguredDataTableClient
 				config={config}
 				titleInfoTooltip="Shows donation certificates available for your contributor account."

@@ -2,10 +2,13 @@ import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/b
 import { ParsedUrlQueryInput } from 'querystring';
 import { Suspense } from 'react';
 import { ImpactMeasurementFilterSection } from './filter-section';
+import { IMPACT_FILTER_QUERY_KEYS } from './filters.constants';
 import { ImpactMeasurementResults } from './results';
 import { ImpactMeasurementResultsSkeleton } from './results-skeleton';
 import { ImpactMeasurementStudyDetailsSkeleton } from './study-details-skeleton';
 import { ImpactMeasurementStudyDetails } from './summary';
+
+const filterQueryKeys: string[] = Object.values(IMPACT_FILTER_QUERY_KEYS);
 
 type ImpactMeasurementViewProps = {
 	lang: string;
@@ -20,11 +23,12 @@ export const ImpactMeasurementView = ({
 	showStudyDetails = true,
 	variant = 'standalone',
 }: ImpactMeasurementViewProps) => {
-	const normalizedSearchParams = Object.fromEntries(
-		Object.entries(searchParams).filter(([, value]) => typeof value === 'string'),
-	) as Record<string, string | undefined>;
+	const normalizedSearchParams: Record<string, string | undefined> = Object.fromEntries(
+		Object.entries(searchParams).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+	);
+	// Only the filters: other params, such as the open filter panel, must not reload the results
 	const suspenseKey = Object.entries(normalizedSearchParams)
-		.filter(([, value]) => typeof value === 'string' && value.length > 0)
+		.filter(([key, value]) => filterQueryKeys.includes(key) && typeof value === 'string' && value.length > 0)
 		.sort(([leftKey], [rightKey]) => leftKey.localeCompare(rightKey))
 		.map(([key, value]) => `${key}=${value}`)
 		.join('&');
@@ -33,12 +37,8 @@ export const ImpactMeasurementView = ({
 		<div className="space-y-3 pb-16">
 			{variant === 'standalone' ? (
 				<BlockWrapper marginTop="none" marginBottom="none">
-					<div className="space-y-5 pb-6">
-						<div className="flex w-full justify-end">
-							<div className="w-full sm:w-auto">
-								<ImpactMeasurementFilterSection lang={lang} searchParams={normalizedSearchParams} />
-							</div>
-						</div>
+					<div className="space-y-6 pb-6">
+						<ImpactMeasurementFilterSection lang={lang} />
 
 						<Suspense key={`summary-${suspenseKey}`} fallback={<ImpactMeasurementStudyDetailsSkeleton />}>
 							<ImpactMeasurementStudyDetails lang={lang} searchParams={normalizedSearchParams} />

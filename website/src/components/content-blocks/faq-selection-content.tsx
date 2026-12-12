@@ -2,7 +2,7 @@
 
 import type { FaqItem } from '@/components/content-blocks/faq-selection.utils';
 import { RichTextRenderer } from '@/components/storyblok/rich-text-renderer';
-import { storyblokRichTextMarkResolvers } from '@/components/storyblok/rich-text/shared-resolvers';
+import { renderRichText, storyblokRichTextMarkResolvers } from '@/components/storyblok/rich-text/shared-resolvers';
 import type { StoryblokRichtext } from '@/generated/storyblok/types/storyblok';
 import * as RadixAccordion from '@radix-ui/react-accordion';
 import { Button } from '@socialincome/design-system/actions/button/button';
@@ -10,7 +10,7 @@ import { SectionHeading } from '@socialincome/design-system/layout/section-headi
 import { ChevronDownIcon } from 'lucide-react';
 import NextLink from 'next/link';
 import { type ReactNode } from 'react';
-import { NODE_PARAGRAPH, render } from 'storyblok-rich-text-react-renderer';
+import { NODE_PARAGRAPH } from 'storyblok-rich-text-react-renderer';
 
 type FaqCta = {
 	href: string;
@@ -28,11 +28,11 @@ const questionNodeResolvers = {
 };
 
 const FaqQuestion = ({ question }: { question: StoryblokRichtext }) =>
-	render(question, {
+	renderRichText(question, {
 		markResolvers: storyblokRichTextMarkResolvers,
 		nodeResolvers: questionNodeResolvers,
 		blokResolvers: {},
-	}) as ReactNode;
+	});
 
 export const FaqSelectionContent = ({ heading, items, cta }: Props) => {
 	if (!items.length) {

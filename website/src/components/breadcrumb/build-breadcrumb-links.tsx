@@ -1,5 +1,3 @@
-import { getCountryTitle } from '@/components/storyblok/country/country.utils';
-import type { Country } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import {
 	getPageStoryPath,
@@ -8,7 +6,8 @@ import {
 	normalizeStoryblokSlug,
 	STORYBLOK_PAGES_FOLDER,
 } from '@/lib/storyblok/storyblok-paths';
-import { getStoryTitleAction } from '@/modules/storyblok-content/storyblok-content.actions';
+import { getTranslatedStoryName } from '@/lib/storyblok/storyblok-utils';
+import { getPagelessFolderNameAction, getStoryTitleAction } from '@/modules/storyblok-content/storyblok-content.actions';
 import type { StoryTitleData } from '@/modules/storyblok-content/storyblok-content.types';
 import type { BreadcrumbLinkItem } from '@socialincome/design-system/navigation/breadcrumb/breadcrumb';
 import { getTranslations } from 'next-intl/server';
@@ -23,37 +22,28 @@ type BuildBreadcrumbLinksParams = {
 	includeCurrentLabel?: boolean;
 };
 
-const humanizeSlugSegment = (segment: string) => {
-	return segment
-		.split('-')
-		.map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-		.join(' ');
-};
+const humanizeSlugSegment = (segment: string) => segment.replaceAll('-', ' ');
 
-const capitalizeLabel = (label: string) => {
-	return label
-		.split(' ')
-		.filter(Boolean)
-		.map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-		.join(' ');
-};
-
-const getStoryLabel = (story: StoryTitleData, fallbackSegment: string) => {
-	if (story.content?.component === 'Country') {
-		return getCountryTitle(story.content as Country);
+const getStoryLabel = (story: StoryTitleData, lang: WebsiteLanguage, fallbackSegment: string) => {
+	const { content } = story;
+	if (content?.component === 'Country') {
+		return content.title?.trim() ?? content.isoCode?.toString().trim() ?? humanizeSlugSegment(fallbackSegment);
 	}
 
-	return story.name?.trim() ?? humanizeSlugSegment(fallbackSegment);
+	return getTranslatedStoryName(story, lang) ?? humanizeSlugSegment(fallbackSegment);
 };
 
-const fetchStoryLabel = async (slugPath: string, lang: WebsiteLanguage, fallbackSegment: string) => {
+// A folder without a page of its own, such as get-involved/individuals, is named but not linked
+const fetchAncestor = async (slugPath: string, lang: WebsiteLanguage, fallbackSegment: string) => {
 	const result = await getStoryTitleAction({ storyPath: slugPath, language: lang });
-
-	if (!result.success) {
-		return humanizeSlugSegment(fallbackSegment);
+	if (result.success) {
+		return { label: getStoryLabel(result.data, lang, fallbackSegment), linked: true };
 	}
+	const folderName = await getPagelessFolderNameAction({ storyPath: slugPath, language: lang });
 
-	return getStoryLabel(result.data, fallbackSegment);
+	return folderName.success
+		? { label: folderName.data, linked: false }
+		: { label: humanizeSlugSegment(fallbackSegment), linked: true };
 };
 
 const getAncestorStoryblokPaths = (fullSlug: string): string[] => {
@@ -86,7 +76,7 @@ export const buildBreadcrumbLinks = async ({
 	const links: BreadcrumbLink[] = [
 		{
 			href: getWebsitePublicPath(lang, currency, ''),
-			label: capitalizeLabel(t('breadcrumb.home')),
+			label: t('breadcrumb.home'),
 		},
 	];
 
@@ -96,11 +86,13 @@ export const buildBreadcrumbLinks = async ({
 		...(await Promise.all(
 			ancestorStoryblokPaths.map(async (storyblokPath) => {
 				const segment = storyblokPath.split('/').at(-1) ?? storyblokPath;
-				const label = await fetchStoryLabel(storyblokPath, lang, segment);
+				const { label, linked } = await fetchAncestor(storyblokPath, lang, segment);
 
 				return {
-					href: getWebsitePublicPath(lang, currency, getWebsitePathTailFromStoryblokSlug(storyblokPath)),
-					label: capitalizeLabel(label),
+					href: linked
+						? getWebsitePublicPath(lang, currency, getWebsitePathTailFromStoryblokSlug(storyblokPath))
+						: undefined,
+					label,
 				};
 			}),
 		)),

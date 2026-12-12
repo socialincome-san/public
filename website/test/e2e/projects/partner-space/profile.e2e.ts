@@ -1,18 +1,13 @@
 import { prisma } from '@/lib/database/prisma';
-import { seedDatabase } from '@/lib/database/seed/run-seed';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../test';
 import { expectToHaveScreenshot } from '../../utils';
 
-test.beforeEach(async () => {
-	await seedDatabase();
-});
-
-test('partner-space profile-page matches screenshot', async ({ page }) => {
+test('partner space profile: page matches screenshot', async ({ page }) => {
 	await page.goto('/partner-space/profile');
 	await expectToHaveScreenshot(page);
 });
 
-test('partner-space profile updates local partner contact info', async ({ page }) => {
+test('partner space profile: saving updates the local partner contact', async ({ page }) => {
 	const updatedFirstName = `Partner-${Date.now()}`;
 
 	await page.goto('/partner-space/profile');

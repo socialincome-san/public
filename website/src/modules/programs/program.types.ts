@@ -65,6 +65,7 @@ export type ProgramPayoutForecastSource = {
 	recipients: {
 		startDate: Date | null;
 		suspendedAt: Date | null;
+		interruptedAt: Date | null;
 		payouts: { id: string }[];
 	}[];
 };
@@ -74,8 +75,8 @@ export type PublicProgramDetails = {
 	programName: string;
 	countryIsoCode: string;
 	ownerOrganizationName: string | null;
-	localPartnerName: string | null;
-	localPartnerSlug: string | null;
+	localPartners: { name: string; slug: string }[];
+	mobileMoneyProviders: string[];
 	operatorOrganizationName: string | null;
 	targetFocuses: string[];
 	amountOfRecipientsForStart: number | null;
@@ -83,6 +84,7 @@ export type PublicProgramDetails = {
 	payoutPerInterval: number;
 	payoutCurrency: Currency;
 	payoutInterval: PayoutInterval;
+	hideDonationForm: boolean;
 	recipientsCount: number;
 	totalPayoutsCount: number;
 	totalPayoutsSum: number;
@@ -104,6 +106,7 @@ type PublicProgramFilterData = {
 	programId: string;
 	countryIsoCode: CountryCode;
 	focuses: PublicProgramFilterFocus[];
+	localPartnerSlugs: string[];
 };
 
 export type PublicProgramFilterDataMap = Record<string, PublicProgramFilterData>;
@@ -121,6 +124,7 @@ export type PublicProgramStats = {
 	payoutCurrency: Currency;
 	totalPayoutsSum: number;
 	totalPayoutsSumChf: number;
+	isConcluded: boolean;
 };
 
 export type PublicProgramStatsMap = Record<string, PublicProgramStats>;
@@ -136,6 +140,8 @@ export type ProgramSettingsPayload = {
 	};
 	amountOfRecipientsForStart: number | null;
 	coveredByReserves: boolean;
+	isConcluded: boolean;
+	hideDonationForm: boolean;
 	programDurationInMonths: number;
 	payoutPerInterval: number;
 	payoutInterval: PayoutInterval;
@@ -190,6 +196,7 @@ export type ProgramDashboardStats = {
 	futureRecipientsCount: number;
 	activeRecipientsCount: number;
 	suspendedRecipientsCount: number;
+	interruptedRecipientsCount: number;
 	completedRecipientsCount: number;
 	programDurationInMonths: number;
 	recipientsCount: number;
@@ -205,6 +212,7 @@ export type ProgramDashboardSource = {
 		id: string;
 		startDate: Date | null;
 		suspendedAt: Date | null;
+		interruptedAt: Date | null;
 		payouts: {
 			paymentAt: Date;
 			amount: unknown;

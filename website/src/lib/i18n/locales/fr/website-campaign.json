@@ -13,6 +13,7 @@
 		},
 		"ended": " La campagne est terminée. Tu peux faire un don en allant sur la page principale du site.",
 		"days-left": "Jours restants",
+		"contributions": "{count, plural, one {# contribution} other {# contributions}}",
 		"fundraising-pill": {
 			"days-left": "{count, plural, one {Plus que {count} jour} other {Plus que {count} jours}}",
 			"amount-missing": "Encore {missing} pour atteindre {goal}",
@@ -32,7 +33,6 @@
 		"video-slider": {
 			"title": "Que signifie recevoir un **Social Income** ?",
 			"description": "Écoute directement les bénéficiaires de nos programmes expliquer ce que Social Income signifie concrètement.",
-			"show-video": "Afficher la vidéo {index}",
 			"video-title": "Vidéo de bénéficiaire Social Income {index}"
 		},
 		"other-campaigns": {

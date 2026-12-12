@@ -1,3 +1,5 @@
+import { getSearchQuery } from '@/components/filters/filter-query';
+import { createStoryFixture } from '@/lib/storyblok/story-fixture';
 import type { PublicFocusStatsBySlugMap } from '@/modules/focuses/focus.types';
 import type { FocusStory } from './focus.types';
 import {
@@ -8,7 +10,6 @@ import {
 	getCountryQuery,
 	getSdgFilterOptions,
 	getSdgQuery,
-	getSearchQuery,
 	sortFocusesByCandidatesCountDesc,
 } from './focuses-overview.server';
 
@@ -20,20 +21,20 @@ type CreateFocusInput = {
 	sdgs?: (number | string)[];
 };
 
-const createFocus = ({ slug, portalSlug, title, text, sdgs }: CreateFocusInput) =>
-	({
+const createFocus = ({ slug, portalSlug, title, text, sdgs }: CreateFocusInput): FocusStory =>
+	createStoryFixture({
 		uuid: slug,
 		slug,
 		full_slug: `pages/focuses/${slug}`,
 		content: {
-			component: 'focus',
+			component: 'Focus',
 			_uid: slug,
 			portalSlug,
 			title,
 			text,
 			sdgs,
 		},
-	}) as unknown as FocusStory;
+	});
 
 const focuses = [
 	createFocus({
@@ -84,9 +85,9 @@ describe('focuses overview server helpers', () => {
 		const sdgOptions = getSdgFilterOptions(focuses);
 
 		expect(sdgOptions).toEqual([
-			{ value: '1', label: 'SDG 1: No Poverty' },
-			{ value: '3', label: 'SDG 3: Good Health and Well-being' },
-			{ value: '4', label: 'SDG 4: Quality Education' },
+			{ value: '1', label: 'SDG 1: No Poverty', shortLabel: 'SDG 1' },
+			{ value: '3', label: 'SDG 3: Good Health and Well-being', shortLabel: 'SDG 3' },
+			{ value: '4', label: 'SDG 4: Quality Education', shortLabel: 'SDG 4' },
 		]);
 	});
 

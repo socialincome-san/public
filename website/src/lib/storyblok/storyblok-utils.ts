@@ -1,16 +1,18 @@
-import type { ArticleType, Person } from '@/generated/storyblok/types/109655/storyblok-components';
+import type { ArticleType, Document, Person } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { StoryblokMultilink } from '@/generated/storyblok/types/storyblok.d.ts';
 import { defaultCurrency, defaultLanguage, getWebsiteBasePath, type WebsiteCurrency } from '@/lib/i18n/utils';
+import { type WebsitePageMetadata } from '@/lib/utils/metadata';
 import { DEFAULT_OPEN_GRAPH_IMAGE_URL, toProductionMetadataImage, WEBSITE_ORIGIN } from '@/lib/utils/metadata-image';
-import { humanizeIdentifier } from '@/lib/utils/string-utils';
+import { humanizeIdentifier, slugify } from '@/lib/utils/string-utils';
+import { getArticleStructuredData } from '@/lib/utils/structured-data';
 import type { ISbStoryData } from '@storyblok/js';
 import { DateTime } from 'luxon';
-import type { Metadata } from 'next';
 import type { ResolvedArticle } from './storyblok-article';
-import { normalizeStoryblokFocusForImageService } from './storyblok-image-focus';
+import { focusToObjectPosition, normalizeStoryblokFocusForImageService } from './storyblok-image-focus';
 import {
 	getWebsitePathTailFromStoryblokSlug,
 	getWebsitePublicPath,
+	WEBSITE_CIRCLE_PATH_SEGMENT,
 	WEBSITE_PEOPLE_PATH_SEGMENT,
 	WEBSITE_PERSON_PATH_SEGMENT,
 } from './storyblok-paths';
@@ -50,6 +52,41 @@ export const getArticleTypeLabel = (articleType: ISbStoryData<ArticleType>) => {
 
 export const getPersonDisplayName = (person: ISbStoryData<Person>) =>
 	`${person.content.firstName} ${person.content.lastName}`.trim() || person.content.fullName;
+
+export const getPersonFirstName = (person: ISbStoryData<Person>) =>
+	person.content.firstName?.trim() || getPersonDisplayName(person);
+
+export const getArticleAuthors = (article: ResolvedArticle): ISbStoryData<Person>[] =>
+	[
+		article.author,
+		// Unpublished co-authors stay unresolved uuids
+		...(article.coAuthors ?? []).filter((coAuthor): coAuthor is ISbStoryData<Person> => typeof coAuthor !== 'string'),
+	].filter((person, index, all) => all.findIndex((other) => other.uuid === person.uuid) === index);
+
+// A document credits its first three authors. Storyblok doesn't resolve relations nested inside resolved relations,
+// so they arrive as uuids
+export const getDocumentAuthorUuids = (document: ISbStoryData<Document>) =>
+	document.content.authors?.filter((author) => typeof author === 'string').slice(0, 3) ?? [];
+
+// Year is meant to be required; until every document has one, the publish date stands in. The field is free text:
+// Storyblok sends an empty one as "", and a value that doesn't start with a year counts as missing too
+export const getDocumentYear = ({ content, first_published_at }: ISbStoryData<Document>) => {
+	const date = [content.year, content.publishedAt, first_published_at]
+		.map((value) => value?.trim() ?? '')
+		.find((value) => /^\d{4}/.test(value));
+
+	return Number((date ?? '').slice(0, 4));
+};
+
+// Several full names don't fit next to an avatar stack, so co-authored articles name authors by first name
+// unless two of them share one
+export const formatArticleAuthorNames = (authors: ISbStoryData<Person>[], language: string) => {
+	const firstNames = authors.map(getPersonFirstName);
+	const names =
+		authors.length > 1 && new Set(firstNames).size === firstNames.length ? firstNames : authors.map(getPersonDisplayName);
+
+	return new Intl.ListFormat(language, { type: 'conjunction' }).format(names);
+};
 
 export const getPersonAvatarSrc = (person: ISbStoryData<Person>) => {
 	const filename = person.content.avatar?.filename;
@@ -155,13 +192,27 @@ export const formatStoryblokUrl = (url: string, width: number, height: number, f
 	return `${url}?_crop=${encodeURIComponent(crop)}&_ratio=${ratio}`;
 };
 
+export const getStoryblokImageObjectPosition = (
+	image?: { filename?: string | null; focus?: string | null } | null,
+): string | undefined => {
+	if (!image?.filename || !image.focus) {
+		return undefined;
+	}
+	const dimensions = getDimensionsFromStoryblokImageUrl(image.filename);
+	if (!dimensions.width || !dimensions.height) {
+		return undefined;
+	}
+
+	return focusToObjectPosition(image.focus, dimensions.width, dimensions.height);
+};
+
 export const formatStoryblokResizeUrl = (url: string, width: number, height: number) => {
 	const ratio = width > 0 && height > 0 ? (height / width).toFixed(4) : '0';
 
 	return `${url}?_ratio=${ratio}`;
 };
 
-export const formatStoryblokUrlDirect = (url: string, width: number, height: number, focus?: string | null) =>
+const formatStoryblokUrlDirect = (url: string, width: number, height: number, focus?: string | null) =>
 	`${url}/m/${width}x${height}${focus ? `/filters:focal(${normalizeStoryblokFocusForImageService(focus)})` : '/smart'}`;
 
 const STORYBLOK_SPACE_TIMEZONE = 'Europe/Zurich';
@@ -193,6 +244,22 @@ export const formatStoryblokDateMedium = (date: string | null | undefined, langu
 	const dateObject = toDateObject(date, language);
 
 	return dateObject.isValid ? dateObject.toLocaleString(DateTime.DATE_MED) : '';
+};
+
+export const formatStoryblokMonthYear = (date: string | null | undefined, language: string) => {
+	if (!date) {
+		return '';
+	}
+	const dateObject = toDateObject(date, language);
+
+	return dateObject.isValid ? dateObject.toLocaleString({ month: 'short', year: 'numeric' }) : '';
+};
+
+/** The year of a date field. A field that held only the year ("2024") before it became a date reads the same. */
+export const getStoryblokYear = (date: string | null | undefined) => {
+	const dateObject = date ? toDateObject(date.trim(), defaultLanguage) : undefined;
+
+	return dateObject?.isValid ? String(dateObject.year) : '';
 };
 
 export type VolunteerDurationParts =
@@ -233,6 +300,17 @@ export const getVolunteerDurationParts = (
 	return { unit: 'years', years: wholeYears, isAnniversary: wholeMonths === 0 && remainderDays === 0 };
 };
 
+/** How long someone has volunteered, in full years, or in months during the first year. Nothing before a full month. */
+export const getVolunteeringStat = (
+	parts: VolunteerDurationParts | null,
+): { unit: 'years' | 'months'; count: number } | null => {
+	if (parts?.unit === 'years') {
+		return { unit: 'years', count: parts.years };
+	}
+
+	return parts?.unit === 'months' ? { unit: 'months', count: parts.months } : null;
+};
+
 const formatStoryblokDateToIso = (date: string | null | undefined) => {
 	if (!date) {
 		return '';
@@ -263,11 +341,12 @@ export const createWebsiteJournalArticleTypeLink = (articleTypeSlug: string, lan
 export const createWebsitePersonLink = (slug: string, language: string, currency: WebsiteCurrency) =>
 	createWebsitePath(language, currency, WEBSITE_PERSON_PATH_SEGMENT, slug);
 
+// Circle pages are named after the datasource value, e.g. "Communication" lives at /circle/communication
+export const createWebsiteCirclePath = (circleCode: string, language: string, currency: WebsiteCurrency) =>
+	createWebsitePath(language, currency, WEBSITE_CIRCLE_PATH_SEGMENT, slugify(circleCode));
+
 export const createWebsitePeoplePath = (language: string, currency: WebsiteCurrency) =>
 	createWebsitePath(language, currency, WEBSITE_PEOPLE_PATH_SEGMENT);
-
-export const createWebsiteJournalArticleCanonicalUrl = (slug: string, language: string) =>
-	`${WEBSITE_ORIGIN}${getWebsiteBasePath(language, defaultCurrency)}/journal/${slug}`;
 
 export const resolveStoryblokLink = (
 	link: StoryblokMultilink | undefined,
@@ -279,6 +358,11 @@ export const resolveStoryblokLink = (
 	}
 	if (link.linktype === 'url') {
 		return link.url || '#';
+	}
+	if (link.linktype === 'email') {
+		const email = (link.email?.trim() || link.url.trim()).replace(/^mailto:/, '');
+
+		return email ? `mailto:${email}` : '#';
 	}
 	if (link.linktype !== 'story') {
 		return '#';
@@ -293,53 +377,104 @@ export const resolveStoryblokLink = (
 	return getWebsitePublicPath(language, currency, getWebsitePathTailFromStoryblokSlug(withoutLanguage));
 };
 
-export const generateMetaDataForArticle = (story: ISbStoryData<ResolvedArticle>, url: string): Metadata => {
+const METADATA_IMAGE_WIDTH = 1200;
+const METADATA_IMAGE_HEIGHT = 630;
+
+const isStoryblokAssetUrl = (url: string) => {
+	try {
+		return new URL(url).hostname.endsWith('.storyblok.com');
+	} catch {
+		return false;
+	}
+};
+
+// Without an image the page falls back to the default share image of its language. Only Storyblok's own assets can
+// be cropped; an external URL is used as it is, without guessing its size.
+export const getStoryblokMetadataImage = (
+	asset: { filename?: string | null; focus?: string | null; alt?: string | null } | null | undefined,
+	fallbackAlt?: string,
+) => {
+	if (!asset?.filename) {
+		return undefined;
+	}
+	const alt = asset.alt?.trim() ? asset.alt.trim() : fallbackAlt;
+	const image = isStoryblokAssetUrl(asset.filename)
+		? {
+				url: formatStoryblokUrlDirect(asset.filename, METADATA_IMAGE_WIDTH, METADATA_IMAGE_HEIGHT, asset.focus),
+				width: METADATA_IMAGE_WIDTH,
+				height: METADATA_IMAGE_HEIGHT,
+			}
+		: { url: asset.filename };
+
+	return toProductionMetadataImage({ ...image, ...(alt ? { alt } : {}) }, DEFAULT_OPEN_GRAPH_IMAGE_URL);
+};
+
+const getArticleAuthorUrl = (author: ISbStoryData<Person>, language: string) =>
+	`${WEBSITE_ORIGIN}${createWebsitePersonLink(author.slug, language, defaultCurrency)}`;
+
+export const getArticlePageMetadata = (story: ISbStoryData<ResolvedArticle>, language: string) => {
 	const article = story.content;
-	const authorsFullName = `${article.author.content.firstName} ${article.author.content.lastName}`;
-	const imageFilename = article.image?.filename;
-	const tags = article.tags?.map((tag) => tag.content.value).join(', ');
-	const dimensions = imageFilename ? getDimensionsFromStoryblokImageUrl(imageFilename) : {};
-	const imageMetaData =
-		imageFilename && dimensions.width && dimensions.height
-			? {
-					url: formatStoryblokUrlDirect(
-						imageFilename,
-						dimensions.width,
-						dimensions.height,
-						article.image.focus ?? undefined,
-					),
-					width: dimensions.width,
-					height: dimensions.height,
-				}
-			: undefined;
-	const metadataImage = toProductionMetadataImage(imageMetaData, DEFAULT_OPEN_GRAPH_IMAGE_URL);
+	const authors = getArticleAuthors(article);
+	const tags = article.tags?.map((tag) => tag.content.value) ?? [];
 
 	return {
 		title: article.title,
 		description: article.leadText,
+		image: getStoryblokMetadataImage(article.image, article.title),
 		keywords: tags,
-		authors: { name: authorsFullName },
-		openGraph: {
-			title: article.title,
-			description: article.leadText,
-			images: metadataImage,
-			url,
-			type: 'article',
+		authors: authors.map((author) => ({ name: getPersonDisplayName(author) })),
+		article: {
+			publishedTime: formatStoryblokDateToIso(story.first_published_at) || undefined,
+			modifiedTime: formatStoryblokDateToIso(story.updated_at) || undefined,
+			authors: authors.map((author) => getArticleAuthorUrl(author, language)),
+			section: 'Journal',
+			tags,
 		},
-		twitter: {
-			title: article.title,
-			description: article.leadText,
-			images: metadataImage,
-			card: 'summary_large_image',
-			site: '@so_income',
-			creator: '@so_income',
-		},
-		other: {
-			'article:published_time': formatStoryblokDateToIso(story.first_published_at),
-			'article:modified_time': formatStoryblokDateToIso(story.updated_at),
-			'article:author': authorsFullName,
-			'article:section': 'News',
-			...(tags ? { 'article:tag': tags } : {}),
-		},
-	};
+	} satisfies WebsitePageMetadata;
 };
+
+export const getArticlePageStructuredData = (
+	story: ISbStoryData<ResolvedArticle>,
+	language: string,
+	canonicalPath: string,
+) => {
+	const image = getStoryblokMetadataImage(story.content.image);
+
+	return getArticleStructuredData({
+		url: `${WEBSITE_ORIGIN}${canonicalPath}`,
+		headline: story.content.title,
+		description: story.content.leadText?.trim(),
+		image: image === undefined ? DEFAULT_OPEN_GRAPH_IMAGE_URL : typeof image === 'string' ? image : image.url,
+		datePublished: formatStoryblokDateToIso(story.first_published_at),
+		dateModified: formatStoryblokDateToIso(story.updated_at),
+		authors: getArticleAuthors(story.content).map((author) => ({
+			name: getPersonDisplayName(author),
+			url: getArticleAuthorUrl(author, language),
+		})),
+	});
+};
+
+export const getTitleAndTextMetadata = (story: ISbStoryData<{ title?: string; text?: string }>) => ({
+	title: story.content.title?.trim() ? story.content.title.trim() : story.name,
+	description: story.content.text,
+});
+
+type TranslatedStoryName = { lang: string; name: string };
+
+const isTranslatedStoryName = (value: unknown): value is TranslatedStoryName =>
+	typeof value === 'object' &&
+	value !== null &&
+	'lang' in value &&
+	'name' in value &&
+	typeof value.lang === 'string' &&
+	typeof value.name === 'string';
+
+// story.name is always the default language; translated names live in translated_slugs
+export const getTranslatedStoryName = (
+	story: { name?: string; translated_slugs?: unknown[] | null },
+	language: string,
+): string | undefined =>
+	story.translated_slugs
+		?.filter(isTranslatedStoryName)
+		.find((translation) => translation.lang === language && translation.name.trim())
+		?.name.trim() ?? story.name?.trim();

@@ -17,11 +17,15 @@ import {
 	getAllPersons,
 	getCampaignBySlug,
 	getCampaigns,
+	getCircleLabels,
 	getCountries,
 	getCountryByIsoCode,
 	getFocusBySlug,
 	getFocuses,
 	getLocalPartners,
+	getPagelessFolderName,
+	getPathsWithoutFooterDonationForm,
+	getPerson,
 	getPersonsByCountryOffice,
 	getPersonsByUuids,
 	getPrimaryRoleLabels,
@@ -53,6 +57,20 @@ export const getStoryTitleAction = async (input: unknown): Promise<Result<StoryT
 	return parsed.success
 		? getStoryTitle(parsed.data.storyPath, parsed.data.language)
 		: resultFail('Invalid Storyblok story request');
+};
+
+export const getPagelessFolderNameAction = async (input: unknown): Promise<Result<string>> => {
+	const parsed = storyblokStoryInputSchema.safeParse(input);
+
+	return parsed.success
+		? getPagelessFolderName(parsed.data.storyPath, parsed.data.language)
+		: resultFail('Invalid Storyblok folder request');
+};
+
+export const getPathsWithoutFooterDonationFormAction = async (input: unknown): Promise<Result<string[]>> => {
+	const parsed = storyblokLanguageSchema.safeParse(input);
+
+	return parsed.success ? getPathsWithoutFooterDonationForm(parsed.data) : resultFail('Invalid Storyblok language');
 };
 
 export const getProgramsAction = async (input: unknown): Promise<Result<ISbStoryData<Program>[]>> => {
@@ -117,6 +135,12 @@ export const getFocusBySlugAction = async (input: unknown): Promise<Result<ISbSt
 		: resultFail('Invalid Storyblok focus request');
 };
 
+export const getPersonAction = async (input: unknown): Promise<Result<ISbStoryData<Person>>> => {
+	const parsed = storyblokSlugInputSchema.safeParse(input);
+
+	return parsed.success ? getPerson(parsed.data.slug, parsed.data.language) : resultFail('Invalid Storyblok slug');
+};
+
 export const getPersonsByUuidsAction = async (input: unknown): Promise<Result<ISbStoryData<Person>[]>> => {
 	const parsed = storyblokStringListInputSchema.safeParse(input);
 
@@ -143,6 +167,12 @@ export const getPrimaryRoleLabelsAction = async (input: unknown): Promise<Result
 	const parsed = storyblokLanguageSchema.safeParse(input);
 
 	return parsed.success ? getPrimaryRoleLabels(parsed.data) : resultFail('Invalid Storyblok language');
+};
+
+export const getCircleLabelsAction = async (input: unknown): Promise<Result<Record<string, string>>> => {
+	const parsed = storyblokLanguageSchema.safeParse(input);
+
+	return parsed.success ? getCircleLabels(parsed.data) : resultFail('Invalid Storyblok language');
 };
 
 export const updateStoryblokPreviewAction = async (input: unknown): Promise<Result<void>> => {

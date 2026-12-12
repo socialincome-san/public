@@ -15,7 +15,11 @@ export const LottieBlock = ({ blok }: Props) => {
 
 	return (
 		<div {...storyblokEditable(blok)}>
-			<DotLottieReact src={blok.animation.filename} loop autoplay />
+			<DotLottieReact
+				src={blok.animation.filename.replace('https://a.storyblok.com/f/109655/', '/storyblok-assets/')}
+				loop
+				autoplay
+			/>
 		</div>
 	);
 };

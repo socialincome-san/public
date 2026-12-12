@@ -1,7 +1,11 @@
 import { verifyStoryblokWebhook } from '@/modules/storyblok-content/storyblok-content.service';
 import { STORYBLOK_CACHE_TAG } from '@/modules/storyblok-content/storyblok-content.types';
 import { revalidateTag } from 'next/cache';
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
+
+// Storyblok can take a few seconds to serve a published change. A page rendered in that window caches the old
+// content again, so the cache is expired once more after this delay.
+const LATEST_CONTENT_DELAY_MS = 10_000;
 
 /**
  * Storyblok webhook target: revalidate cached Storyblok content after content changes. A story can appear on
@@ -22,6 +26,10 @@ export const POST = async (request: NextRequest) => {
 	}
 
 	revalidateTag(STORYBLOK_CACHE_TAG, { expire: 0 });
+	after(async () => {
+		await new Promise((resolve) => setTimeout(resolve, LATEST_CONTENT_DELAY_MS));
+		revalidateTag(STORYBLOK_CACHE_TAG, { expire: 0 });
+	});
 
 	return NextResponse.json({ revalidated: true });
 };

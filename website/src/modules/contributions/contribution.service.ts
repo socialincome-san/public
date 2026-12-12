@@ -1,4 +1,5 @@
 import {
+	ContributionSourceType,
 	ContributionStatus,
 	Currency,
 	PaymentEventType,
@@ -17,6 +18,7 @@ import {
 	findContributorById,
 	getContributorFilterOption,
 	getEditableContributorOptions,
+	isEditableContributor,
 } from '@/modules/contributors/contributor.service';
 import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
 import { getCampaigns } from '@/modules/storyblok-content/storyblok-content.cache';
@@ -42,6 +44,7 @@ import type {
 	ContributionPaginatedTableView,
 	ContributionPayload,
 	ContributionRecord,
+	ContributionSourceTotals,
 	ContributionSummary,
 	ContributionTableQuery,
 	ContributionTableViewRow,
@@ -75,6 +78,21 @@ export const isPaymentTransactionIdTaken = async (transactionId: string): Promis
 	}
 };
 
+export const isPaymentTransactionIdUsedByOtherContributor = async (
+	transactionId: string,
+	contributorId: string,
+): Promise<Result<boolean>> => {
+	try {
+		const existing = await contributionRepository.findPaymentEventByTransactionId(transactionId);
+
+		return resultOk(existing !== null && existing.contribution?.contributorId !== contributorId);
+	} catch (error) {
+		console.error('Could not check payment transaction owner', { error });
+
+		return resultFail('Could not check payment transaction id');
+	}
+};
+
 export const getSucceededContributionTotal = async (dateRange?: ContributionDateRange): Promise<Result<number>> => {
 	try {
 		const aggregate = await contributionRepository.findSucceededContributionTotal(dateRange);
@@ -84,6 +102,28 @@ export const getSucceededContributionTotal = async (dateRange?: ContributionDate
 		console.error('Could not fetch succeeded contribution total', { error });
 
 		return resultFail('Could not fetch contribution total');
+	}
+};
+
+export const getSucceededContributionSourceTotals = async (
+	dateRange?: ContributionDateRange,
+): Promise<Result<ContributionSourceTotals>> => {
+	try {
+		const rows = await contributionRepository.groupSucceededContributionTotalsBySource(dateRange);
+		const totals: ContributionSourceTotals = {
+			[ContributionSourceType.individual]: 0,
+			[ContributionSourceType.foundation_grant]: 0,
+			[ContributionSourceType.corporate_partner]: 0,
+		};
+		for (const row of rows) {
+			totals[row.sourceType] = Number(row._sum.amountChf ?? 0);
+		}
+
+		return resultOk(totals);
+	} catch (error) {
+		console.error('Could not fetch contribution totals by source', { error });
+
+		return resultFail('Could not fetch contribution totals by source');
 	}
 };
 
@@ -315,6 +355,18 @@ export const getSucceededForContributorAndYear = async (
 	}
 };
 
+export const getSucceededContributionYears = async (contributorId: string): Promise<Result<number[]>> => {
+	try {
+		const contributions = await contributionRepository.findSucceededContributionDates(contributorId);
+
+		return resultOk([...new Set(contributions.map(({ createdAt }) => createdAt.getFullYear()))]);
+	} catch (error) {
+		console.error(error);
+
+		return resultFail('Could not fetch contribution years for contributor');
+	}
+};
+
 export const hasSucceededContributionsBefore = async (contributorId: string, before: Date): Promise<Result<boolean>> => {
 	try {
 		return resultOk((await contributionRepository.countSucceededContributionsBefore(contributorId, before)) > 0);
@@ -506,6 +558,13 @@ export const updateContribution = async (
 		if (!canWriteContribution(accessResult.data, campaign.programId)) {
 			return resultFail('Permission denied');
 		}
+		const contributorResult = await isEditableContributor(session.id, validatedInput.contributorId);
+		if (!contributorResult.success) {
+			return resultFail(contributorResult.error);
+		}
+		if (!contributorResult.data) {
+			return resultFail('Permission denied');
+		}
 
 		const updatedContribution = await contributionWriteRepository.updateContribution(
 			getSessionAuditContext(session),
@@ -552,6 +611,13 @@ export const createContribution = async (
 		if (!canWriteContribution(accessResult.data, campaign.programId)) {
 			return resultFail('Permission denied');
 		}
+		const contributorResult = await isEditableContributor(session.id, validatedInput.contributorId);
+		if (!contributorResult.success) {
+			return resultFail(contributorResult.error);
+		}
+		if (!contributorResult.data) {
+			return resultFail('Permission denied');
+		}
 
 		const created = await contributionWriteRepository.createContribution(getSessionAuditContext(session), validatedInput);
 
@@ -575,17 +641,34 @@ export const upsertFromStripeEvent = async (
 					audit,
 					existing.contribution.id,
 					contributionData,
-					paymentEventData,
+					keepStoredCheckoutSessionId(paymentEventData, existing.metadata),
 				)
 			: await contributionWriteRepository.createContributionFromStripe(audit, contributionData, paymentEventData);
 
 		return resultOk(toContributionRecord(contribution));
 	} catch (error) {
+		// A parallel webhook stored this charge between our lookup and insert. The caller retries with a fresh charge,
+		// since writing our snapshot as an update could overwrite newer data.
+		if (isDuplicatePaymentEventError(error)) {
+			return resultFail('Stripe payment event already exists', 409);
+		}
 		console.error(error);
 
 		return resultFail('Could not create or update contribution from Stripe event');
 	}
 };
+
+// Only payment_event.transaction_id can collide here: the contribution and its contribution_id are new.
+const isDuplicatePaymentEventError = (error: unknown): boolean =>
+	typeof error === 'object' &&
+	error !== null &&
+	'code' in error &&
+	error.code === 'P2002' &&
+	'meta' in error &&
+	typeof error.meta === 'object' &&
+	error.meta !== null &&
+	'modelName' in error.meta &&
+	error.meta.modelName === 'PaymentEvent';
 
 export const upsertFromBankTransfer = async (
 	audit: AuditContext,
@@ -607,6 +690,42 @@ export const upsertFromBankTransfer = async (
 
 		return resultFail('Could not create payment events with contributions');
 	}
+};
+
+export const getContributionCampaignIdByTransactionId = async (
+	transactionId: string,
+	contributorId: string,
+): Promise<Result<string | undefined>> => {
+	try {
+		const existing = await contributionRepository.findPaymentEventByTransactionId(transactionId);
+
+		return resultOk(existing?.contribution?.contributorId === contributorId ? existing.contribution.campaignId : undefined);
+	} catch (error) {
+		console.error(error);
+
+		return resultFail('Could not load contribution');
+	}
+};
+
+// The update replaces the stored metadata, so a later charge event whose session lookup failed would erase the ID.
+const keepStoredCheckoutSessionId = (
+	paymentEventData: PaymentEventCreateData,
+	storedMetadata: unknown,
+): PaymentEventCreateData => {
+	if (
+		paymentEventData.metadata?.checkoutSessionId ||
+		typeof storedMetadata !== 'object' ||
+		storedMetadata === null ||
+		!('checkoutSessionId' in storedMetadata) ||
+		typeof storedMetadata.checkoutSessionId !== 'string'
+	) {
+		return paymentEventData;
+	}
+
+	return {
+		...paymentEventData,
+		metadata: { ...paymentEventData.metadata, checkoutSessionId: storedMetadata.checkoutSessionId },
+	};
 };
 
 const validateCreateInput = (input: CreateContributionInput): Result<CreateContributionInput> => {
@@ -668,6 +787,7 @@ const toContributionPayload = (contribution: {
 	amountChf: unknown;
 	feesChf: unknown;
 	status: ContributionStatus;
+	sourceType: ContributionSourceType;
 	contributor: { id: string };
 	campaign: { id: string };
 }): ContributionPayload => ({
@@ -677,6 +797,7 @@ const toContributionPayload = (contribution: {
 	amountChf: Number(contribution.amountChf),
 	feesChf: Number(contribution.feesChf),
 	status: contribution.status,
+	sourceType: contribution.sourceType,
 	contributor: contribution.contributor,
 	campaign: { id: contribution.campaign.id },
 });
@@ -688,6 +809,7 @@ const toContributionRecord = (contribution: {
 	amountChf: unknown;
 	feesChf: unknown;
 	status: ContributionStatus;
+	sourceType: ContributionSourceType;
 	contributorId: string;
 	campaignId: string;
 	createdAt: Date;
@@ -699,6 +821,7 @@ const toContributionRecord = (contribution: {
 	amountChf: Number(contribution.amountChf),
 	feesChf: Number(contribution.feesChf),
 	status: contribution.status,
+	sourceType: contribution.sourceType,
 	contributorId: contribution.contributorId,
 	campaignId: contribution.campaignId,
 	createdAt: contribution.createdAt,

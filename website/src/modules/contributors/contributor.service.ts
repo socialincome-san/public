@@ -7,6 +7,7 @@ import { toSortKey } from '@/lib/utils/to-sort-key';
 import { createFirebaseUserByEmail, findFirebaseUserByEmail, updateFirebaseUserByUid } from '@/modules/auth/auth.service';
 import { subscribeToNewsletter, toNewsletterLanguage } from '@/modules/newsletter/newsletter.service';
 import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
+import { isAdmin } from '@/modules/users/user.service';
 import type { UserSession } from '@/modules/users/user.types';
 import {
 	canCreateContributor,
@@ -119,6 +120,30 @@ export const getContributorFilterOption = async (
 	}
 };
 
+export const isEditableContributor = async (userId: string, contributorId: string): Promise<Result<boolean>> => {
+	try {
+		const accessResult = await getAccessiblePrograms(userId);
+		if (!accessResult.success) {
+			return resultFail(accessResult.error);
+		}
+
+		const accessibleProgramIds = uniqueProgramIds(
+			accessResult.data
+				.filter((program) => program.permission === ProgramPermission.operator)
+				.map((program) => program.programId),
+		);
+		if (accessibleProgramIds.length === 0) {
+			return resultOk(false);
+		}
+
+		return resultOk(Boolean(await contributorRepository.findEditableContributorId(accessibleProgramIds, contributorId)));
+	} catch (error) {
+		console.error(error);
+
+		return resultFail('Could not check contributor access');
+	}
+};
+
 export const getEditableContributorOptions = async (userId: string): Promise<Result<ContributorOption[]>> => {
 	try {
 		const accessResult = await getAccessiblePrograms(userId);
@@ -197,6 +222,7 @@ export const getPaginatedContributorTableView = async (
 		if (shouldSortByTotal) {
 			const sumsByContributorId = await getContributionSumsByContributorId(
 				contributors.map((contributor) => contributor.id),
+				accessibleProgramIds,
 			);
 			const directionMultiplier = query.sortDirection === 'asc' ? 1 : -1;
 			const sorted = [...contributors].sort((left, right) => {
@@ -214,6 +240,7 @@ export const getPaginatedContributorTableView = async (
 
 		const sumsByContributorId = await getContributionSumsByContributorId(
 			pageContributors.map((contributor) => contributor.id),
+			accessibleProgramIds,
 		);
 		const tableRows: ContributorTableViewRow[] = pageContributors.map((contributor) => ({
 			id: contributor.id,
@@ -407,9 +434,18 @@ export const updateContributor = async (
 			return resultFail(uniquenessResult.error);
 		}
 
+		const emailChanged = validatedInput.contact.email !== existing.contact.email;
+		// The email is also the login of a staff or partner account sharing this Firebase user.
+		if (emailChanged && (existing.account.user || existing.account.localPartner)) {
+			const adminResult = await isAdmin(session.id);
+			if (!adminResult.success) {
+				return resultFail('This login email can only be changed by an admin.');
+			}
+		}
+
 		const newDisplayName = `${validatedInput.contact.firstName} ${validatedInput.contact.lastName}`.trim();
 		const oldDisplayName = `${existing.contact.firstName} ${existing.contact.lastName}`.trim();
-		if (validatedInput.contact.email !== existing.contact.email || newDisplayName !== oldDisplayName) {
+		if (emailChanged || newDisplayName !== oldDisplayName) {
 			const firebaseResult = await updateFirebaseUserByUid(existing.account.firebaseAuthUserId, {
 				email: validatedInput.contact.email,
 				displayName: newDisplayName,
@@ -564,10 +600,10 @@ export const getOrCreateReferenceIdByEmail = async (email: string): Promise<Resu
 	try {
 		const existingContributor = await contributorRepository.findContributorPaymentReferenceByEmail(email);
 		if (existingContributor) {
-			return resultFail('An account already exists for this email. Please sign in.');
+			return resultFail('An account already exists for this email. Please sign in.', 409);
 		}
 
-		return mintPaymentReferenceId();
+		return await mintPaymentReferenceId();
 	} catch (error) {
 		console.error(error);
 
@@ -868,8 +904,11 @@ const mintPaymentReferenceId = async (): Promise<Result<string>> => {
 
 const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 
-const getContributionSumsByContributorId = async (contributorIds: string[]): Promise<Map<string, number>> => {
-	const grouped = await contributorRepository.groupContributionSumsByContributorId(contributorIds);
+const getContributionSumsByContributorId = async (
+	contributorIds: string[],
+	programIds: string[],
+): Promise<Map<string, number>> => {
+	const grouped = await contributorRepository.groupContributionSumsByContributorId(contributorIds, programIds);
 
 	return new Map(grouped.map((row) => [row.contributorId, Number(row._sum.amountChf ?? 0)]));
 };

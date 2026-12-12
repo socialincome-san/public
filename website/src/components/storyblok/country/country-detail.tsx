@@ -1,17 +1,20 @@
 import { Breadcrumb } from '@/components/breadcrumb/breadcrumb';
 import { buildBreadcrumbLinks } from '@/components/breadcrumb/build-breadcrumb-links';
 import { Community } from '@/components/community/community';
+import { LocalPartnerGridBlock } from '@/components/content-blocks/local-partner-grid';
 import { LocalPartnersTeaserRowContent } from '@/components/content-blocks/local-partners-teaser-row';
 import { DonationForm } from '@/components/donation-wizard/donation-form';
+import { CountryOfficeSection } from '@/components/storyblok/shared/country-office-section';
 import { HeroHeader } from '@/components/storyblok/shared/hero-header';
+import { buildRecipientStatusBreakdown } from '@/components/storyblok/shared/recipient-status-breakdown';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import type { CommunityPanelData } from '@/modules/community/community.types';
+import { getRecipientStatusBreakdownAction } from '@/modules/recipients/recipient.actions';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 import { CountryMap } from './country-map';
 import { CountryPayoutsTotal } from './country-payouts-total';
-import { CountryPersonCarousel } from './country-person-carousel';
 import { CountryPrograms } from './country-programs';
 import { CountryStatistics } from './country-statistics';
 import { CountryStatisticsSkeleton } from './country-statistics-skeleton';
@@ -24,14 +27,24 @@ type Props = {
 	currency: WebsiteCurrency;
 	activeProgramsCount: number;
 	recipientsCount: number;
+	candidatesCount: number;
 	community: CommunityPanelData | null;
 };
 
-export const CountryDetail = async ({ country, lang, currency, activeProgramsCount, recipientsCount, community }: Props) => {
+export const CountryDetail = async ({
+	country,
+	lang,
+	currency,
+	activeProgramsCount,
+	recipientsCount,
+	candidatesCount,
+	community,
+}: Props) => {
 	const isoCode = getCountryIsoCode(country.content);
 	const countryTitle = getCountryTitle(country.content);
 	const localPartners = getCountryLocalPartners(country.content);
-	const [t, breadcrumbLinks] = await Promise.all([
+	const localPartnerGrid = country.content.localPartnerGrid?.[0];
+	const [t, breadcrumbLinks, statusBreakdownResult] = await Promise.all([
 		getTranslations('website-common'),
 		buildBreadcrumbLinks({
 			fullSlug: country.full_slug,
@@ -39,7 +52,10 @@ export const CountryDetail = async ({ country, lang, currency, activeProgramsCou
 			lang,
 			currency,
 		}),
+		getRecipientStatusBreakdownAction({ countryIsoCode: isoCode }),
 	]);
+	const statusBreakdown = buildRecipientStatusBreakdown(statusBreakdownResult, t);
+	const recipientsTotal = statusBreakdown.recipientsCount ?? recipientsCount;
 
 	return (
 		<>
@@ -58,8 +74,13 @@ export const CountryDetail = async ({ country, lang, currency, activeProgramsCou
 								: t('countries-page.active-program-plural'),
 					},
 					{
-						value: recipientsCount,
-						label: recipientsCount === 1 ? t('countries-page.recipient-singular') : t('countries-page.recipient-plural'),
+						value: recipientsTotal,
+						label: recipientsTotal === 1 ? t('countries-page.recipient-singular') : t('countries-page.recipient-plural'),
+						breakdown: statusBreakdown.breakdown,
+					},
+					{
+						value: candidatesCount,
+						label: candidatesCount === 1 ? t('countries-page.candidate-singular') : t('countries-page.candidate-plural'),
 					},
 				]}
 			/>
@@ -71,7 +92,13 @@ export const CountryDetail = async ({ country, lang, currency, activeProgramsCou
 				</BlockWrapper>
 			</div>
 			<CountryMap country={country} />
-			<CountryPersonCarousel country={country} lang={lang} />
+			<CountryOfficeSection
+				isoCode={isoCode}
+				title={country.content.countryOfficeTitle}
+				heading={countryTitle}
+				description={country.content.countryOfficeDescription}
+				lang={lang}
+			/>
 			<CountryPayoutsTotal country={country} lang={lang} currency={currency} />
 			{isoCode !== '-' && (
 				<Suspense fallback={<CountryStatisticsSkeleton />}>
@@ -79,8 +106,12 @@ export const CountryDetail = async ({ country, lang, currency, activeProgramsCou
 				</Suspense>
 			)}
 			<CountryPrograms country={country} lang={lang} currency={currency} />
-			{localPartners.length > 0 && (
-				<LocalPartnersTeaserRowContent localPartners={localPartners} lang={lang} currency={currency} />
+			{localPartnerGrid ? (
+				<LocalPartnerGridBlock blok={localPartnerGrid} lang={lang} currency={currency} />
+			) : (
+				localPartners.length > 0 && (
+					<LocalPartnersTeaserRowContent localPartners={localPartners} lang={lang} currency={currency} />
+				)
 			)}
 		</>
 	);

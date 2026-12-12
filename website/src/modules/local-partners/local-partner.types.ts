@@ -92,6 +92,8 @@ export type PublicLocalPartnerStatsMap = Record<string, PublicLocalPartnerStats>
 type PublicLocalPartnerOverviewStats = {
 	recipientsCount: number;
 	candidatesCount: number;
+	/** Had recipients in programs, and all of those programs are concluded */
+	isConcluded: boolean;
 };
 
 export type PublicLocalPartnerOverviewStatsMap = Record<string, PublicLocalPartnerOverviewStats>;
@@ -119,6 +121,13 @@ export type LocalPartnerPrograms = {
 	programs: LocalPartnerProgramSummary[];
 	programCount: number;
 	recipientsTotal: number;
+	isPartnerScoped: boolean;
+	candidates: LocalPartnerCandidates;
+};
+
+export type LocalPartnerCandidates = {
+	count: number;
+	/** False when the partner has no candidates and the count covers all local partners */
 	isPartnerScoped: boolean;
 };
 

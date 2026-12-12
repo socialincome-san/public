@@ -1,5 +1,4 @@
 'use client';
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 
 import DynamicForm, { FormField } from '@/components/dynamic-form/dynamic-form';
 import { clearFormSchemaValues, cloneFormSchema, getZodEnum } from '@/components/dynamic-form/helper';
@@ -26,10 +25,10 @@ type ExpenseFormProps = {
 export type ExpenseFormSchema = {
 	label: string;
 	fields: {
-		type: FormField;
-		year: FormField;
-		amountChf: FormField;
-		organization: FormField;
+		type: FormField<ExpenseType>;
+		year: FormField<number>;
+		amountChf: FormField<number>;
+		organization: FormField<string>;
 	};
 };
 
@@ -134,7 +133,6 @@ export default function ExpensesForm({ onSuccess, onError, onCancel, expenseId }
 			return;
 		}
 		startTransition(async () => await loadExpense(expenseId));
-		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [expenseId]);
 
 	useEffect(() => {

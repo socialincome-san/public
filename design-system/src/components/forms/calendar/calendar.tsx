@@ -2,8 +2,9 @@
 
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import * as React from 'react';
-import { DayButton, DayPicker, getDefaultClassNames } from 'react-day-picker';
+import { type CustomComponents, DayButton, DayPicker, getDefaultClassNames } from 'react-day-picker';
 import { cn } from '../../../cn';
+import { type WithoutClassName } from '../../../without-class-name';
 import { type Button, buttonVariants } from '../../actions/button/button';
 
 // Distributes over DayPicker's mode union (single, multiple, range) so mode-specific props stay typed
@@ -11,6 +12,40 @@ type WithoutStyling<T> = T extends unknown ? Omit<T, 'className' | 'classNames'>
 
 type CalendarProps = WithoutStyling<React.ComponentProps<typeof DayPicker>> & {
 	buttonVariant?: React.ComponentProps<typeof Button>['variant'];
+};
+
+// react-day-picker passes each adapter its slot class from classNames, which the spread props forward.
+const CalendarRoot = ({
+	rootRef,
+	...props
+}: WithoutClassName<React.ComponentProps<NonNullable<CustomComponents['Root']>>>) => {
+	return <div data-slot="calendar" ref={rootRef} {...props} />;
+};
+
+const CalendarChevron = ({
+	orientation,
+	...props
+}: WithoutClassName<React.ComponentProps<NonNullable<CustomComponents['Chevron']>>>) => {
+	if (orientation === 'left') {
+		return <ChevronLeftIcon {...props} />;
+	}
+
+	if (orientation === 'right') {
+		return <ChevronRightIcon {...props} />;
+	}
+
+	return <ChevronDownIcon {...props} />;
+};
+
+const CalendarWeekNumber = ({
+	children,
+	...props
+}: WithoutClassName<React.ComponentProps<NonNullable<CustomComponents['WeekNumber']>>>) => {
+	return (
+		<td {...props}>
+			<div className="flex size-(--cell-size) items-center justify-center text-center">{children}</div>
+		</td>
+	);
 };
 
 const Calendar = ({
@@ -80,6 +115,13 @@ const Calendar = ({
 				week: cn('flex w-full mt-2', defaultClassNames.week),
 				week_number_header: cn('select-none w-(--cell-size)', defaultClassNames.week_number_header),
 				week_number: cn('text-xs select-none text-muted-foreground', defaultClassNames.week_number),
+				chevron: cn('size-4', defaultClassNames.chevron),
+				day_button: cn(
+					buttonVariants({ variant: 'ghost', size: 'icon' }),
+					'data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground data-[range-middle=true]:bg-accent data-[range-middle=true]:text-accent-foreground data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-ring/50 flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 leading-none font-normal group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:ring-[3px] data-[range-end=true]:rounded-r-md data-[range-middle=true]:rounded-none data-[range-start=true]:rounded-l-md [&>span]:text-xs [&>span]:opacity-70',
+					defaultClassNames.day,
+					defaultClassNames.day_button,
+				),
 				day: cn(
 					'relative w-full h-full p-0 text-center [&:first-child[data-selected=true]_button]:rounded-l-md [&:last-child[data-selected=true]_button]:rounded-r-md group/day aspect-square select-none',
 					defaultClassNames.day,
@@ -93,29 +135,10 @@ const Calendar = ({
 				hidden: cn('invisible', defaultClassNames.hidden),
 			}}
 			components={{
-				Root: ({ className, rootRef, ...props }) => {
-					return <div data-slot="calendar" ref={rootRef} className={cn(className)} {...props} />;
-				},
-
-				Chevron: ({ className, orientation, ...props }) => {
-					if (orientation === 'left') {
-						return <ChevronLeftIcon className={cn('size-4', className)} {...props} />;
-					}
-
-					if (orientation === 'right') {
-						return <ChevronRightIcon className={cn('size-4', className)} {...props} />;
-					}
-
-					return <ChevronDownIcon className={cn('size-4', className)} {...props} />;
-				},
+				Root: CalendarRoot,
+				Chevron: CalendarChevron,
 				DayButton: CalendarDayButton,
-				WeekNumber: ({ children, ...props }) => {
-					return (
-						<td {...props}>
-							<div className="flex size-(--cell-size) items-center justify-center text-center">{children}</div>
-						</td>
-					);
-				},
+				WeekNumber: CalendarWeekNumber,
 				...components,
 			}}
 			{...props}
@@ -123,11 +146,7 @@ const Calendar = ({
 	);
 };
 
-// react-day-picker passes its day classes to this adapter, so it has to accept className.
-// eslint-disable-next-line class-name/no-class-name-prop
-const CalendarDayButton = ({ className, day, modifiers, ...props }: React.ComponentProps<typeof DayButton>) => {
-	const defaultClassNames = getDefaultClassNames();
-
+const CalendarDayButton = ({ day, modifiers, ...props }: WithoutClassName<React.ComponentProps<typeof DayButton>>) => {
 	const ref = React.useRef<HTMLButtonElement>(null);
 	React.useEffect(() => {
 		if (modifiers.focused) {
@@ -143,12 +162,6 @@ const CalendarDayButton = ({ className, day, modifiers, ...props }: React.Compon
 			data-range-start={modifiers.range_start}
 			data-range-end={modifiers.range_end}
 			data-range-middle={modifiers.range_middle}
-			className={cn(
-				buttonVariants({ variant: 'ghost', size: 'icon' }),
-				'data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground data-[range-middle=true]:bg-accent data-[range-middle=true]:text-accent-foreground data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-ring/50 flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 leading-none font-normal group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:ring-[3px] data-[range-end=true]:rounded-r-md data-[range-middle=true]:rounded-none data-[range-start=true]:rounded-l-md [&>span]:text-xs [&>span]:opacity-70',
-				defaultClassNames.day,
-				className,
-			)}
 			{...props}
 		/>
 	);

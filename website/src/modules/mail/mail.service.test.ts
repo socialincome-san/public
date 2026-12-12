@@ -1,11 +1,31 @@
 const mockSendSendgridEmail = jest.fn();
+const mockVerifySendgridEventWebhook = jest.fn();
 const mockIsAdmin = jest.fn();
 const mockFindContactIdByEmail = jest.fn();
+const mockFindContactEmailAndLanguage = jest.fn();
 const mockFindPaginatedSentEmails = jest.fn();
+const mockFindSentEmailByIdempotencyKey = jest.fn();
 const mockCreateSentEmail = jest.fn();
+const mockUpdateSentEmailIfRetryable = jest.fn();
+const mockUpdateSentEmail = jest.fn();
+const mockUpdateSentEmailStatusIfIn = jest.fn();
+const mockRenderNotification = jest.fn();
+const mockSendSlackAlert = jest.fn();
+
+jest.mock('@/lib/utils/slack-alert', () => ({
+	sendSlackAlert: mockSendSlackAlert,
+}));
 
 jest.mock('@/integrations/sendgrid/sendgrid-mail.integration', () => ({
 	sendSendgridEmail: mockSendSendgridEmail,
+}));
+
+jest.mock('@/integrations/sendgrid/sendgrid-events.integration', () => ({
+	verifySendgridEventWebhook: mockVerifySendgridEventWebhook,
+}));
+
+jest.mock('./mail-templates.service', () => ({
+	renderNotification: mockRenderNotification,
 }));
 
 jest.mock('@/modules/users/user.service', () => ({
@@ -14,12 +34,17 @@ jest.mock('@/modules/users/user.service', () => ({
 
 jest.mock('./mail.repository', () => ({
 	findContactIdByEmail: mockFindContactIdByEmail,
+	findContactEmailAndLanguage: mockFindContactEmailAndLanguage,
 	findPaginatedSentEmails: mockFindPaginatedSentEmails,
+	findSentEmailByIdempotencyKey: mockFindSentEmailByIdempotencyKey,
 	createSentEmail: mockCreateSentEmail,
+	updateSentEmailIfRetryable: mockUpdateSentEmailIfRetryable,
+	updateSentEmail: mockUpdateSentEmail,
+	updateSentEmailStatusIfIn: mockUpdateSentEmailStatusIfIn,
 }));
 
-import { getPaginatedSentEmailTableView, sendMail } from './mail.service';
-import type { SentEmailTableQuery } from './mail.types';
+import { getPaginatedSentEmailTableView, handleSendgridEvents, sendNotification } from './mail.service';
+import type { SendNotificationInput, SentEmailTableQuery } from './mail.types';
 
 const tableQuery: SentEmailTableQuery = {
 	page: 1,
@@ -30,114 +55,431 @@ const tableQuery: SentEmailTableQuery = {
 };
 
 describe('mail service', () => {
-	const originalApiKey = process.env.SENDGRID_API_KEY;
-	const originalFromEmail = process.env.SENDGRID_FROM_EMAIL;
+	const originalEnv = { ...process.env };
 
 	beforeEach(() => {
 		jest.clearAllMocks();
 		process.env.SENDGRID_API_KEY = 'test-api-key';
 		process.env.SENDGRID_FROM_EMAIL = 'sender@example.com';
-		mockSendSendgridEmail.mockResolvedValue({ success: true, data: undefined });
+		process.env.MONTHLY_SUMMARY_RECIPIENTS = 'one@example.com, two@example.com';
+		mockSendSendgridEmail.mockResolvedValue({ success: true, data: { messageId: 'msg-1' } });
+		mockVerifySendgridEventWebhook.mockReturnValue({ success: true, data: true });
 		mockIsAdmin.mockResolvedValue({ success: true, data: true });
 		mockFindContactIdByEmail.mockResolvedValue(null);
 		mockFindPaginatedSentEmails.mockResolvedValue({ sentEmails: [], totalCount: 0 });
-		mockCreateSentEmail.mockResolvedValue({ id: 'email-1' });
+		mockFindSentEmailByIdempotencyKey.mockResolvedValue(null);
+		mockCreateSentEmail.mockResolvedValue({ kind: 'created', id: 'email-1' });
+		mockUpdateSentEmailIfRetryable.mockResolvedValue({ count: 0 });
+		mockUpdateSentEmail.mockResolvedValue({ id: 'email-1' });
+		mockUpdateSentEmailStatusIfIn.mockResolvedValue({ count: 1 });
+		mockRenderNotification.mockResolvedValue({ success: true, data: { subject: 'Subject', text: 'Body' } });
 	});
 
 	afterEach(() => {
-		process.env.SENDGRID_API_KEY = originalApiKey;
-		process.env.SENDGRID_FROM_EMAIL = originalFromEmail;
+		process.env = { ...originalEnv };
 	});
 
-	test('returns an error when SendGrid configuration is missing', async () => {
-		delete process.env.SENDGRID_API_KEY;
-		delete process.env.SENDGRID_FROM_EMAIL;
-
-		await expect(
-			sendMail({
-				to: 'recipient@example.com',
-				subject: 'Subject',
-				text: 'Body',
-			}),
-		).resolves.toEqual({
-			success: false,
-			error: 'Missing required SendGrid environment variables',
-		});
-		expect(mockSendSendgridEmail).not.toHaveBeenCalled();
-	});
-
-	test('sends an email and stores a record for each recipient', async () => {
-		const result = await sendMail({
-			to: ['one@example.com', 'two@example.com'],
-			subject: 'Subject',
-			text: 'Body',
-		});
-
-		expect(result).toEqual({ success: true, data: undefined });
-		expect(mockSendSendgridEmail).toHaveBeenCalledWith({
-			to: ['one@example.com', 'two@example.com'],
-			from: 'sender@example.com',
-			subject: 'Subject',
-			text: 'Body',
-			template: undefined,
-		});
-		expect(mockCreateSentEmail).toHaveBeenCalledTimes(2);
-	});
-
-	test('passes the template to SendGrid and stores the text as the body', async () => {
-		const template = { id: 'd-template-id', data: { month: 'August 2026' } };
-
-		await expect(
-			sendMail({
-				to: 'recipient@example.com',
-				subject: 'Subject',
-				text: 'Body',
-				template,
-			}),
-		).resolves.toEqual({ success: true, data: undefined });
-		expect(mockSendSendgridEmail).toHaveBeenCalledWith({
-			to: 'recipient@example.com',
-			from: 'sender@example.com',
-			subject: 'Subject',
-			text: 'Body',
-			template,
-		});
-		expect(mockCreateSentEmail).toHaveBeenCalledWith(expect.objectContaining({ subject: 'Subject', body: 'Body' }));
-	});
-
-	test('does not store emails when SendGrid fails', async () => {
-		mockSendSendgridEmail.mockResolvedValue({ success: false, error: 'Could not send email' });
-
-		await expect(
-			sendMail({
-				to: 'recipient@example.com',
-				subject: 'Subject',
-				text: 'Body',
-			}),
-		).resolves.toEqual({ success: false, error: 'Could not send email' });
-		expect(mockCreateSentEmail).not.toHaveBeenCalled();
-	});
-
-	test('returns paginated sent emails and formats the contact', async () => {
-		mockFindPaginatedSentEmails.mockResolvedValue({
-			sentEmails: [
-				{
-					id: 'email-1',
-					sentAt: new Date('2026-09-01T10:00:00.000Z'),
-					toEmail: 'recipient@example.com',
-					fromEmail: 'sender@example.com',
-					subject: 'Monthly summary',
-					body: 'Summary body',
-					contact: { firstName: 'Ada', lastName: 'Lovelace', email: 'recipient@example.com' },
-				},
-			],
-			totalCount: 1,
-		});
-
-		await expect(getPaginatedSentEmailTableView('admin-1', tableQuery)).resolves.toEqual({
-			success: true,
+	describe('sendNotification', () => {
+		const input: SendNotificationInput = {
+			type: 'campaign-edited',
 			data: {
-				tableRows: [
+				id: 'campaign-1',
+				slug: 'campaign',
+				title: 'Campaign',
+				storyId: 1,
+				editorName: 'Ada',
+				changedFields: ['title'],
+				hadUnpublishedChanges: false,
+			},
+		};
+
+		beforeEach(() => {
+			process.env.CAMPAIGN_NOTIFICATION_RECIPIENTS = 'one@example.com, two@example.com';
+		});
+
+		test('returns an error when SendGrid configuration is missing', async () => {
+			delete process.env.SENDGRID_FROM_EMAIL;
+
+			await expect(sendNotification(input)).resolves.toEqual({
+				success: false,
+				error: 'Missing required SendGrid environment variables',
+			});
+			expect(mockSendSendgridEmail).not.toHaveBeenCalled();
+		});
+
+		test('returns an error when the staff receivers are not set', async () => {
+			delete process.env.CAMPAIGN_NOTIFICATION_RECIPIENTS;
+
+			await expect(sendNotification(input)).resolves.toEqual({
+				success: false,
+				error: 'Notification recipients not set',
+			});
+			expect(mockSendSendgridEmail).not.toHaveBeenCalled();
+		});
+
+		test('sends once to a receiver listed twice', async () => {
+			process.env.CAMPAIGN_NOTIFICATION_RECIPIENTS = 'one@example.com, one@example.com';
+
+			await expect(sendNotification(input)).resolves.toEqual({ success: true, data: { sent: 1, skipped: 0 } });
+			expect(mockSendSendgridEmail).toHaveBeenCalledTimes(1);
+		});
+
+		test('logs and sends one email per receiver, tagged with type and log id', async () => {
+			mockFindContactIdByEmail.mockImplementation((email: string) =>
+				Promise.resolve(email === 'one@example.com' ? { id: 'contact-1' } : null),
+			);
+
+			await expect(
+				sendNotification({ ...input, idempotencyKey: 'campaign-edited:1', campaignId: 'campaign-1' }),
+			).resolves.toEqual({ success: true, data: { sent: 2, skipped: 0 } });
+
+			expect(mockCreateSentEmail).toHaveBeenCalledWith({
+				toEmail: 'one@example.com',
+				fromEmail: 'sender@example.com',
+				subject: 'Subject',
+				body: 'Body',
+				bodyHtml: null,
+				language: 'en',
+				contactId: 'contact-1',
+				type: 'campaign-edited',
+				status: 'queued',
+				idempotencyKey: 'campaign-edited:1:one@example.com',
+				campaignId: 'campaign-1',
+			});
+			expect(mockSendSendgridEmail).toHaveBeenCalledWith({
+				to: 'two@example.com',
+				from: 'sender@example.com',
+				subject: 'Subject',
+				text: 'Body',
+				html: undefined,
+				template: undefined,
+				categories: ['internal', 'campaign-edited'],
+				customArgs: { sent_email_id: 'email-1' },
+			});
+			expect(mockUpdateSentEmail).toHaveBeenCalledWith('email-1', expect.objectContaining({ providerMessageId: 'msg-1' }));
+			expect(mockUpdateSentEmailStatusIfIn).toHaveBeenCalledWith(
+				'email-1',
+				['queued', 'failed'],
+				expect.objectContaining({ status: 'sent', errorMessage: null }),
+			);
+		});
+
+		test('skips receivers whose log row is sent, accepted by SendGrid or claimed by another run', async () => {
+			mockFindSentEmailByIdempotencyKey.mockResolvedValue({ id: 'email-1' });
+
+			await expect(sendNotification({ ...input, idempotencyKey: 'campaign-edited:1' })).resolves.toEqual({
+				success: true,
+				data: { sent: 0, skipped: 2 },
+			});
+			expect(mockUpdateSentEmailIfRetryable).toHaveBeenCalledTimes(2);
+			expect(mockCreateSentEmail).not.toHaveBeenCalled();
+			expect(mockSendSendgridEmail).not.toHaveBeenCalled();
+		});
+
+		test('skips when a parallel run logged the email first', async () => {
+			mockCreateSentEmail.mockResolvedValue({ kind: 'duplicate' });
+
+			await expect(sendNotification({ ...input, idempotencyKey: 'campaign-edited:1' })).resolves.toEqual({
+				success: true,
+				data: { sent: 0, skipped: 2 },
+			});
+			expect(mockSendSendgridEmail).not.toHaveBeenCalled();
+		});
+
+		test('retries a failed or stuck email on the same log row once it claimed the row', async () => {
+			jest.useFakeTimers({ now: new Date('2026-12-01T12:00:00.000Z') });
+			mockFindSentEmailByIdempotencyKey.mockResolvedValue({ id: 'email-7' });
+			mockUpdateSentEmailIfRetryable.mockResolvedValue({ count: 1 });
+
+			await expect(sendNotification({ ...input, idempotencyKey: 'campaign-edited:1' })).resolves.toEqual({
+				success: true,
+				data: { sent: 2, skipped: 0 },
+			});
+			jest.useRealTimers();
+			expect(mockCreateSentEmail).not.toHaveBeenCalled();
+			expect(mockUpdateSentEmailIfRetryable).toHaveBeenCalledWith('email-7', new Date('2026-12-01T11:45:00.000Z'), {
+				fromEmail: 'sender@example.com',
+				subject: 'Subject',
+				body: 'Body',
+				bodyHtml: null,
+				language: 'en',
+			});
+			expect(mockUpdateSentEmailStatusIfIn).toHaveBeenCalledWith(
+				'email-7',
+				['queued', 'failed'],
+				expect.objectContaining({ status: 'sent' }),
+			);
+		});
+
+		test('returns the render error without sending', async () => {
+			mockRenderNotification.mockResolvedValue({ success: false, error: 'Missing monthly summary SendGrid template' });
+
+			await expect(sendNotification(input)).resolves.toEqual({
+				success: false,
+				error: 'Missing monthly summary SendGrid template',
+			});
+			expect(mockRenderNotification).toHaveBeenCalledWith(input, 'en', 'send');
+			expect(mockCreateSentEmail).not.toHaveBeenCalled();
+		});
+
+		test('finishes every delivery before it reports a failed one', async () => {
+			jest.spyOn(console, 'error').mockImplementation(() => undefined);
+			mockFindContactIdByEmail.mockImplementation((email: string) =>
+				email === 'one@example.com' ? Promise.reject(new Error('Database down')) : Promise.resolve(null),
+			);
+
+			await expect(sendNotification(input)).resolves.toEqual({
+				success: false,
+				error: 'Could not send notification',
+			});
+			expect(mockSendSendgridEmail).toHaveBeenCalledTimes(1);
+			expect(mockUpdateSentEmailStatusIfIn).toHaveBeenCalledWith(
+				'email-1',
+				['queued', 'failed'],
+				expect.objectContaining({ status: 'sent' }),
+			);
+		});
+
+		test('reports an email SendGrid accepted as sent even when its log row cannot be updated', async () => {
+			const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+			mockUpdateSentEmail.mockRejectedValue(new Error('Database down'));
+
+			await expect(sendNotification(input)).resolves.toEqual({ success: true, data: { sent: 2, skipped: 0 } });
+			expect(consoleError).toHaveBeenCalledWith(
+				'Sent notification but could not log it',
+				expect.objectContaining({ type: 'campaign-edited', sentEmailId: 'email-1' }),
+			);
+		});
+
+		test('marks the log row as failed when SendGrid fails', async () => {
+			mockSendSendgridEmail.mockResolvedValue({ success: false, error: 'Could not send email' });
+
+			await expect(sendNotification(input)).resolves.toEqual({
+				success: false,
+				error: 'Could not send notification',
+			});
+			expect(mockUpdateSentEmail).toHaveBeenCalledWith(
+				'email-1',
+				expect.objectContaining({ status: 'failed', errorMessage: 'Could not send email' }),
+			);
+		});
+
+		describe('to one person', () => {
+			const welcome = { type: 'newsletter-welcome-1', data: { firstName: 'Lea' } } as const;
+
+			beforeEach(() => {
+				process.env.SENDGRID_WELCOME_GROUP_ID = '45640';
+				mockRenderNotification.mockResolvedValue({
+					success: true,
+					data: { subject: 'Bienvenue Lea', text: 'Bonjour Lea', html: '<html lang="fr"></html>' },
+				});
+			});
+
+			test('sends marketing emails from their own sender through their unsubscribe group', async () => {
+				await sendNotification({ ...welcome, to: { email: 'new@example.com', language: 'en' } });
+
+				expect(mockCreateSentEmail).toHaveBeenCalledWith(expect.objectContaining({ fromEmail: 'aurelie@socialincome.org' }));
+				expect(mockSendSendgridEmail).toHaveBeenCalledWith(
+					expect.objectContaining({
+						from: 'aurelie@socialincome.org',
+						fromName: 'Aurélie Schmiedlin (Social Income)',
+						unsubscribeGroupId: 45640,
+					}),
+				);
+			});
+
+			test.each([undefined, '', 'welcome', '-1', '45640.5'])(
+				'refuses to send a marketing email with the unsubscribe group %p',
+				async (groupId) => {
+					if (groupId === undefined) {
+						delete process.env.SENDGRID_WELCOME_GROUP_ID;
+					} else {
+						process.env.SENDGRID_WELCOME_GROUP_ID = groupId;
+					}
+
+					await expect(sendNotification({ ...welcome, to: { email: 'new@example.com', language: 'en' } })).resolves.toEqual({
+						success: false,
+						error: 'Unsubscribe group not set',
+					});
+					expect(mockSendSendgridEmail).not.toHaveBeenCalled();
+					expect(mockSendSlackAlert).toHaveBeenCalledWith(
+						'Did not send newsletter-welcome-1: SENDGRID_WELCOME_GROUP_ID is not a SendGrid unsubscribe group id',
+					);
+				},
+			);
+
+			test('sends other emails without the unsubscribe group of the marketing emails', async () => {
+				delete process.env.SENDGRID_WELCOME_GROUP_ID;
+
+				await expect(sendNotification(input)).resolves.toEqual(expect.objectContaining({ success: true }));
+				expect(mockSendSlackAlert).not.toHaveBeenCalled();
+			});
+
+			test('sends to a contact in their language and logs the HTML', async () => {
+				mockFindContactEmailAndLanguage.mockResolvedValue({ email: 'lea@example.com', language: 'fr' });
+
+				await expect(sendNotification({ ...welcome, to: { contactId: 'contact-1' } })).resolves.toEqual({
+					success: true,
+					data: { sent: 1, skipped: 0 },
+				});
+
+				expect(mockRenderNotification).toHaveBeenCalledWith(expect.objectContaining(welcome), 'fr', 'send');
+				expect(mockFindContactIdByEmail).not.toHaveBeenCalled();
+				expect(mockCreateSentEmail).toHaveBeenCalledWith(
+					expect.objectContaining({
+						toEmail: 'lea@example.com',
+						contactId: 'contact-1',
+						language: 'fr',
+						body: 'Bonjour Lea',
+						bodyHtml: '<html lang="fr"></html>',
+					}),
+				);
+				expect(mockSendSendgridEmail).toHaveBeenCalledWith(
+					expect.objectContaining({ to: 'lea@example.com', html: '<html lang="fr"></html>' }),
+				);
+			});
+
+			test.each([null, 'kri'])('falls back to English for a contact with the language %s', async (language) => {
+				mockFindContactEmailAndLanguage.mockResolvedValue({ email: 'lea@example.com', language });
+
+				await sendNotification({ ...welcome, to: { contactId: 'contact-1' } });
+
+				expect(mockRenderNotification).toHaveBeenCalledWith(expect.anything(), 'en', 'send');
+			});
+
+			test('returns an error for a contact without an email address', async () => {
+				jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+				mockFindContactEmailAndLanguage.mockResolvedValue({ email: null, language: 'de' });
+
+				await expect(sendNotification({ ...welcome, to: { contactId: 'contact-1' } })).resolves.toEqual({
+					success: false,
+					error: 'Contact has no email address',
+				});
+				expect(mockSendSendgridEmail).not.toHaveBeenCalled();
+			});
+
+			test('sends to a bare address in the given language and links a matching contact', async () => {
+				mockFindContactIdByEmail.mockResolvedValue({ id: 'contact-2' });
+
+				await expect(sendNotification({ ...welcome, to: { email: 'new@example.com', language: 'it' } })).resolves.toEqual({
+					success: true,
+					data: { sent: 1, skipped: 0 },
+				});
+
+				expect(mockRenderNotification).toHaveBeenCalledWith(expect.anything(), 'it', 'send');
+				expect(mockCreateSentEmail).toHaveBeenCalledWith(
+					expect.objectContaining({ toEmail: 'new@example.com', contactId: 'contact-2', language: 'it' }),
+				);
+			});
+		});
+	});
+
+	describe('handleSendgridEvents', () => {
+		const webhook = (events: unknown) => ({
+			signature: 'signature',
+			timestamp: '1700000000',
+			rawBody: JSON.stringify(events),
+		});
+
+		test('rejects requests with an invalid signature', async () => {
+			mockVerifySendgridEventWebhook.mockReturnValue({ success: true, data: false });
+
+			await expect(handleSendgridEvents(webhook([]))).resolves.toEqual({
+				success: false,
+				error: 'Invalid SendGrid signature',
+				status: 403,
+			});
+			expect(mockUpdateSentEmailStatusIfIn).not.toHaveBeenCalled();
+		});
+
+		test('rejects a payload that is not a list of events', async () => {
+			await expect(handleSendgridEvents(webhook({ event: 'delivered' }))).resolves.toEqual({
+				success: false,
+				error: 'Invalid SendGrid event payload',
+				status: 400,
+			});
+		});
+
+		test('only moves a status forward', async () => {
+			await expect(
+				handleSendgridEvents(
+					webhook([{ event: 'delivered', timestamp: 1700000000, sent_email_id: 'email-1', response: '250 OK' }]),
+				),
+			).resolves.toEqual({ success: true, data: { updated: 1 } });
+
+			expect(mockUpdateSentEmailStatusIfIn).toHaveBeenCalledWith('email-1', ['queued', 'sent', 'failed', 'deferred'], {
+				status: 'delivered',
+				errorMessage: null,
+				statusUpdatedAt: new Date(1700000000 * 1000),
+			});
+		});
+
+		test('applies the valid events of a batch that contains an invalid one', async () => {
+			jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+			await expect(
+				handleSendgridEvents(
+					webhook([
+						{ event: 'delivered', timestamp: '1700000000', sent_email_id: 'email-1' },
+						'not an event',
+						{ event: 'delivered', timestamp: 1700000000, sent_email_id: 'email-2' },
+					]),
+				),
+			).resolves.toEqual({ success: true, data: { updated: 1 } });
+
+			expect(mockUpdateSentEmailStatusIfIn).toHaveBeenCalledTimes(1);
+			expect(mockUpdateSentEmailStatusIfIn).toHaveBeenCalledWith(
+				'email-2',
+				expect.any(Array),
+				expect.objectContaining({ status: 'delivered' }),
+			);
+		});
+
+		test('keeps the reason of a bounce', async () => {
+			await handleSendgridEvents(
+				webhook([{ event: 'bounce', timestamp: 1700000000, sent_email_id: 'email-1', reason: '550 No such user' }]),
+			);
+
+			expect(mockUpdateSentEmailStatusIfIn).toHaveBeenCalledWith(
+				'email-1',
+				expect.any(Array),
+				expect.objectContaining({ status: 'bounced', errorMessage: '550 No such user' }),
+			);
+		});
+
+		test('passes a missing webhook configuration on as unavailable', async () => {
+			mockVerifySendgridEventWebhook.mockReturnValue({
+				success: false,
+				error: 'SendGrid event webhook is not configured',
+				status: 503,
+			});
+
+			await expect(handleSendgridEvents(webhook([]))).resolves.toEqual({
+				success: false,
+				error: 'SendGrid event webhook is not configured',
+				status: 503,
+			});
+		});
+
+		test('ignores events without a log id and events that change no status', async () => {
+			await expect(
+				handleSendgridEvents(
+					webhook([
+						{ event: 'delivered', timestamp: 1700000000 },
+						{ event: 'processed', timestamp: 1700000000, sent_email_id: 'email-1' },
+						{ event: 'click', timestamp: 1700000000, sent_email_id: 'email-1' },
+						{ event: 'constructor', timestamp: 1700000000, sent_email_id: 'email-1' },
+					]),
+				),
+			).resolves.toEqual({ success: true, data: { updated: 0 } });
+			expect(mockUpdateSentEmailStatusIfIn).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('getPaginatedSentEmailTableView', () => {
+		test('returns paginated sent emails and formats the contact', async () => {
+			mockFindPaginatedSentEmails.mockResolvedValue({
+				sentEmails: [
 					{
 						id: 'email-1',
 						sentAt: new Date('2026-09-01T10:00:00.000Z'),
@@ -145,46 +487,58 @@ describe('mail service', () => {
 						fromEmail: 'sender@example.com',
 						subject: 'Monthly summary',
 						body: 'Summary body',
-						contact: 'Ada Lovelace recipient@example.com',
+						type: null,
+						language: null,
+						status: 'bounced',
+						errorMessage: 'Mailbox does not exist',
+						contact: { firstName: 'Ada', lastName: 'Lovelace', email: 'recipient@example.com' },
 					},
 				],
 				totalCount: 1,
-			},
+			});
+
+			await expect(getPaginatedSentEmailTableView('admin-1', tableQuery)).resolves.toEqual({
+				success: true,
+				data: {
+					tableRows: [
+						{
+							id: 'email-1',
+							sentAt: new Date('2026-09-01T10:00:00.000Z'),
+							toEmail: 'recipient@example.com',
+							fromEmail: 'sender@example.com',
+							subject: 'Monthly summary',
+							body: 'Summary body',
+							type: '',
+							language: '',
+							status: 'bounced',
+							errorMessage: 'Mailbox does not exist',
+							contact: 'Ada Lovelace recipient@example.com',
+						},
+					],
+					totalCount: 1,
+				},
+			});
+			expect(mockIsAdmin).toHaveBeenCalledWith('admin-1');
+			expect(mockFindPaginatedSentEmails).toHaveBeenCalledWith(tableQuery, undefined);
 		});
-		expect(mockIsAdmin).toHaveBeenCalledWith('admin-1');
-		expect(mockFindPaginatedSentEmails).toHaveBeenCalledWith(tableQuery);
-	});
 
-	test('passes pagination, search, and sorting to the repository', async () => {
-		const query: SentEmailTableQuery = {
-			page: 3,
-			pageSize: 50,
-			search: '  recipient@example.com  ',
-			sortBy: 'toEmail',
-			sortDirection: 'asc',
-		};
+		test('requires admin access', async () => {
+			mockIsAdmin.mockResolvedValue({ success: false, error: 'Permission denied' });
 
-		await getPaginatedSentEmailTableView('admin-1', query);
-
-		expect(mockFindPaginatedSentEmails).toHaveBeenCalledWith(query);
-	});
-
-	test('requires admin access for the sent email table', async () => {
-		mockIsAdmin.mockResolvedValue({ success: false, error: 'Permission denied' });
-
-		await expect(getPaginatedSentEmailTableView('user-1', tableQuery)).resolves.toEqual({
-			success: false,
-			error: 'Permission denied',
+			await expect(getPaginatedSentEmailTableView('user-1', tableQuery)).resolves.toEqual({
+				success: false,
+				error: 'Permission denied',
+			});
+			expect(mockFindPaginatedSentEmails).not.toHaveBeenCalled();
 		});
-		expect(mockFindPaginatedSentEmails).not.toHaveBeenCalled();
-	});
 
-	test('returns a stable error when the sent email query fails', async () => {
-		mockFindPaginatedSentEmails.mockRejectedValue(new Error('Database unavailable'));
+		test('returns a stable error when the sent email query fails', async () => {
+			mockFindPaginatedSentEmails.mockRejectedValue(new Error('Database unavailable'));
 
-		await expect(getPaginatedSentEmailTableView('admin-1', tableQuery)).resolves.toEqual({
-			success: false,
-			error: 'Could not fetch sent emails',
+			await expect(getPaginatedSentEmailTableView('admin-1', tableQuery)).resolves.toEqual({
+				success: false,
+				error: 'Could not fetch sent emails',
+			});
 		});
 	});
 });

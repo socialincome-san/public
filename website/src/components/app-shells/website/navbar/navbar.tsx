@@ -1,16 +1,17 @@
+import { DonateNavButton } from '@/components/app-shells/website/navbar/donate-nav-button';
+import { MenuDesktop } from '@/components/app-shells/website/navbar/menu-desktop';
 import { MenuMobile } from '@/components/app-shells/website/navbar/menu-mobile';
 import { AccountSlot, SignedOutSlot } from '@/components/app-shells/website/navbar/session-slots';
-import { toSiteMenuEntries, type Scope } from '@/components/app-shells/website/navbar/utils';
+import { getSiteMenuEntries } from '@/components/app-shells/website/navbar/site-menu';
+import { type Scope } from '@/components/app-shells/website/navbar/utils';
 import { VisitorLocaleCurrencySwitcher } from '@/components/app-shells/website/navbar/visitor-locale-currency-switcher';
-import { DonationForm } from '@/components/donation-wizard/donation-form';
-import { OpenDonationWizardButton } from '@/components/donation-wizard/triggers/open-donation-wizard-button';
 import { Layout } from '@/generated/storyblok/types/109655/storyblok-components';
 import { getWebsiteBasePath, WebsiteLanguage, type WebsiteCurrency } from '@/lib/i18n/utils';
 import { STORYBLOK_LAYOUT_PATH } from '@/lib/storyblok/storyblok-paths';
 import type { Session } from '@/modules/auth/auth.types';
 import { getStoryWithFallbackAction } from '@/modules/storyblok-content/storyblok-content.actions';
 import { SiteHeader } from '@socialincome/design-system/navigation/site-header/site-header';
-import { SiteMenuDesktop } from '@socialincome/design-system/navigation/site-header/site-menu-desktop';
+
 import { ISbStoryData } from '@storyblok/js';
 import { getTranslations } from 'next-intl/server';
 
@@ -30,22 +31,19 @@ export const Navbar = async ({ sessions, lang, currency, scope }: Props) => {
 			language: lang,
 		}),
 	]);
-	const menuEntries = toSiteMenuEntries(result?.success ? result.data.content.menu : [], lang, currency);
+	const layout = result?.success ? result.data.content : undefined;
+	const menuEntries = await getSiteMenuEntries(layout, lang, currency);
 
 	return (
 		<SiteHeader
 			homeHref={getWebsiteBasePath(lang, currency)}
 			homeLinkLabel={t('logo.home-link-aria')}
-			desktopMenu={<SiteMenuDesktop entries={menuEntries} dropdownAside={<DonationForm />} />}
+			desktopMenu={<MenuDesktop entries={menuEntries} />}
 			localeSwitcher={scope === 'website' && <VisitorLocaleCurrencySwitcher lang={lang} currency={currency} />}
 			account={<AccountSlot sessions={sessions} scope={scope} />}
 			donateAction={
 				<SignedOutSlot sessions={sessions} scope={scope}>
-					<OpenDonationWizardButton
-						label={tDonate('donation-form.donate-now')}
-						size="md"
-						analyticsEvent="donate_nav_click"
-					/>
+					<DonateNavButton label={tDonate('donation-form.donate-now')} />
 				</SignedOutSlot>
 			}
 			mobileMenu={

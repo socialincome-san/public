@@ -4,32 +4,73 @@
 	},
 	"overview": {
 		"all": "Alle",
+		"type-nav-label": "Artikeltyp",
+		"type-descriptions": {
+			"all": "Alles, das Neueste zuerst",
+			"perspectives": "Essays und Meinungen aus unserem Team",
+			"field-notes": "Berichte aus Sierra Leone, Ghana und Liberia",
+			"news-analysis": "Was es für Cash Transfers bedeutet",
+			"resources": "Leitfäden, Daten und Downloads"
+		},
 		"title": "Journal",
 		"description": "News, Insights und Einblicke in die Arbeit von Social Income.",
 		"editors": "Mitwirkende Redakteure",
 		"more-articles": "Weitere Artikel sind auf Englisch verfügbar",
-		"article-count": "{count, plural, one {{count} Artikel} other {{count} Artikel}}"
+		"article-count": "{count, plural, one {{count} Artikel} other {{count} Artikel}}",
+		"article-count-filtered": "{count} von {total, plural, one {# Artikel} other {# Artikeln}}",
+		"search": "Artikel suchen",
+		"loading": "Artikel werden geladen…",
+		"no-results": "Keine Artikel passen zu «{query}».",
+		"clear-search": "Suche zurücksetzen",
+		"search-count": "{count, plural, one {# Artikel} other {# Artikel}} durchsuchen"
 	},
 	"person": {
+		"hero-years": "{count, plural, one {Jahr im Einsatz} other {Jahre im Einsatz}}",
+		"hero-months": "{count, plural, one {Monat im Einsatz} other {Monate im Einsatz}}",
+		"hero-hours": "Stunden pro Woche",
+		"hero-circles": "{count, plural, one {Kreis} other {Kreise}}",
+		"hero-since": "Freiwillig seit {date}",
+		"hero-work-style": "Arbeitsstil: {style}",
+		"hero-likes-deadlines": "Mag Deadlines",
+		"hero-prefers-no-deadlines": "Arbeitet lieber ohne Deadlines",
+		"hero-circles-active": "Aktives Mitglied in {count, plural, one {# Kreis} other {# Kreisen}}",
+		"hero-circles-interested": "Follower in {count, plural, one {# Kreis} other {# Kreisen}}",
+		"hero-volunteer": "Mit {name} mitmachen",
+		"legend-active": "Aktives Mitglied",
+		"legend-interested": "Follower",
+		"circles-more": "{count, plural, one {# weiterer Kreis} other {# weitere Kreise}}",
+		"nav-label": "Freiwillige",
+		"nav-previous": "Zurück",
+		"nav-next": "Weiter",
+		"nav-all": "Alle ansehen",
+		"status-active": "Aktiv im Team",
+		"status-inactive": "Nicht mehr aktiv",
+		"about": "Über {name}",
 		"articles": "Artikel von {name}",
-		"time-commitment": "Zeitaufwand",
-		"time-commitment-unit": "Std. / Woche",
-		"breadcrumb": "Personen",
-		"role": "Rolle",
-		"circles": "Kreise",
 		"opens-in-new-tab": "(öffnet in neuem Tab)",
 		"volunteering-since": "Freiwillig seit",
-		"contributions-title": "Beiträge zur Website",
-		"contributions-description": "{name} hat an {count, plural, one {# Seite} other {# Seiten}} dieser Website mitgearbeitet.",
-		"contributions-show-all": "Alle {count} Seiten anzeigen",
-		"contributions-show-fewer": "Weniger Seiten anzeigen",
+		"contributions-title": "Beiträge",
+		"contributions-pages": "<person></person> betreut <b>{count, plural, one {# Seite} other {# Seiten}}</b> dieser Website.",
+		"contributions-assessments": "<person></person> hat <b>{count, plural, one {# lokalen Partner} other {# lokale Partner}}</b> geprüft.",
+		"contributions-documents": "<person></person> ist bei <b>{count, plural, one {# Dokument} other {# Dokumenten}}</b> als Autor:in genannt.",
+		"contributions-assessment-lead": "Leitung",
+		"contributions-assessment-reviewer": "Gegenprüfung",
+		"contributions-code": "<person></person> hat <b>{count, plural, one {# Beitrag} other {# Beiträge}}</b> zu unserem Open-Source-Code geleistet.",
+		"contributions-code-author": "Autor:in",
+		"contributions-code-reviewer": "Review",
+		"contributions-show-more": "{count} weitere anzeigen",
+		"contributions-counter": "{shown} von {total}",
 		"more-people": "Weitere Menschen hinter Social Income",
 		"articles-show-all": "Alle {count} Artikel anzeigen",
 		"articles-show-fewer": "Weniger Artikel anzeigen"
 	},
 	"article": {
 		"keep-reading": "Weiterlesen",
-		"from-original-language": "Übersetzt aus dem"
+		"from-original-language": "Übersetzt aus dem",
+		"author-cta": "Mehr über {name}",
+		"author": "Autor:in",
+		"author-circles": "Aktiv in",
+		"author-article-count": "{count, plural, one {# Artikel} other {# Artikel}}"
 	},
 	"teasers": {
 		"heading-prefix": "Geschichten & Updates aus ",
@@ -45,5 +86,9 @@
 			"original": "Erstveröffentlichung",
 			"related": "Diese Quellen lieferten Informationen und Kontext"
 		}
+	},
+	"banner": {
+		"expand": "Mehr anzeigen",
+		"collapse": "Weniger anzeigen"
 	}
 }

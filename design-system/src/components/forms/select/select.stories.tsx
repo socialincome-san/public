@@ -51,7 +51,7 @@ export const Default: Story = {
 	},
 	render: (args) => (
 		<Select key={`${args.defaultValue ?? 'empty'}-${args.defaultOpen}`} {...args}>
-			<SelectTrigger>
+			<SelectTrigger aria-label="Currency">
 				<SelectValue placeholder="Choose a currency" />
 			</SelectTrigger>
 			<SelectContent>
@@ -68,7 +68,7 @@ export const Default: Story = {
 export const SelectedValue: Story = {
 	render: () => (
 		<Select defaultValue="chf">
-			<SelectTrigger>
+			<SelectTrigger aria-label="Currency">
 				<SelectValue placeholder="Choose a currency" />
 			</SelectTrigger>
 			<SelectContent>
@@ -82,10 +82,29 @@ export const SelectedValue: Story = {
 	),
 };
 
+export const Subtle: Story = {
+	render: () => (
+		<div className="w-24">
+			<Select defaultValue="chf">
+				<SelectTrigger variant="subtle" aria-label="Currency">
+					<SelectValue />
+				</SelectTrigger>
+				<SelectContent>
+					{currencies.slice(0, 3).map((currency) => (
+						<SelectItem key={currency.value} value={currency.value}>
+							{currency.value.toUpperCase()}
+						</SelectItem>
+					))}
+				</SelectContent>
+			</Select>
+		</div>
+	),
+};
+
 export const Disabled: Story = {
 	render: () => (
 		<Select disabled>
-			<SelectTrigger>
+			<SelectTrigger aria-label="Currency">
 				<SelectValue placeholder="Choose a currency" />
 			</SelectTrigger>
 			<SelectContent>
@@ -98,7 +117,7 @@ export const Disabled: Story = {
 export const ManyOptions: Story = {
 	render: () => (
 		<Select defaultOpen>
-			<SelectTrigger>
+			<SelectTrigger aria-label="Currency">
 				<SelectValue placeholder="Choose a currency" />
 			</SelectTrigger>
 			<SelectContent>

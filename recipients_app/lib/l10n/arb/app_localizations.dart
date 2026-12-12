@@ -350,6 +350,12 @@ abstract class AppLocalizations {
   /// **'You are up to date.\nNo news today.'**
   String get dashboardUp2Date;
 
+  /// No description provided for @dashboardWelcomeMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to the Social Income app!'**
+  String get dashboardWelcomeMessage;
+
   /// No description provided for @edit.
   ///
   /// In en, this message translates to:
@@ -427,6 +433,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No payments.'**
   String get paymentsEmptyList;
+
+  /// No description provided for @paymentsLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your payments. Pull down to try again.'**
+  String get paymentsLoadError;
 
   /// No description provided for @survey.
   ///
@@ -817,6 +829,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Invalid phone number. Please check your phone number and try again.'**
   String get invalidPhoneNumberError;
+
+  /// No description provided for @tooManyVerificationRequestsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Please wait a few minutes and try again.'**
+  String get tooManyVerificationRequestsError;
+
+  /// No description provided for @verificationCodeNotSentError.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not send the verification code. Please try again later.'**
+  String get verificationCodeNotSentError;
 
   /// No description provided for @failedSentVerificationCodeError.
   ///
@@ -1585,6 +1609,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Firebase AppCheck: App attestation failed.'**
   String get appAttestationFailedError;
+
+  /// No description provided for @countrySearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by country name or dial code'**
+  String get countrySearchHint;
+
+  /// No description provided for @onboarding.
+  ///
+  /// In en, this message translates to:
+  /// **'Onboarding'**
+  String get onboarding;
+
+  /// No description provided for @onboardingText.
+  ///
+  /// In en, this message translates to:
+  /// **'Please fill in some important information to make your experience with Social Income as smooth as possible.'**
+  String get onboardingText;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

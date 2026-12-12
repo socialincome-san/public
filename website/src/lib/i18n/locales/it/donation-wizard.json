@@ -5,7 +5,8 @@
 		"currency": "Valuta"
 	},
 	"stepAmount": {
-		"title": "Fai una donazione",
+		"title": "Dona il tuo 1 %",
+		"title-custom-amount": "La tua donazione",
 		"monthly-income-label": "Il tuo reddito mensile",
 		"choose-own-amount": "Oppure scegli un importo personalizzato",
 		"your-one-percent": "Il tuo 1 %",
@@ -14,27 +15,35 @@
 		"one-time": "Una tantum",
 		"donate-now": "Dona ora",
 		"donate-now-with-amount": "Dona {amount} ora",
-		"custom-amount-placeholder": "Importo"
+		"donate-monthly-with-amount": "Dona {amount} al mese",
+		"switch-to-one-time": "Dona una sola volta",
+		"switch-to-one-time-with-amount": "Dona {amount} una sola volta",
+		"switch-to-monthly": "Dona ogni mese",
+		"switch-to-monthly-with-amount": "Dona {amount} al mese",
+		"custom-amount-placeholder": "Importo",
+		"custom-amount-label": "Importo personalizzato",
+		"whole-amount-only": "Solo importi interi",
+		"below-minimum": "Almeno {amount}",
+		"above-maximum": "Al massimo {amount}"
 	},
 	"stepPlan": {
-		"monthly-title": "Donazione mensile",
-		"one-time-title": "Donazione una tantum",
-		"switch-to-one-time": "Una tantum",
-		"switch-to-monthly": "Mensile",
-		"upsell-subtitle": "La metà dell'importo, ogni mese.\nCi aiuta ancora di più.",
-		"upsell-preferred": "Consigliato",
-		"upsell-benefit-cancel": "Annullabile in qualsiasi momento",
 		"per-month": "/mese",
 		"plan-1x": "Piano 1 %",
 		"plan-2x": "Piano 2 %",
+		"your-amount": "Il tuo importo",
+		"double-amount": "2× il tuo importo",
+		"per-year": "{amount} all'anno",
+		"helps-more": "ci aiutano ancora di più",
 		"double-impact-badge": "Raddoppia l'impatto",
-		"benefit-beneficiaries": "{directCount} beneficiari diretti, {indirectCount} indiretti",
-		"benefit-community": "Unisciti a una community di {count} sostenitori",
-		"benefit-double-impact": "Raddoppia l'impatto",
 		"back": "Indietro",
-		"choose-payment": "Scegli metodo di pagamento"
+		"choose-payment": "Scegli metodo di pagamento",
+		"impact-short": "<b>{directCount}</b> {directCount, plural, one {diretto} other {diretti}} · <b>{indirectCount}</b> {indirectCount, plural, one {indiretto} other {indiretti}}",
+		"impact-tooltip": "Diretti: persone che ricevono un reddito mensile grazie alla tua donazione. Indiretti: persone della loro famiglia e comunità che ne beneficiano a loro volta, circa {factor} per persona.",
+		"impact-tooltip-aria": "Cosa significano diretto e indiretto"
 	},
 	"stepStripeCheckout": {
+		"errorTitle": "Impossibile caricare il modulo di pagamento",
+		"errorDescription": "Riprova. Se ancora non funziona, scegli un altro metodo di pagamento.",
 		"loading": "Caricamento del modulo di pagamento…",
 		"try-again": "Riprova"
 	},
@@ -49,7 +58,20 @@
 		"noBackAfterGenerateHint": "Dopo aver generato il codice QR, non potrai più modificare importo, metodo di pagamento o dati di contatto in questo flusso.",
 		"generateCta": "Genera codice QR",
 		"generating": "Generazione…",
-		"generateError": "Impossibile generare la QR-fattura. Riprova."
+		"generateError": "Impossibile generare la QR-fattura. Riprova.",
+		"existingAccount": {
+			"title": "Ti diamo il bentornato!",
+			"description": "Esiste già un account per <strong>{email}</strong>. Accedi per donare con questo account: ti inviamo un link di accesso e poi ti riportiamo direttamente qui.",
+			"sendLink": "Invia link di accesso",
+			"sending": "Invio…",
+			"useOtherEmail": "Usa un'altra e-mail",
+			"sentTitle": "Controlla la tua casella di posta",
+			"sentDescription": "Ti abbiamo inviato un link di accesso a <strong>{email}</strong>. Aprilo per tornare direttamente su questa pagina.",
+			"sentHint": "Non è arrivato nulla? Controlla la cartella spam.",
+			"sendError": "Impossibile inviare il link di accesso. Riprova.",
+			"otherAccountTitle": "Questa e-mail appartiene a un altro account",
+			"otherAccountDescription": "Hai effettuato l'accesso con un account diverso da <strong>{email}</strong>. Usa l'e-mail del tuo account per donare."
+		}
 	},
 	"stepQrBill": {
 		"title": "Pagamento QR",
@@ -61,8 +83,8 @@
 		"paymentTypeLabel": "Tipo di pagamento",
 		"paymentTypeStandingOrder": "Ordine permanente (mensile)",
 		"paymentTypeOneTime": "Pagamento una tantum",
-		"confirmStandingOrder": "Conferma ordine permanente",
-		"confirmOneTime": "Conferma pagamento",
+		"confirmStandingOrder": "Ho impostato l'ordine permanente",
+		"confirmOneTime": "Ho effettuato il pagamento",
 		"confirming": "Elaborazione…",
 		"confirmError": "Impossibile confermare il pagamento. Riprova.",
 		"downloadPdf": "Scarica PDF",
@@ -78,7 +100,6 @@
 		"your-donation": "La tua donazione",
 		"generate-qr-code": "Genera codice QR",
 		"pay-online": "Paga online",
-		"cover-costs-description": "Assicurati che l'intera donazione ci arrivi.",
 		"cover-costs-label-monthly": "Copri le commissioni di transazione di {fee}/mese",
 		"cover-costs-label-one-time": "Copri le commissioni di transazione di {fee}",
 		"cover-costs-tooltip-aria": "Come vengono calcolati i costi di transazione",
@@ -88,7 +109,7 @@
 		"message": "Grazie per il tuo aiuto!",
 		"loginPrompt": {
 			"title": "Il tuo account è pronto",
-			"description": "Vai alla pagina di accesso per entrare nel tuo account.",
+			"description": "Accedi per vedere le tue donazioni.",
 			"loginButton": "Accedi",
 			"supportPrefix": "Domande? Contatta"
 		},
@@ -132,12 +153,24 @@
 		}
 	},
 	"impact": {
-		"title": "Contanti diretti a persone in difficoltà",
 		"cancel-anytime": "Annullabile in qualsiasi momento",
 		"supporters": "{supporterCount} sostenitori da {countryCount} paesi",
 		"supporters-no-countries": "{supporterCount} sostenitori in tutto il mondo",
 		"zewo": "Certificato ZEWO",
 		"why-one-percent": "Perché donare l'1%?",
 		"pay-with": "Paga con"
+	},
+	"resumeBar": {
+		"label": "Donazione rapida",
+		"summary": "{cadence, select, monthly {Dona {amount} al mese, modifica l'importo} other {Dona {amount} una volta, modifica l'importo}}",
+		"continue": "Continua"
+	},
+	"calculator": {
+		"your-donation": "La tua donazione",
+		"per-month": "al mese",
+		"once": "una volta",
+		"per-year": "{amount} in un anno",
+		"beneficiaries": "{directCount, plural, one {# persona riceve} other {# persone ricevono}} un reddito, altre {indirectCount} ne beneficiano",
+		"reach": "Il {percent} % va direttamente ai beneficiari"
 	}
 }

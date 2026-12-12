@@ -103,7 +103,6 @@ export const ImageUploadField = ({
 								</span>
 							) : (
 								<span className="border-primary size-40 overflow-hidden rounded-full border-2">
-									{/* eslint-disable-next-line @next/next/no-img-element -- local object URL preview */}
 									<img src={previewUrl} alt="" width={160} height={160} className="size-full rounded-full object-cover" />
 								</span>
 							)
@@ -160,7 +159,6 @@ export const ImageUploadField = ({
 							ariaLabel={focusAriaLabel!}
 						/>
 					) : (
-						/* eslint-disable-next-line @next/next/no-img-element -- local object URL preview */
 						<img src={previewUrl} alt="" className="size-full object-cover" />
 					)}
 					<button

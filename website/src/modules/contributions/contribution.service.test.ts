@@ -1,7 +1,13 @@
-import { ProgramPermission } from '@/generated/prisma/enums';
+import { ContributionStatus, Currency, PaymentEventType, ProgramPermission } from '@/generated/prisma/enums';
 import type { Result } from '@/lib/result';
 import type * as ContributionRepository from './contribution.repository.read';
-import type { ContributionPaginatedTableView, ContributionTableQuery, GlobeContribution } from './contribution.types';
+import type * as ContributionService from './contribution.service';
+import type {
+	ContributionPaginatedTableView,
+	ContributionSourceTotals,
+	ContributionTableQuery,
+	GlobeContribution,
+} from './contribution.types';
 
 type ContributionRow = {
 	id: string;
@@ -43,6 +49,9 @@ const mockGetAccessiblePrograms = jest.fn();
 const mockGetContributorFilterOption = jest.fn();
 const mockFindCampaignsByProgramIds = jest.fn();
 const mockFindContributionTableSource = jest.fn();
+const mockGroupSucceededContributionTotalsBySource = jest.fn();
+const mockFindPaymentEventByTransactionId = jest.fn();
+const mockUpdateContributionFromStripe = jest.fn();
 
 jest.mock('@/modules/program-access/program-access.service', () => ({
 	getAccessiblePrograms: mockGetAccessiblePrograms,
@@ -52,18 +61,23 @@ jest.mock('@/modules/contributors/contributor.service', () => ({
 	findContributorById: jest.fn(),
 	getContributorFilterOption: mockGetContributorFilterOption,
 	getEditableContributorOptions: jest.fn(),
+	isEditableContributor: jest.fn(),
 }));
 
 jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({
 	getCampaigns: jest.fn().mockResolvedValue({ success: true, data: [] }),
 }));
 
-jest.mock('./contribution.repository.write', () => ({}));
+jest.mock('./contribution.repository.write', () => ({
+	updateContributionFromStripe: mockUpdateContributionFromStripe,
+}));
 
 jest.mock('./contribution.repository.read', () => ({
 	...jest.requireActual<typeof ContributionRepository>('./contribution.repository.read'),
 	findCampaignsByProgramIds: mockFindCampaignsByProgramIds,
 	findContributionTableSource: mockFindContributionTableSource,
+	findPaymentEventByTransactionId: mockFindPaymentEventByTransactionId,
+	groupSucceededContributionTotalsBySource: mockGroupSucceededContributionTotalsBySource,
 }));
 
 const makeRow = (overrides: Partial<ContributionRow> = {}): ContributionRow => ({
@@ -98,15 +112,45 @@ const expectSuccess = <T>(result: Result<T>) => {
 };
 
 let getRecentSuccessfulContributions: (days: number) => Promise<Result<GlobeContribution[]>>;
+let getSucceededContributionSourceTotals: (dateRange?: { gte: Date; lt: Date }) => Promise<Result<ContributionSourceTotals>>;
 let getPaginatedTableView: (
 	userId: string,
 	query: ContributionTableQuery,
 ) => Promise<Result<ContributionPaginatedTableView>>;
 let hasSucceededContributionsBefore: (contributorId: string, before: Date) => Promise<Result<boolean>>;
+let getSucceededContributionYears: (contributorId: string) => Promise<Result<number[]>>;
+let upsertFromStripeEvent: typeof ContributionService.upsertFromStripeEvent;
+let getContributionCampaignIdByTransactionId: typeof ContributionService.getContributionCampaignIdByTransactionId;
 
 beforeAll(async () => {
-	({ getRecentSuccessfulContributions, getPaginatedTableView, hasSucceededContributionsBefore } =
-		await import('./contribution.service'));
+	({
+		getRecentSuccessfulContributions,
+		getSucceededContributionSourceTotals,
+		getPaginatedTableView,
+		hasSucceededContributionsBefore,
+		getSucceededContributionYears,
+		upsertFromStripeEvent,
+		getContributionCampaignIdByTransactionId,
+	} = await import('./contribution.service'));
+});
+
+describe('getSucceededContributionSourceTotals', () => {
+	beforeEach(() => {
+		mockGroupSucceededContributionTotalsBySource.mockReset();
+	});
+
+	it('returns CHF totals for each source and fills missing sources with zero', async () => {
+		mockGroupSucceededContributionTotalsBySource.mockResolvedValue([
+			{ sourceType: 'individual', _sum: { amountChf: '125.5' } },
+			{ sourceType: 'foundation_grant', _sum: { amountChf: null } },
+		]);
+
+		expect(await getSucceededContributionSourceTotals()).toEqual({
+			success: true,
+			data: { individual: 125.5, foundation_grant: 0, corporate_partner: 0 },
+		});
+		expect(mockGroupSucceededContributionTotalsBySource).toHaveBeenCalledWith(undefined);
+	});
 });
 
 describe('hasSucceededContributionsBefore', () => {
@@ -125,6 +169,33 @@ describe('hasSucceededContributionsBefore', () => {
 		mockCount.mockResolvedValueOnce(0);
 
 		expect(expectSuccess(await hasSucceededContributionsBefore('contributor-1', before))).toBe(false);
+	});
+});
+
+describe('getSucceededContributionYears', () => {
+	beforeEach(() => {
+		mockFindMany.mockReset();
+	});
+
+	it('lists every year with a succeeded contribution once, newest first', async () => {
+		mockFindMany.mockResolvedValueOnce([
+			makeRow({ createdAt: new Date(2026, 7, 10) }),
+			makeRow({ createdAt: new Date(2026, 1, 3) }),
+			makeRow({ createdAt: new Date(2023, 5, 1) }),
+		]);
+
+		expect(expectSuccess(await getSucceededContributionYears('contributor-1'))).toEqual([2026, 2023]);
+		expect(mockFindMany).toHaveBeenLastCalledWith({
+			where: { contributorId: 'contributor-1', status: 'succeeded' },
+			select: { createdAt: true },
+			orderBy: { createdAt: 'desc' },
+		});
+	});
+
+	it('is empty without succeeded contributions', async () => {
+		mockFindMany.mockResolvedValueOnce([]);
+
+		expect(expectSuccess(await getSucceededContributionYears('contributor-1'))).toEqual([]);
 	});
 });
 
@@ -331,5 +402,92 @@ describe('getPaginatedTableView contributor filter', () => {
 		expect(data.tableRows).toEqual([]);
 		expect(mockGetContributorFilterOption).not.toHaveBeenCalled();
 		expect(mockFindContributionTableSource).not.toHaveBeenCalled();
+	});
+});
+
+describe('upsertFromStripeEvent checkout session id', () => {
+	const audit = { actor: { type: 'system' as const, id: 'stripe-webhook' }, source: 'system' as const };
+	const contributionData = {
+		contributorId: 'contributor-1',
+		amount: 50,
+		currency: Currency.CHF,
+		amountChf: 50,
+		feesChf: 1,
+		status: ContributionStatus.succeeded,
+		campaignId: 'campaign-1',
+		createdAt: new Date('2026-10-01T00:00:00.000Z'),
+	};
+	const chargeMetadata = { chargeId: 'ch_1', customerId: 'cus_1', paymentIntentId: 'pi_1', balanceTransactionId: 'txn_1' };
+	const paymentEvent = (metadata: Record<string, unknown>) => ({
+		type: PaymentEventType.stripe,
+		transactionId: 'ch_1',
+		metadata,
+	});
+	const storePaymentEvent = (metadata: unknown) =>
+		mockFindPaymentEventByTransactionId.mockResolvedValue({
+			id: 'event-1',
+			metadata,
+			contribution: { id: 'contribution-1' },
+		});
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		mockUpdateContributionFromStripe.mockResolvedValue({ ...contributionData, id: 'contribution-1' });
+	});
+
+	it('keeps the stored id when a later charge event has none', async () => {
+		storePaymentEvent({ chargeId: 'ch_1', checkoutSessionId: 'cs_stored' });
+
+		expectSuccess(await upsertFromStripeEvent(audit, contributionData, paymentEvent(chargeMetadata)));
+
+		expect(mockUpdateContributionFromStripe).toHaveBeenCalledWith(
+			audit,
+			'contribution-1',
+			contributionData,
+			paymentEvent({ ...chargeMetadata, checkoutSessionId: 'cs_stored' }),
+		);
+	});
+
+	it('writes the id of the new charge event over the stored one', async () => {
+		storePaymentEvent({ chargeId: 'ch_1', checkoutSessionId: 'cs_stored' });
+		const withNewId = paymentEvent({ ...chargeMetadata, checkoutSessionId: 'cs_new' });
+
+		expectSuccess(await upsertFromStripeEvent(audit, contributionData, withNewId));
+
+		expect(mockUpdateContributionFromStripe).toHaveBeenCalledWith(audit, 'contribution-1', contributionData, withNewId);
+	});
+
+	it('adds no id when none is stored', async () => {
+		storePaymentEvent(null);
+
+		expectSuccess(await upsertFromStripeEvent(audit, contributionData, paymentEvent(chargeMetadata)));
+
+		expect(mockUpdateContributionFromStripe.mock.calls[0]).toStrictEqual([
+			audit,
+			'contribution-1',
+			contributionData,
+			paymentEvent(chargeMetadata),
+		]);
+	});
+});
+
+describe('getContributionCampaignIdByTransactionId', () => {
+	const storeContribution = (contributorId: string) =>
+		mockFindPaymentEventByTransactionId.mockResolvedValue({
+			id: 'payment-event-1',
+			metadata: {},
+			contribution: { id: 'contribution-1', status: ContributionStatus.succeeded, contributorId, campaignId: 'campaign-1' },
+		});
+
+	it('returns the campaign of a contribution already booked for the contributor, also once it succeeded', async () => {
+		storeContribution('contributor-1');
+
+		expect(expectSuccess(await getContributionCampaignIdByTransactionId('1731700000', 'contributor-1'))).toBe('campaign-1');
+	});
+
+	it('ignores a contribution of another contributor', async () => {
+		storeContribution('contributor-2');
+
+		expect(expectSuccess(await getContributionCampaignIdByTransactionId('1731700000', 'contributor-1'))).toBeUndefined();
 	});
 });

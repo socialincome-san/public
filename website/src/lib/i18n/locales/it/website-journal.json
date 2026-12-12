@@ -4,32 +4,73 @@
 	},
 	"overview": {
 		"all": "Tutti",
+		"type-nav-label": "Tipo di articolo",
+		"type-descriptions": {
+			"all": "Tutto, dal più recente",
+			"perspectives": "Saggi e opinioni del nostro team",
+			"field-notes": "Resoconti da Sierra Leone, Ghana e Liberia",
+			"news-analysis": "Cosa significa per i trasferimenti di denaro",
+			"resources": "Guide, dati e download"
+		},
 		"title": "Giornale",
 		"description": "Storie e aggiornamenti sul nostro percorso per creare un impatto.",
 		"editors": "Redattori collaboratori",
 		"more-articles": "Ci sono altri articoli disponibili in inglese",
-		"article-count": "{count, plural, one {{count} articolo} other {{count} articoli}}"
+		"article-count": "{count, plural, one {{count} articolo} other {{count} articoli}}",
+		"article-count-filtered": "{count} di {total, plural, one {# articolo} other {# articoli}}",
+		"search": "Cerca articoli",
+		"loading": "Caricamento degli articoli…",
+		"no-results": "Nessun articolo corrisponde a «{query}».",
+		"clear-search": "Cancella la ricerca",
+		"search-count": "Cerca tra {count, plural, one {# articolo} other {# articoli}}"
 	},
 	"person": {
+		"hero-years": "{count, plural, one {anno di volontariato} other {anni di volontariato}}",
+		"hero-months": "{count, plural, one {mese di volontariato} other {mesi di volontariato}}",
+		"hero-hours": "ore a settimana",
+		"hero-circles": "{count, plural, one {circolo} other {circoli}}",
+		"hero-since": "Volontariato dal {date}",
+		"hero-work-style": "Stile di lavoro: {style}",
+		"hero-likes-deadlines": "Ama le scadenze",
+		"hero-prefers-no-deadlines": "Preferisce lavorare senza scadenze",
+		"hero-circles-active": "Membro attivo in {count, plural, one {# circolo} other {# circoli}}",
+		"hero-circles-interested": "Follower in {count, plural, one {# circolo} other {# circoli}}",
+		"hero-volunteer": "Fai volontariato con {name}",
+		"legend-active": "Membro attivo",
+		"legend-interested": "Follower",
+		"circles-more": "{count, plural, one {# altro circolo} other {altri # circoli}}",
+		"nav-label": "Volontari",
+		"nav-previous": "Precedente",
+		"nav-next": "Successivo",
+		"nav-all": "Vedi tutti",
+		"status-active": "Volontariato attivo",
+		"status-inactive": "Volontariato concluso",
+		"about": "Su {name}",
 		"articles": "Articoli di {name}",
-		"time-commitment": "Impegno di tempo",
-		"time-commitment-unit": "ore / settimana",
-		"breadcrumb": "Persone",
-		"role": "Ruolo",
-		"circles": "Cerchi",
 		"opens-in-new-tab": "(si apre in una nuova scheda)",
 		"volunteering-since": "Volontariato dal",
-		"contributions-title": "Contributi al sito",
-		"contributions-description": "{name} ha contribuito a {count, plural, one {# pagina} other {# pagine}} di questo sito.",
-		"contributions-show-all": "Mostra tutte le {count} pagine",
-		"contributions-show-fewer": "Mostra meno pagine",
+		"contributions-title": "Contributi",
+		"contributions-pages": "<person></person> si occupa di <b>{count, plural, one {# pagina} other {# pagine}}</b> di questo sito.",
+		"contributions-assessments": "<person></person> ha valutato <b>{count, plural, one {# partner locale} other {# partner locali}}</b>.",
+		"contributions-documents": "<person></person> figura tra chi ha scritto <b>{count, plural, one {# documento} other {# documenti}}</b>.",
+		"contributions-assessment-lead": "Conduzione",
+		"contributions-assessment-reviewer": "Verifica",
+		"contributions-code": "<person></person> ha dato <b>{count, plural, one {# contributo} other {# contributi}}</b> al nostro codice open source.",
+		"contributions-code-author": "Autore/Autrice",
+		"contributions-code-reviewer": "Revisione",
+		"contributions-show-more": "Mostra altre {count}",
+		"contributions-counter": "{shown} di {total}",
 		"more-people": "Altre persone dietro Social Income",
 		"articles-show-all": "Mostra tutti i {count} articoli",
 		"articles-show-fewer": "Mostra meno articoli"
 	},
 	"article": {
 		"keep-reading": "Continua a leggere",
-		"from-original-language": "Tradotto da"
+		"from-original-language": "Tradotto da",
+		"author-cta": "Scopri di più su {name}",
+		"author": "Autore",
+		"author-circles": "Attivo/a in",
+		"author-article-count": "{count, plural, one {# articolo} other {# articoli}}"
 	},
 	"teasers": {
 		"heading-prefix": "Storie e aggiornamenti dal ",
@@ -45,5 +86,9 @@
 			"original": "Prima pubblicazione",
 			"related": "Queste fonti offrono contesto e informazioni"
 		}
+	},
+	"banner": {
+		"expand": "Mostra di più",
+		"collapse": "Mostra di meno"
 	}
 }

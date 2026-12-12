@@ -29,6 +29,12 @@ enum ContributionStatus {
   succeeded
 }
 
+enum ContributionSourceType {
+  individual
+  foundation_grant
+  corporate_partner
+}
+
 enum PayoutStatus {
   paid
   confirmed
@@ -660,17 +666,18 @@ model Subscription {
 }
 
 model Contribution {
-  id                String             @id @default(cuid()) @map("id")
-  legacyFirestoreId String?            @unique @map("legacy_firestore_id")
-  amount            Decimal            @map("amount") @db.Decimal(12, 4)
-  currency          Currency           @map("currency")
-  amountChf         Decimal            @map("amount_chf") @db.Decimal(12, 4)
-  feesChf           Decimal            @map("fees_chf") @db.Decimal(12, 4)
-  contributorId     String             @map("contributor_id")
-  contributor       Contributor        @relation(fields: [contributorId], references: [id])
-  status            ContributionStatus @map("status")
-  campaignId        String             @map("campaign_id")
-  campaign          Campaign           @relation(fields: [campaignId], references: [id])
+  id                String                 @id @default(cuid()) @map("id")
+  legacyFirestoreId String?                @unique @map("legacy_firestore_id")
+  amount            Decimal                @map("amount") @db.Decimal(12, 4)
+  currency          Currency               @map("currency")
+  amountChf         Decimal                @map("amount_chf") @db.Decimal(12, 4)
+  feesChf           Decimal                @map("fees_chf") @db.Decimal(12, 4)
+  contributorId     String                 @map("contributor_id")
+  contributor       Contributor            @relation(fields: [contributorId], references: [id])
+  status            ContributionStatus     @map("status")
+  sourceType        ContributionSourceType @default(individual) @map("source_type")
+  campaignId        String                 @map("campaign_id")
+  campaign          Campaign               @relation(fields: [campaignId], references: [id])
   paymentEvent      PaymentEvent?
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -694,20 +701,43 @@ model PaymentEvent {
   @@map("payment_event")
 }
 
+enum SentEmailStatus {
+  queued
+  sent
+  failed
+  deferred
+  delivered
+  opened
+  bounced
+  dropped
+  spam_reported
+}
+
 model SentEmail {
-  id        String   @id @default(cuid()) @map("id")
-  toEmail   String   @map("email_address")
-  fromEmail String   @map("from_email")
-  contactId String?  @map("contact_id")
-  contact   Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
-  subject   String   @map("subject")
-  body      String   @map("body")
-  sentAt    DateTime @default(now()) @map("sent_at") @db.Timestamptz(3)
+  id                String          @id @default(cuid()) @map("id")
+  toEmail           String          @map("email_address")
+  fromEmail         String          @map("from_email")
+  contactId         String?         @map("contact_id")
+  contact           Contact?        @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  subject           String          @map("subject")
+  body              String          @map("body")
+  bodyHtml          String?         @map("body_html")
+  sentAt            DateTime        @default(now()) @map("sent_at") @db.Timestamptz(3)
+  type              String?         @map("type")
+  language          String?         @map("language")
+  status            SentEmailStatus @default(sent) @map("status")
+  statusUpdatedAt   DateTime?       @map("status_updated_at") @db.Timestamptz(3)
+  errorMessage      String?         @map("error_message")
+  providerMessageId String?         @map("provider_message_id")
+  idempotencyKey    String?         @unique @map("idempotency_key")
+  campaignId        String?         @map("campaign_id")
+  campaign          Campaign?       @relation(fields: [campaignId], references: [id], onDelete: SetNull)
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime? @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([sentAt])
+  @@index([campaignId])
   @@map("sent_email")
 }
 
@@ -733,6 +763,8 @@ model Recipient {
   contact              Contact             @relation(fields: [contactId], references: [id])
   suspendedAt          DateTime?           @map("suspended_at") @db.Timestamptz(3)
   suspensionReason     String?             @map("suspension_reason")
+  interruptedAt        DateTime?           @map("interrupted_at") @db.Timestamptz(3)
+  interruptionComment  String?             @map("interruption_comment")
   startDate            DateTime?           @map("start_date") @db.Timestamptz(3)
   successorName        String?             @map("successor_name")
   termsAccepted        Boolean             @default(false) @map("terms_accepted")
@@ -861,9 +893,10 @@ model ProgramAccess {
 }
 
 model Organization {
-  id                 String  @id @default(cuid()) @map("id")
-  name               String  @unique @map("name")
-  isOperatorFallback Boolean @default(false) @map("is_operator_fallback")
+  id                          String       @id @default(cuid()) @map("id")
+  name                        String       @unique @map("name")
+  operatorFallbackCountryCode CountryCode? @unique @map("operator_fallback_country_code")
+  operatorFallbackCountry     Country?     @relation(fields: [operatorFallbackCountryCode], references: [isoCode], onDelete: Restrict, onUpdate: Cascade)
 
   expenses             Expense[]
   users                User[]
@@ -883,6 +916,8 @@ model Program {
 
   amountOfRecipientsForStart Int?                 @map("amount_of_recipients_for_start")
   coveredByReserves          Boolean              @default(false) @map("covered_by_reserves")
+  isConcluded                Boolean              @default(false) @map("is_concluded")
+  hideDonationForm           Boolean              @default(false) @map("hide_donation_form")
   programDurationInMonths    Int                  @map("program_duration_in_months")
   payoutPerInterval          Decimal              @map("payout_per_interval") @db.Decimal(12, 4)
   payoutInterval             PayoutInterval       @default(monthly) @map("payout_interval")
@@ -959,6 +994,7 @@ model Campaign {
   contributions    Contribution[]
   subscriptions    Subscription[]
   campaignPendings CampaignPending[]
+  sentEmails       SentEmail[]
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime? @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -1193,9 +1229,10 @@ model Country {
 
   sanctions SanctionRegime[] @map("sanctions")
 
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime? @updatedAt @map("updated_at") @db.Timestamptz(3)
-  programs  Program[]
+  createdAt                    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                    DateTime?     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  programs                     Program[]
+  operatorFallbackOrganization Organization?
 
   @@map("country")
 }

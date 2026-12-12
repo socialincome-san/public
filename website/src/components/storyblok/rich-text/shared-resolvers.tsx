@@ -1,5 +1,6 @@
 'use client';
 
+import { RichTextLink } from '@/components/storyblok/rich-text/rich-text-link';
 import type {
 	RichTextAlignment,
 	RichTextAlignmentProps,
@@ -7,11 +8,10 @@ import type {
 	RichTextLinkProps,
 	RichTextTableCellProps,
 } from '@/components/storyblok/rich-text/rich-text.types';
-import { getWebsiteRelativePathFromStoryblokSlug } from '@/lib/storyblok/storyblok-paths';
+import type { StoryblokRichTextDoc } from '@/generated/storyblok/types/storyblok';
 import { cn } from '@socialincome/design-system/cn';
 import { Table, TableBody, TableCell, TableHead, TableRow } from '@socialincome/design-system/data-display/table/table';
 import { headingStyles } from '@socialincome/design-system/layout/section-heading/heading-styles';
-import NextLink from 'next/link';
 import { createElement, ReactNode } from 'react';
 import {
 	MARK_LINK,
@@ -24,9 +24,9 @@ import {
 	NODE_TABLE_HEADER,
 	NODE_TABLE_ROW,
 	NODE_UL,
+	render,
+	type RenderOptions,
 } from 'storyblok-rich-text-react-renderer';
-
-const linkClassName = 'text-primary font-medium underline underline-offset-4';
 
 const alignmentClassNames: Record<RichTextAlignment, string> = {
 	left: 'text-left',
@@ -44,46 +44,15 @@ export const getRichTextAlignmentClassName = ({ textAlign, align, alignment }: R
 	return isRichTextAlignment(value) ? alignmentClassNames[value] : undefined;
 };
 
-export const buildLinkRel = (target?: string, rel?: string) => {
-	if (target !== '_blank') {
-		return rel;
-	}
-
-	const tokens = new Set(rel?.split(/\s+/).filter(Boolean) ?? []);
-	tokens.add('noopener');
-	tokens.add('noreferrer');
-
-	return [...tokens].join(' ');
-};
-
-export const resolveRichTextHref = (href: string) => {
-	const match = href.match(/^(https?:\/\/[^/]+)?\/?(pages\/.*)$/);
-
-	return match ? `${match[1] ?? ''}${getWebsiteRelativePathFromStoryblokSlug(match[2])}` : href;
-};
-
 export const storyblokRichTextMarkResolvers = {
-	[MARK_LINK]: (children: ReactNode, props: RichTextLinkProps) => {
-		const href = props.href?.trim();
-
-		if (!href) {
-			return <span className={linkClassName}>{children}</span>;
-		}
-
-		return (
-			<NextLink
-				href={resolveRichTextHref(href)}
-				className={cn(linkClassName, 'hover:underline')}
-				target={props.target}
-				rel={buildLinkRel(props.target, props.rel)}
-			>
-				{children}
-			</NextLink>
-		);
-	},
+	[MARK_LINK]: (children: ReactNode, props: RichTextLinkProps) => (
+		<RichTextLink {...props} variant="strong">
+			{children}
+		</RichTextLink>
+	),
 };
 
-export const storyblokRichTextBasicNodeResolvers = {
+const storyblokRichTextBasicNodeResolvers = {
 	[NODE_HEADING]: (children: ReactNode, props: RichTextHeadingProps) =>
 		createElement(
 			`h${props.level}`,
@@ -128,3 +97,15 @@ export const storyblokRichTextNodeResolvers = {
 	...storyblokRichTextBasicNodeResolvers,
 	...storyblokRichTextTableNodeResolvers,
 };
+
+// The library declares no return type for render
+export const renderRichText: (document: StoryblokRichTextDoc, options: RenderOptions) => ReactNode = render;
+
+type RichTextBlok = Record<string, unknown> & { component: string };
+
+// The renderer drops `component` from the props it hands to `blokResolvers`, so bloks are resolved by name in
+// `defaultBlokResolver` and narrowed with this guard.
+export const isRichTextBlok = <T extends { component: string }>(
+	blok: RichTextBlok,
+	component: T['component'],
+): blok is RichTextBlok & T => blok.component === component;

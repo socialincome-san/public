@@ -1,4 +1,11 @@
-import { Currency, Gender, PayoutInterval, PayoutStatus, ProgramPermission } from '@/generated/prisma/enums';
+import {
+	Currency,
+	Gender,
+	PayoutInterval,
+	PayoutStatus,
+	ProgramPermission,
+	type CountryCode,
+} from '@/generated/prisma/enums';
 import { getSessionAuditContext } from '@/lib/audit/audit-context';
 import type { AuditContext } from '@/lib/audit/audit-types';
 import { resultFail, resultOk, type Result } from '@/lib/result';
@@ -9,6 +16,7 @@ import {
 	decodeFirebaseTokenFromRequest,
 	deleteFirebaseUserByPhoneNumberIfExists,
 	getPhoneNumberFromFirebaseToken,
+	isPhoneNumberOwnedByUid,
 	updateFirebaseUserByPhoneNumber,
 } from '@/modules/auth/auth.service';
 import type { Session } from '@/modules/auth/auth.types';
@@ -16,7 +24,8 @@ import { getLocalPartnerFilterOption, getLocalPartnerOptions } from '@/modules/l
 import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
 import type { ProgramAccess as AccessibleProgram } from '@/modules/program-access/program-access.types';
 import { getProgramNameById } from '@/modules/programs/program-reference.service';
-import { differenceInCalendarDays, startOfDay } from 'date-fns';
+import { removeOutstandingSurveysForInterruptedRecipient } from '@/modules/surveys/survey-interruption.service';
+import { differenceInCalendarDays, startOfDay, subDays } from 'date-fns';
 import {
 	canCreateRecipient,
 	canExportRecipients,
@@ -53,6 +62,8 @@ import {
 	RecipientPayload,
 	RecipientProgramAssignment,
 	RecipientProgramFilterOption,
+	RecipientStatusBreakdown,
+	RecipientStatusBreakdownScope,
 	RecipientTableQuery,
 	RecipientTableViewRow,
 	RecipientUpcomingOnboardingPaginatedTableView,
@@ -293,8 +304,25 @@ export const updateRecipient = async (
 				paymentInformationId: existing.paymentInformation?.id,
 				paymentPhoneId: existing.paymentInformation?.phone?.id,
 				paymentPhoneNumber: existing.paymentInformation?.phone?.number,
+				interruptedAt: existing.interruptedAt,
 			},
 		);
+		// Runs on every save of an interrupted recipient, so saving again retries a failed cleanup.
+		if (updatedRecipient.interruptedAt) {
+			const cleanupAudit = getSessionAuditContext(session);
+			let cleanupResult = await removeOutstandingSurveysForInterruptedRecipient(cleanupAudit, updatedRecipient.id);
+			if (!cleanupResult.success) {
+				cleanupResult = await removeOutstandingSurveysForInterruptedRecipient(cleanupAudit, updatedRecipient.id);
+			}
+			if (!cleanupResult.success) {
+				console.error('Could not remove outstanding surveys of interrupted recipient', {
+					recipientId: updatedRecipient.id,
+					error: cleanupResult.error,
+				});
+
+				return resultFail('Recipient was updated, but outstanding surveys could not be revoked. Save again to retry.');
+			}
+		}
 
 		return resultOk(updatedRecipient);
 	} catch (error) {
@@ -670,6 +698,7 @@ export const getPayoutProcessRecipients = async (
 						id: recipient.id,
 						startDate: recipient.startDate,
 						suspendedAt: recipient.suspendedAt,
+						interruptedAt: recipient.interruptedAt,
 						contact: recipient.contact,
 						paymentInformation: recipient.paymentInformation,
 						program: {
@@ -716,6 +745,15 @@ export const getAuthenticatedRecipientFromRequest = async (request: Request): Pr
 
 		if (shouldBypassRecipientAuthentication(phone)) {
 			return resultOk(createAppReviewRecipient(phone));
+		}
+
+		// A token keeps its phone claim until it expires, even after the number moved to another recipient.
+		const ownerResult = await isPhoneNumberOwnedByUid(phone, tokenResult.data.uid);
+		if (!ownerResult.success) {
+			return resultFail(ownerResult.error, 500);
+		}
+		if (!ownerResult.data) {
+			return resultFail('Phone number no longer belongs to this login', 401);
 		}
 
 		const recipientResult = await getRecipientByPaymentPhoneNumber(phone);
@@ -770,6 +808,8 @@ export const exportRecipientsCsv = async (session: Session): Promise<Result<stri
 			startDate: formatCsvDate(recipient.startDate),
 			suspendedAt: formatCsvDate(recipient.suspendedAt),
 			suspensionReason: recipient.suspensionReason ?? '',
+			interruptedAt: formatCsvDate(recipient.interruptedAt),
+			interruptionComment: recipient.interruptionComment ?? '',
 			successorName: recipient.successorName ?? '',
 			termsAccepted: recipient.termsAccepted ? 'true' : 'false',
 			contactId: recipient.contact?.id ?? '',
@@ -926,18 +966,22 @@ export const getPaginatedRecipientTableViewByLocalPartnerId = async (
 ): Promise<Result<RecipientPaginatedTableView>> => {
 	try {
 		const selectedStatus = parseRecipientStatusFilter(query.recipientStatus);
-		const shouldProcessStatus = query.sortBy === 'status' || Boolean(selectedStatus);
+		const shouldProcessRows =
+			query.sortBy === 'status' ||
+			query.sortBy === 'paymentCode' ||
+			query.sortBy === 'payoutsProgressPercent' ||
+			Boolean(selectedStatus);
 		const [{ recipients, totalCount }, filterSource] = await Promise.all([
 			recipientRepository.findLocalPartnerRecipientTableSource({
 				localPartnerId,
 				query,
-				paginate: !shouldProcessStatus,
+				paginate: !shouldProcessRows,
 			}),
 			recipientRepository.findLocalPartnerRecipientProgramFilterSource(localPartnerId),
 		]);
 
 		let tableRows = mapRecipientTableRows(recipients, [], false, now(), ProgramPermission.operator, false);
-		tableRows = processStatusRows(tableRows, query, selectedStatus);
+		tableRows = processRecipientRows(tableRows, query, selectedStatus);
 
 		const skip = (query.page - 1) * query.pageSize;
 		const programFilterOptions = Array.from(
@@ -951,8 +995,8 @@ export const getPaginatedRecipientTableViewByLocalPartnerId = async (
 			.sort((left, right) => left.name.localeCompare(right.name));
 
 		return resultOk({
-			tableRows: shouldProcessStatus ? tableRows.slice(skip, skip + query.pageSize) : tableRows,
-			totalCount: shouldProcessStatus ? tableRows.length : totalCount,
+			tableRows: shouldProcessRows ? tableRows.slice(skip, skip + query.pageSize) : tableRows,
+			totalCount: shouldProcessRows ? tableRows.length : totalCount,
 			permission: ProgramPermission.operator,
 			programFilterOptions,
 			localPartnerFilterOptions: [],
@@ -1055,6 +1099,9 @@ const getRecipientLifecycleStatusFromExpectedIntervals = (
 	input: RecipientLifecycleStatusFromExpectedIntervalsInput,
 ): Result<RecipientLifecycleStatus> => {
 	try {
+		if (input.interruptedAt !== null && input.interruptedAt <= input.nowDate) {
+			return resultOk('interrupted');
+		}
 		if (input.suspendedAt !== null && input.suspendedAt <= input.nowDate) {
 			return resultOk('suspended');
 		}
@@ -1083,6 +1130,7 @@ const getRecipientLifecycleStatus = (input: RecipientLifecycleStatusInput): Resu
 		return getRecipientLifecycleStatusFromExpectedIntervals({
 			startDate: input.startDate,
 			suspendedAt: input.suspendedAt,
+			interruptedAt: input.interruptedAt,
 			paidOrConfirmedCount: input.paidOrConfirmedCount,
 			expectedIntervals: intervalsResult.data,
 			nowDate: input.nowDate,
@@ -1145,6 +1193,74 @@ export const countCandidatesForLocalPartners = async (localPartnerIds: string[])
 		console.error('Could not count candidates for local partners', { error });
 
 		return resultFail('Could not count candidates');
+	}
+};
+
+export const countCandidatesForCountry = async (countryCode: CountryCode): Promise<Result<number>> => {
+	try {
+		return resultOk(await recipientRepository.countCandidatesForCountry(countryCode));
+	} catch (error) {
+		console.error('Could not count candidates for country', { countryCode, error });
+
+		return resultFail('Could not count candidates');
+	}
+};
+
+export const getRecipientStatusBreakdown = async (
+	scope: RecipientStatusBreakdownScope,
+): Promise<Result<RecipientStatusBreakdown>> => {
+	try {
+		const recipients = await recipientRepository.findRecipientsForStatusBreakdown(scope);
+		const nowDate = now();
+		const newSince = subDays(nowDate, 30);
+		const breakdown: RecipientStatusBreakdown = {
+			activeCount: 0,
+			formerCount: 0,
+			suspendedCount: 0,
+			newCount: 0,
+			waitlistedCount: 0,
+			totalCount: 0,
+		};
+
+		for (const recipient of recipients) {
+			if (!recipient.program) {
+				continue;
+			}
+			const statusResult = getRecipientLifecycleStatus({
+				startDate: recipient.startDate,
+				suspendedAt: recipient.suspendedAt,
+				interruptedAt: recipient.interruptedAt,
+				paidOrConfirmedCount: recipient._count.payouts,
+				programDurationInMonths: recipient.program.programDurationInMonths,
+				payoutInterval: recipient.program.payoutInterval,
+				nowDate,
+			});
+			if (!statusResult.success) {
+				return resultFail(statusResult.error);
+			}
+
+			if (statusResult.data === 'active') {
+				breakdown.activeCount++;
+			} else if (statusResult.data === 'completed' || statusResult.data === 'interrupted') {
+				breakdown.formerCount++;
+			} else if (statusResult.data === 'suspended') {
+				breakdown.suspendedCount++;
+			} else {
+				breakdown.waitlistedCount++;
+			}
+
+			const firstPayoutAt = recipient.payouts[0]?.paymentAt;
+			if (firstPayoutAt && firstPayoutAt >= newSince && firstPayoutAt <= nowDate) {
+				breakdown.newCount++;
+			}
+		}
+		breakdown.totalCount = breakdown.activeCount + breakdown.formerCount + breakdown.suspendedCount;
+
+		return resultOk(breakdown);
+	} catch (error) {
+		console.error('Could not load recipient status breakdown', { scope, error });
+
+		return resultFail('Could not load recipient status breakdown');
 	}
 };
 
@@ -1244,28 +1360,35 @@ const getPaginatedTableViewForPrograms = async (
 	}
 	const localPartnerOption = localPartnerOptionResult.data;
 	const localPartnerFilterOptions = localPartnerOption ? [localPartnerOption] : [];
+	if (requestedLocalPartnerId && !localPartnerOption) {
+		return resultOk({ tableRows: [], totalCount: 0, permission, programFilterOptions, localPartnerFilterOptions });
+	}
 	const selectedProgramId = normalizeOptionalFilter(query.programId);
 	if (selectedProgramId && !programIds.includes(selectedProgramId)) {
 		return resultOk({ tableRows: [], totalCount: 0, permission, programFilterOptions, localPartnerFilterOptions });
 	}
 
 	const selectedStatus = parseRecipientStatusFilter(query.recipientStatus);
-	const shouldProcessStatus = query.sortBy === 'status' || Boolean(selectedStatus);
+	const shouldProcessRows =
+		query.sortBy === 'status' ||
+		query.sortBy === 'paymentCode' ||
+		query.sortBy === 'payoutsProgressPercent' ||
+		Boolean(selectedStatus);
 	const { recipients, totalCount } = await recipientRepository.findRecipientTableSource({
 		programIds,
 		localPartnerId: localPartnerOption?.id,
 		query,
-		canSearchRecipientNames: permission === ProgramPermission.operator,
-		paginate: !shouldProcessStatus,
+		canSearchPrivateFields: permission === ProgramPermission.operator,
+		paginate: !shouldProcessRows,
 	});
 
 	let tableRows = mapRecipientTableRows(recipients, programs, true, now());
-	tableRows = processStatusRows(tableRows, query, selectedStatus);
+	tableRows = processRecipientRows(tableRows, query, selectedStatus);
 	const skip = (query.page - 1) * query.pageSize;
 
 	return resultOk({
-		tableRows: shouldProcessStatus ? tableRows.slice(skip, skip + query.pageSize) : tableRows,
-		totalCount: shouldProcessStatus ? tableRows.length : totalCount,
+		tableRows: shouldProcessRows ? tableRows.slice(skip, skip + query.pageSize) : tableRows,
+		totalCount: shouldProcessRows ? tableRows.length : totalCount,
 		permission,
 		programFilterOptions,
 		localPartnerFilterOptions,
@@ -1291,6 +1414,7 @@ const mapRecipientTableRows = (
 			? getRecipientLifecycleStatus({
 					startDate: recipient.startDate,
 					suspendedAt: recipient.suspendedAt,
+					interruptedAt: recipient.interruptedAt,
 					paidOrConfirmedCount: paidCountResult.success ? paidCountResult.data : 0,
 					programDurationInMonths: recipient.program.programDurationInMonths,
 					payoutInterval: recipient.program.payoutInterval,
@@ -1312,6 +1436,7 @@ const mapRecipientTableRows = (
 			localPartnerName: showLocalPartnerName ? (recipient.localPartner?.name ?? null) : null,
 			suspendedAt: recipient.suspendedAt,
 			suspensionReason: recipient.suspensionReason,
+			interruptedAt: recipient.interruptedAt,
 			programId: recipient.program?.id ?? null,
 			programName: recipient.program?.name ?? null,
 			payoutsReceived,
@@ -1330,6 +1455,7 @@ const mapPublicRecipientTableRows = (recipients: PublicRecipientTableSource, now
 			? getRecipientLifecycleStatus({
 					startDate: recipient.startDate,
 					suspendedAt: recipient.suspendedAt,
+					interruptedAt: recipient.interruptedAt,
 					paidOrConfirmedCount: paidCountResult.success ? paidCountResult.data : 0,
 					programDurationInMonths: recipient.program.programDurationInMonths,
 					payoutInterval: recipient.program.payoutInterval,
@@ -1350,28 +1476,40 @@ const mapPublicRecipientTableRows = (recipients: PublicRecipientTableSource, now
 		};
 	});
 
-const processStatusRows = (
+const processRecipientRows = (
 	rows: RecipientTableViewRow[],
 	query: RecipientTableQuery,
 	status: RecipientLifecycleStatus | undefined,
 ): RecipientTableViewRow[] => {
 	const filteredRows = status ? rows.filter((row) => row.status === status) : rows;
-	if (query.sortBy !== 'status') {
-		return filteredRows;
-	}
-
 	const direction = query.sortDirection === 'asc' ? 1 : -1;
 
-	return [...filteredRows].sort((left, right) => {
-		const statusDifference = (getRecipientStatusRank(left.status) - getRecipientStatusRank(right.status)) * direction;
-		if (statusDifference !== 0) {
-			return statusDifference;
-		}
+	if (query.sortBy === 'status') {
+		return [...filteredRows].sort((left, right) => {
+			const statusDifference = (getRecipientStatusRank(left.status) - getRecipientStatusRank(right.status)) * direction;
+			if (statusDifference !== 0) {
+				return statusDifference;
+			}
 
-		const firstNameDifference = left.firstName.localeCompare(right.firstName) * direction;
+			const firstNameDifference = left.firstName.localeCompare(right.firstName) * direction;
 
-		return firstNameDifference !== 0 ? firstNameDifference : left.lastName.localeCompare(right.lastName) * direction;
-	});
+			return firstNameDifference !== 0 ? firstNameDifference : left.lastName.localeCompare(right.lastName) * direction;
+		});
+	}
+
+	if (query.sortBy === 'payoutsProgressPercent') {
+		return [...filteredRows].sort((left, right) => (left.payoutsProgressPercent - right.payoutsProgressPercent) * direction);
+	}
+
+	if (query.sortBy === 'paymentCode') {
+		return [...filteredRows].sort(
+			(left, right) =>
+				(left.paymentCode ?? '').localeCompare(right.paymentCode ?? '', undefined, { numeric: true, sensitivity: 'base' }) *
+				direction,
+		);
+	}
+
+	return filteredRows;
 };
 
 const mapCsvRowToRecipient = (rowNumber: number, row: Record<string, string>): Result<CreateRecipientInput> => {
@@ -1400,6 +1538,8 @@ const mapCsvRowToRecipient = (rowNumber: number, row: Record<string, string>): R
 		startDate: null,
 		suspendedAt: null,
 		suspensionReason: null,
+		interrupted: false,
+		interruptionComment: null,
 		successorName: null,
 		termsAccepted: false,
 		programId: row.programId,
@@ -1439,6 +1579,7 @@ const createAppReviewRecipient = (phone: string): RecipientWithPaymentInfo => {
 		startDate: new Date('1970-05-29T00:00:00.000Z'),
 		suspendedAt: null,
 		suspensionReason: null,
+		interruptedAt: null,
 		successorName: 'Pepper Potts',
 		termsAccepted: true,
 		paymentInformationId: 'stark-payment-info',
@@ -1570,7 +1711,9 @@ const getProgramFilterOptions = (programs: AccessibleProgram[]): RecipientProgra
 	);
 
 const parseRecipientStatusFilter = (status: string | undefined): RecipientLifecycleStatus | undefined =>
-	status === 'future' || status === 'active' || status === 'suspended' || status === 'completed' ? status : undefined;
+	status === 'future' || status === 'active' || status === 'suspended' || status === 'interrupted' || status === 'completed'
+		? status
+		: undefined;
 
 const getRecipientStatusRank = (status: RecipientLifecycleStatus): number => {
 	switch (status) {
@@ -1580,8 +1723,10 @@ const getRecipientStatusRank = (status: RecipientLifecycleStatus): number => {
 			return 1;
 		case 'suspended':
 			return 2;
-		case 'completed':
+		case 'interrupted':
 			return 3;
+		case 'completed':
+			return 4;
 	}
 };
 
@@ -1609,6 +1754,8 @@ const CSV_HEADERS = [
 	'startDate',
 	'suspendedAt',
 	'suspensionReason',
+	'interruptedAt',
+	'interruptionComment',
 	'successorName',
 	'termsAccepted',
 	'contactId',

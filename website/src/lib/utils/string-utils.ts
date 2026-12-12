@@ -15,18 +15,38 @@ const normalizeIntlOutput = (value: string): string => {
 	return value.replace(LOCALE_APOSTROPHE_REGEX, ',');
 };
 
+// Our fonts draw this space, used by French grouping, with almost no width, so 1 280 would read as 1280
+const NARROW_NO_BREAK_SPACE_REGEX = /\u202F/g;
+
+const normalizeCurrencyOutput = (value: string): string => {
+	return value.replace(NARROW_NO_BREAK_SPACE_REGEX, '\u00A0');
+};
+
+// CHF follows the Swiss convention of each language (CHF 3'788, 3'788 CHF); other currencies follow the language
+const getCurrencyLocale = (currency: string, locale: string): string => {
+	return currency === 'CHF' ? `${new Intl.Locale(locale).language}-CH` : locale;
+};
+
+// For settings such as "a@example.org, b@example.org": trimmed, without empty entries or duplicates.
+export const parseCommaSeparatedList = (value: string | undefined): string[] => [
+	...new Set(
+		(value ?? '')
+			.split(',')
+			.map((entry) => entry.trim())
+			.filter(Boolean),
+	),
+];
+
 export const slugify = (value: string): string => {
 	return value.toLowerCase().trim().replace(NON_ALPHANUMERIC_DASH_REGEX, '-').replace(LEADING_TRAILING_DASHES_REGEX, '');
 };
 
 export const formatCurrency = (value: number): string => {
-	return normalizeIntlOutput(
-		new Intl.NumberFormat('de-CH', {
-			style: 'currency',
-			currency: 'CHF',
-			maximumFractionDigits: 0,
-		}).format(value),
-	);
+	return new Intl.NumberFormat('de-CH', {
+		style: 'currency',
+		currency: 'CHF',
+		maximumFractionDigits: 0,
+	}).format(value);
 };
 
 export const formatCurrencyLocale = (
@@ -51,7 +71,7 @@ export const formatCurrencyLocale = (
 
 	if (Math.abs(amount) >= compactThreshold) {
 		try {
-			return normalizeIntlOutput(
+			return normalizeCurrencyOutput(
 				new Intl.NumberFormat(compactLocale, {
 					style: 'currency',
 					currency,
@@ -65,9 +85,11 @@ export const formatCurrencyLocale = (
 		}
 	}
 
+	const currencyLocale = getCurrencyLocale(currency, locale);
+
 	try {
-		return normalizeIntlOutput(
-			new Intl.NumberFormat(locale, {
+		return normalizeCurrencyOutput(
+			new Intl.NumberFormat(currencyLocale, {
 				style: 'currency',
 				currency,
 				minimumFractionDigits,
@@ -75,8 +97,8 @@ export const formatCurrencyLocale = (
 			}).format(amount),
 		);
 	} catch {
-		const num = normalizeIntlOutput(
-			new Intl.NumberFormat(locale, { minimumFractionDigits, maximumFractionDigits }).format(amount),
+		const num = normalizeCurrencyOutput(
+			new Intl.NumberFormat(currencyLocale, { minimumFractionDigits, maximumFractionDigits }).format(amount),
 		);
 
 		return `${num} ${currency}`;
@@ -101,6 +123,59 @@ export const titleCase = (value: string): string => {
 	return value.replace(TITLE_CASE_UNDERSCORE_REGEX, (_s: string, c?: string, d?: string) =>
 		c ? c.toUpperCase() : ` ${d?.toUpperCase() ?? ''}`,
 	);
+};
+
+// Chicago Manual of Style: articles, coordinating conjunctions and prepositions stay lower case
+const CHICAGO_ARTICLES_AND_CONJUNCTIONS = ['a', 'an', 'the', 'and', 'but', 'for', 'nor', 'or', 'so', 'yet'];
+const CHICAGO_PREPOSITIONS = new Set([
+	...['as', 'at', 'by', 'for', 'from', 'in', 'into', 'of', 'off', 'on', 'onto', 'over', 'per', 'to', 'up', 'via', 'with'],
+	...['about', 'above', 'across', 'after', 'against', 'among', 'around', 'before', 'behind', 'below', 'between'],
+	...['beyond', 'during', 'inside', 'outside', 'through', 'toward', 'under', 'until', 'upon', 'within', 'without'],
+]);
+const CHICAGO_MINOR_WORDS = new Set([...CHICAGO_ARTICLES_AND_CONJUNCTIONS, ...CHICAGO_PREPOSITIONS]);
+
+// Prepositions that are also the particle of a phrasal verb ("sign up", "log in"), which Chicago capitalizes
+const PHRASAL_PARTICLES = new Set(['up', 'off', 'on', 'in', 'over', 'through', 'around']);
+
+// Stay upper case even when the whole text is upper case. Words that are also ordinary words (US, IT) are left out.
+const KNOWN_ACRONYMS = new Set(['FAQ', 'NGO', 'UBI', 'UN', 'EU', 'UK', 'USA', 'SMS', 'API', 'ID', 'CEO', 'HR', 'AI']);
+
+const capitalizeFirst = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+const stripPunctuation = (word: string) => word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+
+// Words with a capital after their first letter (iPhone, McDonald) are kept as written, unless the whole text is
+// upper case
+const hasInnerCapital = (word: string) => /\p{Lu}/u.test(word.slice(1));
+const isAllUpperCase = (value: string) => !/\p{Ll}/u.test(value);
+
+/** Title case after the Chicago Manual of Style, e.g. "who we support" → "Who We Support". */
+export const chicagoTitleCase = (value: string): string => {
+	const words = value.trim().split(/\s+/);
+	const isMixedCase = !isAllUpperCase(value);
+
+	return words
+		.map((word, index) => {
+			if (KNOWN_ACRONYMS.has(stripPunctuation(word)) || (isMixedCase && hasInnerCapital(word))) {
+				return word;
+			}
+			const lower = word.toLowerCase();
+			const isEdge = index === 0 || index === words.length - 1 || /[:—–]$/.test(words[index - 1] ?? '');
+			// "Sign Up for Updates": a particle is followed by a preposition, a preposition by its object. Where
+			// that does not settle it, the capital the author wrote does.
+			const isParticle =
+				PHRASAL_PARTICLES.has(lower) &&
+				(CHICAGO_PREPOSITIONS.has(words[index + 1]?.toLowerCase() ?? '') || (isMixedCase && word !== lower));
+
+			if (!isEdge && !isParticle && CHICAGO_MINOR_WORDS.has(lower)) {
+				return lower;
+			}
+
+			return lower
+				.split('-')
+				.map((part, partIndex) => (partIndex > 0 && CHICAGO_MINOR_WORDS.has(part) ? part : capitalizeFirst(part)))
+				.join('-');
+		})
+		.join(' ');
 };
 
 export const formatNumberLocale = (

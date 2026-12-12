@@ -1,14 +1,27 @@
 {
 	"metadata": {
 		"title": "Social Income",
+		"home-title": "Social Income: trasferimenti di denaro a persone in povertà",
 		"description": "Social Income è un'organizzazione non-profit che fornisce trasferimenti di denaro incondizionati alle persone bisognose",
 		"keywords": "Social Income, Reddito di Base Universale, Trasferimenti Diretti di Denaro, Non Profit, ONG",
-		"og-image": "/assets/metadata/og/default.jpg",
-		"twitter-image": "/assets/metadata/twitter/default.jpg"
+		"og-image": "/assets/metadata/og/default-2026-it.jpg",
+		"twitter-image": "/assets/metadata/twitter/default-2026-it.jpg"
 	},
 	"navigation": {
 		"finances": "Finanze",
 		"recipients": "Beneficiari"
+	},
+	"recipient-status": {
+		"interrupted": "Interrotto",
+		"active": "Attivi",
+		"former": "Ex beneficiari",
+		"suspended": "Sospesi",
+		"new": "Nuovi (30 giorni)",
+		"waitlisted": "Lista d’attesa"
+	},
+	"audit-fields": {
+		"interrupted-at": "Interrotto il",
+		"interruption-comment": "Commento sull’interruzione"
 	},
 	"menu": {
 		"open": "Apri menu",
@@ -39,6 +52,8 @@
 		"active-program-plural": "programmi attivi",
 		"recipient-singular": "beneficiario",
 		"recipient-plural": "beneficiari",
+		"candidate-singular": "candidato",
+		"candidate-plural": "candidati",
 		"donate-now": "Dona ora",
 		"about": "Informazioni su",
 		"person-carousel-next-button-aria": "Mostra la persona successiva",
@@ -54,10 +69,13 @@
 		}
 	},
 	"local-partners-page": {
+		"view-all": "Visualizza tutti i {count} partner locali",
 		"empty": "Nessun partner locale trovato.",
 		"no-results": "Nessun partner locale corrisponde ai filtri selezionati.",
 		"search-label": "Cerca partner locali",
 		"search-placeholder": "Cerca",
+		"search-placeholder-count": "Cerca tra {count, plural, one {# partner} other {# partner}}",
+		"local-partner-count": "{count, plural, one {# partner} other {# partner}}",
 		"all-countries": "Tutti i paesi ({count})",
 		"recipient-singular": "beneficiario",
 		"recipient-plural": "beneficiari",
@@ -68,7 +86,7 @@
 		"recipient-waiting-singular": "beneficiario in attesa",
 		"recipient-waiting-plural": "beneficiari in attesa",
 		"candidates-ready-to-enroll": "{count, plural, one {{count} candidato pronto per l'iscrizione} other {{count} candidati pronti per l'iscrizione}}",
-		"no-candidates": "Al momento non ci sono candidati",
+		"no-candidates": "Nessun candidato in attesa di finanziamento",
 		"about": "Informazioni su",
 		"view-details": "Vedi dettagli",
 		"teaser-title": "Radicati a livello locale.",
@@ -81,7 +99,9 @@
 		"programs-in-count-plural": "in {count} programmi",
 		"programs-fundraising": "Raccolta fondi in corso",
 		"programs-more": "+{count} altri programmi",
-		"programs-build-own": "Crea il tuo programma",
+		"programs-build-own-with-partner-candidates": "{count, plural, one {Crea il tuo programma con {count} beneficiario di {partner}} other {Crea il tuo programma con un massimo di {count} beneficiari di {partner}}}",
+		"programs-build-own-with-candidates": "{count, plural, one {Crea il tuo programma con {count} beneficiario} other {Crea il tuo programma con un massimo di {count} beneficiari}}",
+		"programs-build-own-start": "Inizia",
 		"programs-count-singular": "{count} programma",
 		"programs-count-plural": "{count} programmi",
 		"mission": "Missione",
@@ -90,7 +110,40 @@
 		"location": "Sede",
 		"learn-more": "Scopri di più",
 		"opens-in-new-tab": "(si apre in una nuova scheda)",
-		"website": "Sito web"
+		"website": "Sito web",
+		"assessment": "Valutazione dell’ONG condotta da <leadLink>{lead}</leadLink>",
+		"assessment-with-reviewer": "Valutazione dell’ONG condotta da <leadLink>{lead}</leadLink>, verificata da <reviewerLink>{reviewer}</reviewerLink>"
+	},
+	"downloads": {
+		"all-years": "Tutti gli anni ({count})",
+		"all-documents": "Tutti i documenti ({count})",
+		"document-count": "{count, plural, one {# documento} other {# documenti}}",
+		"categories": {
+			"annual-report": "Rapporto annuale",
+			"financial-statement": "Conto annuale",
+			"audit-report": "Rapporto di revisione",
+			"certification": "Certificazione"
+		},
+		"search-label": "Cerca documenti",
+		"search-placeholder": "Cerca",
+		"search-placeholder-count": "Cerca tra {count, plural, one {# documento} other {# documenti}}",
+		"no-results": "Nessun documento corrisponde alla tua ricerca.",
+		"download-label": "Scarica {title} in {language}",
+		"languages": {
+			"en": "Inglese",
+			"de": "Tedesco",
+			"en+de": "Inglese & tedesco"
+		},
+		"languages-short": {
+			"en": "EN",
+			"de": "DE",
+			"en+de": "EN/DE"
+		},
+		"board-approval": {
+			"message": "{count, plural, one {Questo documento è stato esaminato e approvato} other {Questi documenti sono stati esaminati e approvati}} dal nostro Consiglio.",
+			"approved": "Approvato dal Consiglio",
+			"link": "Il nostro Consiglio"
+		}
 	},
 	"focuses-page": {
 		"empty": "Nessun focus trovato.",
@@ -98,6 +151,8 @@
 		"load-stats-error": "Impossibile caricare le statistiche dei focus.",
 		"search-label": "Cerca focus",
 		"search-placeholder": "Cerca",
+		"search-placeholder-count": "Cerca tra {count, plural, one {# focus} other {# focus}}",
+		"focus-count": "{count, plural, one {# focus} other {# focus}}",
 		"all-countries": "Tutti i paesi ({count})",
 		"all-sdgs": "Tutti gli SDG ({count})",
 		"recipients": "Beneficiari",
@@ -119,6 +174,8 @@
 		"empty": "Nessun programma trovato.",
 		"search-label": "Cerca programmi",
 		"search-placeholder": "Cerca",
+		"search-placeholder-count": "Cerca tra {count, plural, one {# programma} other {# programmi}}",
+		"program-count": "{count, plural, one {# programma} other {# programmi}}",
 		"all-countries": "Tutti i paesi ({count})",
 		"all-focuses": "Tutti i focus ({count})",
 		"view-all": "Visualizza tutti i {count} programmi",
@@ -209,7 +266,7 @@
 		},
 		"runway": {
 			"description": "Anche se ogni donatore smettesse di donare oggi, potremmo continuare a pagare i beneficiari per altri {count} mesi.",
-			"zewo-hint": "In linea con ZEWO"
+			"zewo-hint": "In linea con <zewo>ZEWO</zewo>"
 		},
 		"countries": {
 			"headline": "{count, plural, one {Donazioni per un totale di {amount} sono arrivate da {countriesCount} paese} other {Donazioni per un totale di {amount} sono arrivate da {countriesCount} paesi}}",
@@ -241,6 +298,7 @@
 		"month-singular": "mese",
 		"month-plural": "mesi",
 		"start-date": "Data di inizio",
+		"program-status": "Stato del programma",
 		"view-demographics": "Vedi dati demografici",
 		"program-recipients-title": "Beneficiari del programma",
 		"completed-surveys": "Sondaggi completati",
@@ -250,7 +308,17 @@
 		"program-design": "Progettazione del programma",
 		"delivery": "Erogazione",
 		"country": "Paese",
+		"mobile-money-providers": "Operatori di mobile money",
+		"payments-made": "Pagamenti effettuati",
+		"payouts-to-date": "Versamenti ad oggi",
+		"future-payouts": "Versamenti futuri",
+		"finance-circle": "Finance Circle",
+		"operation-circle": "Operation Circle",
 		"payment-amount": "Importo del pagamento",
+		"conditionality": "Condizionalità",
+		"conditionality-unconditional": "Incondizionato",
+		"conditionality-info-label": "Cosa significa incondizionato?",
+		"conditionality-info": "I beneficiari ricevono il denaro senza condizioni né obblighi. Decidono autonomamente come usarlo, che sia per il cibo, le tasse scolastiche, i medicinali o la propria attività.",
 		"payout-interval-monthly": "mensile",
 		"payout-interval-quarterly": "trimestrale",
 		"payout-interval-yearly": "annuale",
@@ -279,17 +347,30 @@
 	},
 	"campaigns-page": {
 		"empty": "Nessuna campagna trovata.",
+		"search-label": "Cerca campagne",
+		"search-placeholder": "Cerca",
+		"search-placeholder-count": "Cerca tra {count, plural, one {# campagna} other {# campagne}}",
+		"campaign-count": "{count, plural, one {# campagna} other {# campagne}}",
 		"contribution-singular": "contributo",
 		"contribution-plural": "contributi",
 		"day-left-singular": "giorno rimanente",
 		"day-left-plural": "giorni rimanenti",
 		"raised-percentage": "{percentage}% raccolti ({currency})",
+		"raised-currency": "{currency} raccolti",
 		"about": "Informazioni su",
-		"all-states": "Tutte",
-		"state-active": "Attiva",
-		"state-inactive": "Inattiva",
 		"create-campaign": "Crea campagna",
 		"submission": {
+			"markdown": {
+				"toolbar": "Formattazione",
+				"write": "Scrivi",
+				"preview": "Anteprima",
+				"empty-preview": "Ancora niente da mostrare.",
+				"bold": "Grassetto",
+				"italic": "Corsivo",
+				"bullet-list": "Elenco puntato",
+				"link": "Link",
+				"hint": "Usa i pulsanti per grassetto, corsivo, elenchi e link. Una riga vuota inizia un nuovo paragrafo."
+			},
 			"program-step-title": "Per quale programma vorresti creare una campagna?",
 			"details-step-title": "Dettagli della campagna",
 			"about-step-title": "Informazioni",
@@ -400,6 +481,7 @@
 				"program-not-eligible": "Il programma selezionato non è idoneo.",
 				"slug-exists": "Esiste già una campagna con questo slug.",
 				"submission-failed": "Non siamo riusciti a completare l'invio. Riprova tra qualche minuto.",
+				"campaign-not-found": "Non abbiamo trovato questa campagna nel tuo account.",
 				"turnstile-required": "Completa la verifica prima di inviare.",
 				"turnstile-invalid": "Verifica non riuscita. Riprova.",
 				"first-name-required": "Il nome è obbligatorio.",
@@ -409,12 +491,38 @@
 			}
 		}
 	},
+	"link-cards": {
+		"empty": "Ancora niente qui."
+	},
+	"tab-navigation": {
+		"label": "Sezioni"
+	},
+	"circles": {
+		"title": "Circoli",
+		"empty": "Ancora nessun circolo.",
+		"active-count": "{count, plural, one {# Membro} other {# Membri}}",
+		"interested-count": "{count} Follower",
+		"legend-active": "Membri del circolo",
+		"legend-active-info": "I membri portano avanti il lavoro del circolo e ne sono responsabili.",
+		"legend-interested": "Follower",
+		"legend-interested-info": "I follower sono invitati alle riunioni del circolo e sono i primi a cui chiediamo aiuto quando un compito richiede più persone."
+	},
+	"task-cards": {
+		"show-all": "Mostra tutte le {count} attività",
+		"show-fewer": "Mostra meno attività"
+	},
+	"status-filter": {
+		"all": "Tutti gli stati ({count})",
+		"active": "Attivo",
+		"concluded": "Concluso"
+	},
 	"breadcrumb": {
 		"home": "Inizio"
 	},
 	"wallet": {
 		"paid-out": "Versato",
-		"recipients": "Beneficiari"
+		"recipients": "Beneficiari",
+		"concluded": "Concluso"
 	},
 	"person-grid": {
 		"search-placeholder": "Cerca per nome",
@@ -453,5 +561,29 @@
 		"accept": "Accetta",
 		"decline": "Rifiuta",
 		"settings": "Impostazioni dei cookie"
+	},
+	"announcement": {
+		"label": "Avviso",
+		"dismiss": "Chiudi l'avviso"
+	},
+	"video-carousel": {
+		"show-video": "Mostra il video {index}"
+	},
+	"africa-map": {
+		"label": "Mappa dell’Africa",
+		"recipients": "{count, plural, one {# beneficiario} other {# beneficiari}}"
+	},
+	"people-pill": {
+		"volunteer-since": "Volontariato dal {date}",
+		"circle-more": "{circle} e {count, plural, one {# altro circolo} other {altri # circoli}}"
+	},
+	"selection-funnel": {
+		"previous": "Passo precedente",
+		"next-step": "Passo successivo",
+		"next": "Avanti: {name}",
+		"start-over": "Ricomincia",
+		"pool": "Gruppo per il sorteggio",
+		"candidates": "Candidati",
+		"recipients": "Beneficiari"
 	}
 }

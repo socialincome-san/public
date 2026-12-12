@@ -3,27 +3,39 @@ import {
 	STORYBLOK_FAQ_FOLDER,
 	STORYBLOK_LAYOUT_PATH,
 	getCampaignsOverviewStoryPath,
+	getCircleSlugFromStoryblokSlug,
+	getCirclesOverviewStoryPath,
 	getCountriesOverviewStoryPath,
 	getCountryStoryPath,
 	getFocusStoryPath,
 	getFocusesOverviewStoryPath,
+	getFolderOverviewStoryPath,
 	getHomeStoryPath,
 	getJournalArticleStoryPath,
+	getJournalOverviewStoryPath,
 	getJournalTagStoryPath,
 	getJournalTagWebsitePathTail,
 	getLocalPartnerStoryPath,
 	getLocalPartnersOverviewStoryPath,
 	getPageStoryPath,
+	getParentFolderOverviewStoryPath,
 	getPersonStoryPath,
 	getProgramStoryPath,
 	getProgramsOverviewStoryPath,
 	getWebsitePathTailFromStoryblokSlug,
 	getWebsiteRelativePathFromStoryblokSlug,
 	isAllowedStoryblokPreviewSlug,
+	isFolderOverviewStoryblokSlug,
 	normalizeStoryblokSlug,
 } from './storyblok-paths';
 
 describe('storyblok-paths', () => {
+	it('reads the circle slug from a circle story slug', () => {
+		expect(getCircleSlugFromStoryblokSlug('pages/circle/operation')).toBe('operation');
+		expect(getCircleSlugFromStoryblokSlug(getCirclesOverviewStoryPath())).toBeUndefined();
+		expect(getCircleSlugFromStoryblokSlug('pages/about')).toBeUndefined();
+	});
+
 	it('builds page story paths at the space root', () => {
 		expect(getPageStoryPath('about')).toBe('pages/about');
 		expect(getHomeStoryPath()).toBe('pages/home');
@@ -70,6 +82,15 @@ describe('storyblok-paths', () => {
 		expect(getJournalArticleStoryPath('my-article')).toBe('pages/journal/my-article');
 	});
 
+	it('serves the journal overview story at the journal path', () => {
+		expect(getJournalOverviewStoryPath()).toBe('pages/journal/journal');
+		for (const slug of ['pages/journal/journal', 'pages/journal', 'journal', 'de/pages/journal/journal']) {
+			expect(normalizeStoryblokSlug(slug)).toBe('pages/journal/journal');
+			expect(getWebsitePathTailFromStoryblokSlug(slug)).toBe('journal');
+		}
+		expect(getWebsitePathTailFromStoryblokSlug('pages/journal/journal-of-a-year')).toBe('journal/journal-of-a-year');
+	});
+
 	it('builds journal tag story paths under globals/journal/tags', () => {
 		expect(getJournalTagStoryPath('design')).toBe('globals/journal/tags/design');
 		expect(getJournalTagWebsitePathTail('design')).toBe('journal/tag/design');
@@ -86,6 +107,12 @@ describe('storyblok-paths', () => {
 		expect(normalizeStoryblokSlug('tag/design')).toBe('globals/journal/tags/design');
 		expect(normalizeStoryblokSlug('tags/design')).toBe('globals/journal/tags/design');
 		expect(normalizeStoryblokSlug('article-type/essay')).toBe('globals/journal/article-types/essay');
+	});
+
+	it('treats a folder start page as the page at the folder path', () => {
+		expect(normalizeStoryblokSlug('pages/policies/')).toBe('pages/policies');
+		expect(getWebsitePathTailFromStoryblokSlug('pages/policies/')).toBe('policies');
+		expect(getWebsitePathTailFromStoryblokSlug('pages/policies/do-no-harm')).toBe('policies/do-no-harm');
 	});
 
 	it('allows preview only for pages and layout, not journal reference entries', () => {
@@ -105,6 +132,8 @@ describe('storyblok-paths', () => {
 		expect(getWebsitePathTailFromStoryblokSlug('pages/local-partners/local-partners')).toBe('local-partners');
 		expect(getWebsitePathTailFromStoryblokSlug('pages/focuses/poverty')).toBe('focuses/poverty');
 		expect(getWebsitePathTailFromStoryblokSlug('pages/focuses/focuses')).toBe('focuses');
+		expect(getWebsitePathTailFromStoryblokSlug('pages/circle/circle')).toBe('circle');
+		expect(getWebsitePathTailFromStoryblokSlug('pages/circle/communication')).toBe('circle/communication');
 		expect(getWebsitePathTailFromStoryblokSlug('pages/countries/sierra-leone')).toBe('countries/sierra-leone');
 		expect(getWebsitePathTailFromStoryblokSlug('pages/countries/countries')).toBe('countries');
 		expect(getWebsitePathTailFromStoryblokSlug('pages/campaigns/campaigns')).toBe('campaigns');
@@ -114,6 +143,21 @@ describe('storyblok-paths', () => {
 		expect(getWebsitePathTailFromStoryblokSlug('pages/journal/my-article')).toBe('journal/my-article');
 		expect(getWebsitePathTailFromStoryblokSlug('journal/my-article')).toBe('journal/my-article');
 		expect(getWebsitePathTailFromStoryblokSlug('globals/journal/tags/design')).toBe('journal/tag/design');
+	});
+
+	it('gives a folder overview story the URL of its folder', () => {
+		expect(getFolderOverviewStoryPath('pages/get-involved')).toBe('pages/get-involved/get-involved');
+		expect(isFolderOverviewStoryblokSlug('pages/get-involved/individuals/individuals')).toBe(true);
+		expect(isFolderOverviewStoryblokSlug('de/pages/get-involved/get-involved')).toBe(true);
+		expect(isFolderOverviewStoryblokSlug('pages/get-involved/individuals/donate')).toBe(false);
+		expect(isFolderOverviewStoryblokSlug('pages/pages')).toBe(false);
+		expect(getWebsitePathTailFromStoryblokSlug('pages/get-involved/get-involved')).toBe('get-involved');
+		expect(getWebsitePathTailFromStoryblokSlug('pages/get-involved/individuals/individuals')).toBe(
+			'get-involved/individuals',
+		);
+		expect(getParentFolderOverviewStoryPath('pages/get-involved/individuals/individuals')).toBe(
+			'pages/get-involved/get-involved',
+		);
 	});
 
 	it('builds relative paths for revalidation', () => {

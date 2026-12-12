@@ -56,7 +56,10 @@ export const TickerPill = ({ items, label, people = [], onClick, expanded = fals
 						))}
 					</span>
 				</span>
-				{people.length > 0 ? <AvatarStack people={people} size="xs" /> : null}
+				{/* Without their links: a link inside the button would be a second, hidden control */}
+				{people.length > 0 ? (
+					<AvatarStack people={people.map(({ name, imageSrc }) => ({ name, imageSrc }))} size="xs" />
+				) : null}
 				<span className="bg-accent text-accent-foreground flex size-6 shrink-0 items-center justify-center rounded-full">
 					<ChevronRight
 						className="size-3.5 transition-[translate] duration-300 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none"

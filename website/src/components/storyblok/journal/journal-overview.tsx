@@ -1,26 +1,23 @@
 import type { BreadcrumbLinkType } from '@/components/breadcrumb/breadcrumb';
-import { JournalArticleCard } from '@/components/storyblok/journal/article-card';
+import { JournalArticleList } from '@/components/storyblok/journal/journal-article-list';
 import { JournalBreadcrumb } from '@/components/storyblok/journal/journal-breadcrumb';
 import { JournalPageShell } from '@/components/storyblok/journal/journal-page-shell';
+import { JournalTypeTiles } from '@/components/storyblok/journal/journal-type-tiles';
 import { MoreArticlesButton } from '@/components/storyblok/journal/more-articles-button';
 import { PersonCarousel } from '@/components/storyblok/shared/person-carousel';
 import type { ArticleType, Person } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency } from '@/lib/i18n/utils';
-import { createWebsiteJournalArticleTypeLink, getArticleTypeLabel } from '@/lib/storyblok/storyblok-utils';
-import type { JournalArticle } from '@/modules/journal/journal.types';
-import { cn } from '@socialincome/design-system/cn';
+import type { JournalArticle, JournalArticlesSummary } from '@/modules/journal/journal.types';
 import { Separator } from '@socialincome/design-system/data-display/separator/separator';
 import { PageIntro } from '@socialincome/design-system/layout/page-intro/page-intro';
 import type { ISbStoryData } from '@storyblok/js';
-import Link from 'next/link';
 
 type Props = {
 	breadcrumbs: BreadcrumbLinkType[];
 	pageTitle: string;
 	pageDescription?: string;
 	editorsHeading: string;
-	allArticleTypesLabel: string;
-	articleCountLabel: string;
+	initialQuery: string;
 	moreArticlesLabel: string;
 	videoLabel: string;
 	pathname: string;
@@ -32,25 +29,18 @@ type Props = {
 	articles: ISbStoryData<JournalArticle>[];
 	authors: ISbStoryData<Person>[];
 	articleTypes: ISbStoryData<ArticleType>[];
+	allArticlesSummary: JournalArticlesSummary;
+	articleTypeSummaries: Record<string, JournalArticlesSummary>;
 	showMoreArticlesLink: boolean;
 	roleLabels: Record<string, string>;
 };
-
-const articleTypeFilterClassName = (active: boolean) =>
-	cn(
-		'inline-flex rounded-full border bg-transparent px-4 py-1.5 text-sm font-medium whitespace-nowrap transition-colors',
-		active
-			? 'border-foreground text-foreground'
-			: 'border-border text-muted-foreground hover:text-foreground hover:bg-muted/50',
-	);
 
 export const JournalOverview = ({
 	breadcrumbs,
 	pageTitle,
 	pageDescription,
 	editorsHeading,
-	allArticleTypesLabel,
-	articleCountLabel,
+	initialQuery,
 	moreArticlesLabel,
 	videoLabel,
 	pathname,
@@ -62,6 +52,8 @@ export const JournalOverview = ({
 	articles,
 	authors,
 	articleTypes,
+	allArticlesSummary,
+	articleTypeSummaries,
 	showMoreArticlesLink,
 	roleLabels,
 }: Props) => (
@@ -69,34 +61,26 @@ export const JournalOverview = ({
 		<JournalBreadcrumb links={breadcrumbs} />
 		<PageIntro title={pageTitle} description={pageDescription} />
 
-		<section className="flex flex-wrap items-center gap-2">
-			<Link href={journalPath} className={articleTypeFilterClassName(!activeTagSlug && !activeArticleTypeSlug)}>
-				{allArticleTypesLabel}
-			</Link>
-			{articleTypes.map((articleType) => (
-				<Link
-					key={articleType.slug}
-					href={createWebsiteJournalArticleTypeLink(articleType.slug, lang, currency)}
-					className={articleTypeFilterClassName(activeArticleTypeSlug === articleType.slug)}
-				>
-					{getArticleTypeLabel(articleType)}
-				</Link>
-			))}
-			<span className="text-muted-foreground ml-auto text-sm font-normal whitespace-nowrap">{articleCountLabel}</span>
-		</section>
+		<JournalTypeTiles
+			overview={{
+				journalPath,
+				articleTypes,
+				allArticlesSummary,
+				articleTypeSummaries,
+				activeTagSlug,
+				activeArticleTypeSlug,
+			}}
+			lang={lang}
+			currency={currency}
+		/>
 
-		<div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-			{articles.map((article, index) => (
-				<JournalArticleCard
-					key={article.uuid}
-					lang={lang}
-					currency={currency}
-					article={article}
-					videoLabel={videoLabel}
-					preload={index === 0}
-				/>
-			))}
-		</div>
+		<JournalArticleList
+			articles={articles}
+			initialQuery={initialQuery}
+			lang={lang}
+			currency={currency}
+			videoLabel={videoLabel}
+		/>
 
 		{showMoreArticlesLink && <MoreArticlesButton label={moreArticlesLabel} pathname={pathname} />}
 

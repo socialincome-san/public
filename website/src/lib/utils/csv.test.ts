@@ -1,5 +1,5 @@
 import { Gender } from '@/generated/prisma/enums';
-import { parseCsvOptionalFields, parseCsvText } from './csv';
+import { parseCsvOptionalFields, parseCsvText, stringifyCsv, stringifyCsvLines } from './csv';
 
 type TestCase = {
 	name: string;
@@ -100,6 +100,62 @@ describe('parseCsvOptionalFields', () => {
 				paymentInformationCode: 'code-1',
 			},
 			status: undefined,
+		});
+	});
+
+	test('adds the missing "+" to phone numbers', () => {
+		const result = parseCsvOptionalFields(1, {
+			contactPhone: ' 23277000111 ',
+			paymentPhone: '23277000112',
+			dateOfBirth: '',
+			gender: '',
+			paymentInformationCode: '',
+		});
+
+		expect(result.success && result.data.contactPhone).toBe('+23277000111');
+		expect(result.success && result.data.paymentPhone).toBe('+23277000112');
+	});
+
+	test('leaves local phone numbers without a country code as they are', () => {
+		const result = parseCsvOptionalFields(1, {
+			contactPhone: '77000111',
+			paymentPhone: '077000112',
+			dateOfBirth: '',
+			gender: '',
+			paymentInformationCode: '',
+		});
+
+		expect(result.success && result.data.contactPhone).toBe('77000111');
+		expect(result.success && result.data.paymentPhone).toBe('077000112');
+	});
+
+	test('leaves empty phone numbers empty', () => {
+		const result = parseCsvOptionalFields(1, {
+			contactPhone: '',
+			paymentPhone: '',
+			dateOfBirth: '',
+			gender: '',
+			paymentInformationCode: '',
+		});
+
+		expect(result.success && result.data.contactPhone).toBe('');
+		expect(result.success && result.data.paymentPhone).toBe('');
+	});
+
+	describe('CSV formula protection', () => {
+		test.each(['=1+1', '+SUM(A1:A2)', '-1+SUM(A1:A2)', '@SUM(A1:A2)', '\t=1+1'])(
+			'prefixes formula-leading values with a text marker',
+			(value) => {
+				expect(stringifyCsv([{ value }], ['value'])).toBe(`value\n'${value}`);
+			},
+		);
+
+		test('preserves numeric values, including negative numbers', () => {
+			expect(stringifyCsv([{ value: '-120.50' }], ['value'])).toBe('value\n-120.50');
+		});
+
+		test('protects formula-leading values in row-only exports', () => {
+			expect(stringifyCsvLines([['=1+1']])).toBe("'=1+1");
 		});
 	});
 

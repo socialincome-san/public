@@ -5,6 +5,7 @@ import type {
 	CampaignGlobals,
 	CommunityGlobals,
 	Country,
+	Document,
 	Focus,
 	LocalPartner,
 	Page,
@@ -23,6 +24,8 @@ import {
 	type StoryblokPublishedLink,
 	type StoryTitleData,
 } from './storyblok-content.types';
+
+export { STORYBLOK_CACHE_TAG };
 
 const withStoryblokCache = <T>(pending: Promise<Result<T>>): Promise<Result<T>> => {
 	cacheTag(STORYBLOK_CACHE_TAG);
@@ -102,10 +105,10 @@ export const getCircleLabels = async (language: string): Promise<Result<Record<s
 	return withStoryblokCache(service.getCircleLabels(language));
 };
 
-export const getTimeCommitmentLabels = async (language: string): Promise<Result<Record<string, string>>> => {
+export const getWorkStyleLabels = async (language: string): Promise<Result<Record<string, string>>> => {
 	'use cache';
 
-	return withStoryblokCache(service.getTimeCommitmentLabels(language));
+	return withStoryblokCache(service.getWorkStyleLabels(language));
 };
 
 export const getContributionAreaLabels = async (language: string): Promise<Result<Record<string, string>>> => {
@@ -120,12 +123,24 @@ export const getAllPersons = async (language: string): Promise<Result<ISbStoryDa
 	return withStoryblokCache(service.getAllPersons(language));
 };
 
+export const getDocuments = async (language: string): Promise<Result<ISbStoryData<Document>[]>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getDocuments(language));
+};
+
 export const getCommunityPages = async (
 	language: string,
 ): Promise<Result<ISbStoryData<Page | Country | Program | Focus | LocalPartner | Campaign>[]>> => {
 	'use cache';
 
 	return withStoryblokCache(service.getCommunityPages(language));
+};
+
+export const getPathsWithoutFooterDonationForm = async (language: string): Promise<Result<string[]>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getPathsWithoutFooterDonationForm(language));
 };
 
 export const getOverviewArticleTypes = async (language: string): Promise<Result<ISbStoryData<ArticleType>[]>> => {
@@ -138,6 +153,12 @@ export const getPublishedPageLinks = async (): Promise<Result<StoryblokPublished
 	'use cache';
 
 	return withStoryblokCache(service.getPublishedPageLinks());
+};
+
+export const getPagelessFolderName = async (folderPath: string, language: string): Promise<Result<string>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getPagelessFolderName(folderPath, language));
 };
 
 export const getTag = async (slug: string, language: string): Promise<Result<ISbStoryData<Tag>>> => {
@@ -288,6 +309,24 @@ export const getLatestJournalArticles = async (
 	return withStoryblokCache(service.getLatestJournalArticles(language, limit));
 };
 
+export const getLatestArticlesByTag = async (
+	tagId: string,
+	language: string,
+): Promise<Result<ISbStoryData<ResolvedArticle>[]>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getLatestArticlesByTag(tagId, language));
+};
+
+export const getLatestArticlesByArticleType = async (
+	articleTypeId: string,
+	language: string,
+): Promise<Result<ISbStoryData<ResolvedArticle>[]>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getLatestArticlesByArticleType(articleTypeId, language));
+};
+
 export const getArticlesByUuids = async (
 	language: string,
 	articleUuids: string[],
@@ -304,7 +343,7 @@ export const getArticle = async (language: string, slug: string): Promise<Result
 };
 
 export const getRelativeArticles = async (
-	authorId: string,
+	authorIds: string[],
 	articleId: number,
 	tags: string[],
 	language: string,
@@ -312,5 +351,5 @@ export const getRelativeArticles = async (
 ): Promise<Result<ISbStoryData<ResolvedArticle>[]>> => {
 	'use cache';
 
-	return withStoryblokCache(service.getRelativeArticles(authorId, articleId, tags, language, numberOfArticles));
+	return withStoryblokCache(service.getRelativeArticles(authorIds, articleId, tags, language, numberOfArticles));
 };

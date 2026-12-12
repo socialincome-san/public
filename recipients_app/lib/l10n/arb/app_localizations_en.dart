@@ -139,6 +139,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboardUp2Date => 'You are up to date.\nNo news today.';
 
   @override
+  String get dashboardWelcomeMessage => 'Welcome to the Social Income app!';
+
+  @override
   String get edit => 'Edit';
 
   @override
@@ -176,6 +179,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paymentsEmptyList => 'No payments.';
+
+  @override
+  String get paymentsLoadError => 'Could not load your payments. Pull down to try again.';
 
   @override
   String get survey => 'Survey';
@@ -386,6 +392,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get invalidPhoneNumberError => 'Invalid phone number. Please check your phone number and try again.';
+
+  @override
+  String get tooManyVerificationRequestsError => 'Too many attempts. Please wait a few minutes and try again.';
+
+  @override
+  String get verificationCodeNotSentError => 'We could not send the verification code. Please try again later.';
 
   @override
   String failedSentVerificationCodeError(String errorMessage) {
@@ -776,4 +788,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appAttestationFailedError => 'Firebase AppCheck: App attestation failed.';
+
+  @override
+  String get countrySearchHint => 'Search by country name or dial code';
+
+  @override
+  String get onboarding => 'Onboarding';
+
+  @override
+  String get onboardingText =>
+      'Please fill in some important information to make your experience with Social Income as smooth as possible.';
 }

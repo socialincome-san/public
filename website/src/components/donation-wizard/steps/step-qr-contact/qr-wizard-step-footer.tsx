@@ -1,8 +1,10 @@
 'use client';
 
 import { Button } from '@socialincome/design-system/actions/button/button';
-import { CheckoutFooter } from '@socialincome/design-system/navigation/checkout-footer/checkout-footer';
-import { ChevronLeft } from 'lucide-react';
+import {
+	CheckoutFooter,
+	type CheckoutFooterProps,
+} from '@socialincome/design-system/navigation/checkout-footer/checkout-footer';
 import { useTranslations } from 'next-intl';
 import { formatDonationCurrencyAmount } from '../../utils/donation-formatting';
 
@@ -13,38 +15,27 @@ type Summary = {
 };
 
 type QrWizardStepFooterProps = {
-	onBack?: () => void;
 	onContinue: () => void;
 	continueLabel: string;
 	continueDisabled?: boolean;
-	continueVariant?: 'default' | 'foreground';
 	continueTestId?: string;
-	showBack?: boolean;
 	summary?: Summary;
+	surface?: CheckoutFooterProps['surface'];
 };
 
 export const QrWizardStepFooter = ({
-	onBack,
 	onContinue,
 	continueLabel,
 	continueDisabled = false,
-	continueVariant = 'default',
 	continueTestId = 'donation-wizard-continue',
-	showBack = true,
 	summary,
+	surface,
 }: QrWizardStepFooterProps) => {
 	const t = useTranslations('donation-wizard');
 
 	return (
 		<CheckoutFooter
-			back={
-				showBack && onBack ? (
-					<Button type="button" data-testid="donation-wizard-back" variant="outline" onClick={onBack}>
-						<ChevronLeft className="size-4" aria-hidden />
-						{t('stepPlan.back')}
-					</Button>
-				) : undefined
-			}
+			surface={surface}
 			summary={
 				summary
 					? {
@@ -55,13 +46,7 @@ export const QrWizardStepFooter = ({
 					: undefined
 			}
 			primary={
-				<Button
-					type="button"
-					data-testid={continueTestId}
-					variant={continueVariant}
-					disabled={continueDisabled}
-					onClick={onContinue}
-				>
+				<Button type="button" data-testid={continueTestId} disabled={continueDisabled} onClick={onContinue}>
 					{continueLabel}
 				</Button>
 			}

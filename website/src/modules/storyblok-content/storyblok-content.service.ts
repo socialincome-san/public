@@ -5,6 +5,7 @@ import type {
 	CampaignGlobals,
 	CommunityGlobals,
 	Country,
+	Document,
 	Focus,
 	LocalPartner,
 	Page,
@@ -14,6 +15,7 @@ import type {
 } from '@/generated/storyblok/types/109655/storyblok-components';
 import { fetchStoryblokCampaignGlobals } from '@/integrations/storyblok/storyblok-campaign.integration';
 import {
+	fetchLatestPublishedStoryblokLinks,
 	fetchPublishedStoryblokArticles,
 	fetchStoryblokDatasourceEntries,
 	fetchStoryblokLinks,
@@ -27,11 +29,15 @@ import { defaultLanguage } from '@/lib/i18n/utils';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import {
 	getCampaignStoryPath,
+	getFolderOverviewStoryPath,
 	getJournalArticleStoryPath,
 	getJournalArticleTypeStoryPath,
 	getJournalTagStoryPath,
 	getPersonStoryPath,
 	getProgramStoryPath,
+	getWebsitePathTailFromStoryblokSlug,
+	isFolderOverviewStoryblokSlug,
+	normalizeStoryblokSlug,
 	STORYBLOK_CAMPAIGNS_FOLDER,
 	STORYBLOK_COMMUNITY_GLOBALS_PATH,
 	STORYBLOK_COUNTRIES_FOLDER,
@@ -39,6 +45,14 @@ import {
 	STORYBLOK_LOCAL_PARTNERS_FOLDER,
 	STORYBLOK_PAGES_FOLDER,
 } from '@/lib/storyblok/storyblok-paths';
+import {
+	COUNTRY_RELATIONS,
+	FOCUS_RELATIONS,
+	LOCAL_PARTNER_RELATIONS,
+	STANDARD_ARTICLE_RELATIONS,
+	STANDARD_STORY_RELATIONS,
+} from '@/lib/storyblok/storyblok-relations';
+import { humanizeIdentifier } from '@/lib/utils/string-utils';
 import type { ISbStoriesParams, ISbStoryData } from '@storyblok/js';
 import { draftMode } from 'next/headers';
 import { cache } from 'react';
@@ -49,27 +63,12 @@ const CONTENT_TYPE = {
 	articleType: 'articleType',
 	campaign: 'Campaign',
 	country: 'Country',
+	document: 'document',
 	focus: 'Focus',
 	localPartner: 'Local Partner',
 	person: 'person',
 	tag: 'tag',
 } as const;
-const STANDARD_ARTICLE_RELATIONS = ['article.author', 'article.tags', 'article.type'];
-const STANDARD_STORY_RELATIONS = [
-	'faqSelection.questions',
-	'Campaign.faq',
-	'campaignGlobals.faq',
-	'program.faq',
-	'downloads.documents',
-	'partnershipsCarousel.partnerships',
-	'partnershipsCard.partnerships',
-	'Country.partners',
-	'Local Partner.focuses',
-	'Local Partner.partners',
-];
-const COUNTRY_RELATIONS = ['Country.partners'];
-const FOCUS_RELATIONS = ['Focus.studies'];
-const LOCAL_PARTNER_RELATIONS = ['Local Partner.focuses', 'Local Partner.partners'];
 const DEFAULT_PAGE_SIZE = 50;
 const CONTENT_FIELD = 'content';
 const EXCLUDED_FIELDS_FOR_COUNTING = 'content,leadText';
@@ -81,7 +80,7 @@ const STORIES_PATH_PARAMS = {
 } as const;
 const PRIMARY_ROLES_DATASOURCE = 'primaryroles';
 const CIRCLES_DATASOURCE = 'circles';
-const TIME_COMMITMENTS_DATASOURCE = 'time-commitment';
+const WORK_STYLES_DATASOURCE = 'work-style';
 const CONTRIBUTION_AREAS_DATASOURCE = 'contribution-areas';
 
 const JOURNAL_TEASER_LIMIT = 3;
@@ -105,7 +104,7 @@ const fetchDatasourceEntriesCached = cache(
 		}),
 );
 
-export const getStoryWithFallback = async <T>(slug: string, language: string): Promise<Result<T>> => {
+const fetchStoryWithLanguageFallback = async <T>(slug: string, language: string): Promise<Result<T>> => {
 	const params = await getStoryParams(language);
 	const result = await fetchStoryblokStory<T>(slug, {
 		...params,
@@ -123,11 +122,35 @@ export const getStoryWithFallback = async <T>(slug: string, language: string): P
 	return fallback.success ? fallback : resultFail('Could not fetch Storyblok story', fallback.status);
 };
 
-export const getStoryTitle = async (slug: string, language: string): Promise<Result<StoryTitleData>> => {
-	const result = await fetchStoryWithOptionalLanguageFallback<StoryTitleData>(slug, language);
+// A folder such as pages/get-involved is no story; its URL shows the folder's overview story
+const withFolderOverviewFallback = async <T>(
+	slug: string,
+	fetchStory: (storySlug: string) => Promise<Result<T>>,
+): Promise<Result<T>> => {
+	const result = await fetchStory(slug);
+	const normalizedSlug = normalizeStoryblokSlug(slug);
+	if (result.success || result.status !== 404 || !normalizedSlug.startsWith(`${STORYBLOK_PAGES_FOLDER}/`)) {
+		return result;
+	}
+	// Legacy folder paths such as pages/programs normalize to their overview. Any other overview slug that was not
+	// found is a missing story, not a folder (it would be a folder's overview itself), so it is not retried.
+	if (isFolderOverviewStoryblokSlug(normalizedSlug)) {
+		return normalizedSlug !== slug ? fetchStory(normalizedSlug) : result;
+	}
 
-	return result ?? resultFail('Story not found', 404);
+	return fetchStory(getFolderOverviewStoryPath(normalizedSlug));
 };
+
+export const getStoryWithFallback = async <T>(slug: string, language: string): Promise<Result<T>> =>
+	withFolderOverviewFallback(slug, (storySlug) => fetchStoryWithLanguageFallback<T>(storySlug, language));
+
+export const getStoryTitle = async (slug: string, language: string): Promise<Result<StoryTitleData>> =>
+	withFolderOverviewFallback(
+		slug,
+		async (storySlug) =>
+			(await fetchStoryWithOptionalLanguageFallback<StoryTitleData>(storySlug, language)) ??
+			resultFail('Story not found', 404),
+	);
 
 export const getOverviewArticlesCountForDefaultLang = async (): Promise<Result<number>> =>
 	getArticleCount({
@@ -186,23 +209,33 @@ export const getPersonsByCountryOffice = async (
 	});
 };
 
-const getDatasourceEntries = async (datasourceSlug: string, language: string): Promise<Result<Record<string, string>>> => {
+const getDatasourceEntries = async (
+	datasourceSlug: string,
+	language: string,
+	getDefaultLabel: (entry: StoryblokDatasourceEntry) => string = (entry) => entry.name,
+): Promise<Result<Record<string, string>>> => {
 	const result = await fetchDatasourceEntriesCached(datasourceSlug, language);
 	if (!result.success) {
 		return resultFail('Could not fetch Storyblok datasource entries');
 	}
 
-	return resultOk(Object.fromEntries(result.data.map((entry) => [entry.value, entry.dimension_value ?? entry.name])));
+	return resultOk(
+		Object.fromEntries(result.data.map((entry) => [entry.value, entry.dimension_value ?? getDefaultLabel(entry)])),
+	);
 };
+
+// Circles and work styles store a slug as the entry name and the English text as the value.
+// Circles show their slug ("Communication Circle") because the value alone ("Communication") reads like a role.
+const getEntryValue = (entry: StoryblokDatasourceEntry): string => entry.value;
 
 export const getPrimaryRoleLabels = async (language: string): Promise<Result<Record<string, string>>> =>
 	getDatasourceEntries(PRIMARY_ROLES_DATASOURCE, language);
 
 export const getCircleLabels = async (language: string): Promise<Result<Record<string, string>>> =>
-	getDatasourceEntries(CIRCLES_DATASOURCE, language);
+	getDatasourceEntries(CIRCLES_DATASOURCE, language, (entry) => humanizeIdentifier(entry.name));
 
-export const getTimeCommitmentLabels = async (language: string): Promise<Result<Record<string, string>>> =>
-	getDatasourceEntries(TIME_COMMITMENTS_DATASOURCE, language);
+export const getWorkStyleLabels = async (language: string): Promise<Result<Record<string, string>>> =>
+	getDatasourceEntries(WORK_STYLES_DATASOURCE, language, getEntryValue);
 
 export const getContributionAreaLabels = async (language: string): Promise<Result<Record<string, string>>> =>
 	getDatasourceEntries(CONTRIBUTION_AREAS_DATASOURCE, language);
@@ -211,6 +244,12 @@ export const getAllPersons = async (language: string): Promise<Result<ISbStoryDa
 	fetchStoryblokStories<ISbStoryData<Person>>({
 		...(await getStoryParams(language)),
 		content_type: CONTENT_TYPE.person,
+	});
+
+export const getDocuments = async (language: string): Promise<Result<ISbStoryData<Document>[]>> =>
+	fetchStoryblokStories<ISbStoryData<Document>>({
+		...(await getStoryParams(language)),
+		content_type: CONTENT_TYPE.document,
 	});
 
 export const getCommunityPages = async (language: string): Promise<Result<ISbStoryData<CommunityPageContent>[]>> => {
@@ -223,6 +262,20 @@ export const getCommunityPages = async (language: string): Promise<Result<ISbSto
 
 	return result.success
 		? resultOk(result.data.filter((story) => !isCampaignStory(story) || isListedCampaignStory(story)))
+		: result;
+};
+
+/** Path tails (`about`, `programs/foo`) of the pages whose editors hid the donation form in the footer. */
+export const getPathsWithoutFooterDonationForm = async (language: string): Promise<Result<string[]>> => {
+	const result = await fetchStoryblokStories<ISbStoryData<unknown>>({
+		...(await getStoryParams(language)),
+		starts_with: `${STORYBLOK_PAGES_FOLDER}/`,
+		filter_query: { hideFooterDonationForm: { is: true } },
+		excluding_fields: CONTENT_FIELD,
+	});
+
+	return result.success
+		? resultOk(result.data.map((story) => getWebsitePathTailFromStoryblokSlug(story.full_slug)))
 		: result;
 };
 
@@ -246,7 +299,33 @@ export const getPublishedPageLinks = async (): Promise<Result<StoryblokPublished
 		return resultFail('Could not fetch Storyblok page links');
 	}
 
-	return resultOk(result.data.filter(isStoryblokPublishedLink));
+	return resultOk(toPublishedLinks(result.data));
+};
+
+/** For the proxy, which runs outside the cached render and must see pages published since the deployment. */
+export const getLatestPublishedPageLinks = async (): Promise<Result<StoryblokPublishedLink[]>> => {
+	const result = await fetchLatestPublishedStoryblokLinks<unknown>({ starts_with: `${STORYBLOK_PAGES_FOLDER}/` });
+	if (!result.success) {
+		return resultFail('Could not fetch Storyblok page links');
+	}
+
+	return resultOk(toPublishedLinks(result.data));
+};
+
+/** Fails for folders whose path has a page, such as pages/programs with its overview page. */
+export const getPagelessFolderName = async (folderPath: string, language: string): Promise<Result<string>> => {
+	const result = await getPublishedPageLinks();
+	if (!result.success) {
+		return result;
+	}
+	const folderPathTail = getWebsitePathTailFromStoryblokSlug(folderPath);
+	const hasPage = result.data.some(
+		(link) => !link.is_folder && link.published && getWebsitePathTailFromStoryblokSlug(link.slug) === folderPathTail,
+	);
+	const folder = hasPage ? undefined : result.data.find((link) => link.is_folder && link.slug === folderPath);
+	const name = folder?.alternates?.find((alternate) => alternate.lang === language)?.name ?? folder?.name;
+
+	return name ? resultOk(name) : resultFail('Pageless Storyblok folder not found', 404);
 };
 
 export const getTag = async (slug: string, language: string): Promise<Result<ISbStoryData<Tag>>> =>
@@ -262,8 +341,19 @@ export const getCountries = async (language: string): Promise<Result<ISbStoryDat
 		isCountryStory,
 		COUNTRY_RELATIONS,
 	);
+	if (!result.success || language === defaultLanguage) {
+		return result;
+	}
 
-	return result.success ? result : resultOk([]);
+	// A translation stays published after its default-language story is unpublished, but the page only exists for
+	// stories published in the default language
+	const defaultLanguageResult = await getCountries(defaultLanguage);
+	if (!defaultLanguageResult.success) {
+		return defaultLanguageResult;
+	}
+	const pageUuids = new Set(defaultLanguageResult.data.map(({ uuid }) => uuid));
+
+	return resultOk(result.data.filter(({ uuid }) => pageUuids.has(uuid)));
 };
 
 export const getPrograms = async (language: string): Promise<Result<ISbStoryData<Program>[]>> => {
@@ -453,6 +543,17 @@ export const getLatestJournalArticles = async (
 	return resultOk(result.success ? result.data.slice(0, limit) : []);
 };
 
+export const getLatestArticlesByTag = async (
+	tagId: string,
+	language: string,
+): Promise<Result<ISbStoryData<ResolvedArticle>[]>> => fetchLatestResolvedArticles(language, articleByTagsFilter(tagId));
+
+export const getLatestArticlesByArticleType = async (
+	articleTypeId: string,
+	language: string,
+): Promise<Result<ISbStoryData<ResolvedArticle>[]>> =>
+	fetchLatestResolvedArticles(language, articlesByArticleTypeFilter(articleTypeId));
+
 export const getArticlesByUuids = async (
 	language: string,
 	articleUuids: string[],
@@ -485,6 +586,10 @@ export const getArticle = async (language: string, slug: string): Promise<Result
 	if (!result.success) {
 		return resultFail(result.error, result.status);
 	}
+	// The journal overview story lives in the same folder as the articles
+	if (!isArticleStory(result.data)) {
+		return resultFail('Article not found', 404);
+	}
 	if (!isResolvedArticle(result.data)) {
 		return resultFail('Article relations are unresolved');
 	}
@@ -493,7 +598,7 @@ export const getArticle = async (language: string, slug: string): Promise<Result
 };
 
 export const getRelativeArticles = async (
-	authorId: string,
+	authorIds: string[],
 	articleId: number,
 	tags: string[],
 	language: string,
@@ -507,7 +612,7 @@ export const getRelativeArticles = async (
 		sort_by: 'first_published_at:desc',
 		excluding_ids: articleId.toString(),
 		content_type: CONTENT_TYPE.article,
-		filter_query: createRelativeArticlesFilter(tags, authorId),
+		filter_query: createRelativeArticlesFilter(tags, authorIds),
 	});
 	let articles = related.success ? related.data.stories.filter(isResolvedArticle) : [];
 	if (articles.length < numberOfArticles) {
@@ -614,6 +719,24 @@ const fetchResolvedArticles = async (
 	return result.success ? resultOk(result.data.filter(isResolvedArticle)) : resultOk([]);
 };
 
+const fetchLatestResolvedArticles = async (
+	language: string,
+	filterQuery: StoryblokFilterQuery,
+): Promise<Result<ISbStoryData<ResolvedArticle>[]>> => {
+	const result = await fetchStoryblokStoriesPage<unknown>({
+		...(await getStoryParams(language)),
+		// A full page, so stories with unresolved relations can't leave the teaser short.
+		per_page: DEFAULT_PAGE_SIZE,
+		excluding_fields: CONTENT_FIELD,
+		resolve_relations: STANDARD_ARTICLE_RELATIONS,
+		sort_by: 'first_published_at:desc',
+		content_type: CONTENT_TYPE.article,
+		filter_query: filterQuery,
+	});
+
+	return result.success ? resultOk(result.data.stories.filter(isResolvedArticle).slice(0, JOURNAL_TEASER_LIMIT)) : result;
+};
+
 const isResolvedRelation = (value: unknown): value is ISbStoryData =>
 	typeof value === 'object' &&
 	value !== null &&
@@ -664,6 +787,22 @@ const isStoryblokPublishedLink = (value: unknown): value is StoryblokPublishedLi
 	typeof value.is_folder === 'boolean' &&
 	typeof value.published === 'boolean';
 
+const isPublishedLinkAlternate = (value: unknown): value is NonNullable<StoryblokPublishedLink['alternates']>[number] =>
+	typeof value === 'object' &&
+	value !== null &&
+	'lang' in value &&
+	'translated_slug' in value &&
+	typeof value.lang === 'string' &&
+	typeof value.translated_slug === 'string';
+
+// A malformed translation is dropped on its own, so its page stays listed under the slugs that are valid
+const toPublishedLinks = (values: unknown[]): StoryblokPublishedLink[] =>
+	values.filter(isStoryblokPublishedLink).map((link) => {
+		const alternates: unknown = link.alternates;
+
+		return { ...link, alternates: Array.isArray(alternates) ? alternates.filter(isPublishedLinkAlternate) : undefined };
+	});
+
 const uniqueTrimmed = (values: string[]): string[] => [...new Set(values.map((value) => value.trim()).filter(Boolean))];
 
 const matchesStorySlug = <T>(story: ISbStoryData<T>, slug: string): boolean =>
@@ -708,9 +847,13 @@ const articleByTagsFilter = (tagId: string) => ({ tags: { any_in_array: tagId } 
 
 const articlesByArticleTypeFilter = (articleTypeId: string) => ({ type: { in: articleTypeId } });
 
-const articlesByAuthorFilter = (authorId: string) => ({ author: { in: authorId } });
+const authorFilters = (authorIds: string[]) => [
+	{ author: { in: authorIds.join(',') } },
+	{ coAuthors: { any_in_array: authorIds.join(',') } },
+];
 
-const createRelativeArticlesFilter = (tags: string[], authorId: string) =>
-	tags.length > 0
-		? { __or: [{ author: { in: authorId } }, { tags: { in_array: tags.join(',') } }] }
-		: { author: { in: authorId } };
+const articlesByAuthorFilter = (authorId: string) => ({ __or: authorFilters([authorId]) });
+
+const createRelativeArticlesFilter = (tags: string[], authorIds: string[]) => ({
+	__or: [...authorFilters(authorIds), ...(tags.length > 0 ? [{ tags: { in_array: tags.join(',') } }] : [])],
+});

@@ -5,36 +5,45 @@
 		"currency": "Currency"
 	},
 	"stepAmount": {
-		"title": "Make a donation",
+		"title": "Donate your 1 %",
+		"title-custom-amount": "Your donation",
 		"monthly-income-label": "Your monthly income",
-		"choose-own-amount": "Or choose own amount",
+		"choose-own-amount": "Or choose your own amount",
 		"your-one-percent": "Your 1 %",
 		"other": "Other",
 		"monthly": "Monthly",
 		"one-time": "One-time",
 		"donate-now": "Donate now",
 		"donate-now-with-amount": "Donate {amount} now",
-		"custom-amount-placeholder": "Amount"
+		"donate-monthly-with-amount": "Donate {amount} monthly",
+		"switch-to-one-time": "Donate once",
+		"switch-to-one-time-with-amount": "Donate {amount} once",
+		"switch-to-monthly": "Donate monthly",
+		"switch-to-monthly-with-amount": "Donate {amount} monthly",
+		"custom-amount-placeholder": "Amount",
+		"custom-amount-label": "Custom amount",
+		"whole-amount-only": "Whole amounts only",
+		"below-minimum": "At least {amount}",
+		"above-maximum": "At most {amount}"
 	},
 	"stepPlan": {
-		"monthly-title": "Monthly Donation",
-		"one-time-title": "One-time Donation",
-		"switch-to-one-time": "One-time",
-		"switch-to-monthly": "Monthly",
-		"upsell-subtitle": "Half the amount, paid monthly.\nIt helps us even more.",
-		"upsell-preferred": "Preferred",
-		"upsell-benefit-cancel": "Cancel anytime",
 		"per-month": "/month",
 		"plan-1x": "1 % Plan",
 		"plan-2x": "2 % Plan",
+		"your-amount": "Your amount",
+		"double-amount": "2× your amount",
+		"per-year": "{amount} a year",
+		"helps-more": "help us even more",
 		"double-impact-badge": "Double the impact",
-		"benefit-beneficiaries": "{directCount} direct, {indirectCount} indirect beneficiaries",
-		"benefit-community": "Join a community of {count} supporters",
-		"benefit-double-impact": "Double the impact",
 		"back": "Back",
-		"choose-payment": "Choose Payment Method"
+		"choose-payment": "Choose Payment Method",
+		"impact-short": "<b>{directCount}</b> direct · <b>{indirectCount}</b> indirect",
+		"impact-tooltip": "Direct: people who receive a monthly income through your donation. Indirect: people in their household and community who benefit too, around {factor} per person.",
+		"impact-tooltip-aria": "What direct and indirect mean"
 	},
 	"stepStripeCheckout": {
+		"errorTitle": "Payment form could not be loaded",
+		"errorDescription": "Please try again. If it still does not work, choose another payment method.",
 		"loading": "Loading payment form…",
 		"try-again": "Try again"
 	},
@@ -49,7 +58,20 @@
 		"noBackAfterGenerateHint": "After you generate the QR code, you can't change the amount, payment method, or contact details in this flow.",
 		"generateCta": "Generate QR-Code",
 		"generating": "Generating…",
-		"generateError": "Could not generate QR bill. Please try again."
+		"generateError": "Could not generate QR bill. Please try again.",
+		"existingAccount": {
+			"title": "Welcome back!",
+			"description": "There's already an account for <strong>{email}</strong>. Log in to donate with it: we'll send you a login link and bring you straight back here.",
+			"sendLink": "Send login link",
+			"sending": "Sending…",
+			"useOtherEmail": "Use a different email",
+			"sentTitle": "Check your inbox",
+			"sentDescription": "We sent a login link to <strong>{email}</strong>. Open it to come straight back to this page.",
+			"sentHint": "Nothing arrived? Check your spam folder.",
+			"sendError": "Could not send the login link. Please try again.",
+			"otherAccountTitle": "This email belongs to another account",
+			"otherAccountDescription": "You're logged in with a different account than <strong>{email}</strong>. Use the email of your account to donate."
+		}
 	},
 	"stepQrBill": {
 		"title": "QR-Payment",
@@ -61,8 +83,8 @@
 		"paymentTypeLabel": "Payment Type",
 		"paymentTypeStandingOrder": "Standing Order (monthly)",
 		"paymentTypeOneTime": "One-time payment",
-		"confirmStandingOrder": "Confirm Standing Order",
-		"confirmOneTime": "Confirm Payment",
+		"confirmStandingOrder": "I've set up the standing order",
+		"confirmOneTime": "I've made the payment",
 		"confirming": "Processing…",
 		"confirmError": "Could not confirm payment. Please try again.",
 		"downloadPdf": "Download PDF",
@@ -78,7 +100,6 @@
 		"your-donation": "Your donation",
 		"generate-qr-code": "Generate QR-Code",
 		"pay-online": "Pay online",
-		"cover-costs-description": "Ensure your full donation reaches us.",
 		"cover-costs-label-monthly": "Cover transaction fees of {fee}/month",
 		"cover-costs-label-one-time": "Cover transaction fees of {fee}",
 		"cover-costs-tooltip-aria": "How transaction costs are calculated",
@@ -88,7 +109,7 @@
 		"message": "Thank you for your help!",
 		"loginPrompt": {
 			"title": "Your account is ready",
-			"description": "Go to the login page to access your account.",
+			"description": "Log in to see your donations.",
 			"loginButton": "Log in",
 			"supportPrefix": "Questions? Reach"
 		},
@@ -132,12 +153,24 @@
 		}
 	},
 	"impact": {
-		"title": "Direct cash to people in need",
 		"cancel-anytime": "Cancel anytime",
 		"supporters": "{supporterCount} supporters from {countryCount} countries",
 		"supporters-no-countries": "{supporterCount} supporters worldwide",
 		"zewo": "ZEWO certified",
 		"why-one-percent": "Why donating 1%?",
 		"pay-with": "Pay with"
+	},
+	"resumeBar": {
+		"label": "Quick donation",
+		"summary": "{cadence, select, monthly {Donate {amount} monthly, change amount} other {Donate {amount} once, change amount}}",
+		"continue": "Continue"
+	},
+	"calculator": {
+		"your-donation": "Your donation",
+		"per-month": "per month",
+		"once": "once",
+		"per-year": "{amount} in one year",
+		"beneficiaries": "{directCount, plural, one {# person gets} other {# people get}} an income, {indirectCount} more benefit",
+		"reach": "{percent} % reaches recipients directly"
 	}
 }

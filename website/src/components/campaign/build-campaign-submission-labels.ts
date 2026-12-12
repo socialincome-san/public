@@ -1,5 +1,5 @@
 import { campaignSubmissionConfig } from '@/lib/campaign-submission';
-import { campaignSubmissionErrorCodes, type CampaignSubmissionErrorCode } from '@/modules/campaigns/campaign.types';
+import { campaignSubmissionErrorCodes } from '@/modules/campaigns/campaign.types';
 import { type useTranslations } from 'next-intl';
 import type { SubmissionLabels } from './campaign-submission/types';
 
@@ -9,11 +9,22 @@ export const buildCampaignSubmissionLabels = (t: ReturnType<typeof useTranslatio
 		maxDays: campaignSubmissionConfig.maxCampaignDurationDays,
 		maxImageMb: campaignSubmissionConfig.maxImageBytes / (1024 * 1024),
 	};
-	const submissionErrors = Object.fromEntries(
+	const submissionErrors: SubmissionLabels['errors'] = Object.fromEntries(
 		campaignSubmissionErrorCodes.map((code) => [code, t(`campaigns-page.submission.errors.${code}`, errorContext)]),
-	) as Record<CampaignSubmissionErrorCode, string>;
+	);
 
 	return {
+		markdown: {
+			toolbar: t('campaigns-page.submission.markdown.toolbar'),
+			write: t('campaigns-page.submission.markdown.write'),
+			preview: t('campaigns-page.submission.markdown.preview'),
+			emptyPreview: t('campaigns-page.submission.markdown.empty-preview'),
+			bold: t('campaigns-page.submission.markdown.bold'),
+			italic: t('campaigns-page.submission.markdown.italic'),
+			bulletList: t('campaigns-page.submission.markdown.bullet-list'),
+			link: t('campaigns-page.submission.markdown.link'),
+			hint: t('campaigns-page.submission.markdown.hint'),
+		},
 		programStepTitle: t('campaigns-page.submission.program-step-title'),
 		detailsStepTitle: t('campaigns-page.submission.details-step-title'),
 		aboutStepTitle: t('campaigns-page.submission.about-step-title'),

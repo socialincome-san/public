@@ -8,6 +8,7 @@ const completedPayoutStatuses = [PayoutStatus.paid, PayoutStatus.confirmed];
 
 const publicProgramStatsSelect = {
 	slug: true,
+	isConcluded: true,
 	country: { select: { isoCode: true, currency: true } },
 	_count: { select: { campaigns: true, recipients: true } },
 	recipients: {
@@ -28,6 +29,7 @@ const publicProgramSelect = {
 	programDurationInMonths: true,
 	payoutPerInterval: true,
 	payoutInterval: true,
+	hideDonationForm: true,
 	country: { select: { isoCode: true, currency: true } },
 	programAccesses: {
 		select: {
@@ -39,6 +41,7 @@ const publicProgramSelect = {
 		select: {
 			startDate: true,
 			localPartner: { select: { name: true, slug: true } },
+			paymentInformation: { select: { mobileMoneyProvider: { select: { name: true } } } },
 			payouts: {
 				where: { status: { in: completedPayoutStatuses } },
 				select: { amount: true },
@@ -62,6 +65,10 @@ export const findPublicProgramFilterDataBySlugs = async (slugs: string[]) =>
 				select: {
 					focus: { select: { id: true, slug: true } },
 				},
+			},
+			recipients: {
+				distinct: ['localPartnerId'],
+				select: { localPartner: { select: { slug: true } } },
 			},
 		},
 	});
@@ -207,6 +214,7 @@ export const findProgramPayoutForecastSource = async (programId: string) =>
 				select: {
 					startDate: true,
 					suspendedAt: true,
+					interruptedAt: true,
 					payouts: {
 						where: { status: { in: completedPayoutStatuses } },
 						select: { id: true },
@@ -239,6 +247,8 @@ export const findProgramSettings = async (programId: string) =>
 			country: { select: { isoCode: true, currency: true } },
 			amountOfRecipientsForStart: true,
 			coveredByReserves: true,
+			isConcluded: true,
+			hideDonationForm: true,
 			programDurationInMonths: true,
 			payoutPerInterval: true,
 			payoutInterval: true,
@@ -275,6 +285,7 @@ export const findProgramDashboardSource = async (programId: string) =>
 					id: true,
 					startDate: true,
 					suspendedAt: true,
+					interruptedAt: true,
 					payouts: {
 						select: {
 							paymentAt: true,

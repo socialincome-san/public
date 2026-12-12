@@ -61,12 +61,44 @@ const MotionOverview = () => (
 						Menu
 					</div>
 				</AnimationRow>
+				<AnimationRow name="animate-fill-x" duration="set where used">
+					<div className="bg-muted h-1 w-32 overflow-hidden rounded-full">
+						<div className="bg-primary animate-fill-x h-full origin-left [animation-duration:3s] [animation-iteration-count:infinite] motion-reduce:animate-none" />
+					</div>
+				</AnimationRow>
 				<AnimationRow name="animate-globe-badge" duration="350ms">
 					<div className="bg-card animate-globe-badge rounded-full px-4 py-2 text-sm shadow-md">CHF 50</div>
+				</AnimationRow>
+				<AnimationRow name="animate-rise-in" duration="500ms">
+					<div className="bg-card animate-rise-in rounded-md px-4 py-2 text-sm shadow-md [animation-iteration-count:infinite] motion-reduce:animate-none">
+						810 million
+					</div>
+				</AnimationRow>
+				<AnimationRow name="animate-outline-spin" duration="10s">
+					<div className="bg-primary/20 animate-outline-spin flex size-12 justify-center rounded-full motion-reduce:animate-none">
+						<div className="bg-primary size-2 rounded-full" />
+					</div>
 				</AnimationRow>
 				<AnimationRow name="animate-settle-zoom" duration="24s">
 					<div className="bg-primary/20 h-12 w-24 overflow-hidden rounded-md">
 						<div className="bg-primary/40 animate-settle-zoom size-full" />
+					</div>
+				</AnimationRow>
+				<AnimationRow name="animate-fade-in" duration="400ms">
+					<div className="bg-primary/40 animate-fade-in size-12 rounded-full motion-reduce:animate-none" />
+				</AnimationRow>
+				<AnimationRow name="animate-disc-enter" duration="400ms">
+					<div className="bg-banner-blue animate-disc-enter size-12 rounded-full motion-reduce:animate-none" />
+				</AnimationRow>
+				<AnimationRow name="animate-disc-drift" duration="7s">
+					<div className="bg-banner-blue animate-disc-drift size-12 rounded-full motion-reduce:animate-none" />
+				</AnimationRow>
+				<AnimationRow name="animate-breathe" duration="8s">
+					<div className="border-primary animate-breathe size-12 rounded-full border motion-reduce:animate-none" />
+				</AnimationRow>
+				<AnimationRow name="animate-orbit" duration="120s">
+					<div className="animate-orbit relative size-12 motion-reduce:animate-none">
+						<div className="bg-banner-blue absolute top-0 left-1/2 size-4 -translate-x-1/2 rounded-full" />
 					</div>
 				</AnimationRow>
 				<AnimationRow name="animate-gauge-arc-draw" duration="900ms">
@@ -90,6 +122,10 @@ const MotionOverview = () => (
 			<p className="text-muted-foreground text-sm">
 				<Code>ease-glide</Code> (<Code>cubic-bezier(0.32, 0.72, 0, 1)</Code>) for large surfaces that slide, such as the page
 				in <Code>Backstage</Code>.
+			</p>
+			<p className="text-muted-foreground text-sm">
+				<Code>ease-orbit</Code> (<Code>cubic-bezier(0.6, 0, 0.3, 1)</Code>) for slow, looping decorative motion: the orbit of{' '}
+				<Code>AnimatedCircleIcon</Code> and the drifting discs of <Code>PersonCircles</Code>.
 			</p>
 		</FoundationSection>
 

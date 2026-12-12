@@ -10,7 +10,17 @@
 		"skipLibCheck": true,
 		"esModuleInterop": true,
 		"isolatedModules": true,
+		"resolveJsonModule": true,
+		"allowImportingTsExtensions": true,
 		"types": ["jest", "node", "react"]
 	},
-	"include": ["src/**/*.ts", "src/**/*.tsx", ".storybook/**/*.ts", ".storybook/**/*.tsx"]
+	"include": [
+		"src/**/*.ts",
+		"src/**/*.tsx",
+		"scripts/**/*.ts",
+		".storybook/**/*.ts",
+		".storybook/**/*.tsx",
+		"test/**/*.ts",
+		"playwright.config.ts"
+	]
 }

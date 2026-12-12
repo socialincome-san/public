@@ -7,6 +7,7 @@ import {
 	getStripeCheckoutOnboardingPrefillAction,
 	updateContributorAfterWizardCheckoutAction,
 } from '@/modules/stripe-payments/stripe-payment.actions';
+import { getVisitorCountryAction } from '@/modules/visitor-country/visitor-country.actions';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -80,13 +81,21 @@ export const OnboardingStep = ({ state, send }: DonationWizardStepProps) => {
 				return;
 			}
 
+			const visitorCountryResult = result.data.country ? null : await getVisitorCountryAction();
+			if (visitorCountryResult && !visitorCountryResult.success) {
+				console.error('Could not prefill the donor country', { error: visitorCountryResult.error });
+			}
+			if (cancelled) {
+				return;
+			}
+
 			const lockedEmail = hasQrOnboardingContext ? (qrDonor?.email ?? result.data.email) : result.data.email;
 			setEmailLocked(lockedEmail);
 			form.reset({
 				firstname: result.data.firstname ?? qrDonor?.firstName ?? '',
 				lastname: result.data.lastname ?? qrDonor?.lastName ?? '',
 				email: lockedEmail ?? '',
-				country: result.data.country ?? 'CH',
+				country: result.data.country ?? (visitorCountryResult?.success ? visitorCountryResult.data : null) ?? 'CH',
 			});
 			setPrefillStatus('ready');
 		};
@@ -217,7 +226,7 @@ export const OnboardingStep = ({ state, send }: DonationWizardStepProps) => {
 
 	return (
 		<div
-			className="flex w-full flex-col gap-6 px-4 pt-6 pb-8 sm:px-9 sm:pt-6 sm:pb-11"
+			className="flex w-full flex-col px-4 pt-5 pb-6 sm:px-6 sm:pb-9 md:px-9"
 			data-testid="donation-wizard-step-onboarding"
 		>
 			<OnboardingSuccessHeader amountLine={amountLine} />

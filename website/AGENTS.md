@@ -7,6 +7,8 @@ dashboard, partner space, API routes (`src/app/api`) and backend.
 - `src/components`: composition of design-system components with data
 - `src/modules/<domain>`: business logic
 - `src/integrations/<vendor>`: external APIs and provider SDKs
+- `src/emails`: React Email templates, rendered by `src/modules/mail`
+  only; inline styles allowed, because mail clients ignore stylesheets
 - `src/lib`: shared kernel (Result, i18n, utils, Prisma client)
 - `src/server`: request helpers (`requireSession`, scheduler auth)
 - `src/generated`: Prisma and Storyblok output, never edit
@@ -126,9 +128,22 @@ add new keys to every language that has the namespace.
 ## Commands
 
 - `mise dev`: Postgres, Firebase emulators, Next.js on :3000
-- `npm run lint` (architecture rule tests, then ESLint), `typecheck`,
-  `test:unit`, `format:check`, `check:unused`
-- `npm run test:e2e`: Playwright, needs the local environment
+- Before finishing: `npm run check:changed` from the root. For a single
+  step or a fix: `lint`, `lint:fix`, `typecheck`, `test:unit`,
+  `format:fix`, `check:unused`
+- `npm run test:e2e`: Playwright in Docker, see `test/e2e/README.md`.
+  After a build, `npx playwright test <file>`,
+  `npm run test:e2e:changed` or `npx playwright test --last-failed` run
+  without rebuilding; after changing `src/`, rebuild with
+  `npm run e2e:build` (the run stops on an outdated build). On a
+  failure, read `test-results/<test>/error-context.md`. Changed
+  screenshots are in `test/__screenshots__`: look at them before you
+  commit. E2E tests import `test` from `test/e2e/test.ts` (fresh seed
+  per test, `form` and `firebase` fixtures); conventions in
+  `test/e2e/README.md` under "Writing tests".
+- `npm run check:links [-- <origin>]`: crawls every sitemap page of
+  production (or the given deployment) and fails on internal links that
+  do not end on a page. Run it before a release.
 - `npm run db:seed`, `db:migrate:create`, `db:studio`,
   `storyblok:generate` (maintainer credentials)
 

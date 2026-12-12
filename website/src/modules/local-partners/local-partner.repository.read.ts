@@ -26,6 +26,13 @@ export const groupRecipientCountsByLocalPartner = async (localPartnerIds: string
 		_count: { _all: true },
 	});
 
+export const findLocalPartnerIdsInRunningPrograms = async (localPartnerIds: string[]) =>
+	prisma.recipient.findMany({
+		where: { localPartnerId: { in: localPartnerIds }, program: { isConcluded: false } },
+		distinct: ['localPartnerId'],
+		select: { localPartnerId: true },
+	});
+
 export const findLocalPartnersBySlugs = async (slugs: string[]) =>
 	prisma.localPartner.findMany({
 		where: { slug: { in: slugs } },
@@ -47,6 +54,10 @@ export const findLocalPartnerIdBySlug = async (slug: string) =>
 		where: { slug },
 		select: { id: true },
 	});
+
+// Partners that have nominated at least one person
+export const countLocalPartnersWithRecipients = async () =>
+	prisma.localPartner.count({ where: { recipients: { some: {} } } });
 
 export const countAssignedRecipientsByLocalPartnerId = async (localPartnerId: string) =>
 	prisma.recipient.count({
@@ -215,6 +226,7 @@ export const findLocalPartnerForUpdate = async (localPartnerId: string) =>
 			name: true,
 			slug: true,
 			account: { select: { firebaseAuthUserId: true } },
+			focuses: { select: { focusId: true } },
 			contact: {
 				select: {
 					id: true,

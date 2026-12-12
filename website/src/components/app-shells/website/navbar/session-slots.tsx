@@ -22,7 +22,7 @@ const useDisplaySession = ({ sessions, scope }: Props) => {
 	return resolved ? { sessions: resolved, session: displaySession(resolved, scope) } : null;
 };
 
-export const AccountSlot = (props: Props) => {
+export const AccountSlot = ({ loginVariant, ...props }: Props & { loginVariant?: 'nav' | 'outline' }) => {
 	const current = useDisplaySession(props);
 	const t = useTranslations('website-login');
 	const loginPath = `${useWebsiteBasePath()}/login`;
@@ -30,7 +30,7 @@ export const AccountSlot = (props: Props) => {
 	return current?.session ? (
 		<AccountMenu sessions={current.sessions} scope={props.scope} />
 	) : (
-		<LoginLink href={loginPath} label={t('nav-label')} />
+		<LoginLink href={loginPath} label={t('nav-label')} variant={loginVariant} />
 	);
 };
 

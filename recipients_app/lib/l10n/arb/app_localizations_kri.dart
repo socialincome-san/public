@@ -139,6 +139,9 @@ class AppLocalizationsKri extends AppLocalizations {
   String get dashboardUp2Date => 'Ɔltin de fayn fayn wan. Nɔ gɛt yus tide.';
 
   @override
+  String get dashboardWelcomeMessage => 'Wɛlkɔm to di Social Income app!';
+
+  @override
   String get edit => 'Chenj am';
 
   @override
@@ -176,6 +179,9 @@ class AppLocalizationsKri extends AppLocalizations {
 
   @override
   String get paymentsEmptyList => 'Nɔ pemɛnt.';
+
+  @override
+  String get paymentsLoadError => 'Nɔ bin ebul fɔ lod yu pemɛnt dɛn. Pul dɔŋ fɔ tray bak.';
 
   @override
   String get survey => 'Sɔve';
@@ -387,6 +393,12 @@ class AppLocalizationsKri extends AppLocalizations {
 
   @override
   String get invalidPhoneNumberError => 'Fon nɔmba nɔ kɔrɛkt. Chɛk yu fon nɔmba ɛn tray bak ya.';
+
+  @override
+  String get tooManyVerificationRequestsError => 'Tumɔs tray fɔ tray. Duya wet fɔ sɔm minit ɛn tray bak.';
+
+  @override
+  String get verificationCodeNotSentError => 'Wi nɔ bin ebul fɔ sɛn di kɔd fɔ di verifyeshɔn. Duya tray bak leta.';
 
   @override
   String failedSentVerificationCodeError(String errorMessage) {
@@ -777,4 +789,14 @@ class AppLocalizationsKri extends AppLocalizations {
 
   @override
   String get appAttestationFailedError => 'Firebase AppCheck: App attestation failed.';
+
+  @override
+  String get countrySearchHint => 'Luk fɔ di kɔntri nem ɔ di kɔntri kod';
+
+  @override
+  String get onboarding => 'Onboarding';
+
+  @override
+  String get onboardingText =>
+      'Duya fil sɔm impɔtant infɔmeshɔn fɔ mek yu ɛkspiriɛns wit Sɔshial Inkam go fayn as yu ebul.';
 }

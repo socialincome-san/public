@@ -1,6 +1,7 @@
 import { CountryCode } from '@/generated/prisma/enums';
 import { COUNTRY_CODES } from '@/lib/types/country';
 import { ContributorSession } from '@/modules/contributors/contributor.types';
+import { type FocusOption } from '@/modules/focuses/focus.types';
 import type { LocalPartnerSession } from '@/modules/local-partners/local-partner.types';
 import type { UserSession } from '@/modules/users/user.types';
 import { getTranslations } from 'next-intl/server';
@@ -34,24 +35,27 @@ export type ProfileFormTranslations = {
 	saveButton: string;
 	updateError: string;
 	userUpdatedToast: string;
-	countries: Record<CountryCode, string>;
+	countries: Partial<Record<CountryCode, string>>;
 	newsletterLabel: string;
 	language: string;
 	name: string;
 	focuses: string;
+	required: string;
+	invalidEmail: string;
 };
 
 type Props = {
 	session: ContributorSession | LocalPartnerSession | UserSession;
 	isNewsletterSubscribed?: boolean;
+	focusOptions?: FocusOption[];
 };
 
-export const TranslatedProfileForm = async ({ session, isNewsletterSubscribed }: Props) => {
+export const TranslatedProfileForm = async ({ session, isNewsletterSubscribed, focusOptions }: Props) => {
 	const [t, tCountries] = await Promise.all([getTranslations('website-me'), getTranslations('countries')]);
 
-	const translatedCountries: Record<CountryCode, string> = Object.fromEntries(
+	const translatedCountries: ProfileFormTranslations['countries'] = Object.fromEntries(
 		COUNTRY_CODES.map((code) => [code, tCountries(code)]),
-	) as Record<CountryCode, string>;
+	);
 
 	const translations: ProfileFormTranslations = {
 		personalInfoTitle: t('profile.form.personal-info-title'),
@@ -86,7 +90,16 @@ export const TranslatedProfileForm = async ({ session, isNewsletterSubscribed }:
 		language: t('profile.form.language'),
 		name: t('profile.form.name'),
 		focuses: t('profile.form.focuses'),
+		required: t('profile.form.validation.required'),
+		invalidEmail: t('profile.form.validation.invalid-email'),
 	};
 
-	return <ProfileForm session={session} translations={translations} isNewsletterSubscribed={isNewsletterSubscribed} />;
+	return (
+		<ProfileForm
+			session={session}
+			translations={translations}
+			isNewsletterSubscribed={isNewsletterSubscribed}
+			focusOptions={focusOptions}
+		/>
+	);
 };

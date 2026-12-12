@@ -43,6 +43,7 @@ export const PayoutControls = ({
 
 				<Slider
 					data-testid="program-duration-slider"
+					aria-label={t('step3.payout_controls.program_duration')}
 					min={6}
 					max={60}
 					step={1}
@@ -64,6 +65,7 @@ export const PayoutControls = ({
 
 				<Slider
 					data-testid="payout-per-interval-slider"
+					aria-label={t('step3.payout_controls.payout_per_interval')}
 					min={payoutPerIntervalMin}
 					max={payoutPerIntervalMax}
 					step={1}
@@ -75,7 +77,15 @@ export const PayoutControls = ({
 			<div className="space-y-2">
 				<p className="text-sm font-medium">{t('step3.payout_controls.payout_interval')}</p>
 
-				<Tabs value={payoutInterval} onValueChange={(v) => onIntervalChange(v as PayoutInterval)}>
+				<Tabs
+					value={payoutInterval}
+					onValueChange={(v) => {
+						const interval = Object.values(PayoutInterval).find((option) => option === v);
+						if (interval) {
+							onIntervalChange(interval);
+						}
+					}}
+				>
 					<TabsList>
 						<TabsTrigger value="monthly">{t('common.interval.monthly')}</TabsTrigger>
 						<TabsTrigger value="quarterly">{t('common.interval.quarterly')}</TabsTrigger>

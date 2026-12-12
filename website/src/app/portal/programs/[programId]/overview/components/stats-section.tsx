@@ -53,22 +53,22 @@ export const StatsSection = ({ programId, stats }: StatsSectionProps) => {
 
 	const getCreditIcon = (creditsInIntervals: number, totalExpected: number) => {
 		if (creditsInIntervals < 1) {
-			return { Icon: TriangleAlert, color: 'text-destructive' };
+			return <TriangleAlert className={cn('text-destructive', 'h-4 w-4')} aria-hidden />;
 		}
 		if (creditsInIntervals >= totalExpected) {
-			return { Icon: CheckCircle, color: 'text-confirm' };
+			return <CheckCircle className={cn('text-confirm', 'h-4 w-4')} aria-hidden />;
 		}
 		if (creditsInIntervals > 3) {
-			return { Icon: CheckCircle, color: 'text-confirm' };
+			return <CheckCircle className={cn('text-confirm', 'h-4 w-4')} aria-hidden />;
 		}
 		if (creditsInIntervals >= 1) {
-			return { Icon: AlertCircle, color: 'text-warning' };
+			return <AlertCircle className={cn('text-warning', 'h-4 w-4')} aria-hidden />;
 		}
 
-		return { Icon: AlertCircle, color: 'text-muted-foreground' };
+		return <AlertCircle className={cn('text-muted-foreground', 'h-4 w-4')} aria-hidden />;
 	};
 
-	const { Icon, color } = getCreditIcon(stats.availableCreditsInIntervals, stats.totalExpectedIntervals);
+	const creditIcon = getCreditIcon(stats.availableCreditsInIntervals, stats.totalExpectedIntervals);
 	const creditStatus = getCreditStatusLabel(stats.availableCreditsInIntervals, stats.totalExpectedIntervals);
 	const creditExplanation = getCreditStatusExplanation(stats.availableCreditsInIntervals, stats.totalExpectedIntervals);
 	const projectedRemainingProgramCurrency = stats.totalProgramCostsProgramCurrency - stats.paidOutSoFarProgramCurrency;
@@ -121,6 +121,7 @@ export const StatsSection = ({ programId, stats }: StatsSectionProps) => {
 	const activeRecipientsExplanation = 'Active recipients are started, not suspended, and not completed.';
 	const suspendedRecipientsExplanation =
 		'Suspended recipients have a suspension date at or before now and are not counted as active.';
+	const interruptedRecipientsExplanation = 'Interrupted recipients (e.g. deceased) receive no further payouts or surveys.';
 	const completedRecipientsExplanation =
 		'Completed recipients have paid or confirmed payout count at least equal to expected intervals for the current program setup.';
 	const completedSurveysExplanation = 'Completed surveys counts surveys with completed status.';
@@ -215,7 +216,7 @@ export const StatsSection = ({ programId, stats }: StatsSectionProps) => {
 							</StatGrid>
 						</StatPanel>
 
-						<StatPanel href={`/portal/programs/${programId}/payout-forecast`}>
+						<StatPanel href={`/portal/programs/${programId}/finances`}>
 							<StatHeadline
 								title="Available Credits"
 								value={`${formatNumber(stats.availableCreditsInIntervals, 1)} intervals`}
@@ -239,7 +240,7 @@ export const StatsSection = ({ programId, stats }: StatsSectionProps) => {
 										<Tooltip>
 											<TooltipTrigger asChild>
 												<span className="flex items-center gap-2">
-													<Icon className={cn(color, 'h-4 w-4')} aria-hidden />
+													{creditIcon}
 													<span>{creditStatus}</span>
 												</span>
 											</TooltipTrigger>
@@ -270,6 +271,11 @@ export const StatsSection = ({ programId, stats }: StatsSectionProps) => {
 									label="Suspended"
 									value={formatNumber(stats.suspendedRecipientsCount)}
 									info={suspendedRecipientsExplanation}
+								/>
+								<Stat
+									label="Interrupted"
+									value={formatNumber(stats.interruptedRecipientsCount)}
+									info={interruptedRecipientsExplanation}
 								/>
 								<Stat
 									label="Completed"

@@ -1,3 +1,20 @@
+/*
+ * Set at runtime, inline by Radix (accordion height) or by PersonCircles (drift offsets). Registered here so tools
+ * can resolve them; `*` with inheritance behaves exactly like an unregistered property.
+ */
+@property --radix-accordion-content-height {
+	syntax: '*';
+	inherits: true;
+}
+@property --drift-x {
+	syntax: '*';
+	inherits: true;
+}
+@property --drift-y {
+	syntax: '*';
+	inherits: true;
+}
+
 @theme inline {
 	--font-sans: 'Unica77', ui-sans-serif, system-ui, sans-serif;
 	--font-sans--font-feature-settings: 'ss04' on;
@@ -30,8 +47,12 @@
 	--color-card: hsl(var(--card));
 	--color-card-foreground: hsl(var(--card-foreground));
 	--color-banner-blue: hsl(var(--banner-blue));
+	--color-banner-yellow: hsl(var(--banner-yellow));
 	--color-backstage: hsl(var(--backstage));
 	--color-highlight: hsl(var(--highlight));
+	--color-cream: hsl(var(--cream));
+	--color-gold: hsl(var(--gold));
+	--color-sand: hsl(var(--sand));
 
 	--text-2xs: 0.625rem;
 	--text-2xs--line-height: 0.875rem;
@@ -55,12 +76,14 @@
 	--radius-control: 0.25rem;
 
 	--spacing-content: 1400px;
-	--spacing-site-width: 94vw;
+	--spacing-site-width: var(--site-width);
 
 	--breakpoint-lg: 64rem;
 	--breakpoint-2xl: 87.5rem;
 
 	--ease-glide: cubic-bezier(0.32, 0.72, 0, 1);
+	/* The curve the dot of AnimatedCircleIcon orbits with */
+	--ease-orbit: cubic-bezier(0.6, 0, 0.3, 1);
 
 	--animate-accordion-down: accordion-down 0.2s ease-out;
 	--animate-accordion-up: accordion-up 0.2s ease-out;
@@ -122,6 +145,37 @@
 			scale: 1;
 		}
 	}
+	--animate-outline-spin: outlineSpin 10s linear infinite;
+	@keyframes outlineSpin {
+		from {
+			rotate: 90deg;
+		}
+		to {
+			rotate: 450deg;
+		}
+	}
+	/* A progress bar that fills once; set the duration where it is used */
+	--animate-fill-x: fillX 1s linear both;
+	@keyframes fillX {
+		from {
+			scale: 0 1;
+		}
+		to {
+			scale: 1 1;
+		}
+	}
+	/* Content that arrives in place; stagger with animation-delay where it is used */
+	--animate-rise-in: riseIn 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+	@keyframes riseIn {
+		from {
+			opacity: 0;
+			translate: 0 0.5rem;
+		}
+		to {
+			opacity: 1;
+			translate: 0 0;
+		}
+	}
 	--animate-globe-badge: globeBadge 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 	@keyframes globeBadge {
 		from {
@@ -133,6 +187,40 @@
 			opacity: 1;
 			scale: 1;
 			translate: 0 0;
+		}
+	}
+	--animate-fade-in: fadeIn 400ms ease-out both;
+	@keyframes fadeIn {
+		from {
+			opacity: 0;
+		}
+	}
+	/* The discs of PersonCircles: they appear one after another, then drift by --drift-x and --drift-y */
+	--animate-disc-enter: discEnter 400ms cubic-bezier(0.16, 1, 0.3, 1) both;
+	@keyframes discEnter {
+		from {
+			opacity: 0;
+			scale: 0.8;
+		}
+	}
+	--animate-disc-drift: discDrift 7s var(--ease-orbit) infinite alternate;
+	@keyframes discDrift {
+		to {
+			translate: var(--drift-x, 2px) var(--drift-y, -3px);
+		}
+	}
+	--animate-breathe: breathe 8s ease-in-out infinite alternate;
+	@keyframes breathe {
+		to {
+			opacity: 0.55;
+		}
+	}
+	/* The discs of PersonCircles circle the portrait; each disc turns back by the same amount, so its label stays upright */
+	--animate-orbit: orbit 120s linear infinite;
+	--animate-orbit-reverse: orbit 120s linear infinite reverse;
+	@keyframes orbit {
+		to {
+			rotate: 360deg;
 		}
 	}
 }

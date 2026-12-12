@@ -4,32 +4,73 @@
 	},
 	"overview": {
 		"all": "Tous",
+		"type-nav-label": "Type d’article",
+		"type-descriptions": {
+			"all": "Tout, du plus récent au plus ancien",
+			"perspectives": "Essais et opinions de notre équipe",
+			"field-notes": "Reportages de Sierra Leone, du Ghana et du Liberia",
+			"news-analysis": "Ce que cela signifie pour les transferts monétaires",
+			"resources": "Guides, données et téléchargements"
+		},
 		"title": "Journal",
 		"description": "Histoires, réflexions et nouvelles de notre parcours pour créer un impact.",
 		"editors": "Rédacteurs contributeurs",
 		"more-articles": "Il y a plus d'articles disponibles en anglais",
-		"article-count": "{count, plural, one {{count} article} other {{count} articles}}"
+		"article-count": "{count, plural, one {{count} article} other {{count} articles}}",
+		"article-count-filtered": "{count} sur {total, plural, one {# article} other {# articles}}",
+		"search": "Rechercher des articles",
+		"loading": "Chargement des articles…",
+		"no-results": "Aucun article ne correspond à « {query} ».",
+		"clear-search": "Effacer la recherche",
+		"search-count": "Rechercher parmi {count, plural, one {# article} other {# articles}}"
 	},
 	"person": {
+		"hero-years": "{count, plural, one {an de bénévolat} other {ans de bénévolat}}",
+		"hero-months": "mois de bénévolat",
+		"hero-hours": "heures par semaine",
+		"hero-circles": "{count, plural, one {cercle} other {cercles}}",
+		"hero-since": "Bénévole depuis le {date}",
+		"hero-work-style": "Style de travail : {style}",
+		"hero-likes-deadlines": "Aime les délais",
+		"hero-prefers-no-deadlines": "Préfère travailler sans délais",
+		"hero-circles-active": "Membre actif·ve de {count, plural, one {# cercle} other {# cercles}}",
+		"hero-circles-interested": "Abonné·e à {count, plural, one {# cercle} other {# cercles}}",
+		"hero-volunteer": "Devenir bénévole avec {name}",
+		"legend-active": "Membre actif·ve",
+		"legend-interested": "Abonné·e",
+		"circles-more": "{count, plural, one {# autre cercle} other {# autres cercles}}",
+		"nav-label": "Bénévoles",
+		"nav-previous": "Précédent",
+		"nav-next": "Suivant",
+		"nav-all": "Voir tout",
+		"status-active": "Bénévole en activité",
+		"status-inactive": "Ancien·ne bénévole",
+		"about": "À propos de {name}",
 		"articles": "Articles de {name}",
-		"time-commitment": "Temps consacré",
-		"time-commitment-unit": "h / semaine",
-		"breadcrumb": "Personnes",
-		"role": "Rôle",
-		"circles": "Cercles",
 		"opens-in-new-tab": "(s’ouvre dans un nouvel onglet)",
 		"volunteering-since": "Bénévole depuis",
-		"contributions-title": "Contributions au site",
-		"contributions-description": "{name} a contribué à {count, plural, one {# page} other {# pages}} de ce site.",
-		"contributions-show-all": "Afficher les {count} pages",
-		"contributions-show-fewer": "Afficher moins de pages",
+		"contributions-title": "Contributions",
+		"contributions-pages": "<person></person> s’occupe de <b>{count, plural, one {# page} other {# pages}}</b> de ce site.",
+		"contributions-assessments": "<person></person> a évalué <b>{count, plural, one {# partenaire local} other {# partenaires locaux}}</b>.",
+		"contributions-documents": "<person></person> figure parmi les auteur·es de <b>{count, plural, one {# document} other {# documents}}</b>.",
+		"contributions-assessment-lead": "Direction",
+		"contributions-assessment-reviewer": "Relecture",
+		"contributions-code": "<person></person> a apporté <b>{count, plural, one {# contribution} other {# contributions}}</b> à notre code open source.",
+		"contributions-code-author": "Auteur·e",
+		"contributions-code-reviewer": "Relecture",
+		"contributions-show-more": "Afficher {count} de plus",
+		"contributions-counter": "{shown} sur {total}",
 		"more-people": "Les autres personnes derrière Social Income",
 		"articles-show-all": "Afficher les {count} articles",
 		"articles-show-fewer": "Afficher moins d’articles"
 	},
 	"article": {
 		"keep-reading": "Lire la suite",
-		"from-original-language": "Traduit de"
+		"from-original-language": "Traduit de",
+		"author-cta": "En savoir plus sur {name}",
+		"author": "Auteur·rice",
+		"author-circles": "Actif·ve dans",
+		"author-article-count": "{count, plural, one {# article} other {# articles}}"
 	},
 	"teasers": {
 		"heading-prefix": "Histoires et actualités de ",
@@ -45,5 +86,9 @@
 			"original": "Première publication",
 			"related": "Ces sources offrent du contexte et des informations"
 		}
+	},
+	"banner": {
+		"expand": "Afficher plus",
+		"collapse": "Afficher moins"
 	}
 }

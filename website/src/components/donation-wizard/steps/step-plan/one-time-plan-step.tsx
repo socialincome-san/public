@@ -1,54 +1,59 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
-import { DonationStepFooter } from '../../shared/donation-step-footer';
+import { Button } from '@socialincome/design-system/actions/button/button';
+import { PlanTile } from '@socialincome/design-system/forms/plan-tile/plan-tile';
+import { CheckoutFooter } from '@socialincome/design-system/navigation/checkout-footer/checkout-footer';
+import { useTranslations } from 'next-intl';
 import { getDonationWizardCardClass } from '../../utils/donation-wizard-layout';
-import {
-	type PlanBenefitDescriptor,
-	resolvePlanBenefit,
-	selectOneTimePlanView,
-} from '../../wizard/donation-machine-selectors';
+import { selectOneTimePlanView } from '../../wizard/donation-machine-selectors';
 import type { DonationWizardStepProps } from '../../wizard/types';
-import { PlanStepHeader } from './plan-step-header';
-import { PlanTierCard } from './plan-tier-card/plan-tier-card';
+import { WizardFooter } from '../../wizard/wizard-footer';
+import { PlanTileImpact, PlanTileImpactHint } from './plan-tile-impact';
 
 export const OneTimePlanStep = ({ state, send }: DonationWizardStepProps) => {
 	const t = useTranslations('donation-wizard');
-	const language = useLocale();
 	const { currency } = state.context;
 	const view = selectOneTimePlanView(state.context);
-	const toBenefits = (descriptors: PlanBenefitDescriptor[]) =>
-		descriptors.map((descriptor) => resolvePlanBenefit(descriptor, t, language));
 
 	return (
 		<div className={getDonationWizardCardClass('stepPlanOneTime')} data-testid="donation-wizard-step-one-time-plan">
-			<PlanStepHeader titleKey="stepPlan.one-time-title" cadence="one-time" send={send} />
-
-			<div className="mb-5 flex flex-col gap-3">
-				<PlanTierCard
-					amount={view.oneTimeAmount}
-					currency={currency}
+			<div className="grid grid-cols-2 gap-2.5 pt-0.5 lg:flex-1">
+				<PlanTile
+					label={t('stepAmount.one-time')}
+					amount={`${currency} ${view.oneTimeAmount}`}
+					caption={t('calculator.once')}
+					footer={<PlanTileImpact {...view.oneTimeImpact} />}
+					footerAction={<PlanTileImpactHint />}
 					selected={view.oneTimePlanChoice === 'one-time'}
 					onSelect={() => send({ type: 'SET_ONE_TIME_PLAN_CHOICE', value: 'one-time' })}
-					benefits={toBenefits(view.oneTimeBenefits)}
+					testId="donation-wizard-plan-tier-1x"
 				/>
-				<PlanTierCard
-					amount={view.monthlyUpsellAmount}
-					currency={currency}
-					perMonthLabel={t('stepPlan.per-month')}
-					planLabel={t('stepPlan.upsell-preferred')}
-					badgeVariant="preferred"
+				<PlanTile
+					label={t('stepAmount.monthly')}
+					amount={`${currency} ${view.monthlyUpsellAmount}`}
+					amountSuffix={t('stepPlan.per-month')}
+					caption={t('stepPlan.per-year', { amount: `${currency} ${view.monthlyUpsellAmount * 12}` })}
+					captionNote={t('stepPlan.helps-more')}
+					footer={t('impact.cancel-anytime')}
 					selected={view.oneTimePlanChoice === 'monthly-half'}
 					onSelect={() => send({ type: 'SET_ONE_TIME_PLAN_CHOICE', value: 'monthly-half' })}
-					benefits={toBenefits(view.upsellBenefits)}
+					testId="donation-wizard-plan-tier-2x"
 				/>
 			</div>
 
-			<DonationStepFooter
-				onBack={() => send({ type: 'BACK' })}
-				onContinue={() => send({ type: 'PROCEED_TO_PAYMENT' })}
-				continueLabel={t('stepPlan.choose-payment')}
-			/>
+			<WizardFooter>
+				<CheckoutFooter
+					primary={
+						<Button
+							type="button"
+							data-testid="donation-wizard-continue"
+							onClick={() => send({ type: 'PROCEED_TO_PAYMENT' })}
+						>
+							{t('stepPlan.choose-payment')}
+						</Button>
+					}
+				/>
+			</WizardFooter>
 		</div>
 	);
 };

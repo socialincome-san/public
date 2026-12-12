@@ -5,36 +5,45 @@
 		"currency": "Devise"
 	},
 	"stepAmount": {
-		"title": "Faire un don",
-		"monthly-income-label": "Votre revenu mensuel",
+		"title": "Donne ton 1 %",
+		"title-custom-amount": "Ton don",
+		"monthly-income-label": "Ton revenu mensuel",
 		"choose-own-amount": "Ou choisis ton propre montant",
-		"your-one-percent": "Votre 1 %",
+		"your-one-percent": "Ton 1 %",
 		"other": "Autre",
 		"monthly": "Mensuel",
 		"one-time": "Unique",
 		"donate-now": "Donner maintenant",
 		"donate-now-with-amount": "Donner {amount} maintenant",
-		"custom-amount-placeholder": "Montant"
+		"donate-monthly-with-amount": "Donner {amount} par mois",
+		"switch-to-one-time": "Donner une seule fois",
+		"switch-to-one-time-with-amount": "Donner {amount} une seule fois",
+		"switch-to-monthly": "Donner chaque mois",
+		"switch-to-monthly-with-amount": "Donner {amount} par mois",
+		"custom-amount-placeholder": "Montant",
+		"custom-amount-label": "Montant libre",
+		"whole-amount-only": "Montant entier requis",
+		"below-minimum": "Au moins {amount}",
+		"above-maximum": "Au maximum {amount}"
 	},
 	"stepPlan": {
-		"monthly-title": "Don mensuel",
-		"one-time-title": "Don unique",
-		"switch-to-one-time": "Unique",
-		"switch-to-monthly": "Mensuel",
-		"upsell-subtitle": "La moitié du montant, chaque mois.\nCela nous aide encore plus.",
-		"upsell-preferred": "Recommandé",
-		"upsell-benefit-cancel": "Annulable à tout moment",
 		"per-month": "/mois",
 		"plan-1x": "Plan 1 %",
 		"plan-2x": "Plan 2 %",
+		"your-amount": "Ton montant",
+		"double-amount": "2× ton montant",
+		"per-year": "{amount} par an",
+		"helps-more": "nous aident encore plus",
 		"double-impact-badge": "Doublez l'impact",
-		"benefit-beneficiaries": "{directCount} bénéficiaires directs, {indirectCount} indirects",
-		"benefit-community": "Rejoignez une communauté de {count} supporters",
-		"benefit-double-impact": "Doublez l'impact",
 		"back": "Retour",
-		"choose-payment": "Choisir le mode de paiement"
+		"choose-payment": "Choisir le mode de paiement",
+		"impact-short": "<b>{directCount}</b> {directCount, plural, one {direct} other {directs}} · <b>{indirectCount}</b> {indirectCount, plural, one {indirect} other {indirects}}",
+		"impact-tooltip": "Directs : personnes qui reçoivent un revenu mensuel grâce à ton don. Indirects : personnes de leur foyer et de leur communauté qui en profitent aussi, environ {factor} par personne.",
+		"impact-tooltip-aria": "Ce que signifient direct et indirect"
 	},
 	"stepStripeCheckout": {
+		"errorTitle": "Impossible de charger le formulaire de paiement",
+		"errorDescription": "Merci de réessayer. Si cela ne fonctionne toujours pas, choisis un autre mode de paiement.",
 		"loading": "Chargement du formulaire de paiement…",
 		"try-again": "Réessayer"
 	},
@@ -49,7 +58,20 @@
 		"noBackAfterGenerateHint": "Après la génération du code QR, tu ne pourras plus modifier le montant, le mode de paiement ni les coordonnées dans ce parcours.",
 		"generateCta": "Générer le code QR",
 		"generating": "Génération…",
-		"generateError": "Impossible de générer la facture QR. Réessaie."
+		"generateError": "Impossible de générer la facture QR. Réessaie.",
+		"existingAccount": {
+			"title": "Bon retour !",
+			"description": "Un compte existe déjà pour <strong>{email}</strong>. Connecte-toi pour donner avec ce compte : nous t'envoyons un lien de connexion et te ramenons ensuite directement ici.",
+			"sendLink": "Envoyer le lien de connexion",
+			"sending": "Envoi…",
+			"useOtherEmail": "Utiliser un autre e-mail",
+			"sentTitle": "Consulte ta boîte mail",
+			"sentDescription": "Nous avons envoyé un lien de connexion à <strong>{email}</strong>. Ouvre-le pour revenir directement sur cette page.",
+			"sentHint": "Rien reçu ? Vérifie ton dossier spam.",
+			"sendError": "Impossible d'envoyer le lien de connexion. Réessaie.",
+			"otherAccountTitle": "Cet e-mail appartient à un autre compte",
+			"otherAccountDescription": "Tu es connecté·e avec un autre compte que <strong>{email}</strong>. Utilise l'e-mail de ton compte pour donner."
+		}
 	},
 	"stepQrBill": {
 		"title": "Paiement QR",
@@ -61,8 +83,8 @@
 		"paymentTypeLabel": "Type de paiement",
 		"paymentTypeStandingOrder": "Ordre permanent (mensuel)",
 		"paymentTypeOneTime": "Paiement unique",
-		"confirmStandingOrder": "Confirmer l'ordre permanent",
-		"confirmOneTime": "Confirmer le paiement",
+		"confirmStandingOrder": "J'ai mis en place l'ordre permanent",
+		"confirmOneTime": "J'ai effectué le paiement",
 		"confirming": "Traitement…",
 		"confirmError": "Impossible de confirmer le paiement. Réessaie.",
 		"downloadPdf": "Télécharger le PDF",
@@ -75,10 +97,9 @@
 		"qr-payment-unavailable": "Disponible uniquement en CHF et EUR",
 		"minimal-costs": "Coûts minimaux",
 		"online": "Carte de crédit",
-		"your-donation": "Votre don",
+		"your-donation": "Ton don",
 		"generate-qr-code": "Générer le code QR",
 		"pay-online": "Payer en ligne",
-		"cover-costs-description": "Assure-toi que l'intégralité de ton don nous parvienne.",
 		"cover-costs-label-monthly": "Couvrir les frais de transaction de {fee}/mois",
 		"cover-costs-label-one-time": "Couvrir les frais de transaction de {fee}",
 		"cover-costs-tooltip-aria": "Comment les frais de transaction sont calculés",
@@ -88,7 +109,7 @@
 		"message": "Merci pour ton aide !",
 		"loginPrompt": {
 			"title": "Ton compte est prêt",
-			"description": "Va sur la page de connexion pour accéder à ton compte.",
+			"description": "Connecte-toi pour voir tes dons.",
 			"loginButton": "Se connecter",
 			"supportPrefix": "Des questions ? Contacte"
 		},
@@ -132,12 +153,24 @@
 		}
 	},
 	"impact": {
-		"title": "Argent liquide direct aux personnes dans le besoin",
 		"cancel-anytime": "Annulable à tout moment",
 		"supporters": "{supporterCount} supporters de {countryCount} pays",
 		"supporters-no-countries": "{supporterCount} supporters dans le monde",
 		"zewo": "Certifié ZEWO",
 		"why-one-percent": "Pourquoi donner 1% ?",
 		"pay-with": "Payer avec"
+	},
+	"resumeBar": {
+		"label": "Don rapide",
+		"summary": "{cadence, select, monthly {Donner {amount} par mois, modifier le montant} other {Donner {amount} une fois, modifier le montant}}",
+		"continue": "Continuer"
+	},
+	"calculator": {
+		"your-donation": "Ton don",
+		"per-month": "par mois",
+		"once": "une fois",
+		"per-year": "{amount} en un an",
+		"beneficiaries": "{directCount, plural, one {# personne reçoit} other {# personnes reçoivent}} un revenu, {indirectCount} autres en profitent",
+		"reach": "{percent} % vont directement aux bénéficiaires"
 	}
 }

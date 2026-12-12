@@ -1,4 +1,4 @@
-import type { Person } from '@/generated/storyblok/types/109655/storyblok-components';
+import type { LocalPartner, Person } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { StoryblokMultilink } from '@/generated/storyblok/types/storyblok';
 import type { WebsiteCurrency } from '@/lib/i18n/utils';
 import { resultFail, resultOk, type Result } from '@/lib/result';
@@ -6,24 +6,38 @@ import { getWebsitePathTailFromStoryblokSlug, getWebsitePublicPath } from '@/lib
 import {
 	createWebsiteJournalArticleLink,
 	createWebsitePersonLink,
+	formatArticleAuthorNames,
 	formatStoryblokUrl,
+	getArticleAuthors,
 	getArticleTitle,
+	getDocumentAuthorUuids,
+	getDocumentYear,
 	getPersonAvatarSrc,
 	getPersonDisplayName,
 	getRoleLabel,
 	resolveStoryblokLink,
 } from '@/lib/storyblok/storyblok-utils';
+import { toCountryCode } from '@/lib/types/country';
 import {
 	getAllPersons,
 	getArticlesByUuids,
 	getCommunityGlobals,
 	getCommunityPages,
 	getContributionAreaLabels,
+	getDocuments,
+	getLocalPartners,
 	getPrimaryRoleLabels,
 } from '@/modules/storyblok-content/storyblok-content.cache';
 import type { ISbStoryData } from '@storyblok/js';
 import { communityPageSchema, type CommunityPage, type StoryReference } from './community.schemas';
-import type { CommunityPanelData, CommunityPerson, PersonContribution } from './community.types';
+import type {
+	CommunityPanelData,
+	CommunityPerson,
+	PersonAssessment,
+	PersonAssessmentRole,
+	PersonContribution,
+	PersonDocument,
+} from './community.types';
 
 const ARTICLE_IMAGE_SIZE = 128;
 
@@ -144,7 +158,7 @@ export const getCommunityPanelData = async (
 		readingTitle: blankToUndefined(globals.readingTitle),
 		articles: (articlesResult.success ? articlesResult.data : []).map((article) => ({
 			title: getArticleTitle(article),
-			author: getPersonDisplayName(article.content.author),
+			author: formatArticleAuthorNames(getArticleAuthors(article.content), language),
 			href: createWebsiteJournalArticleLink(article.slug, language, currency),
 			imageSrc: article.content.image?.filename
 				? formatStoryblokUrl(
@@ -191,5 +205,72 @@ export const getPersonContributions = async (
 				},
 			];
 		}),
+	);
+};
+
+const ASSESSMENT_ROLE_FIELDS = [
+	['lead', 'assessmentLead'],
+	['reviewer', 'assessmentReviewer'],
+] as const satisfies [PersonAssessmentRole, keyof LocalPartner][];
+
+export const getPersonAssessments = async (
+	personUuid: string,
+	language: string,
+	currency: WebsiteCurrency,
+): Promise<Result<PersonAssessment[]>> => {
+	const partnersResult = await getLocalPartners(language);
+	if (!partnersResult.success) {
+		return resultFail('Could not load the person assessments.');
+	}
+
+	return resultOk(
+		partnersResult.data.flatMap((story) => {
+			const roles = ASSESSMENT_ROLE_FIELDS.filter(([, field]) =>
+				(story.content[field] ?? []).some((reference) => toUuid(reference) === personUuid),
+			).map(([role]) => role);
+			if (roles.length === 0) {
+				return [];
+			}
+
+			return [
+				{
+					title:
+						typeof story.content.title === 'string' && story.content.title.trim() ? story.content.title.trim() : story.name,
+					href: getWebsitePublicPath(language, currency, getWebsitePathTailFromStoryblokSlug(story.full_slug)),
+					countryCode: toCountryCode(story.content.countryIsoCode?.toString()) ?? undefined,
+					roles,
+				},
+			];
+		}),
+	);
+};
+
+export const getPersonDocuments = async (personUuid: string, language: string): Promise<Result<PersonDocument[]>> => {
+	const documentsResult = await getDocuments(language);
+	if (!documentsResult.success) {
+		return resultFail('Could not load the person documents.');
+	}
+
+	return resultOk(
+		documentsResult.data
+			.flatMap((story) => {
+				// Like the downloads page, leave out documents without a file: there is nothing to link to
+				const files = story.content.files?.filter(({ file }) => file.filename) ?? [];
+				const file = files.find((documentFile) => documentFile.language.split('+').includes(language)) ?? files[0];
+				if (!file?.file.filename || !getDocumentAuthorUuids(story).includes(personUuid)) {
+					return [];
+				}
+
+				return [
+					{
+						id: story.uuid,
+						title: story.content.title ?? story.name,
+						href: file.file.filename,
+						year: getDocumentYear(story),
+					},
+				];
+			})
+			.sort((a, b) => b.year - a.year || a.title.localeCompare(b.title))
+			.map(({ id, title, href }) => ({ id, title, href })),
 	);
 };

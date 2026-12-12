@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5
+    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
     ports:
       - "5432:5432"
     environment:
@@ -9,3 +9,47 @@ services:
       POSTGRES_DB: social-income
       TZ: "Europe/Zurich"
       PGTZ: "Europe/Zurich"
+
+  # E2E only (`npm run test:e2e`), so the tests never wipe the dev database. The global setup recreates its
+  # databases every run, so it lives in memory without durability.
+  postgres-e2e:
+    profiles: ["e2e"]
+    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    command: postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_connections=300
+    tmpfs:
+      - /var/lib/postgresql
+    ports:
+      - "127.0.0.1:5442:5432"
+    environment:
+      POSTGRES_USER: social-income
+      POSTGRES_PASSWORD: social-income
+      POSTGRES_DB: social-income
+      TZ: "Europe/Zurich"
+      PGTZ: "Europe/Zurich"
+    # Over TCP: while the image initialises the database, a temporary server answers on the socket only
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U social-income"]
+      interval: 1s
+      timeout: 5s
+      retries: 30
+
+  # The browser the E2E tests drive locally: the image and version of CI, so screenshots match. It reaches the
+  # servers on the host through Playwright's connection (exposeNetwork in playwright.config.ts).
+  playwright-browser:
+    profiles: ["e2e"]
+    image: mcr.microsoft.com/playwright:v1.65.2-jammy@sha256:8f1abdf2c107803994031a9e15192ff02442ac4a37897712e8e88b7e35a4d6c3
+    command: npx -y playwright@1.65.1 run-server --port 3910 --host 0.0.0.0
+    init: true
+    ipc: host
+    ports:
+      - "127.0.0.1:3910:3910"
+    volumes:
+      - playwright-npm-cache:/root/.npm
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/3910'"]
+      interval: 1s
+      timeout: 5s
+      retries: 120
+
+volumes:
+  playwright-npm-cache:

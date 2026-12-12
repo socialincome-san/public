@@ -7,12 +7,14 @@ import {
 	updateFirebaseUserByUid,
 } from '@/modules/auth/auth.service';
 import type { Session } from '@/modules/auth/auth.types';
+import { isSurveyLoginEmail } from '@/modules/surveys/survey-login.service';
 import { isAdmin } from '@/modules/users/user.service';
 import type { UserSession } from '@/modules/users/user.types';
 import * as localPartnerRepository from './local-partner.repository.read';
 import * as localPartnerWriteRepository from './local-partner.repository.write';
 import type { LocalPartnerCreateInput, LocalPartnerUpdateInput } from './local-partner.schemas';
 import type {
+	LocalPartnerCandidates,
 	LocalPartnerMessagingTarget,
 	LocalPartnerOption,
 	LocalPartnerPaginatedTableView,
@@ -51,7 +53,12 @@ export const getPublicLocalPartnerOverviewStatsBySlugs = async (
 
 	try {
 		const partners = await localPartnerRepository.findLocalPartnersBySlugs(normalizedSlugs);
-		const statsResult = await getPublicLocalPartnerStatsByIds(partners.map(({ id }) => id));
+		const partnerIds = partners.map(({ id }) => id);
+		const [statsResult, runningPartners] = await Promise.all([
+			getPublicLocalPartnerStatsByIds(partnerIds),
+			localPartnerRepository.findLocalPartnerIdsInRunningPrograms(partnerIds),
+		]);
+		const runningPartnerIds = new Set(runningPartners.map(({ localPartnerId }) => localPartnerId));
 		if (!statsResult.success) {
 			return resultFail(statsResult.error);
 		}
@@ -66,6 +73,7 @@ export const getPublicLocalPartnerOverviewStatsBySlugs = async (
 						{
 							recipientsCount: stats?.assignedRecipientsCount ?? 0,
 							candidatesCount: stats?.waitingRecipientsCount ?? 0,
+							isConcluded: (stats?.assignedRecipientsCount ?? 0) > 0 && !runningPartnerIds.has(id),
 						},
 					];
 				}),
@@ -103,6 +111,38 @@ export const getProgramRecipientCountsByLocalPartnerSlug = async (
 	}
 };
 
+export const getCandidatesByLocalPartnerSlug = async (localPartnerSlug: string): Promise<Result<LocalPartnerCandidates>> => {
+	const normalizedSlug = localPartnerSlug.trim();
+
+	if (normalizedSlug) {
+		const partnerResult = await getPublicLocalPartnerOverviewStatsBySlugs([normalizedSlug]);
+		if (!partnerResult.success) {
+			return resultFail(partnerResult.error);
+		}
+
+		const partnerCount = partnerResult.data[normalizedSlug]?.candidatesCount ?? 0;
+		if (partnerCount > 0) {
+			return resultOk({ count: partnerCount, isPartnerScoped: true });
+		}
+	}
+
+	try {
+		const partners = await localPartnerRepository.findLocalPartnerOptions();
+		const statsResult = await getPublicLocalPartnerStatsByIds(partners.map(({ id }) => id));
+		if (!statsResult.success) {
+			return resultFail(statsResult.error);
+		}
+
+		const count = Object.values(statsResult.data).reduce((total, stats) => total + stats.waitingRecipientsCount, 0);
+
+		return resultOk({ count, isPartnerScoped: false });
+	} catch (error) {
+		console.error('Could not count local partner candidates', { error });
+
+		return resultFail('Could not count local partner candidates');
+	}
+};
+
 export const getPublicLocalPartnerDashboardStatsBySlug = async (
 	localPartnerSlug: string,
 ): Promise<Result<{ recipientsCount: number; completedSurveysCount: number }>> => {
@@ -126,6 +166,16 @@ export const getPublicLocalPartnerDashboardStatsBySlug = async (
 		console.error('Could not fetch local partner dashboard stats', { error });
 
 		return resultFail('Could not fetch local partner dashboard stats');
+	}
+};
+
+export const countPublicLocalPartners = async (): Promise<Result<number>> => {
+	try {
+		return resultOk(await localPartnerRepository.countLocalPartnersWithRecipients());
+	} catch (error) {
+		console.error('Could not count local partners', { error });
+
+		return resultFail('Could not count local partners');
 	}
 };
 
@@ -291,6 +341,14 @@ export const createLocalPartner = async (
 		if (!existingFirebaseUserResult.success) {
 			return resultFail(existingFirebaseUserResult.error);
 		}
+		// Whoever created a survey knows its login password, so that login must not gain more access.
+		const surveyLoginResult = await isSurveyLoginEmail(input.contact.email);
+		if (!surveyLoginResult.success) {
+			return resultFail(surveyLoginResult.error);
+		}
+		if (surveyLoginResult.data) {
+			return resultFail('This email is used for a survey login.');
+		}
 		const firebaseUserResult = existingFirebaseUserResult.data
 			? resultOk(existingFirebaseUserResult.data)
 			: await createFirebaseUserByEmail({ email: input.contact.email, displayName });
@@ -348,16 +406,28 @@ export const updateLocalPartner = async (
 		if (!existing) {
 			return resultFail('Local partner not found');
 		}
-		const uniquenessResult = await validateUpdateUniqueness(input, existing);
+		// Admins manage a partner's focuses and login email.
+		let update = input;
+		if (session.type === 'local-partner') {
+			if (!existing.contact.email) {
+				return resultFail('Only an admin can set your email.');
+			}
+			update = {
+				...input,
+				focuses: existing.focuses.map(({ focusId }) => focusId),
+				contact: { ...input.contact, email: existing.contact.email },
+			};
+		}
+		const uniquenessResult = await validateUpdateUniqueness(update, existing);
 		if (!uniquenessResult.success) {
 			return uniquenessResult;
 		}
 
-		const newDisplayName = `${input.contact.firstName} ${input.contact.lastName}`.trim();
+		const newDisplayName = `${update.contact.firstName} ${update.contact.lastName}`.trim();
 		const oldDisplayName = `${existing.contact.firstName} ${existing.contact.lastName}`.trim();
-		if (input.contact.email !== existing.contact.email || newDisplayName !== oldDisplayName) {
+		if (update.contact.email !== existing.contact.email || newDisplayName !== oldDisplayName) {
 			const firebaseResult = await updateFirebaseUserByUid(existing.account.firebaseAuthUserId, {
-				email: input.contact.email,
+				email: update.contact.email,
 				displayName: newDisplayName,
 			});
 			if (!firebaseResult.success) {
@@ -365,12 +435,17 @@ export const updateLocalPartner = async (
 			}
 		}
 
-		const updated = await localPartnerWriteRepository.updateLocalPartner(getSessionAuditContext(session), partnerId, input, {
-			contactId: existing.contact.id,
-			phoneId: existing.contact.phone?.id,
-			phoneNumber: existing.contact.phone?.number,
-			addressId: existing.contact.address?.id,
-		});
+		const updated = await localPartnerWriteRepository.updateLocalPartner(
+			getSessionAuditContext(session),
+			partnerId,
+			update,
+			{
+				contactId: existing.contact.id,
+				phoneId: existing.contact.phone?.id,
+				phoneNumber: existing.contact.phone?.number,
+				addressId: existing.contact.address?.id,
+			},
+		);
 
 		return resultOk(toLocalPartnerPayload(updated));
 	} catch (error) {

@@ -66,7 +66,11 @@ const colorGroups: { title: string; tokens: ColorToken[] }[] = [
 		tokens: [
 			{ name: 'highlight', swatchClass: 'bg-highlight' },
 			{ name: 'banner-blue', swatchClass: 'bg-banner-blue' },
+			{ name: 'banner-yellow', swatchClass: 'bg-banner-yellow' },
 			{ name: 'backstage', swatchClass: 'bg-backstage' },
+			{ name: 'cream', swatchClass: 'bg-cream' },
+			{ name: 'gold', swatchClass: 'bg-gold' },
+			{ name: 'sand', swatchClass: 'bg-sand' },
 			{ name: 'white', swatchClass: 'bg-white' },
 			{ name: 'black', swatchClass: 'bg-black' },
 		],

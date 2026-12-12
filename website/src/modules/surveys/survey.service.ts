@@ -2,9 +2,13 @@ import { Gender, ProgramPermission, SurveyQuestionnaire, SurveyStatus } from '@/
 import { getSessionAuditContext } from '@/lib/audit/audit-context';
 import type { AuditContext } from '@/lib/audit/audit-types';
 import { resultFail, resultOk, type Result } from '@/lib/result';
-import { now, nowMs } from '@/lib/utils/now';
+import { now } from '@/lib/utils/now';
 import { TRAILING_SLASHES_REGEX } from '@/lib/utils/regex';
-import { createFirebaseSurveyUser, synchronizeFirebaseSurveyUser } from '@/modules/auth/auth.service';
+import {
+	createFirebaseSurveyUser,
+	deleteFirebaseUserByEmailIfExists,
+	synchronizeFirebaseSurveyUser,
+} from '@/modules/auth/auth.service';
 import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
 import {
 	getRecipientAuditContext,
@@ -109,7 +113,8 @@ export const getPaginatedUpcomingSurveyTableView = async (
 	}
 };
 
-export const getSurvey = async (userId: string, surveyId: string): Promise<Result<SurveyPayload>> => {
+// Everyone with access to the program may read a survey's audit history; the payload holds the access password and stays operator-only.
+export const canReadSurveyAudit = async (userId: string, surveyId: string): Promise<Result<true>> => {
 	try {
 		const survey = await surveyRepository.findSurveyById(surveyId);
 		if (!survey) {
@@ -126,6 +131,34 @@ export const getSurvey = async (userId: string, surveyId: string): Promise<Resul
 			return resultFail(accessResult.error);
 		}
 		if (!hasSurveyProgramAccess(accessResult.data, programId)) {
+			return resultFail('Access denied');
+		}
+
+		return resultOk(true);
+	} catch (error) {
+		console.error('Failed to check survey audit access', { userId, surveyId, error });
+
+		return resultFail('Failed to get survey');
+	}
+};
+
+export const getSurvey = async (userId: string, surveyId: string): Promise<Result<SurveyPayload>> => {
+	try {
+		const survey = await surveyRepository.findSurveyById(surveyId);
+		if (!survey) {
+			return resultFail('Survey not found');
+		}
+
+		const programId = survey.recipient.program?.id;
+		if (!programId) {
+			return resultFail('Access denied');
+		}
+
+		const accessResult = await getAccessiblePrograms(userId);
+		if (!accessResult.success) {
+			return resultFail(accessResult.error);
+		}
+		if (!hasSurveyOperatorAccess(accessResult.data, programId)) {
 			return resultFail('Access denied');
 		}
 
@@ -433,7 +466,34 @@ export const generateSurveys = async (session: UserSession): Promise<Result<Surv
 
 				return resultFail('Could not create survey authentication user');
 			}
-			await surveyWriteRepository.createSurvey(audit, surveyInput);
+			let survey: Awaited<ReturnType<typeof surveyWriteRepository.createSurveyForActiveRecipient>>;
+			try {
+				survey = await surveyWriteRepository.createSurveyForActiveRecipient(audit, surveyInput);
+			} catch (error) {
+				const cleanupResult = await deleteFirebaseUserByEmailIfExists(surveyInput.accessEmail);
+				if (!cleanupResult.success) {
+					console.error('Could not remove Firebase user after survey creation failed', {
+						recipientId: surveyInput.recipientId,
+						error: cleanupResult.error,
+					});
+				}
+				console.error('Failed to generate surveys', { userId: session.id, error });
+
+				return resultFail('Failed to generate surveys');
+			}
+			if (!survey) {
+				const cleanupResult = await deleteFirebaseUserByEmailIfExists(surveyInput.accessEmail);
+				if (!cleanupResult.success) {
+					console.error('Could not remove Firebase user for interrupted recipient', {
+						recipientId: surveyInput.recipientId,
+						error: cleanupResult.error,
+					});
+
+					return resultFail('Could not remove survey authentication user');
+				}
+
+				continue;
+			}
 			surveysCreated += 1;
 		}
 
@@ -612,7 +672,7 @@ export const getSurveyImpactStudyDetails = async (
 		return resultOk({
 			totalCompletedSurveys: surveys.length,
 			totalRecipients: uniqueRecipients.size,
-			lastResponseDaysAgo: lastCompletedAt ? Math.max(0, differenceInDays(nowMs(), lastCompletedAt)) : null,
+			lastCompletedAt,
 			timeFrameStart,
 			timeFrameEnd,
 			timeFrameDays: timeFrameStart && timeFrameEnd ? Math.max(0, differenceInDays(timeFrameEnd, timeFrameStart)) : null,

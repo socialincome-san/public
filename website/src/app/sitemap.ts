@@ -1,86 +1,36 @@
-import { getCampaignStoryblokSlug } from '@/components/storyblok/campaign/campaign.utils';
-import { defaultCurrency, defaultLanguage, mainWebsiteLanguages, type WebsiteLanguage } from '@/lib/i18n/utils';
-import {
-	getWebsitePathTailFromStoryblokSlug,
-	getWebsitePublicPath,
-	isRoutableWebsiteStoryblokSlug,
-	WEBSITE_JOURNAL_PATH_SEGMENT,
-} from '@/lib/storyblok/storyblok-paths';
+import { findPathTails, getLinkPathTails } from '@/app/[lang]/[currency]/page-metadata';
+import { getCampaignPortalSlug, getCampaignStoryblokSlug } from '@/components/storyblok/campaign/campaign.utils';
+import { type Campaign } from '@/generated/storyblok/types/109655/storyblok-components';
+import { defaultLanguage, mainWebsiteLanguages } from '@/lib/i18n/utils';
+import { getWebsitePathTailFromStoryblokSlug, WEBSITE_JOURNAL_PATH_SEGMENT } from '@/lib/storyblok/storyblok-paths';
+import { getCanonicalPath, getHreflangPaths } from '@/lib/utils/metadata';
 import { WEBSITE_ORIGIN } from '@/lib/utils/metadata-image';
+import { isExcludedFromSitemap } from '@/lib/utils/sitemap-exclusions';
 import { getCampaigns, getPublishedPageLinks } from '@/modules/storyblok-content/storyblok-content.cache';
 import type { StoryblokPublishedLink } from '@/modules/storyblok-content/storyblok-content.types';
+import { type ISbStoryData } from '@storyblok/js';
 import type { MetadataRoute } from 'next';
+import { connection } from 'next/server';
 
-type PathTailByLanguage = Map<WebsiteLanguage, string>;
+// Resolved like the head's canonical and hreflang, which Next.js resolves against metadataBase.
+const absoluteUrl = (path: string) => new URL(path, WEBSITE_ORIGIN).href;
 
-// Only the canonical currency: the other currencies show the same content with converted amounts.
-const absoluteUrl = (lang: WebsiteLanguage, pathTail: string) =>
-	`${WEBSITE_ORIGIN}${getWebsitePublicPath(lang, defaultCurrency, pathTail)}`;
-
-const isInvalidPathTail = (pathTail: string) =>
-	mainWebsiteLanguages.some((websiteLang) => pathTail === websiteLang || pathTail.startsWith(`${websiteLang}/`));
-
-const toPathTail = (slug: string): string | undefined => {
-	if (!isRoutableWebsiteStoryblokSlug(slug)) {
-		return undefined;
-	}
-
-	const pathTail = getWebsitePathTailFromStoryblokSlug(slug);
-	if (pathTail.startsWith('auth/') || isInvalidPathTail(pathTail)) {
-		return undefined;
-	}
-
-	return pathTail;
-};
-
-const isIndividualCampaignPathTail = (pathTail: string) => pathTail.startsWith('campaigns/');
-
-const collectLanguagesForLink = (link: StoryblokPublishedLink): PathTailByLanguage => {
-	const languages = new Map<WebsiteLanguage, string>();
-	const enAlternate = link.alternates?.find((alternate) => alternate.lang === defaultLanguage);
-	const defaultPathTail = toPathTail(link.slug);
-
-	if (defaultPathTail && enAlternate?.published !== false) {
-		languages.set(defaultLanguage, defaultPathTail);
-	}
-
-	for (const alternate of link.alternates ?? []) {
-		if (!mainWebsiteLanguages.includes(alternate.lang as WebsiteLanguage) || alternate.published === false) {
-			continue;
+const collectStoryblokPathTails = (links: StoryblokPublishedLink[]) =>
+	links.flatMap((link) => {
+		// Campaigns are listed from their own stories below.
+		if (link.is_folder || !link.published || getWebsitePathTailFromStoryblokSlug(link.slug).startsWith('campaigns/')) {
+			return [];
 		}
 
-		const pathTail = toPathTail(alternate.translated_slug);
-		if (pathTail) {
-			languages.set(alternate.lang as WebsiteLanguage, pathTail);
-		}
-	}
+		return [...getLinkPathTails(link).values()];
+	});
 
-	return languages;
-};
+// The campaign overview's rule (`isListedCampaignStory`: public and approved), repeated so the sitemap does not rely on
+// how `getCampaigns` filters. The campaign page answers 404 without a portal slug.
+const isPublicCampaign = (story: ISbStoryData<Campaign>) =>
+	story.content.public === true && story.content.approved === true && getCampaignPortalSlug(story.content) !== '';
 
-const collectStoryblokEntries = (links: StoryblokPublishedLink[]): PathTailByLanguage[] => {
-	const entries: PathTailByLanguage[] = [];
-
-	for (const link of links) {
-		if (link.is_folder || !link.published) {
-			continue;
-		}
-
-		const defaultPathTail = toPathTail(link.slug);
-		if (defaultPathTail && isIndividualCampaignPathTail(defaultPathTail)) {
-			continue;
-		}
-
-		const languages = collectLanguagesForLink(link);
-		if (languages.size > 0) {
-			entries.push(languages);
-		}
-	}
-
-	return entries;
-};
-
-const collectCampaignEntries = async (): Promise<PathTailByLanguage[]> => {
+const collectCampaignPathTails = async () => {
 	const result = await getCampaigns(defaultLanguage);
 	if (!result.success) {
 		return [];
@@ -88,87 +38,60 @@ const collectCampaignEntries = async (): Promise<PathTailByLanguage[]> => {
 
 	return result.data.flatMap((story) => {
 		const slug = getCampaignStoryblokSlug(story).trim();
-		if (!slug) {
-			return [];
-		}
 
-		const pathTail = `campaigns/${slug}`;
-
-		return [new Map(mainWebsiteLanguages.map((lang) => [lang, pathTail]))];
+		return slug && isPublicCampaign(story) ? [`campaigns/${slug}`] : [];
 	});
 };
 
-const ensureJournalIndex = (entries: PathTailByLanguage[]) => {
-	const hasJournalIndex = entries.some((languages) =>
-		[...languages.values()].some((pathTail) => pathTail === WEBSITE_JOURNAL_PATH_SEGMENT),
-	);
+// Pages rendered by code, not from a Storyblok story
+const STATIC_PATH_TAILS = [WEBSITE_JOURNAL_PATH_SEGMENT, 'open-research/country-eligibility'];
 
-	if (!hasJournalIndex) {
-		entries.push(new Map(mainWebsiteLanguages.map((lang) => [lang, WEBSITE_JOURNAL_PATH_SEGMENT])));
-	}
-};
-
-const getPrimaryEntry = (languages: PathTailByLanguage) => {
-	if (languages.has(defaultLanguage)) {
-		return { lang: defaultLanguage, pathTail: languages.get(defaultLanguage)! };
-	}
-
-	const [lang, pathTail] = languages.entries().next().value ?? [];
-	if (!lang || !pathTail) {
-		return undefined;
-	}
-
-	return { lang, pathTail };
-};
-
-const dedupeEntries = (entries: PathTailByLanguage[]) => {
-	const byPathTail = new Map<string, PathTailByLanguage>();
-
-	for (const languages of entries) {
-		const primary = getPrimaryEntry(languages);
-		if (primary && !byPathTail.has(primary.pathTail)) {
-			byPathTail.set(primary.pathTail, languages);
-		}
-	}
-
-	return [...byPathTail.values()];
-};
-
-const buildEntry = (languages: PathTailByLanguage): MetadataRoute.Sitemap => {
-	const primary = getPrimaryEntry(languages);
-	if (!primary) {
+/**
+ * One entry per language URL that is its own canonical. A language without a published translation renders
+ * the fallback content with the translation as canonical, so it is neither listed nor named as an alternate.
+ * Every entry of a page carries the hreflang set its head renders. Only the canonical currency is listed: the
+ * other currencies show the same content with converted amounts. A page whose path is excluded in any language is
+ * left out in every language, so no entry names an excluded URL as an alternate.
+ */
+const buildEntries = (links: StoryblokPublishedLink[], pathTail: string): MetadataRoute.Sitemap => {
+	const pathTails = findPathTails(links, pathTail);
+	if ([pathTail, ...pathTails.values()].some(isExcludedFromSitemap)) {
 		return [];
 	}
 
-	return [
-		{
-			url: absoluteUrl(primary.lang, primary.pathTail),
-			alternates: {
-				languages: Object.fromEntries(
-					[...languages.entries()].map(([lang, pathTail]) => [lang, absoluteUrl(lang, pathTail)]),
-				),
-			},
-			changeFrequency: primary.pathTail.startsWith('journal/') ? 'monthly' : 'weekly',
-		},
-	];
+	const languages = Object.fromEntries(
+		Object.entries(getHreflangPaths(pathTails)).map(([hreflang, path]) => [hreflang, absoluteUrl(path)]),
+	);
+
+	return mainWebsiteLanguages.flatMap((lang) => {
+		const canonicalPath = pathTails.get(lang) === pathTail ? getCanonicalPath(lang, pathTails) : undefined;
+
+		return canonicalPath ? [{ url: absoluteUrl(canonicalPath), alternates: { languages } }] : [];
+	});
 };
 
 const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
+	// Prerendered, the sitemap kept listing unpublished pages until the next deployment. Rendered per request,
+	// it reads the Storyblok cache that the publish webhook revalidates.
+	await connection();
+
 	try {
 		const linksResult = await getPublishedPageLinks();
 		if (!linksResult.success) {
-			throw new Error(linksResult.error ?? 'Failed to fetch Storyblok page links');
+			console.error('Failed to generate sitemap', linksResult.error);
+
+			return [];
 		}
 
-		const entries = dedupeEntries([...collectStoryblokEntries(linksResult.data), ...(await collectCampaignEntries())]);
+		const pathTails = new Set([
+			...collectStoryblokPathTails(linksResult.data),
+			...(await collectCampaignPathTails()),
+			...STATIC_PATH_TAILS,
+		]);
 
-		ensureJournalIndex(entries);
-
-		entries.sort((left, right) =>
-			(getPrimaryEntry(left)?.pathTail ?? '').localeCompare(getPrimaryEntry(right)?.pathTail ?? ''),
-		);
-
-		return entries.flatMap(buildEntry);
+		return [...pathTails]
+			.sort((left, right) => left.localeCompare(right))
+			.flatMap((pathTail) => buildEntries(linksResult.data, pathTail));
 	} catch (error) {
 		console.error('Failed to generate sitemap', error);
 

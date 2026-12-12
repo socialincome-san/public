@@ -13,7 +13,7 @@ export type StripeApiPrice = Stripe.Price;
 
 export type StripeCheckoutCreateInput = {
 	mode: 'subscription' | 'payment';
-	uiMode?: 'embedded_page';
+	uiMode?: 'embedded_page' | 'elements';
 	customerId?: string;
 	createCustomerIfMissing: boolean;
 	currency: string;
@@ -326,14 +326,19 @@ export const createStripeCheckoutSession = async (
 	}
 };
 
-export const retrieveStripeCheckoutSession = async (sessionId: string): Promise<Result<StripeApiCheckoutSession>> => {
+export const retrieveStripeCheckoutSession = async (
+	sessionId: string,
+	expand?: string[],
+): Promise<Result<StripeApiCheckoutSession>> => {
 	const clientResult = getStripeClient();
 	if (!clientResult.success) {
 		return clientResult;
 	}
 
 	try {
-		return resultOk(await clientResult.data.checkout.sessions.retrieve(sessionId));
+		return resultOk(
+			await clientResult.data.checkout.sessions.retrieve(sessionId, expand && expand.length > 0 ? { expand } : undefined),
+		);
 	} catch (error) {
 		console.error('Could not retrieve Stripe checkout session', { error });
 
@@ -358,6 +363,55 @@ export const listStripeCheckoutSessionsByPaymentIntent = async (
 
 		return resultFail('Could not list Stripe checkout sessions');
 	}
+};
+
+const listStripeCheckoutSessionsBySubscription = async (
+	subscriptionId: string,
+): Promise<Result<StripeApiCheckoutSession[]>> => {
+	const clientResult = getStripeClient();
+	if (!clientResult.success) {
+		return clientResult;
+	}
+
+	try {
+		const sessions = await clientResult.data.checkout.sessions.list({ subscription: subscriptionId });
+
+		return resultOk(sessions.data);
+	} catch (error) {
+		console.error('Could not list Stripe checkout sessions', { error });
+
+		return resultFail('Could not list Stripe checkout sessions');
+	}
+};
+
+export const resolveStripeCheckoutSessionIdForCharge = async (
+	charge: StripeApiCharge,
+	subscriptionId: string | null,
+	// The sessions of the charge's payment intent, when the caller has already listed them.
+	paymentIntentSessions?: StripeApiCheckoutSession[],
+): Promise<Result<string | null>> => {
+	const paymentIntentId = resolveStripeResourceId(charge.payment_intent);
+	const sessionsResult =
+		paymentIntentSessions || !paymentIntentId
+			? resultOk(paymentIntentSessions ?? [])
+			: await listStripeCheckoutSessionsByPaymentIntent(paymentIntentId);
+	if (!sessionsResult.success) {
+		return sessionsResult;
+	}
+
+	const sessionId = pickCheckoutSessionId(sessionsResult.data);
+	if (sessionId || !subscriptionId) {
+		return resultOk(sessionId);
+	}
+
+	// A subscription charge has its own payment intent, which no session knows. Only the subscription leads back to
+	// the session that created it, for the first payment and for every renewal.
+	const subscriptionSessionsResult = await listStripeCheckoutSessionsBySubscription(subscriptionId);
+	if (!subscriptionSessionsResult.success) {
+		return subscriptionSessionsResult;
+	}
+
+	return resultOk(pickCheckoutSessionId(subscriptionSessionsResult.data));
 };
 
 export const createStripeCustomer = async (email: string, name?: string): Promise<Result<string>> => {
@@ -577,6 +631,9 @@ export const createStripeBillingPortalSession = async (input: StripeBillingPorta
 
 export const retrieveStripeSubscriptionForCharge = async (
 	charge: StripeApiCharge,
+	// The webhook reads a failed invoice lookup as "no subscription", so the contribution is still written.
+	// A backfill has to tell the two apart and asks for the failure.
+	{ failOnInvoiceLookupError = false }: { failOnInvoiceLookupError?: boolean } = {},
 ): Promise<Result<StripeApiSubscription | null>> => {
 	try {
 		const legacyInvoiceId = getChargeInvoiceId(charge);
@@ -587,6 +644,8 @@ export const retrieveStripeSubscriptionForCharge = async (
 				if (subscriptionIdFromLegacyInvoice) {
 					return retrieveStripeSubscription(subscriptionIdFromLegacyInvoice, ['items.data.price']);
 				}
+			} else if (failOnInvoiceLookupError) {
+				return invoiceResult;
 			}
 		}
 
@@ -597,7 +656,7 @@ export const retrieveStripeSubscriptionForCharge = async (
 
 		const invoiceResult = await listStripeInvoicePaymentsForPaymentIntent(paymentIntentId);
 		if (!invoiceResult.success) {
-			return resultOk(null);
+			return failOnInvoiceLookupError ? invoiceResult : resultOk(null);
 		}
 		if (!invoiceResult.data) {
 			return resultOk(null);
@@ -616,7 +675,7 @@ export const retrieveStripeSubscriptionForCharge = async (
 			error,
 		});
 
-		return resultOk(null);
+		return failOnInvoiceLookupError ? resultFail('Could not resolve Stripe subscription for charge') : resultOk(null);
 	}
 };
 
@@ -762,12 +821,8 @@ const toCheckoutSessionCreateParams = (input: StripeCheckoutCreateInput): Stripe
 				},
 			},
 		],
-		...(input.uiMode
-			? {
-					redirect_on_completion: input.returnUrl ? 'if_required' : 'never',
-					...(input.returnUrl ? { return_url: input.returnUrl } : {}),
-				}
-			: {}),
+		...(input.uiMode === 'embedded_page' ? { redirect_on_completion: input.returnUrl ? 'if_required' : 'never' } : {}),
+		...(input.uiMode && input.returnUrl ? { return_url: input.returnUrl } : {}),
 		...(input.successUrl ? { success_url: input.successUrl } : {}),
 		locale: 'auto',
 		...(metadata ? { metadata } : {}),
@@ -775,6 +830,12 @@ const toCheckoutSessionCreateParams = (input: StripeCheckoutCreateInput): Stripe
 			? { subscription_data: { metadata: subscriptionMetadata } }
 			: {}),
 	};
+};
+
+const pickCheckoutSessionId = (sessions: StripeApiCheckoutSession[]): string | null => {
+	const session = sessions.find(({ status }) => status === 'complete') ?? sessions[0];
+
+	return session?.id ?? null;
 };
 
 const toBillingPortalLocale = (locale: string | null): BillingPortalLocale => {

@@ -7,14 +7,19 @@ type SendgridTemplate = {
 };
 
 export type SendgridMailInput = {
-	to: string | string[];
+	to: string;
 	from: string;
+	fromName?: string;
 	subject: string;
 	text: string;
+	html?: string;
 	template?: SendgridTemplate;
+	categories: string[];
+	customArgs: Record<string, string>;
+	unsubscribeGroupId?: number;
 };
 
-export const sendSendgridEmail = async (input: SendgridMailInput): Promise<Result<void>> => {
+export const sendSendgridEmail = async (input: SendgridMailInput): Promise<Result<{ messageId: string | null }>> => {
 	const apiKey = process.env.SENDGRID_API_KEY?.trim();
 	if (!apiKey) {
 		return resultFail('SendGrid is not configured');
@@ -22,26 +27,43 @@ export const sendSendgridEmail = async (input: SendgridMailInput): Promise<Resul
 
 	try {
 		sgMail.setApiKey(apiKey);
-		await sgMail.send(
+		const from = input.fromName ? { email: input.from, name: input.fromName } : input.from;
+		const tracking = {
+			categories: input.categories,
+			customArgs: input.customArgs,
+			...(input.unsubscribeGroupId ? { asm: { groupId: input.unsubscribeGroupId } } : {}),
+		};
+		const [response] = await sgMail.send(
 			input.template
 				? {
 						to: input.to,
-						from: input.from,
+						from,
 						templateId: input.template.id,
 						dynamicTemplateData: input.template.data,
+						...tracking,
 					}
 				: {
 						to: input.to,
-						from: input.from,
+						from,
 						subject: input.subject,
 						text: input.text,
+						...(input.html ? { html: input.html } : {}),
+						...tracking,
 					},
 		);
 
-		return resultOk(undefined);
+		return resultOk({ messageId: readMessageId(response?.headers) });
 	} catch (error) {
 		console.error('Could not send SendGrid email', { error });
 
 		return resultFail('Could not send email');
 	}
+};
+
+const readMessageId = (headers: unknown): string | null => {
+	if (typeof headers !== 'object' || headers === null || !('x-message-id' in headers)) {
+		return null;
+	}
+
+	return typeof headers['x-message-id'] === 'string' ? headers['x-message-id'] : null;
 };

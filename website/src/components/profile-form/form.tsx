@@ -4,7 +4,7 @@ import { ContributorReferralSource, Gender } from '@/generated/prisma/enums';
 import { mainWebsiteLanguages } from '@/lib/i18n/utils';
 import { COUNTRY_OPTIONS } from '@/lib/types/country';
 import { ContributorSession } from '@/modules/contributors/contributor.types';
-import { getFocusOptionsAction } from '@/modules/focuses/focus.actions';
+import { type FocusOption } from '@/modules/focuses/focus.types';
 import type { LocalPartnerSession } from '@/modules/local-partners/local-partner.types';
 import type { UserSession } from '@/modules/users/user.types';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -12,7 +12,7 @@ import { Button } from '@socialincome/design-system/actions/button/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@socialincome/design-system/forms/form/form';
 import { Input } from '@socialincome/design-system/forms/input/input';
 import { Label } from '@socialincome/design-system/forms/label/label';
-import { MultiSelect, MultiSelectOption } from '@socialincome/design-system/forms/multi-select/multi-select';
+import { MultiSelect } from '@socialincome/design-system/forms/multi-select/multi-select';
 import {
 	Select,
 	SelectContent,
@@ -21,11 +21,11 @@ import {
 	SelectValue,
 } from '@socialincome/design-system/forms/select/select';
 import { Switch } from '@socialincome/design-system/forms/switch/switch';
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { buildDefaultValues } from './defaults';
-import { ProfileFormInput, ProfileFormOutput, profileFormSchema } from './schemas';
+import { createProfileFormSchema, ProfileFormInput, ProfileFormOutput } from './schemas';
 import { submitProfileForm } from './submit';
 import { ProfileFormTranslations } from './translated-form';
 
@@ -33,11 +33,19 @@ type Props = {
 	session: ContributorSession | LocalPartnerSession | UserSession;
 	translations: ProfileFormTranslations;
 	isNewsletterSubscribed?: boolean;
+	focusOptions?: FocusOption[];
 };
 
-export const ProfileForm = ({ session, translations, isNewsletterSubscribed = false }: Props) => {
+export const ProfileForm = ({ session, translations, isNewsletterSubscribed = false, focusOptions = [] }: Props) => {
 	const [errorMessage, setErrorMessage] = useState('');
-	const [focusOptions, setFocusOptions] = useState<MultiSelectOption[]>([]);
+	const profileFormSchema = useMemo(
+		() =>
+			createProfileFormSchema({
+				required: translations.required,
+				invalidEmail: translations.invalidEmail,
+			}),
+		[translations.invalidEmail, translations.required],
+	);
 
 	const form = useForm<ProfileFormInput, unknown, ProfileFormOutput>({
 		resolver: zodResolver(profileFormSchema),
@@ -62,16 +70,6 @@ export const ProfileForm = ({ session, translations, isNewsletterSubscribed = fa
 		toast.success(translations.userUpdatedToast);
 		form.reset(values);
 	};
-
-	useEffect(() => {
-		void (async () => {
-			const result = await getFocusOptionsAction();
-			if (!result.success) {
-				return;
-			}
-			setFocusOptions(result.data.map((focus) => ({ value: focus.id, label: focus.name })));
-		})();
-	}, []);
 
 	return (
 		<Form {...form}>
@@ -101,7 +99,7 @@ export const ProfileForm = ({ session, translations, isNewsletterSubscribed = fa
 								<FormItem>
 									<FormLabel>{translations.focuses}</FormLabel>
 									<MultiSelect
-										options={focusOptions}
+										options={focusOptions.map((focus) => ({ value: focus.id, label: focus.name }))}
 										defaultValue={field.value ?? []}
 										onValueChange={(v) => field.onChange(v)}
 										disabled

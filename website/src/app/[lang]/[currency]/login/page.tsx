@@ -1,5 +1,5 @@
 import type { DefaultPageProps } from '@/app/[lang]/[currency]';
-import { getWebsiteBasePath, toWebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
+import { getWebsiteBasePath, toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
 import { getMetadata } from '@/lib/utils/metadata';
 import { getRedirectPathAfterLoginAction } from '@/modules/auth/auth.actions';
 import { getCurrentSessions } from '@/modules/auth/session.service';
@@ -9,7 +9,7 @@ import { LoginPageContent } from './login-page-content';
 export const generateMetadata = async ({ params }: DefaultPageProps) => {
 	const { lang } = await params;
 
-	return getMetadata(lang as WebsiteLanguage, 'website-login');
+	return getMetadata(toWebsiteLanguage(lang), 'website-login', { robots: { index: false, follow: false } });
 };
 
 const LoginPage = async ({ params, searchParams }: DefaultPageProps) => {

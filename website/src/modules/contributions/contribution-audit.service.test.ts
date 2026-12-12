@@ -1,4 +1,11 @@
-import { ContributionStatus, Currency, PaymentEventType, ProgramPermission, UserRole } from '@/generated/prisma/enums';
+import {
+	ContributionSourceType,
+	ContributionStatus,
+	Currency,
+	PaymentEventType,
+	ProgramPermission,
+	UserRole,
+} from '@/generated/prisma/enums';
 
 const mockWriteRepository = {
 	createContribution: jest.fn(),
@@ -9,6 +16,7 @@ const mockWriteRepository = {
 	updateContributionFromBankTransfer: jest.fn(),
 };
 const mockFindPaymentEventByTransactionId = jest.fn();
+const mockIsEditableContributor = jest.fn();
 
 jest.mock('./contribution.repository.write', () => mockWriteRepository);
 jest.mock('./contribution.repository.read', () => ({
@@ -18,6 +26,7 @@ jest.mock('./contribution.repository.read', () => ({
 }));
 jest.mock('@/modules/contributors/contributor.service', () => ({
 	findContributorById: () => Promise.resolve({ success: true, data: { id: 'contributor-1' } }),
+	isEditableContributor: mockIsEditableContributor,
 }));
 jest.mock('@/modules/program-access/program-access.service', () => ({
 	getAccessiblePrograms: () =>
@@ -65,6 +74,7 @@ const contribution = {
 	amountChf: 50,
 	feesChf: 1,
 	status: ContributionStatus.succeeded,
+	sourceType: ContributionSourceType.individual,
 	contributorId: 'contributor-1',
 	campaignId: 'campaign-1',
 };
@@ -83,6 +93,9 @@ describe('contribution write attribution', () => {
 		jest.clearAllMocks();
 		Object.values(mockWriteRepository).forEach((write) => write.mockResolvedValue(record));
 		mockFindPaymentEventByTransactionId.mockResolvedValue(null);
+		mockIsEditableContributor.mockImplementation((_userId: string, contributorId: string) =>
+			Promise.resolve({ success: true, data: contributorId === 'contributor-1' }),
+		);
 	});
 
 	test('attributes portal writes to the session', async () => {
@@ -94,6 +107,18 @@ describe('contribution write attribution', () => {
 			...contribution,
 			id: 'contribution-1',
 		});
+	});
+
+	test('rejects portal writes for a contributor the operator cannot edit', async () => {
+		const otherContributor = { ...contribution, contributorId: 'contributor-2' };
+
+		expect(await createContribution(operator, otherContributor)).toEqual({ success: false, error: 'Permission denied' });
+		expect(await updateContribution(operator, { ...otherContributor, id: 'contribution-1' })).toEqual({
+			success: false,
+			error: 'Permission denied',
+		});
+		expect(mockWriteRepository.createContribution).not.toHaveBeenCalled();
+		expect(mockWriteRepository.updateContribution).not.toHaveBeenCalled();
 	});
 
 	test('creates or updates the contribution of a Stripe payment event', async () => {
@@ -111,6 +136,41 @@ describe('contribution write attribution', () => {
 			data,
 			paymentEvent,
 		);
+	});
+
+	test('reports a payment event stored by a parallel Stripe event instead of overwriting it', async () => {
+		const paymentEvent = { type: PaymentEventType.stripe, transactionId: 'ch_1' };
+		const data = { ...contribution, createdAt: record.createdAt };
+		mockWriteRepository.createContributionFromStripe.mockRejectedValueOnce(
+			Object.assign(new Error('Unique constraint failed'), { code: 'P2002', meta: { modelName: 'PaymentEvent' } }),
+		);
+		mockFindPaymentEventByTransactionId.mockResolvedValueOnce(null);
+
+		const result = await upsertFromStripeEvent(webhook, data, paymentEvent);
+
+		expect(result).toEqual({ success: false, error: 'Stripe payment event already exists', status: 409 });
+		expect(mockWriteRepository.updateContributionFromStripe).not.toHaveBeenCalled();
+	});
+
+	test('fails on other unique constraint violations', async () => {
+		mockWriteRepository.createContributionFromStripe.mockRejectedValueOnce(
+			Object.assign(new Error('Unique constraint failed'), { code: 'P2002', meta: { modelName: 'Contribution' } }),
+		);
+		mockFindPaymentEventByTransactionId.mockResolvedValueOnce(null);
+		const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+		const result = await upsertFromStripeEvent(
+			webhook,
+			{ ...contribution, createdAt: record.createdAt },
+			{ type: PaymentEventType.stripe, transactionId: 'ch_1' },
+		);
+
+		expect(result).toEqual({
+			success: false,
+			error: 'Could not create or update contribution from Stripe event',
+			status: undefined,
+		});
+		consoleError.mockRestore();
 	});
 
 	test('only updates pending bank transfer contributions', async () => {

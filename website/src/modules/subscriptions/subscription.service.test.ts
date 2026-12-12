@@ -11,10 +11,12 @@ import { getContributorContributionSummary } from '@/modules/contributions/contr
 import { getContributorFilterOption } from '@/modules/contributors/contributor.service';
 import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
 import { getSubscriptionStripeDetails } from '@/modules/stripe-payments/stripe-payment.service';
+import { Decimal } from '@prisma/client/runtime/client';
 import * as subscriptionRepository from './subscription.repository.read';
 import * as subscriptionWriteRepository from './subscription.repository.write';
 import {
 	cancelBankTransfer,
+	getBankStandingOrderCampaignId,
 	getDashboardView,
 	getPaginatedTableView,
 	syncStripeSubscription,
@@ -87,13 +89,9 @@ const website = {
 	source: 'website' as const,
 };
 
-const mockGetContributorContributionSummary = getContributorContributionSummary as jest.MockedFunction<
-	typeof getContributorContributionSummary
->;
-const mockGetSubscriptionStripeDetails = getSubscriptionStripeDetails as jest.MockedFunction<
-	typeof getSubscriptionStripeDetails
->;
-const mockGetAccessiblePrograms = getAccessiblePrograms as jest.MockedFunction<typeof getAccessiblePrograms>;
+const mockGetContributorContributionSummary = jest.mocked(getContributorContributionSummary);
+const mockGetSubscriptionStripeDetails = jest.mocked(getSubscriptionStripeDetails);
+const mockGetAccessiblePrograms = jest.mocked(getAccessiblePrograms);
 const mockGetContributorFilterOption = jest.mocked(getContributorFilterOption);
 const mockGetCampaignFilterOption = jest.mocked(getCampaignFilterOption);
 
@@ -112,7 +110,7 @@ const setupDashboard = ({
 }: {
 	subscriptions?: {
 		id: string;
-		amount: unknown;
+		amount: Decimal;
 		currency: 'CHF' | 'EUR' | 'USD';
 		createdAt: Date;
 		coverTransactionCosts?: boolean;
@@ -129,7 +127,7 @@ const setupDashboard = ({
 			coverTransactionCosts: false,
 			contributor: { paymentReferenceId: null },
 			...subscription,
-		})) as never,
+		})),
 	);
 	mockGetContributorContributionSummary.mockResolvedValue({
 		success: true,
@@ -148,7 +146,7 @@ describe('getDashboardView', () => {
 			subscriptions: [
 				{
 					id: 'sub-bank-missing-ref',
-					amount: 50,
+					amount: new Decimal(50),
 					currency: 'CHF',
 					createdAt: new Date('2024-11-01T00:00:00.000Z'),
 					paymentMethod: SubscriptionPaymentMethod.bank_transfer,
@@ -167,7 +165,7 @@ describe('getDashboardView', () => {
 			subscriptions: [
 				{
 					id: 'sub-bank-usd',
-					amount: 50,
+					amount: new Decimal(50),
 					currency: 'USD',
 					createdAt: new Date('2024-11-01T00:00:00.000Z'),
 					paymentMethod: SubscriptionPaymentMethod.bank_transfer,
@@ -188,7 +186,7 @@ describe('getDashboardView', () => {
 			subscriptions: [
 				{
 					id: 'sub-1',
-					amount: 20,
+					amount: new Decimal(20),
 					currency: 'CHF',
 					createdAt: new Date('2024-11-01T00:00:00.000Z'),
 					paymentMethod: SubscriptionPaymentMethod.bank_transfer,
@@ -196,7 +194,7 @@ describe('getDashboardView', () => {
 				},
 				{
 					id: 'sub-2',
-					amount: 30,
+					amount: new Decimal(30),
 					currency: 'EUR',
 					createdAt: new Date('2025-01-15T00:00:00.000Z'),
 					paymentMethod: SubscriptionPaymentMethod.stripe,
@@ -217,7 +215,7 @@ describe('getDashboardView', () => {
 			subscriptions: [
 				{
 					id: 'sub-stripe',
-					amount: 30,
+					amount: new Decimal(30),
 					currency: 'CHF',
 					createdAt: new Date('2024-09-01T10:00:00.000Z'),
 					paymentMethod: SubscriptionPaymentMethod.stripe,
@@ -244,7 +242,7 @@ describe('getDashboardView', () => {
 			subscriptions: [
 				{
 					id: 'sub-stripe',
-					amount: 30,
+					amount: new Decimal(30),
 					currency: 'CHF',
 					createdAt: new Date('2024-09-01T10:00:00.000Z'),
 					paymentMethod: SubscriptionPaymentMethod.stripe,
@@ -265,7 +263,7 @@ describe('getDashboardView', () => {
 			subscriptions: [
 				{
 					id: 'sub-stripe',
-					amount: 30,
+					amount: new Decimal(30),
 					currency: 'CHF',
 					createdAt: new Date('2024-09-01T10:00:00.000Z'),
 					paymentMethod: SubscriptionPaymentMethod.stripe,
@@ -298,7 +296,7 @@ const setupPortal = ({
 	subscriptions?: {
 		id: string;
 		createdAt: Date;
-		amount: unknown;
+		amount: Decimal;
 		currency: 'CHF' | 'EUR' | 'USD';
 		status: 'active' | 'ended';
 		cancellationReason: 'financial_situation_changed' | 'prefer_one_time' | null;
@@ -310,7 +308,7 @@ const setupPortal = ({
 	totalCount?: number;
 } = {}) => {
 	mockFindSubscriptionTableSource.mockResolvedValue({
-		subscriptions: subscriptions as never,
+		subscriptions,
 		totalCount: totalCount ?? subscriptions.length,
 	});
 	mockGetAccessiblePrograms.mockResolvedValue(
@@ -321,7 +319,7 @@ const setupPortal = ({
 const stripeTableSubscription = {
 	id: 'sub-stripe',
 	createdAt: new Date('2024-09-01T10:00:00.000Z'),
-	amount: 1200,
+	amount: new Decimal(1200),
 	currency: 'CHF' as const,
 	status: 'active' as const,
 	cancellationReason: null,
@@ -448,7 +446,7 @@ describe('getPaginatedTableView', () => {
 		const bankSubscription = {
 			id: 'sub-bank',
 			createdAt: new Date('2024-10-15T10:00:00.000Z'),
-			amount: 80,
+			amount: new Decimal(80),
 			currency: 'CHF' as const,
 			status: 'ended' as const,
 			cancellationReason: 'prefer_one_time' as const,
@@ -568,6 +566,7 @@ describe('upsertFromBankStandingOrder', () => {
 		mockFindBankStandingOrderByReference.mockResolvedValue({
 			id: 'sub-a',
 			contributorId: 'contributor-a',
+			campaignId: 'campaign-id',
 		});
 
 		const result = await upsertFromBankStandingOrder(website, standingOrderInput);
@@ -580,22 +579,37 @@ describe('upsertFromBankStandingOrder', () => {
 		mockFindBankStandingOrderByReference.mockResolvedValue({
 			id: 'sub-b',
 			contributorId: 'contributor-b',
+			campaignId: 'campaign-id',
 		});
-		mockUpdateBankStandingOrder.mockResolvedValue({ id: 'sub-b' } as never);
+		const updated = {
+			id: 'sub-b',
+			status: SubscriptionStatus.active,
+			campaignId: 'campaign-1',
+			stripeSubscriptionId: null,
+			bankStandingOrderReference: '1731700000',
+		};
+		mockUpdateBankStandingOrder.mockResolvedValue(updated);
 
 		const result = await upsertFromBankStandingOrder(website, standingOrderInput);
 
-		expect(result).toEqual({ success: true, data: { id: 'sub-b' } });
+		expect(result).toEqual({ success: true, data: updated });
 		expect(mockUpdateBankStandingOrder).toHaveBeenCalledWith(website, 'sub-b', standingOrderInput);
 	});
 
 	it('creates a standing order when the reference is unused', async () => {
 		mockFindBankStandingOrderByReference.mockResolvedValue(null);
-		mockCreateBankStandingOrder.mockResolvedValue({ id: 'sub-new' } as never);
+		const created = {
+			id: 'sub-new',
+			status: SubscriptionStatus.active,
+			campaignId: 'campaign-1',
+			stripeSubscriptionId: null,
+			bankStandingOrderReference: '1731700000',
+		};
+		mockCreateBankStandingOrder.mockResolvedValue(created);
 
 		const result = await upsertFromBankStandingOrder(website, standingOrderInput);
 
-		expect(result).toEqual({ success: true, data: { id: 'sub-new' } });
+		expect(result).toEqual({ success: true, data: created });
 		expect(mockCreateBankStandingOrder).toHaveBeenCalledWith(website, standingOrderInput);
 	});
 });
@@ -629,5 +643,21 @@ describe('syncStripeSubscription', () => {
 
 		expect(subscriptionWriteRepository.createStripeSubscription).toHaveBeenCalledWith(webhook, input);
 		expect(subscriptionWriteRepository.updateStripeSubscription).toHaveBeenCalledWith(webhook, 'sub-1', input);
+	});
+});
+
+describe('getBankStandingOrderCampaignId', () => {
+	it('returns the campaign of the standing order of the paying contributor only', async () => {
+		mockFindBankStandingOrderByReference.mockResolvedValue({
+			id: 'sub-1',
+			contributorId: 'contributor-1',
+			campaignId: 'campaign-1',
+		});
+
+		expect(await getBankStandingOrderCampaignId('1731700000', 'contributor-1')).toEqual({
+			success: true,
+			data: 'campaign-1',
+		});
+		expect(await getBankStandingOrderCampaignId('1731700000', 'contributor-2')).toEqual({ success: true, data: undefined });
 	});
 });

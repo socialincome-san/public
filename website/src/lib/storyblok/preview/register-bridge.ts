@@ -1,8 +1,26 @@
-import type { ISbStoryData } from '@storyblok/js';
+import {
+	COUNTRY_RELATIONS,
+	FOCUS_RELATIONS,
+	LOCAL_PARTNER_RELATIONS,
+	STANDARD_ARTICLE_RELATIONS,
+	STANDARD_STORY_RELATIONS,
+} from '@/lib/storyblok/storyblok-relations';
 
 type RegisterBridgeParams = {
-	onInput: (story: ISbStoryData) => void;
+	onInput: (story: unknown) => void;
 };
+
+// Without these the editor sends every relation as a bare uuid on each keystroke, and pages that expect resolved
+// stories (article authors, tags, …) break.
+const PREVIEW_RELATIONS = [
+	...new Set([
+		...STANDARD_ARTICLE_RELATIONS,
+		...STANDARD_STORY_RELATIONS,
+		...COUNTRY_RELATIONS,
+		...FOCUS_RELATIONS,
+		...LOCAL_PARTNER_RELATIONS,
+	]),
+];
 
 export const registerStoryblokBridge = ({ onInput }: RegisterBridgeParams) => {
 	const isServer = typeof window === 'undefined';
@@ -13,12 +31,12 @@ export const registerStoryblokBridge = ({ onInput }: RegisterBridgeParams) => {
 	}
 
 	window.storyblokRegisterEvent(() => {
-		const sbBridge = new window.StoryblokBridge();
+		const sbBridge = new window.StoryblokBridge({ resolveRelations: PREVIEW_RELATIONS });
 		sbBridge.on(['input'], (event) => {
 			if (!event?.story) {
 				return;
 			}
-			onInput(event.story as ISbStoryData);
+			onInput(event.story);
 		});
 	});
 };

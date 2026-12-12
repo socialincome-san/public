@@ -13,6 +13,7 @@ import {
 	type JournalPageRequest,
 	type JournalPerson,
 	type JournalPersonPageData,
+	type JournalPersonPageRequest,
 } from './journal.types';
 
 export const getJournalOverviewPageData = async (
@@ -31,7 +32,16 @@ export const getJournalArticlePageData = async (request: JournalPageRequest): Pr
 	return cacheResult(service.getJournalArticlePageData(request));
 };
 
-export const getJournalPersonPageData = async (request: JournalPageRequest): Promise<Result<JournalPersonPageData>> => {
+export const getJournalAuthorArticleCounts = async (authorIds: string[]): Promise<Result<Record<string, number>>> => {
+	'use cache';
+	cacheTag(JOURNAL_CACHE_TAG);
+
+	return cacheResult(service.getJournalAuthorArticleCounts(authorIds));
+};
+
+export const getJournalPersonPageData = async (
+	request: JournalPersonPageRequest,
+): Promise<Result<JournalPersonPageData>> => {
 	'use cache';
 	cacheTag(JOURNAL_CACHE_TAG);
 
@@ -74,4 +84,24 @@ export const getJournalArticlesByUuids = async (
 	cacheTag(JOURNAL_CACHE_TAG);
 
 	return cacheResult(service.getJournalArticlesByUuids(language, articleUuids));
+};
+
+export const getJournalArticlesByTag = async (
+	language: string,
+	tagUuid: string,
+): Promise<Result<ISbStoryData<JournalArticle>[]>> => {
+	'use cache';
+	cacheTag(JOURNAL_CACHE_TAG);
+
+	return cacheResult(service.getJournalArticlesByTag(language, tagUuid));
+};
+
+export const getJournalArticlesByArticleType = async (
+	language: string,
+	articleTypeUuid: string,
+): Promise<Result<ISbStoryData<JournalArticle>[]>> => {
+	'use cache';
+	cacheTag(JOURNAL_CACHE_TAG);
+
+	return cacheResult(service.getJournalArticlesByArticleType(language, articleTypeUuid));
 };

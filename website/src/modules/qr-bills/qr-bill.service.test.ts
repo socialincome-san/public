@@ -34,10 +34,13 @@ jest.mock('@/modules/campaigns/campaign.service', () => ({
 	getFallbackCampaign: mockGetFallbackCampaign,
 }));
 
+const mockIsPaymentTransactionIdUsedByOtherContributor = jest.fn();
+
 jest.mock('@/modules/contributions/contribution.service', () => ({
 	upsertFromBankTransfer: mockUpsertFromBankTransfer,
 	getContributorContributionSummary: mockGetContributorContributionSummary,
 	isPaymentTransactionIdTaken: jest.fn().mockResolvedValue({ success: true, data: false }),
+	isPaymentTransactionIdUsedByOtherContributor: mockIsPaymentTransactionIdUsedByOtherContributor,
 }));
 
 jest.mock('@/modules/contributors/contributor.service', () => ({
@@ -134,6 +137,7 @@ describe('QR bill service', () => {
 			data: { totalAmountChf: 0, count: 0, firstContributionAt: null },
 		});
 		mockGenerateQrBillPdf.mockResolvedValue({ success: true, data: Buffer.from('pdf') });
+		mockIsPaymentTransactionIdUsedByOtherContributor.mockResolvedValue({ success: true, data: false });
 	});
 
 	test('derives the PDF amount from validated wizard context', async () => {
@@ -236,6 +240,7 @@ describe('QR bill service', () => {
 		mockGetOrCreateReferenceIdByEmail.mockResolvedValue({
 			success: false,
 			error: 'An account already exists for this email. Please sign in.',
+			status: 409,
 		});
 
 		const result = await createWizardQrBill({
@@ -252,6 +257,7 @@ describe('QR bill service', () => {
 		expect(result).toEqual({
 			success: false,
 			error: 'An account already exists for this email. Please sign in.',
+			status: 409,
 		});
 		expect(mockGetOrCreateContributorByReferenceId).not.toHaveBeenCalled();
 	});
@@ -339,5 +345,27 @@ describe('QR bill service', () => {
 				contributorId: 'contributor-new',
 			}),
 		);
+	});
+	test('refuses a contribution reference that belongs to another donor', async () => {
+		mockGetOrCreateContributorByReferenceId.mockResolvedValue({ success: true, data: freshWizardContributor });
+		mockIsPaymentTransactionIdUsedByOtherContributor.mockResolvedValue({ success: true, data: true });
+
+		const result = await createPendingContributionFromWizard({
+			wizardContext: wizardContext(),
+			contributionReferenceId: '1731700000',
+			userData: {
+				email: 'donor@example.com',
+				firstName: 'New',
+				lastName: 'Donor',
+				language: 'en',
+				paymentReferenceId: '1735689600000',
+			},
+			currency: 'CHF',
+		});
+
+		expect(result).toEqual({ success: false, error: 'Contribution reference is already in use' });
+		expect(mockIsPaymentTransactionIdUsedByOtherContributor).toHaveBeenCalledWith('1731700000', 'contributor-new');
+		expect(mockUpsertFromBankStandingOrder).not.toHaveBeenCalled();
+		expect(mockUpsertFromBankTransfer).not.toHaveBeenCalled();
 	});
 });

@@ -17,16 +17,25 @@ export const updateRecipient = async (
 	input: UpdateRecipientInput,
 	context: RecipientUpdatePersistenceContext,
 ) =>
-	auditedWrite({ entity: recipientEntity, context: audit, action: 'update', entityId: input.id }, async (transaction) => {
-		const relations = await findRelationIds(transaction, input.id);
-		const recipient = await transaction.recipient.update({
-			where: { id: input.id },
-			data: buildRecipientUpdateData(input, context),
-		});
-		await deleteOrphanedRelations(transaction, relations);
+	auditedWrite(
+		{
+			entity: recipientEntity,
+			context: audit,
+			action: 'update',
+			entityId: input.id,
+			isolationLevel: input.interrupted ? 'Serializable' : undefined,
+		},
+		async (transaction) => {
+			const relations = await findRelationIds(transaction, input.id);
+			const recipient = await transaction.recipient.update({
+				where: { id: input.id },
+				data: buildRecipientUpdateData(input, context),
+			});
+			await deleteOrphanedRelations(transaction, relations);
 
-		return recipient;
-	});
+			return recipient;
+		},
+	);
 
 export const updateRecipientSelf = async (
 	audit: AuditContext,
@@ -91,6 +100,8 @@ const recipientAuditSnapshotSelect = {
 	startDate: true,
 	suspendedAt: true,
 	suspensionReason: true,
+	interruptedAt: true,
+	interruptionComment: true,
 	successorName: true,
 	termsAccepted: true,
 	contact: {
@@ -166,6 +177,7 @@ type RecipientUpdatePersistenceContext = {
 	paymentInformationId: string | undefined;
 	paymentPhoneId: string | undefined;
 	paymentPhoneNumber: string | undefined;
+	interruptedAt: Date | null;
 };
 
 const buildRecipientCreateData = (input: CreateRecipientInput): Prisma.RecipientCreateInput => {
@@ -177,6 +189,8 @@ const buildRecipientCreateData = (input: CreateRecipientInput): Prisma.Recipient
 		startDate: input.startDate ?? null,
 		suspendedAt: input.suspendedAt ?? null,
 		suspensionReason: input.suspensionReason ?? null,
+		interruptedAt: input.interrupted ? new Date() : null,
+		interruptionComment: input.interrupted ? (input.interruptionComment ?? null) : null,
 		successorName: input.successorName ?? null,
 		termsAccepted: input.termsAccepted ?? false,
 		program: { connect: { id: input.programId } },
@@ -233,6 +247,8 @@ const buildRecipientUpdateData = (
 		startDate: input.startDate ?? null,
 		suspendedAt: input.suspendedAt ?? null,
 		suspensionReason: input.suspensionReason ?? null,
+		interruptedAt: input.interrupted ? (context.interruptedAt ?? new Date()) : null,
+		interruptionComment: input.interrupted ? (input.interruptionComment ?? null) : null,
 		successorName: input.successorName ?? null,
 		termsAccepted: input.termsAccepted ?? false,
 		program: input.programId ? { connect: { id: input.programId } } : undefined,

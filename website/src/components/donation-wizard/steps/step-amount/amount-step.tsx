@@ -13,7 +13,11 @@ export const AmountStep = ({ state, send }: DonationWizardStepProps) => {
 			values={selectStep1FormView(state.context)}
 			actions={createStep1Actions(send)}
 			showTitle={false}
-			onSubmit={() => send({ type: 'SUBMIT' })}
+			showCadenceLink={false}
+			onSubmit={(cadence) => {
+				send({ type: 'SET_CADENCE', value: cadence });
+				send({ type: 'SUBMIT' });
+			}}
 		/>
 	);
 };

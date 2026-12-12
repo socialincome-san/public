@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
 	Accordion,
@@ -9,7 +7,7 @@ import {
 } from '@socialincome/design-system/data-display/accordion/accordion';
 import { Combobox } from '@socialincome/design-system/forms/combo-box/combo-box';
 import { DatePicker } from '@socialincome/design-system/forms/date-picker/date-picker';
-import { Form, FormControl, FormField, FormItem, FormMessage } from '@socialincome/design-system/forms/form/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@socialincome/design-system/forms/form/form';
 import { Input } from '@socialincome/design-system/forms/input/input';
 import { Label } from '@socialincome/design-system/forms/label/label';
 import { MultiSelect } from '@socialincome/design-system/forms/multi-select/multi-select';
@@ -22,20 +20,24 @@ import {
 } from '@socialincome/design-system/forms/select/select';
 import { Switch } from '@socialincome/design-system/forms/switch/switch';
 import { Loader2 } from 'lucide-react';
-import { FC, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm, UseFormReturn } from 'react-hook-form';
-import z, { ZodObject, ZodTypeAny } from 'zod';
+import z, { type ZodObject } from 'zod';
 import { FormActions, type ExtraAction } from './form-actions';
+import { cloneFormSchema } from './helper';
 
-export type FormField = {
+type FormZodObject = ZodObject<Record<string, z.core.$ZodType>>;
+
+// value holds what zodSchema outputs, because a submitted form writes the parsed values back into it
+export type FormField<T = unknown> = {
 	label: string;
 	placeholder?: string;
-	zodSchema?: ZodTypeAny;
-	value?: any;
+	zodSchema?: z.ZodType<T>;
+	value?: T;
 	useCombobox?: boolean;
 	disabled?: boolean;
 	options?: { id: string; label: string }[];
-	onChange?: (value: any, form: UseFormReturn) => void;
+	onChange?: (value: unknown, form: UseFormReturn) => void;
 };
 
 export type FormSchema = {
@@ -44,126 +46,141 @@ export type FormSchema = {
 };
 
 // recursively build Zod Schema from Form Schema
-const buildZodSchema = (schemaDef: FormSchema): ZodObject<any> => {
-	const result: Record<string, ZodTypeAny> = {};
+const buildZodSchema = (schemaDef: FormSchema): FormZodObject => {
+	const result: Record<string, z.core.$ZodType> = {};
 
 	for (const key in schemaDef.fields) {
 		const value = schemaDef.fields[key];
 
-		if (isFormField(value) && value.zodSchema) {
-			result[key] = value.zodSchema;
+		if (!isFormField(value)) {
+			result[key] = buildZodSchema(value);
 		} else {
-			// nested object
-			result[key] = buildZodSchema(value as FormSchema);
+			// a field without a schema counts as an empty nested object
+			result[key] = value.zodSchema ?? z.object({});
 		}
 	}
 
 	return z.object(result);
 };
 
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+
 // Typeguard
 const isFormField = (obj: unknown): obj is FormField => {
 	return obj !== null && typeof obj === 'object' && !('fields' in obj);
 };
 
-// get first level or nested def object from Zod Schema
-const getDef = (key: string, zodSchema: z.ZodObject<any>, parentKey?: string) => {
-	const zodShape = zodSchema.shape as Record<string, { _def?: unknown }>;
-	if (!parentKey) {
-		return zodShape[String(key)]?._def;
-	}
-	const nestedShapeFactory = (zodShape[parentKey]?._def as { shape?: unknown })?.shape as
-		(() => Record<string, { _def?: unknown }>) | undefined;
-	const nestedShape = nestedShapeFactory ? nestedShapeFactory() : undefined;
-
-	return nestedShape?.[String(key)]?._def;
-};
-
-const getTypeName = (def: unknown): string | undefined => {
-	if (!def || typeof def !== 'object') {
-		return undefined;
-	}
-	const maybeTypeName = (def as { typeName?: unknown }).typeName;
-
-	return typeof maybeTypeName === 'string' ? maybeTypeName : undefined;
-};
-
-// get Zod Type by Form Schema key
-const getType = (key: string, zodSchema: z.ZodObject<any>, parentKey?: string): string => {
-	const def = getDef(key, zodSchema, parentKey);
-	const unwrappedDef = unwrapOptional(def);
-	const type = getTypeName(unwrappedDef) ?? 'ZodUnknown';
-	if (type === 'ZodEffects') {
-		return (
-			getTypeName(
-				(unwrappedDef as { innerType?: { _def?: { schema?: { _def?: unknown } } } }).innerType?._def?.schema?._def,
-			) ?? type
-		);
-	}
-	if (type === 'ZodUnion') {
-		const unionOptionType = getTypeName((unwrappedDef as { options?: { _def?: unknown }[] }).options?.[0]?._def);
-
-		return unionOptionType ?? type;
-	}
-	if (type === 'ZodNativeEnum') {
-		return 'ZodEnum';
-	}
-
-	return type;
-};
-
-const isOptional = (key: string, zodSchema: z.ZodObject<any>, parentOption?: string) => {
-	let def: unknown = getDef(key, zodSchema, parentOption);
-	while (def && typeof def === 'object') {
-		const type = getTypeName(def);
-		if (type === 'ZodOptional' || type === 'ZodNullable') {
-			return true;
-		}
-		if (type !== 'ZodDefault') {
-			break;
-		}
-		def = (def as { innerType?: { _def?: unknown } }).innerType?._def;
-	}
-
-	return false;
-};
-
-const unwrapOptional = (def: unknown) => {
-	let current = def;
-	while (current && typeof current === 'object') {
-		const type = getTypeName(current);
-		if (type === 'ZodOptional' || type === 'ZodNullable' || type === 'ZodDefault') {
-			current = (current as { innerType?: { _def?: unknown } }).innerType?._def;
-			continue;
-		}
-		break;
+const unwrapOptional = (schema: z.core.$ZodType | undefined): z.core.$ZodType | undefined => {
+	let current = schema;
+	while (current instanceof z.ZodOptional || current instanceof z.ZodNullable || current instanceof z.ZodDefault) {
+		current = current.unwrap();
 	}
 
 	return current;
 };
 
-const getEnumArrayValues = (key: string, zodSchema: z.ZodObject<any>, parentOption?: string): Record<string, string> => {
-	let def: unknown = getDef(key, zodSchema, parentOption);
-	def = unwrapOptional(def);
+// transforms and preprocessing are pipes in Zod 4, the schema being edited is the non-transform side
+const unwrapPipe = (schema: z.core.$ZodType | undefined): z.core.$ZodType | undefined => {
+	let current = unwrapOptional(schema);
+	while (current instanceof z.ZodPipe) {
+		current = unwrapOptional(current.in instanceof z.ZodTransform ? current.out : current.in);
+	}
 
-	if (getTypeName(def) !== 'ZodArray') {
+	return current;
+};
+
+// get first level or nested schema from Zod Schema
+const getFieldSchema = (key: string, zodSchema: FormZodObject, parentKey?: string): z.core.$ZodType | undefined => {
+	if (!parentKey) {
+		return zodSchema.shape[key];
+	}
+	const parent = zodSchema.shape[parentKey];
+
+	return parent instanceof z.ZodObject ? (parent.shape as Record<string, z.core.$ZodType>)[key] : undefined;
+};
+
+// get Zod Type by Form Schema key
+const getType = (key: string, zodSchema: FormZodObject, parentKey?: string): string => {
+	const schema = unwrapPipe(getFieldSchema(key, zodSchema, parentKey));
+	if (schema instanceof z.ZodUnion) {
+		return getTypeNameOf(unwrapPipe(schema.options[0]));
+	}
+
+	return getTypeNameOf(schema);
+};
+
+const getTypeNameOf = (schema: z.core.$ZodType | undefined): string => {
+	if (schema instanceof z.ZodString) {
+		return 'ZodString';
+	}
+	if (schema instanceof z.ZodNumber) {
+		return 'ZodNumber';
+	}
+	if (schema instanceof z.ZodBoolean) {
+		return 'ZodBoolean';
+	}
+	if (schema instanceof z.ZodDate) {
+		return 'ZodDate';
+	}
+	if (schema instanceof z.ZodEnum) {
+		return 'ZodEnum';
+	}
+	if (schema instanceof z.ZodArray) {
+		return 'ZodArray';
+	}
+	if (schema instanceof z.ZodObject) {
+		return 'ZodObject';
+	}
+	if (schema instanceof z.ZodUnion) {
+		return 'ZodUnion';
+	}
+
+	return 'ZodUnknown';
+};
+
+const isOptional = (key: string, zodSchema: FormZodObject, parentOption?: string) => {
+	let schema = getFieldSchema(key, zodSchema, parentOption);
+	while (schema instanceof z.ZodDefault) {
+		schema = schema.unwrap();
+	}
+
+	return schema instanceof z.ZodOptional || schema instanceof z.ZodNullable;
+};
+
+const toStringRecord = (values: Readonly<Record<string, string | number>>): Record<string, string> =>
+	Object.fromEntries(Object.entries(values).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
+
+const toStringArray = (value: unknown): string[] =>
+	Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+
+const getEnumArrayValues = (key: string, zodSchema: FormZodObject, parentOption?: string): Record<string, string> => {
+	const schema = unwrapOptional(getFieldSchema(key, zodSchema, parentOption));
+	if (!(schema instanceof z.ZodArray) || !(schema.element instanceof z.ZodEnum)) {
 		return {};
 	}
 
-	return (def as { type?: { _def?: { values?: Record<string, string> } } }).type?._def?.values ?? {};
+	return toStringRecord(schema.element.enum);
 };
 
-type Props = {
-	formSchema: FormSchema;
+type Props<TSchema extends FormSchema> = {
+	formSchema: TSchema;
 	isLoading: boolean;
-	onSubmit: (values: any) => void;
+	onSubmit: (schema: TSchema) => void;
 	onCancel?: () => void;
 	onDelete?: () => void;
 	extraAction?: ExtraAction;
 	mode: 'add' | 'edit' | 'readonly';
 };
 
-const DynamicForm: FC<Props> = ({ formSchema, isLoading, onSubmit, onCancel, onDelete, extraAction, mode }) => {
+const DynamicForm = <TSchema extends FormSchema>({
+	formSchema,
+	isLoading,
+	onSubmit,
+	onCancel,
+	onDelete,
+	extraAction,
+	mode,
+}: Props<TSchema>) => {
 	const zodSchema = buildZodSchema(formSchema);
 
 	const form = useForm<z.infer<typeof zodSchema>>({
@@ -197,7 +214,7 @@ const DynamicForm: FC<Props> = ({ formSchema, isLoading, onSubmit, onCancel, onD
 
 	// reset form values on schema/entity changes to avoid stale values
 	useEffect(() => {
-		const values = mode === 'add' ? {} : getFormValuesFromSchema(formSchema);
+		const values = getFormValuesFromSchema(formSchema);
 		const nextIdentity = `${mode}:${getValuesIdentity(values)}`;
 		if (lastResetIdentityRef.current === nextIdentity) {
 			return;
@@ -205,7 +222,6 @@ const DynamicForm: FC<Props> = ({ formSchema, isLoading, onSubmit, onCancel, onD
 
 		lastResetIdentityRef.current = nextIdentity;
 		form.reset(values);
-		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [form, formSchema, mode]);
 
 	// get options from Zod Object
@@ -213,31 +229,27 @@ const DynamicForm: FC<Props> = ({ formSchema, isLoading, onSubmit, onCancel, onD
 		if (!nestedKey) {
 			return zodSchema.keyof().options;
 		}
-		const nestedSchema = (zodSchema.shape as Record<string, z.ZodObject<Record<string, z.ZodTypeAny>>>)[nestedKey];
+		const nestedSchema = zodSchema.shape[nestedKey];
 
-		return nestedSchema ? nestedSchema.keyof().options : [];
+		return nestedSchema instanceof z.ZodObject ? nestedSchema.keyof().options : [];
 	};
 
 	// TODO: move to recursive function
 	// get values from Zod Schema and map back to form schema
 	const beforeSubmit = (values: z.infer<typeof zodSchema>) => {
-		const v = values;
-		const schema = JSON.parse(JSON.stringify(formSchema)) as FormSchema;
+		const schema = cloneFormSchema(formSchema);
 
 		for (const key in schema.fields) {
-			const fields = schema.fields[key];
+			const fields: FormField | FormSchema = schema.fields[key];
 
 			if (isFormField(fields)) {
-				fields.value = v[key];
+				fields.value = values[key];
 			} else {
-				const nestedValues = v[key];
+				const nestedValues = values[key];
 				for (const k in fields.fields) {
 					const nestedField = fields.fields[k];
 					if (isFormField(nestedField)) {
-						nestedField.value =
-							typeof nestedValues === 'object' && nestedValues !== null
-								? (nestedValues as Record<string, unknown>)[k]
-								: undefined;
+						nestedField.value = isRecord(nestedValues) ? nestedValues[k] : undefined;
 					}
 				}
 			}
@@ -327,7 +339,7 @@ const GenericFormField = ({
 	readOnly,
 }: {
 	option: string;
-	zodSchema: z.ZodObject<any>;
+	zodSchema: FormZodObject;
 	form: UseFormReturn;
 	formSchema: FormSchema;
 	isLoading: boolean;
@@ -336,43 +348,29 @@ const GenericFormField = ({
 }) => {
 	const optionKey = parentOption ? `${parentOption}.${option}` : option;
 
-	const formFieldSchema = parentOption
-		? (formSchema.fields[parentOption] as FormSchema)?.fields[option]
+	const parentSchema = parentOption ? formSchema.fields[parentOption] : undefined;
+	const formFieldSchema: FormField | FormSchema | undefined = parentSchema
+		? isFormField(parentSchema)
+			? undefined
+			: parentSchema.fields[option]
 		: formSchema.fields[option];
 
 	const getEnumValues = (key: string, parentOption?: string): Record<string, string> => {
-		const def = getDef(key, zodSchema, parentOption);
-		if (isOptional(key, zodSchema, parentOption)) {
-			return (def as { innerType?: { _def?: { values?: Record<string, string> } } }).innerType?._def?.values ?? {};
-		}
+		const schema = unwrapPipe(getFieldSchema(key, zodSchema, parentOption));
 
-		return getType(key, zodSchema, parentOption) === 'ZodEnum'
-			? ((def as { values?: Record<string, string> }).values ?? {})
-			: {};
+		return schema instanceof z.ZodEnum ? toStringRecord(schema.enum) : {};
 	};
 
 	const getDateMinMax = (key: string, parentOption?: string): { min?: Date; max?: Date } => {
-		let def = getDef(key, zodSchema, parentOption);
-		if (isOptional(key, zodSchema, parentOption)) {
-			def = (def as { innerType?: { _def?: unknown } }).innerType?._def;
-		}
-		const dateConstraints: { min?: Date; max?: Date } = {};
-		const checks = (def as { checks?: { kind?: string; value?: string | number | Date }[] } | undefined)?.checks;
-
-		if (checks) {
-			for (const check of checks) {
-				if (check.kind === 'min' && check.value !== undefined) {
-					dateConstraints.min = new Date(check.value);
-				} else if (check.kind === 'max' && check.value !== undefined) {
-					dateConstraints.max = new Date(check.value);
-				}
-			}
+		const schema = unwrapPipe(getFieldSchema(key, zodSchema, parentOption));
+		if (!(schema instanceof z.ZodDate)) {
+			return {};
 		}
 
-		return dateConstraints;
+		return { min: schema.minDate ?? undefined, max: schema.maxDate ?? undefined };
 	};
 
-	const label = `${formFieldSchema.label} ${!isOptional(option, zodSchema, parentOption) ? '*' : ''}`;
+	const label = `${formFieldSchema?.label} ${!isOptional(option, zodSchema, parentOption) ? '*' : ''}`;
 
 	// set selected value if only one option available
 	useEffect(() => {
@@ -385,7 +383,7 @@ const GenericFormField = ({
 	});
 
 	if (isFormField(formFieldSchema)) {
-		const emitChange = (value: any) => {
+		const emitChange = (value: unknown) => {
 			formFieldSchema.onChange?.(value, form);
 		};
 
@@ -407,12 +405,12 @@ const GenericFormField = ({
 						key={optionKey}
 						render={({ field }) => (
 							<FormItem>
-								<Label>{label}</Label>
+								<FormLabel>{label}</FormLabel>
 								<FormControl>
 									<MultiSelect
 										modalPopover
 										options={options}
-										defaultValue={field.value ?? []}
+										defaultValue={toStringArray(field.value)}
 										onValueChange={(value) => {
 											field.onChange(value);
 											emitChange(value);
@@ -435,7 +433,7 @@ const GenericFormField = ({
 						key={optionKey}
 						render={() => (
 							<FormItem>
-								<Label>{label}</Label>
+								<FormLabel>{label}</FormLabel>
 								<FormControl>
 									<Input
 										placeholder={readOnly ? '-' : formFieldSchema.placeholder}
@@ -457,7 +455,7 @@ const GenericFormField = ({
 						render={({ field }) => (
 							<FormItem>
 								<div className="flex items-center justify-between gap-2">
-									<Label>{label}</Label>
+									<FormLabel>{label}</FormLabel>
 									{isOptional(option, zodSchema, parentOption) && !readOnly && field.value ? (
 										<button
 											type="button"
@@ -480,7 +478,7 @@ const GenericFormField = ({
 											field.onChange(value);
 											emitChange(value);
 										}}
-										selected={field.value}
+										selected={field.value instanceof Date ? field.value : undefined}
 										placeholder={readOnly ? '-' : formFieldSchema.placeholder}
 										startMonth={getDateMinMax(option, parentOption).min}
 										endMonth={getDateMinMax(option, parentOption).max}
@@ -503,11 +501,11 @@ const GenericFormField = ({
 							key={optionKey}
 							render={({ field }) => (
 								<FormItem>
-									<Label>{label}</Label>
+									<FormLabel>{label}</FormLabel>
 									<FormControl>
 										<Combobox
 											options={items}
-											value={field.value ?? ''}
+											value={typeof field.value === 'string' ? field.value : ''}
 											onChange={(value) => {
 												field.onChange(value);
 												emitChange(value);
@@ -530,9 +528,9 @@ const GenericFormField = ({
 						key={optionKey}
 						render={({ field }) => (
 							<FormItem>
-								<Label>{label}</Label>
+								<FormLabel>{label}</FormLabel>
 								<Select
-									value={field.value}
+									value={typeof field.value === 'string' ? field.value : undefined}
 									onValueChange={(value) => {
 										field.onChange(value);
 										emitChange(value);
@@ -574,7 +572,7 @@ const GenericFormField = ({
 										field.onChange(value);
 										emitChange(value);
 									}}
-									checked={field.value}
+									checked={typeof field.value === 'boolean' ? field.value : undefined}
 								/>
 								<FormMessage />
 							</FormItem>
@@ -590,7 +588,7 @@ const GenericFormField = ({
 						key={optionKey}
 						render={() => (
 							<FormItem>
-								<Label>{label}</Label>
+								<FormLabel>{label}</FormLabel>
 								<FormControl>
 									<Input
 										type="number"

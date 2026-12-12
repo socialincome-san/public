@@ -13,17 +13,18 @@ type TableFilterOption = {
 
 export type TableFilterConfig = {
 	id: string;
-	queryKey: keyof TableQueryState;
+	queryKey: Exclude<keyof TableQueryState, 'page' | 'pageSize' | 'search' | 'sortBy' | 'sortDirection'>;
 	label: string;
 	placeholder: string;
 	value?: string;
+	type?: 'select' | 'text';
 	options: TableFilterOption[];
 	hidden?: boolean;
 };
 
 export type DataTableConfig<Row extends RowData> = {
 	id: string;
-	title: string;
+	title?: string;
 	emptyMessage: ReactNode;
 	searchKeys: (keyof Row)[];
 	makeColumns: (hideProgramName?: boolean, hideLocalPartner?: boolean, t?: DataTableTranslator) => ColumnDef<Row>[];

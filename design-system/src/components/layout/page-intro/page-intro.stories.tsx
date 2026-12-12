@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { Button } from '../../actions/button/button';
 import { PageIntro } from './page-intro';
 
 const meta = {
@@ -14,7 +15,8 @@ const meta = {
 		layout: 'padded',
 		docs: {
 			description: {
-				component: 'The title and lead text at the top of an overview page. Renders nothing without both.',
+				component:
+					'An introduction for a page or section, with an optional eyebrow. Optionally shows an illustration and actions: below the text, or with `actionsPosition="beside"` to the right of the description from large screens up, unless there is an illustration. The landing variant sets the title in the regular weight and bolds only the words wrapped in `<strong>`. Renders nothing without content.',
 			},
 		},
 	},
@@ -28,4 +30,42 @@ export const Default: Story = {};
 
 export const TitleOnly: Story = {
 	args: { description: undefined },
+};
+
+export const Section: Story = {
+	args: { variant: 'section', eyebrow: 'Country office', title: 'Liberia' },
+};
+
+export const SectionTitleOnly: Story = {
+	args: { variant: 'section', title: 'Liberia', description: undefined },
+};
+
+export const SectionLongText: Story = {
+	args: {
+		variant: 'section',
+		eyebrow: 'Our local country office team',
+		title: 'Democratic Republic of the Congo',
+	},
+};
+
+export const ActionsBeside: Story = {
+	args: {
+		actions: <Button>Start a program</Button>,
+		actionsPosition: 'beside',
+	},
+};
+
+export const Landing: Story = {
+	args: {
+		variant: 'landing',
+		title: (
+			<>
+				<strong>Donate 1 %</strong> of your income.
+			</>
+		),
+		description:
+			'Give 1 % of your income, monthly or once. 88 % of every contribution reaches people living in extreme poverty directly.',
+		illustrationSrc: '/assets/storybook/illustration-bike.png',
+		actions: <Button>Donate now</Button>,
+	},
 };
