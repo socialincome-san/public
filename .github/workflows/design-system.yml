@@ -18,7 +18,7 @@ jobs:
     name: "✨ Design System Lint"
     needs:
       - changes
-    if: needs.changes.outputs.only-recipients-app != 'true'
+    if: ${{ !cancelled() && needs.changes.outputs.only-recipients-app != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -39,7 +39,7 @@ jobs:
     name: "🔍 Design System Type Check"
     needs:
       - changes
-    if: needs.changes.outputs.only-recipients-app != 'true'
+    if: ${{ !cancelled() && needs.changes.outputs.only-recipients-app != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -56,7 +56,7 @@ jobs:
     name: "🧪 Design System Unit Tests"
     needs:
       - changes
-    if: needs.changes.outputs.only-recipients-app != 'true'
+    if: ${{ !cancelled() && needs.changes.outputs.only-recipients-app != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -73,7 +73,7 @@ jobs:
     name: "📚 Design System Storybook Build"
     needs:
       - changes
-    if: needs.changes.outputs.only-recipients-app != 'true'
+    if: ${{ !cancelled() && needs.changes.outputs.only-recipients-app != 'true' }}
     runs-on: ubuntu-latest
     steps:
       # The PR head, like the story test shards: they compare its stories with the screenshots committed there

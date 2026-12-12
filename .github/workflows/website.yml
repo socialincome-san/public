@@ -17,7 +17,7 @@ jobs:
     name: "🔒 Website Safe Chain Dependency Check"
     needs:
       - changes
-    if: needs.changes.outputs.only-recipients-app != 'true'
+    if: ${{ !cancelled() && needs.changes.outputs.only-recipients-app != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -43,7 +43,7 @@ jobs:
     name: "✨ Website Lint"
     needs:
       - changes
-    if: needs.changes.outputs.only-recipients-app != 'true'
+    if: ${{ !cancelled() && needs.changes.outputs.only-recipients-app != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -62,7 +62,7 @@ jobs:
     name: "💅 Website Format Check"
     needs:
       - changes
-    if: needs.changes.outputs.only-recipients-app != 'true'
+    if: ${{ !cancelled() && needs.changes.outputs.only-recipients-app != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -79,7 +79,7 @@ jobs:
     name: "✂️ Website Check unused Code"
     needs:
       - changes
-    if: needs.changes.outputs.only-recipients-app != 'true'
+    if: ${{ !cancelled() && needs.changes.outputs.only-recipients-app != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -98,7 +98,7 @@ jobs:
     name: "🔍 Website Type Check"
     needs:
       - changes
-    if: needs.changes.outputs.only-recipients-app != 'true'
+    if: ${{ !cancelled() && needs.changes.outputs.only-recipients-app != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -117,7 +117,7 @@ jobs:
     name: "🧪 Website Unit Tests"
     needs:
       - changes
-    if: needs.changes.outputs.only-recipients-app != 'true'
+    if: ${{ !cancelled() && needs.changes.outputs.only-recipients-app != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

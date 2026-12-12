@@ -18,7 +18,7 @@ jobs:
     name: "✨ Image Generator Lint"
     needs:
       - changes
-    if: needs.changes.outputs.only-recipients-app != 'true'
+    if: ${{ !cancelled() && needs.changes.outputs.only-recipients-app != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -35,7 +35,7 @@ jobs:
     name: "🔍 Image Generator Type Check"
     needs:
       - changes
-    if: needs.changes.outputs.only-recipients-app != 'true'
+    if: ${{ !cancelled() && needs.changes.outputs.only-recipients-app != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -52,7 +52,7 @@ jobs:
     name: "✂️ Image Generator Check unused Code"
     needs:
       - changes
-    if: needs.changes.outputs.only-recipients-app != 'true'
+    if: ${{ !cancelled() && needs.changes.outputs.only-recipients-app != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -69,7 +69,7 @@ jobs:
     name: "💅 Image Generator Format Check"
     needs:
       - changes
-    if: needs.changes.outputs.only-recipients-app != 'true'
+    if: ${{ !cancelled() && needs.changes.outputs.only-recipients-app != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -86,7 +86,7 @@ jobs:
     name: "🏗️ Image Generator Build"
     needs:
       - changes
-    if: needs.changes.outputs.only-recipients-app != 'true'
+    if: ${{ !cancelled() && needs.changes.outputs.only-recipients-app != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
