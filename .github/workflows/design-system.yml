@@ -8,8 +8,17 @@ on:
       - main
 
 jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+    permissions:
+      contents: read
+      pull-requests: read
+
   lint:
     name: "✨ Design System Lint"
+    needs:
+      - changes
+    if: needs.changes.outputs.only-recipients-app != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -30,6 +39,9 @@ jobs:
 
   typecheck:
     name: "🔍 Design System Type Check"
+    needs:
+      - changes
+    if: needs.changes.outputs.only-recipients-app != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -46,6 +58,9 @@ jobs:
 
   unit-test:
     name: "🧪 Design System Unit Tests"
+    needs:
+      - changes
+    if: needs.changes.outputs.only-recipients-app != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -68,6 +83,9 @@ jobs:
 
   storybook-build:
     name: "📚 Design System Storybook Build"
+    needs:
+      - changes
+    if: needs.changes.outputs.only-recipients-app != 'true'
     runs-on: ubuntu-latest
     steps:
       # The PR head, like the story test shards: they compare its stories with the screenshots committed there
@@ -166,8 +184,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs:
+      - changes
       - story-tests-shard
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.changes.outputs.only-recipients-app != 'true' }}
     container:
       image: mcr.microsoft.com/playwright:v1.66.0-jammy@sha256:41b22a30d6840075a1293dca2774c05b79d3fa3449459b3797c655e1c72f8904
     env:
