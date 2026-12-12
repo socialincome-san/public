@@ -1,44 +1,35 @@
+import { toSdgGoals } from '@/components/sdg/sdg.utils';
 import { cn } from '@socialincome/design-system/cn';
+import { SdgBadge, type SdgGoal } from '@socialincome/design-system/data-display/sdg-badge/sdg-badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@socialincome/design-system/overlays/tool-tip/tool-tip';
 import { InfoIcon } from 'lucide-react';
-import { getSdg, type SdgValue } from './sdgs';
+import { getTranslations } from 'next-intl/server';
 
 type Props = {
-	values?: SdgValue[];
+	values?: (number | string)[];
 	label: string;
 	layout?: 'stacked' | 'row';
+	// Links each goal to its page; leave out inside a link, such as a card
+	getHref?: (goal: SdgGoal) => string;
 };
 
-const resolveSdgs = (values: SdgValue[]) => {
-	const sdgsByNumber = new Map<number, NonNullable<ReturnType<typeof getSdg>>>();
-
-	for (const value of values) {
-		const sdg = getSdg(value);
-		if (sdg) {
-			sdgsByNumber.set(sdg.number, sdg);
-		}
-	}
-
-	return [...sdgsByNumber.values()].sort((a, b) => a.number - b.number);
-};
-
-export const FocusSdgs = ({ values = [], label, layout = 'stacked' }: Props) => {
-	const sdgs = resolveSdgs(values);
+export const FocusSdgs = async ({ values = [], label, layout = 'stacked', getHref }: Props) => {
+	const t = await getTranslations('website-sdg');
+	const sdgs = toSdgGoals(values).map((goal) => ({
+		goal,
+		label: t('label', { goal, title: t(`goals.${goal}.title`) }),
+	}));
 	const badges = (
 		// Stacked next to stats, the badge row is as tall as their text-2xl numbers so the labels line up
 		<div className={cn('flex flex-wrap items-center gap-1', layout === 'stacked' ? 'min-h-8' : 'min-h-7')}>
 			{sdgs.length > 0 ? (
-				sdgs.map((sdg) => (
-					<span
-						key={sdg.number}
-						className="flex size-5 items-center justify-center rounded-full text-xs leading-none font-semibold text-white"
-						style={{ backgroundColor: sdg.color }}
-						title={sdg.title}
-						aria-label={`SDG ${sdg.number}: ${sdg.title}`}
-					>
-						{sdg.number}
-					</span>
-				))
+				sdgs.map((sdg) =>
+					getHref ? (
+						<SdgBadge key={sdg.goal} goal={sdg.goal} size="sm" label={sdg.label} href={getHref(sdg.goal)} />
+					) : (
+						<SdgBadge key={sdg.goal} goal={sdg.goal} size="sm" label={sdg.label} />
+					),
+				)
 			) : (
 				<span className="text-muted-foreground text-2xl font-semibold" aria-hidden>
 					-
@@ -63,7 +54,7 @@ export const FocusSdgs = ({ values = [], label, layout = 'stacked' }: Props) => 
 					<TooltipContent sideOffset={8}>
 						<ul>
 							{sdgs.map((sdg) => (
-								<li key={sdg.number}>{`SDG ${sdg.number}: ${sdg.title}`}</li>
+								<li key={sdg.goal}>{sdg.label}</li>
 							))}
 						</ul>
 					</TooltipContent>

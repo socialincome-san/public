@@ -5,6 +5,7 @@ import { assetFixture, createStoryFixture } from '@/lib/storyblok/story-fixture'
 import { WEBSITE_ORIGIN } from '@/lib/utils/metadata-image';
 import { getCampaigns, getPublishedPageLinks } from '@/modules/storyblok-content/storyblok-content.cache';
 import type { StoryblokPublishedLink } from '@/modules/storyblok-content/storyblok-content.types';
+import { SDG_GOALS } from '@socialincome/design-system/data-display/sdg-badge/sdg-badge';
 import sitemap, * as sitemapModule from './sitemap';
 
 jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({
@@ -145,6 +146,9 @@ describe('sitemap', () => {
 				...['/en/usd/person/jane', '/de/usd/person/jane', '/fr/usd/person/jane', '/it/usd/person/jane'],
 				...['/en/usd/person/testa-maria', '/de/usd/person/testa-maria'],
 				...['/fr/usd/person/testa-maria', '/it/usd/person/testa-maria'],
+				...['sdg', ...SDG_GOALS.map((goal) => `sdg/sdg${goal}`)]
+					.sort((left, right) => left.localeCompare(right))
+					.flatMap((pathTail) => ['en', 'de', 'fr', 'it'].map((lang) => `/${lang}/usd/${pathTail}`)),
 			].map(url),
 		);
 	});
