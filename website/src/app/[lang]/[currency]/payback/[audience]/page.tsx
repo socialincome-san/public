@@ -1,6 +1,7 @@
 import type { DefaultLayoutProps, DefaultParams } from '@/app/[lang]/[currency]';
 import { ContentPage, getContentPageMetadata } from '@/app/[lang]/[currency]/content-page';
 import {
+	buildPaybackLink,
 	isPaybackAudience,
 	parsePaybackRequest,
 	PAYBACK_DONATE_PATH_TAILS,
@@ -33,7 +34,8 @@ export const generateMetadata = async ({ params, searchParams }: Props) => {
 		return { ...metadata, robots };
 	}
 
-	const amount = `${toWebsiteCurrency(currency)} ${payback.amount}`;
+	const websiteCurrency = toWebsiteCurrency(currency);
+	const amount = `${websiteCurrency} ${payback.amount}`;
 	const title = formatPageTitle(
 		payback.name ? t('preview-title-for-name', { name: payback.name, amount }) : t('preview-title', { amount }),
 	);
@@ -42,7 +44,12 @@ export const generateMetadata = async ({ params, searchParams }: Props) => {
 		...metadata,
 		robots,
 		title,
-		openGraph: { ...metadata.openGraph, title },
+		// Facebook and LinkedIn read the preview from og:url, which is otherwise the donate page without the payback
+		openGraph: {
+			...metadata.openGraph,
+			title,
+			url: buildPaybackLink({ ...payback, language: lang, currency: websiteCurrency, audience }),
+		},
 		twitter: { ...metadata.twitter, title },
 	};
 };

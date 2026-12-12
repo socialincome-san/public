@@ -47,8 +47,8 @@ export type PaybackRequest = {
 // Rounded up, so even the smallest amounts get something extra
 export const getPaybackAmountWithExtra = (amount: number): number => amount + Math.ceil(amount / 5);
 
-// The largest amount whose extra still fits the donation form
-export const PAYBACK_AMOUNT_MAX = Math.floor((DONATION_CUSTOM_AMOUNT_MAX * 5) / 6);
+// Nobody owes this much in a payback; larger links are most likely fraud
+export const PAYBACK_AMOUNT_MAX = 10_000;
 
 export const getInitialDonationContext = (currency: WebsiteCurrency): DonationAmountContext => ({
 	currency,

@@ -1,4 +1,5 @@
 import {
+	DONATION_CUSTOM_AMOUNT_MAX,
 	getBeneficiaryImpact,
 	getDonationBaseAmount,
 	getDonationDisplayAmount,
@@ -144,9 +145,16 @@ describe('getPaybackAmountWithExtra', () => {
 		expect(getPaybackAmountWithExtra(amount)).toBe(expected);
 	});
 
-	it('stays a valid donation for the largest payback amount', () => {
-		const extra = getPaybackAmountWithExtra(PAYBACK_AMOUNT_MAX);
+	it('stays within the checkout limit for the largest payback amount with covered fees', () => {
+		const context = withContext({
+			cadence: 'one-time',
+			selectedAmount: 'other',
+			customAmount: getPaybackAmountWithExtra(PAYBACK_AMOUNT_MAX),
+			paymentMethod: 'online',
+			coverTransactionCosts: true,
+		});
 
-		expect(isAmountValid(withContext({ selectedAmount: 'other', customAmount: extra }))).toBe(true);
+		expect(isAmountValid(context)).toBe(true);
+		expect(getDonationDisplayAmount(context)).toBeLessThanOrEqual(DONATION_CUSTOM_AMOUNT_MAX);
 	});
 });

@@ -12,15 +12,15 @@ describe('parsePaybackRequest', () => {
 		expect(parse('amount=50&name=%20%20')).toEqual({ amount: 50, name: null });
 	});
 
-	it.each(['', 'amount=', 'amount=0', 'amount=12.50', 'amount=-5', 'amount=abc', 'amount=833334'])(
+	it.each(['', 'amount=', 'amount=0', 'amount=12.50', 'amount=-5', 'amount=abc', 'amount=10001'])(
 		'ignores links without a valid whole amount (%s)',
 		(query) => {
 			expect(parse(query)).toBeNull();
 		},
 	);
 
-	it('keeps the largest amount whose extra the donation form still accepts', () => {
-		expect(parse('amount=833333')?.amount).toBe(833333);
+	it('keeps the largest payback amount', () => {
+		expect(parse('amount=10000')?.amount).toBe(10000);
 	});
 
 	it.each(['Zoë', 'Jean-Luc', "O'Brien", 'Anna B.', 'Ngozi Adébáyọ̀'])('keeps the name %s', (name) => {
@@ -36,6 +36,12 @@ describe('parsePaybackRequest', () => {
 
 	it('shortens long names', () => {
 		expect(parse(`amount=5&name=${'a'.repeat(60)}`)?.name).toHaveLength(40);
+	});
+
+	it('shortens a long name without splitting a letter', () => {
+		const name = `${'a'.repeat(39)}𠀀𠀀`;
+
+		expect(parse(`amount=5&name=${encodeURIComponent(name)}`)?.name).toBe(`${'a'.repeat(39)}𠀀`);
 	});
 });
 

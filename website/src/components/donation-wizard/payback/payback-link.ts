@@ -32,7 +32,11 @@ export const parsePaybackAmount = (text: string): number | null => {
 const PAYBACK_NAME_PATTERN = /^\p{L}[\p{L}\p{M} .'’-]*$/u;
 
 export const toPaybackName = (text: string | null | undefined): string | null => {
-	const name = text?.trim().slice(0, PAYBACK_NAME_MAX_LENGTH).trim() ?? '';
+	// By code point, so a cut never leaves half of a letter outside the Basic Multilingual Plane
+	const name = Array.from(text?.trim() ?? '')
+		.slice(0, PAYBACK_NAME_MAX_LENGTH)
+		.join('')
+		.trim();
 
 	return PAYBACK_NAME_PATTERN.test(name) ? name : null;
 };
