@@ -1,3 +1,4 @@
+import { VISITOR_GEO_COUNTRY_COOKIE } from '@/lib/geo/visitor-geo';
 import {
 	findBestLocale,
 	isWebsiteLanguage,
@@ -6,6 +7,7 @@ import {
 	type WebsiteCurrency,
 } from '@/lib/i18n/utils';
 import { WEBSITE_NOT_FOUND_SLUG } from '@/lib/storyblok/storyblok-paths';
+import { toCountryCode } from '@/lib/types/country';
 import { isMissingWebsitePage } from '@/server/missing-website-page';
 import { NextRequest, NextResponse, type NextFetchEvent } from 'next/server';
 
@@ -27,6 +29,21 @@ const redirectToPath = (request: NextRequest, pathname: string, status: 307 | 30
 	url.pathname = pathname;
 
 	return NextResponse.redirect(url, status);
+};
+
+const withVisitorCountryCookie = (request: NextRequest, response: NextResponse) => {
+	const country = toCountryCode(request.headers.get('x-vercel-ip-country'));
+	if (country) {
+		response.cookies.set(VISITOR_GEO_COUNTRY_COOKIE, country, {
+			httpOnly: true,
+			maxAge: 60 * 60 * 24 * 30,
+			path: '/',
+			sameSite: 'lax',
+			secure: process.env.NODE_ENV === 'production',
+		});
+	}
+
+	return response;
 };
 
 const getPathTail = (pathname: string) => {
@@ -52,14 +69,13 @@ const getPathTail = (pathname: string) => {
 export const proxy = async (request: NextRequest, event: Pick<NextFetchEvent, 'waitUntil'>) => {
 	const { pathname } = request.nextUrl;
 	const [, language = '', segment = ''] = pathname.split('/');
+	const finish = (response: NextResponse) => withVisitorCountryCookie(request, response);
 
 	if (!isWebsiteLanguage(language)) {
 		const best = findBestLocale(request);
 
-		return redirectToPath(
-			request,
-			`/${best.language}/${toCurrencySegment(best.currency)}${pathname}`.replace(/\/$/, ''),
-			307,
+		return finish(
+			redirectToPath(request, `/${best.language}/${toCurrencySegment(best.currency)}${pathname}`.replace(/\/$/, ''), 307),
 		);
 	}
 
@@ -70,21 +86,25 @@ export const proxy = async (request: NextRequest, event: Pick<NextFetchEvent, 'w
 			const url = request.nextUrl.clone();
 			url.pathname = `/${language}/${segment}/${WEBSITE_NOT_FOUND_SLUG}`;
 
-			return NextResponse.rewrite(url);
+			return finish(NextResponse.rewrite(url));
 		}
 
-		return NextResponse.next();
+		return finish(NextResponse.next());
 	}
 
 	const afterLanguage = pathname.slice(language.length + 1);
 	const knownCurrency = legacyRegionCurrencies.get(segment.toLowerCase()) ?? parseCurrencySegment(segment.toLowerCase());
 	if (knownCurrency) {
-		return redirectToPath(
-			request,
-			`/${language}/${toCurrencySegment(knownCurrency)}${afterLanguage.slice(segment.length + 1)}`,
-			308,
+		return finish(
+			redirectToPath(
+				request,
+				`/${language}/${toCurrencySegment(knownCurrency)}${afterLanguage.slice(segment.length + 1)}`,
+				308,
+			),
 		);
 	}
 
-	return redirectToPath(request, `/${language}/${toCurrencySegment(findBestLocale(request).currency)}${afterLanguage}`, 307);
+	return finish(
+		redirectToPath(request, `/${language}/${toCurrencySegment(findBestLocale(request).currency)}${afterLanguage}`, 307),
+	);
 };

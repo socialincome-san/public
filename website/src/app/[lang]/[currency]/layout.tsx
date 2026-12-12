@@ -18,6 +18,7 @@ import {
 import { WebsiteCurrencyProvider } from '@/lib/i18n/website-currency';
 import { getMetadata } from '@/lib/utils/metadata';
 import { getCurrentSessions } from '@/modules/auth/session.service';
+import { getCountryAverageMonthlyIncome } from '@/modules/countries/country.cache';
 import { cookies, headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 
@@ -63,10 +64,18 @@ const WebsiteShell = ({
 	const visitorCountry = Promise.all([headers(), cookies()]).then(([requestHeaders, requestCookies]) =>
 		getVisitorCountry({ headers: requestHeaders, cookies: requestCookies }),
 	);
+	const initialMonthlyIncome = visitorCountry.then(async (country) => {
+		if (!country) {
+			return null;
+		}
+		const result = await getCountryAverageMonthlyIncome(country);
+
+		return result.success ? result.data : null;
+	});
 
 	return (
 		<WebsiteCurrencyProvider currency={currency}>
-			<VisitorCountryProvider country={visitorCountry}>
+			<VisitorCountryProvider country={visitorCountry} initialMonthlyIncome={initialMonthlyIncome}>
 				<CommunityBackstageProvider>
 					<WebsiteAppShell
 						sessions={sessions}

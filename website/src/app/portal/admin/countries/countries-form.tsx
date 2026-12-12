@@ -35,6 +35,7 @@ export type CountryFormSchema = {
 				isActive: FormField<boolean | undefined>;
 				currency: FormField<Currency>;
 				defaultPayoutAmount: FormField<number>;
+				averageMonthlyIncome: FormField<number | undefined>;
 			};
 		};
 		suitabilityOfCash: {
@@ -111,6 +112,11 @@ const initialFormSchema: CountryFormSchema = {
 					placeholder: '100',
 					label: 'Default payout amount',
 					zodSchema: z.coerce.number().positive('Default payout amount must be greater than 0.'),
+				},
+				averageMonthlyIncome: {
+					placeholder: '5000',
+					label: 'Average monthly income',
+					zodSchema: z.coerce.number().min(1000).max(15000).multipleOf(100).optional(),
 				},
 			},
 		},
@@ -256,6 +262,8 @@ export default function CountriesForm({ onSuccess, onError, onCancel, countryId 
 						next.fields.countrySettings.fields.isActive.value = countryResult.data.isActive;
 						next.fields.countrySettings.fields.currency.value = countryResult.data.currency;
 						next.fields.countrySettings.fields.defaultPayoutAmount.value = countryResult.data.defaultPayoutAmount;
+						next.fields.countrySettings.fields.averageMonthlyIncome.value =
+							countryResult.data.averageMonthlyIncome ?? undefined;
 						next.fields.suitabilityOfCash.fields.cashConditionOverride.value =
 							countryResult.data.cashConditionOverride ?? false;
 						next.fields.suitabilityOfCash.fields.microfinanceIndex.value = countryResult.data.microfinanceIndex ?? undefined;

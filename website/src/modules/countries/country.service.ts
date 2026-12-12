@@ -84,6 +84,22 @@ export const getCountry = async (userId: string, countryId: string): Promise<Res
 	}
 };
 
+export const getCountryAverageMonthlyIncome = async (isoCode: CountryCode): Promise<Result<number | null>> => {
+	try {
+		const country = await countryRepository.findCountryAverageMonthlyIncome(isoCode);
+
+		return resultOk(
+			country?.averageMonthlyIncome === null || country?.averageMonthlyIncome === undefined
+				? null
+				: Number(country.averageMonthlyIncome),
+		);
+	} catch (error) {
+		console.error('Could not get country average monthly income', { isoCode, error });
+
+		return resultFail('Could not get country average monthly income');
+	}
+};
+
 export const getCountryIsoCode = async (countryId: string): Promise<Result<CountryCode>> => {
 	try {
 		const country = await countryRepository.findCountryById(countryId);
@@ -366,6 +382,7 @@ const toCountryPayload = (country: CountryRecord): CountryPayload => ({
 	isActive: country.isActive,
 	currency: country.currency,
 	defaultPayoutAmount: Number(country.defaultPayoutAmount),
+	averageMonthlyIncome: country.averageMonthlyIncome === null ? null : Number(country.averageMonthlyIncome),
 	microfinanceIndex: country.microfinanceIndex ? Number(country.microfinanceIndex) : null,
 	cashConditionOverride: country.cashConditionOverride ?? false,
 	populationCoverage: country.populationCoverage ? Number(country.populationCoverage) : null,

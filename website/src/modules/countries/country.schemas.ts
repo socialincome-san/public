@@ -12,6 +12,14 @@ export const countryCreateInputSchema = z.object({
 	isActive: z.boolean().optional().default(false),
 	currency: z.nativeEnum(Currency),
 	defaultPayoutAmount: z.coerce.number().positive('Default payout amount must be greater than 0.'),
+	averageMonthlyIncome: z.coerce
+		.number()
+		.min(1000, 'Average monthly income must be at least 1000.')
+		.max(15000, 'Average monthly income must be at most 15000.')
+		.multipleOf(100, 'Average monthly income must be a multiple of 100.')
+		.nullable()
+		.optional()
+		.default(null),
 	microfinanceIndex: z.coerce.number().min(0).max(10).nullable().optional().default(null),
 	cashConditionOverride: z.boolean().optional().default(false),
 	populationCoverage: z.coerce.number().min(0).max(100).nullable().optional().default(null),

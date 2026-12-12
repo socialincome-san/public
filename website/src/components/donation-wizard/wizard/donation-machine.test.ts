@@ -16,10 +16,13 @@ const startAtAmountStep = async () => {
 };
 
 describe('donationWizardMachine currency', () => {
-	it('starts with the currency it was opened with', async () => {
-		const actor = await startAtAmountStep();
+	it('starts with the currency and country income it was opened with', async () => {
+		const actor = createActor(donationWizardMachine).start();
+		actor.send({ type: 'OPEN', currency: 'EUR', monthlyIncome: 8349 });
+		await waitFor(actor, (snapshot) => snapshot.matches('stepAmount'));
 
 		expect(actor.getSnapshot().context.currency).toBe('EUR');
+		expect(actor.getSnapshot().context.monthlyIncome).toBe(8300);
 		expect(actor.getSnapshot().hasTag('currencyEditable')).toBe(true);
 	});
 

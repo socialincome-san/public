@@ -1,5 +1,6 @@
 'use client';
 
+import { useDonationInitialMonthlyIncome } from '@/lib/geo/visitor-country';
 import { useWebsiteCurrency } from '@/lib/i18n/website-currency';
 import { useState } from 'react';
 import {
@@ -14,7 +15,8 @@ export const useDonationFormState = (
 	initial?: Partial<Pick<DonationAmountContext, 'monthlyIncome' | 'selectedAmount' | 'customAmount' | 'cadence'>>,
 ) => {
 	const currency = useWebsiteCurrency();
-	const defaults = getInitialDonationContext(currency);
+	const initialMonthlyIncome = useDonationInitialMonthlyIncome();
+	const defaults = getInitialDonationContext(currency, initialMonthlyIncome);
 	const [monthlyIncome, setMonthlyIncome] = useState(initial?.monthlyIncome ?? defaults.monthlyIncome);
 	const [selectedAmount, setSelectedAmount] = useState<DonationAmountContext['selectedAmount']>(
 		initial?.selectedAmount ?? defaults.selectedAmount,
