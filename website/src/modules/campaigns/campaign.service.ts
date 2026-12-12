@@ -277,6 +277,56 @@ export const getCampaignTableEntries = async (userId: string): Promise<Result<Ca
 	}
 };
 
+export const getCampaignTableEntriesForProgram = async (
+	userId: string,
+	programId: string,
+): Promise<Result<CampaignTableEntry[]>> => {
+	try {
+		const accessibleProgramsResult = await getAccessiblePrograms(userId);
+		if (!accessibleProgramsResult.success) {
+			return resultFail(accessibleProgramsResult.error);
+		}
+
+		const hasProgramAccess = accessibleProgramsResult.data.some(
+			(access) => access.programId === programId && access.permission === ProgramPermission.operator,
+		);
+		if (!hasProgramAccess) {
+			return resultOk([]);
+		}
+
+		const campaigns = await campaignRepository.findCampaignTableEntries([programId]);
+		const exchangeRateCache = new Map<Currency, number | null>();
+		const entries: CampaignTableEntry[] = [];
+		for (const campaign of campaigns) {
+			const slug = campaign.slug?.trim();
+			const { amountCollected } = await computeCollectedAmount(
+				campaign.contributions,
+				campaign.additionalAmountChf,
+				campaign.currency,
+				campaign.goal,
+				exchangeRateCache,
+			);
+
+			entries.push({
+				id: campaign.id,
+				slug: slug?.length ? slug : null,
+				currency: campaign.currency,
+				endDate: campaign.endDate,
+				isActive: isCampaignActive({ endDate: campaign.endDate, goal: campaign.goal, amountCollected }),
+				programName: campaign.program?.name ?? null,
+				programPortalSlug: campaign.program?.slug ?? null,
+				createdAt: campaign.createdAt,
+			});
+		}
+
+		return resultOk(entries);
+	} catch (error) {
+		console.error(error);
+
+		return resultFail('Could not fetch program campaigns');
+	}
+};
+
 export const getFallbackCampaign = async (): Promise<Result<CampaignReference>> => {
 	try {
 		const campaign = await campaignRepository.findFallbackCampaign();
