@@ -7,8 +7,17 @@ on:
     branches:
       - main
 jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+    permissions:
+      contents: read
+      pull-requests: read
+
   safe-chain:
     name: "🔒 Website Safe Chain Dependency Check"
+    needs:
+      - changes
+    if: needs.changes.outputs.only-recipients-app != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -32,6 +41,9 @@ jobs:
 
   lint:
     name: "✨ Website Lint"
+    needs:
+      - changes
+    if: needs.changes.outputs.only-recipients-app != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -48,6 +60,9 @@ jobs:
 
   format-check:
     name: "💅 Website Format Check"
+    needs:
+      - changes
+    if: needs.changes.outputs.only-recipients-app != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -62,6 +77,9 @@ jobs:
 
   check-unused:
     name: "✂️ Website Check unused Code"
+    needs:
+      - changes
+    if: needs.changes.outputs.only-recipients-app != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -78,6 +96,9 @@ jobs:
 
   typecheck:
     name: "🔍 Website Type Check"
+    needs:
+      - changes
+    if: needs.changes.outputs.only-recipients-app != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -94,6 +115,9 @@ jobs:
 
   unit-test:
     name: "🧪 Website Unit Tests"
+    needs:
+      - changes
+    if: needs.changes.outputs.only-recipients-app != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -245,13 +269,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs:
+      - changes
       - e2e-shard
     outputs:
       flaky: ${{ steps.flaky.outputs.tests }}
       flaky-listed: ${{ steps.flaky.outcome == 'success' }}
       # A failed shard may have left no report, so its flaky tests can be missing
       flaky-complete: ${{ steps.flaky.outcome == 'success' && needs.e2e-shard.result == 'success' }}
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.changes.outputs.only-recipients-app != 'true' }}
     container:
       image: mcr.microsoft.com/playwright:v1.65.2-jammy@sha256:8f1abdf2c107803994031a9e15192ff02442ac4a37897712e8e88b7e35a4d6c3
     env:
@@ -361,9 +386,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs:
+      - changes
       - e2e
     # Dependabot's runs get a read-only token, like forks
-    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ !cancelled() && needs.changes.outputs.only-recipients-app != 'true' && github.event_name == 'pull_request' && github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository }}
     # The snapshot commit starts a second run: one at a time, so they don't both create a comment
     concurrency:
       group: e2e-comment-${{ github.event.pull_request.number }}

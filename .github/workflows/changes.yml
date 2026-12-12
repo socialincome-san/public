@@ -1,0 +1,46 @@
+name: Changes
+
+# Called by the web workflows: their jobs skip when a PR or merge group only changes the recipients app.
+# Skipped jobs count as passed for required checks; a paths filter on the trigger would leave them pending.
+on:
+  workflow_call:
+    outputs:
+      only-recipients-app:
+        value: ${{ jobs.changes.outputs.only-recipients-app }}
+
+jobs:
+  changes:
+    name: "🗂️ Changed files"
+    runs-on: ubuntu-latest
+    outputs:
+      only-recipients-app: ${{ steps.changes.outputs.only-recipients-app }}
+    steps:
+      - id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          PR_CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+          MERGE_BASE: ${{ github.event.merge_group.base_sha }}
+          MERGE_HEAD: ${{ github.event.merge_group.head_sha }}
+        run: |
+          files=""
+          complete=false
+          case "$EVENT" in
+            pull_request)
+              # The API lists at most 3000 files
+              files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename')
+              [ "$(grep -c . <<<"$files")" = "$PR_CHANGED_FILES" ] && complete=true
+              ;;
+            merge_group)
+              # The API lists at most 300 files
+              files=$(gh api "repos/$REPO/compare/$MERGE_BASE...$MERGE_HEAD" --jq '.files[].filename')
+              [ "$(grep -c . <<<"$files")" -lt 300 ] && complete=true
+              ;;
+          esac
+          only=false
+          if [ "$complete" = true ] && [ -n "$files" ] && ! grep -qv '^recipients_app/' <<<"$files"; then
+            only=true
+          fi
+          echo "only-recipients-app=$only" >>"$GITHUB_OUTPUT"
