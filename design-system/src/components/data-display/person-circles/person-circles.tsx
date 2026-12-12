@@ -26,9 +26,10 @@ const DRIFTS = [
 // The brand gradient of the donate button
 const activeTone =
 	'bg-linear-135 from-[hsl(var(--gradient-button-from))] to-[hsl(var(--gradient-button-to))] text-primary-foreground';
-// Stays in the blues of the brand gradient, so a project reads as related to the circles but not as one of them
+// Stays in the blues of the brand gradient, so a project reads as related to the circles but not as one of them.
+// Starts halfway between the two blues: the card blue alone gives light text only 3.2:1, this keeps it above 4.5:1
 const projectTone =
-	'bg-linear-135 from-[hsl(var(--gradient-card-from))] to-[hsl(var(--gradient-button-from))] text-primary-foreground';
+	'bg-linear-135 from-[color-mix(in_oklab,hsl(var(--gradient-card-from)),hsl(var(--gradient-button-from)))] to-[hsl(var(--gradient-button-from))] text-primary-foreground';
 
 const toPercent = (units: number) => `${(units / width) * 100}%`;
 const toPosition = ({ left, top }: { left: number; top: number }): CSSProperties => ({
@@ -229,9 +230,7 @@ export const PersonCircles = ({
 							{...activeDisc}
 						>
 							<DiscLabel label={circle.label} />
-							{circle.isProject ? (
-								<span className="mt-[0.3em] text-[0.8em] font-normal opacity-85">{projects?.label}</span>
-							) : null}
+							{circle.isProject ? <span className="mt-[0.3em] text-[0.8em] font-normal">{projects?.label}</span> : null}
 						</Disc>
 					))}
 					{activeDiscs.moreCount > 0 ? (
