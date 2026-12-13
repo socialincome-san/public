@@ -28,7 +28,8 @@ class BalanceCardContainer extends DashboardItem {
     final payoutsUiState = context.watch<PayoutsCubit>().state.payoutsUiState;
 
     final MappedPayout? lastPaidPayment = payoutsUiState?.lastPaidPayout;
-    final isProgramCompleted = payoutsUiState != null &&
+    final isProgramCompleted =
+        payoutsUiState != null &&
         payoutsUiState.programTotalCountOfPayments > 0 &&
         payoutsUiState.confirmedPayoutsCount == payoutsUiState.programTotalCountOfPayments;
 

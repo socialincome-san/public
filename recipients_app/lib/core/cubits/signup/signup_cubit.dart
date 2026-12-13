@@ -60,7 +60,12 @@ class SignupCubit extends Cubit<SignupState> {
     }
 
     if (phoneNumber.isEmpty) {
-      emit(state.copyWith(status: SignupStatus.phoneNumberFailure, exception: AuthException(code: "invalid-phone-number", message: "Empty phone number")));
+      emit(
+        state.copyWith(
+          status: SignupStatus.phoneNumberFailure,
+          exception: AuthException(code: "invalid-phone-number", message: "Empty phone number"),
+        ),
+      );
       return;
     }
 

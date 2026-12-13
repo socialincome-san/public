@@ -53,8 +53,7 @@ class SocialIncomeContactDialog extends StatelessWidget {
                         _IconAndContact(
                           contactMethod: "WhatsApp",
                           contactDetails: "+232 75 588647",
-                          onOpen: (String value) =>
-                              openWhatsapp(context, value),
+                          onOpen: (String value) => openWhatsapp(context, value),
                         ),
                         const SizedBox(height: 16),
                         _IconAndContact(
@@ -68,12 +67,10 @@ class SocialIncomeContactDialog extends StatelessWidget {
                           contactDetails: "hello@socialincome.org",
                           onOpen: (String value) => writeEmail(value),
                         ),
-                        if (localPartnerPhone != null &&
-                            localPartnerPhone.number.trim().isNotEmpty) ...[
+                        if (localPartnerPhone != null && localPartnerPhone.number.trim().isNotEmpty) ...[
                           const SizedBox(height: 16),
                           _IconAndContact(
-                            contactMethod:
-                                "${context.l10n.phone} · ${localPartner.name}",
+                            contactMethod: "${context.l10n.phone} · ${localPartner.name}",
                             contactDetails: localPartnerPhone.number,
                             onOpen: (String value) => makePhoneCall(value),
                           ),
@@ -82,8 +79,7 @@ class SocialIncomeContactDialog extends StatelessWidget {
                             _IconAndContact(
                               contactMethod: "WhatsApp · ${localPartner.name}",
                               contactDetails: localPartnerPhone.number,
-                              onOpen: (String value) =>
-                                  openWhatsapp(context, value),
+                              onOpen: (String value) => openWhatsapp(context, value),
                             ),
                           ],
                         ],

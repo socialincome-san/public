@@ -21,14 +21,14 @@ class ButtonOutlinedBig extends StatelessWidget {
       height: _buttonHeight,
       child: OutlinedButton(
         style: Theme.of(context).outlinedButtonTheme.style?.copyWith(
-              backgroundColor: WidgetStateProperty.all(Colors.white),
-              side: WidgetStateProperty.all(
-                const BorderSide(
-                  color: AppColors.primaryColor,
-                  width: 2,
-                ),
-              ),
+          backgroundColor: WidgetStateProperty.all(Colors.white),
+          side: WidgetStateProperty.all(
+            const BorderSide(
+              color: AppColors.primaryColor,
+              width: 2,
             ),
+          ),
+        ),
         onPressed: isLoading ? null : onPressed,
         child: Text(
           label,
