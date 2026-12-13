@@ -242,6 +242,14 @@ describe('getAnnouncements', () => {
 			announcementFor({
 				textMobile: doc({
 					type: 'paragraph',
+					content: [{ type: 'emoji', attrs: { name: 'tada', emoji: '🎉', fallbackImage: '' } }],
+				}),
+			})?.mobileText,
+		).toEqual([{ text: '🎉' }]);
+		expect(
+			announcementFor({
+				textMobile: doc({
+					type: 'paragraph',
 					content: [
 						{ type: 'text', text: 'Give by 31 December. ' },
 						{
@@ -282,6 +290,29 @@ describe('getAnnouncements', () => {
 		]);
 		// Nothing is translated: phones get the shorter English text, as larger screens get the English one
 		expect(mobileTextOf(english)).toEqual([{ text: 'Give by 31 December.' }]);
+	});
+
+	it('keeps a text for phones that differs from the English one only in its link', () => {
+		const linked = (href: string) =>
+			doc({
+				type: 'paragraph',
+				content: [
+					{
+						type: 'text',
+						text: 'Social Income',
+						marks: [{ type: 'link', attrs: { href, uuid: null, anchor: null, target: null, linktype: 'url' } }],
+					},
+				],
+			});
+		const english = layout(blok({ textMobile: linked('https://example.org/en') }));
+		const text = paragraph('Spenden bis 31. Dezember zählen für dieses Steuerjahr.');
+		const mobileTextOf = (textMobile: StoryblokRichTextDoc) =>
+			getAnnouncements(layout(blok({ text, textMobile })), english, 'de', 'CHF').at(0)?.mobileText;
+
+		expect(mobileTextOf(linked('https://example.org/de'))).toEqual([
+			{ text: 'Social Income', link: { href: 'https://example.org/de', newTab: false } },
+		]);
+		expect(mobileTextOf(linked('https://example.org/en'))).toBeUndefined();
 	});
 
 	it('hides the button on phones only when editors switched that on', () => {

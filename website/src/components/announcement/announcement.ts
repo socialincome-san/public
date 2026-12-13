@@ -5,6 +5,7 @@ import { getWebsiteBasePath, type WebsiteCurrency, type WebsiteLanguage } from '
 import { storyblokRichtextToPlainText } from '@/lib/storyblok/storyblok-richtext';
 import { resolveStoryblokLink } from '@/lib/storyblok/storyblok-utils';
 import { createHash } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 
 type RichTextNode = StoryblokRichTextDoc | StoryblokRichTextDoc['content'][number];
 
@@ -117,11 +118,13 @@ const toAnnouncement = (
 	const defaultText = defaultBlok.text ? storyblokRichtextToPlainText(defaultBlok.text) : '';
 	const websiteBasePath = getWebsiteBasePath(lang, currency);
 
-	const mobilePlainText = blok.textMobile ? storyblokRichtextToPlainText(blok.textMobile) : '';
-	const defaultMobilePlainText = defaultBlok.textMobile ? storyblokRichtextToPlainText(defaultBlok.textMobile) : '';
+	// As segments, not as plain text, which has no emoji and no links: a translation can differ only in where it links
+	const toMobileText = (mobile: AnnouncementBlok['textMobile']) => (mobile ? toTextSegments(mobile, websiteBasePath) : []);
+	const mobileText = toMobileText(blok.textMobile);
 	// Storyblok fills an untranslated text for phones with the English one. Next to a translated text it would put
 	// English on the phones of a language that has its own text, so the translated text is shown there too.
-	const isMobileTextUntranslated = mobilePlainText === defaultMobilePlainText && plainText !== defaultText;
+	const isMobileTextUntranslated =
+		plainText !== defaultText && isDeepStrictEqual(mobileText, toMobileText(defaultBlok.textMobile));
 
 	return {
 		id: createHash('sha256')
@@ -130,9 +133,7 @@ const toAnnouncement = (
 			.slice(0, 12),
 		style: STYLES.find((style) => style === blok.style) ?? 'info',
 		text: toTextSegments(text, websiteBasePath),
-		...(blok.textMobile && mobilePlainText && !isMobileTextUntranslated
-			? { mobileText: toTextSegments(blok.textMobile, websiteBasePath) }
-			: {}),
+		...(mobileText.some((segment) => segment.text.trim()) && !isMobileTextUntranslated ? { mobileText } : {}),
 		action: getAction(blok, lang, currency),
 		hideActionOnMobile: blok.hideButtonMobile === true,
 		startsAt: toTimestamp(blok.start),
