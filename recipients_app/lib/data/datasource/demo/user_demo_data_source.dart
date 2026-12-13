@@ -30,11 +30,9 @@ class UserDemoDataSource implements UserDataSource {
 
     if (payoutInterval == PayoutInterval.monthly) {
       programDurationInMonths = Random().nextInt(55) + 6; // Random duration between 6 and 60 months
-    }
-    else if (payoutInterval == PayoutInterval.quarterly) {
+    } else if (payoutInterval == PayoutInterval.quarterly) {
       programDurationInMonths = (Random().nextInt(5) + 1) * 12; // Random duration between 1 and 5 years
-    }
-    else if (payoutInterval == PayoutInterval.yearly) {
+    } else if (payoutInterval == PayoutInterval.yearly) {
       programDurationInMonths = (Random().nextInt(5) + 1) * 12; // Random duration between 1 and 5 years
     }
 

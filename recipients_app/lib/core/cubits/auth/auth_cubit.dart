@@ -30,7 +30,7 @@ class AuthCubit extends Cubit<AuthState> {
   }) : super(const AuthState()) {
     /// Register a listener which will be triggered if the auth state of the user
     /// changes for whatever reason.
-    _authSubscription = authService.authStateChanges().listen((user) async{
+    _authSubscription = authService.authStateChanges().listen((user) async {
       if (user != null) {
         await _listenToRecipient(user);
       } else {
