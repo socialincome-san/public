@@ -7,6 +7,8 @@ dashboard, partner space, API routes (`src/app/api`) and backend.
 - `src/components`: composition of design-system components with data
 - `src/modules/<domain>`: business logic
 - `src/integrations/<vendor>`: external APIs and provider SDKs
+- `src/emails`: React Email templates, rendered by `src/modules/mail`
+  only; inline styles allowed, because mail clients ignore stylesheets
 - `src/lib`: shared kernel (Result, i18n, utils, Prisma client)
 - `src/server`: request helpers (`requireSession`, scheduler auth)
 - `src/generated`: Prisma and Storyblok output, never edit

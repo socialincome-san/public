@@ -5,14 +5,17 @@ import {
 } from '@/integrations/sendgrid/sendgrid-events.integration';
 import { sendSendgridEmail } from '@/integrations/sendgrid/sendgrid-mail.integration';
 import { resultFail, resultOk, type Result } from '@/lib/result';
+import { sendSlackAlert } from '@/lib/utils/slack-alert';
 import { parseCommaSeparatedList } from '@/lib/utils/string-utils';
 import { isAdmin } from '@/modules/users/user.service';
 import { renderNotification } from './mail-templates.service';
 import * as mailRepository from './mail.repository';
 import { sendgridEventSchema, sendgridEventsSchema, type SendgridEvent } from './mail.schemas';
 import {
+	emailLanguages,
 	notificationTypes,
 	sentEmailStatusRank,
+	type EmailLanguage,
 	type RenderedEmail,
 	type SendNotificationInput,
 	type SendNotificationResult,
@@ -21,27 +24,43 @@ import {
 	type SentEmailTableViewRow,
 } from './mail.types';
 
+type Receiver = {
+	email: string;
+	language: EmailLanguage;
+	contactId?: string;
+};
+
+type Sender = {
+	email: string;
+	name?: string;
+	unsubscribeGroupId?: number;
+};
+
 export const sendNotification = async (input: SendNotificationInput): Promise<Result<SendNotificationResult>> => {
 	try {
-		const from = process.env.SENDGRID_FROM_EMAIL?.trim();
-		if (!process.env.SENDGRID_API_KEY?.trim() || !from) {
-			return resultFail('Missing required SendGrid environment variables');
+		const senderResult = resolveSender(input);
+		if (!senderResult.success) {
+			return resultFail(senderResult.error);
 		}
 
-		const recipients = parseCommaSeparatedList(process.env[notificationTypes[input.type].recipientsEnv]);
-		if (recipients.length === 0) {
-			console.warn('Notification recipients not set', { type: input.type });
-
-			return resultFail('Notification recipients not set');
+		const receiversResult = await resolveReceivers(input);
+		if (!receiversResult.success) {
+			return resultFail(receiversResult.error);
 		}
 
-		const renderResult = renderNotification(input, 'send');
-		if (!renderResult.success) {
-			return resultFail(renderResult.error);
+		const deliveries: { receiver: Receiver; email: RenderedEmail }[] = [];
+		for (const receiver of receiversResult.data) {
+			const renderResult = await renderNotification(input, receiver.language, 'send');
+			if (!renderResult.success) {
+				return resultFail(renderResult.error);
+			}
+			deliveries.push({ receiver, email: renderResult.data });
 		}
 
 		// Settle every delivery before returning, so the runtime does not stop one that is still sending.
-		const settled = await Promise.allSettled(recipients.map((toEmail) => deliver(input, renderResult.data, from, toEmail)));
+		const settled = await Promise.allSettled(
+			deliveries.map(({ receiver, email }) => deliver(input, email, senderResult.data, receiver)),
+		);
 		const outcomes = settled.map((outcome) => {
 			if (outcome.status === 'fulfilled') {
 				return outcome.value;
@@ -137,6 +156,7 @@ export const getPaginatedSentEmailTableView = async (
 			body: sentEmail.body,
 			fromEmail: sentEmail.fromEmail,
 			type: sentEmail.type ?? '',
+			language: sentEmail.language ?? '',
 			status: sentEmail.status,
 			errorMessage: sentEmail.errorMessage ?? '',
 			contact: sentEmail.contact
@@ -152,33 +172,91 @@ export const getPaginatedSentEmailTableView = async (
 	}
 };
 
+const resolveSender = (input: SendNotificationInput): Result<Sender> => {
+	const definition = notificationTypes[input.type];
+	const defaultFrom = process.env.SENDGRID_FROM_EMAIL?.trim();
+	if (!process.env.SENDGRID_API_KEY?.trim() || !defaultFrom) {
+		return resultFail('Missing required SendGrid environment variables');
+	}
+	if (!('unsubscribeGroupEnv' in definition)) {
+		return resultOk({ email: defaultFrom });
+	}
+
+	// Without the group, SendGrid leaves the unsubscribe links empty and ignores who unsubscribed.
+	const unsubscribeGroupId = Number(process.env[definition.unsubscribeGroupEnv]);
+	if (!Number.isInteger(unsubscribeGroupId) || unsubscribeGroupId <= 0) {
+		sendSlackAlert(`Did not send ${input.type}: ${definition.unsubscribeGroupEnv} is not a SendGrid unsubscribe group id`);
+
+		return resultFail('Unsubscribe group not set');
+	}
+
+	return resultOk({ ...definition.sender, unsubscribeGroupId });
+};
+
+const resolveReceivers = async (input: SendNotificationInput): Promise<Result<Receiver[]>> => {
+	if (!('to' in input)) {
+		const emails = parseCommaSeparatedList(process.env[notificationTypes[input.type].recipientsEnv]);
+		if (emails.length === 0) {
+			console.warn('Notification recipients not set', { type: input.type });
+
+			return resultFail('Notification recipients not set');
+		}
+
+		return resultOk(emails.map((email): Receiver => ({ email, language: 'en' })));
+	}
+
+	if ('email' in input.to) {
+		return resultOk([{ email: input.to.email, language: input.to.language }]);
+	}
+
+	const contactId = input.to.contactId;
+	const contact = await mailRepository.findContactEmailAndLanguage(contactId);
+	if (!contact?.email) {
+		console.warn('Contact has no email address', { type: input.type, contactId });
+
+		return resultFail('Contact has no email address');
+	}
+
+	return resultOk([{ email: contact.email, language: toEmailLanguage(contact.language), contactId }]);
+};
+
+// Contacts may have no language or one the emails are not written in, such as Krio.
+const toEmailLanguage = (language: string | null): EmailLanguage =>
+	emailLanguages.find((candidate) => candidate === language) ?? 'en';
+
 const deliver = async (
 	input: SendNotificationInput,
 	email: RenderedEmail,
-	from: string,
-	toEmail: string,
+	sender: Sender,
+	receiver: Receiver,
 ): Promise<'sent' | 'skipped' | 'failed'> => {
+	const toEmail = receiver.email;
 	const idempotencyKey = input.idempotencyKey ? `${input.idempotencyKey}:${toEmail}` : null;
 	const existing = idempotencyKey ? await mailRepository.findSentEmailByIdempotencyKey(idempotencyKey) : null;
+	const logContent = {
+		fromEmail: sender.email,
+		subject: email.subject,
+		body: email.text,
+		bodyHtml: email.html ?? null,
+		language: receiver.language,
+	};
 
 	let sentEmailId = existing?.id;
 	if (sentEmailId) {
-		const claim = await mailRepository.updateSentEmailIfRetryable(sentEmailId, new Date(Date.now() - staleQueuedMs), {
-			fromEmail: from,
-			subject: email.subject,
-			body: email.text,
-		});
+		const claim = await mailRepository.updateSentEmailIfRetryable(
+			sentEmailId,
+			new Date(Date.now() - staleQueuedMs),
+			logContent,
+		);
 		if (claim.count === 0) {
 			return 'skipped';
 		}
 	} else {
-		const contact = await mailRepository.findContactIdByEmail(toEmail);
+		const contactId = receiver.contactId ?? (await mailRepository.findContactIdByEmail(toEmail))?.id ?? null;
 		const created = await mailRepository.createSentEmail({
+			...logContent,
 			toEmail,
-			fromEmail: from,
-			subject: email.subject,
-			body: email.text,
-			contactId: contact?.id ?? null,
+			contactId,
 			type: input.type,
 			status: 'queued',
 			idempotencyKey,
@@ -192,12 +270,15 @@ const deliver = async (
 
 	const sendResult = await sendSendgridEmail({
 		to: toEmail,
-		from,
+		from: sender.email,
+		fromName: sender.name,
 		subject: email.subject,
 		text: email.text,
+		html: email.html,
 		template: email.template,
 		categories: [notificationTypes[input.type].category, input.type],
 		customArgs: { sent_email_id: sentEmailId },
+		unsubscribeGroupId: sender.unsubscribeGroupId,
 	});
 	const now = new Date();
 	if (!sendResult.success) {

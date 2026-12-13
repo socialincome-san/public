@@ -51,7 +51,7 @@ class AuthenticatedClient extends http.BaseClient {
     // Add Firebase ID token as Bearer authentication if available.
     final user = _firebaseAuth.currentUser;
     if (user != null) {
-      final idToken = await user.getIdToken();
+      final idToken = await _getIdToken(user);
       request.headers["Authorization"] = "Bearer $idToken";
     }
 
@@ -64,12 +64,15 @@ class AuthenticatedClient extends http.BaseClient {
         );
 
     // If statusCode 401 (Unauthorized) is returned, force-refresh id token and retry once.
-    if (response.statusCode == 401) {
-      final newToken = await user?.getIdToken(true);
+    // A sent request cannot be sent again, so only requests whose body can be copied are retried.
+    if (response.statusCode == 401 && request is http.Request) {
+      final newToken = user == null ? null : await _getIdToken(user, forceRefresh: true);
       if (newToken != null) {
-        request.headers["Authorization"] = "Bearer $newToken";
+        await _releaseConnection(response);
+        final retryRequest = _copyRequest(request);
+        retryRequest.headers["Authorization"] = "Bearer $newToken";
         response = await _baseHttpClient
-            .send(request)
+            .send(retryRequest)
             .timeout(
               const Duration(seconds: 30),
               onTimeout: () => throw TimeoutException("Request to '${request.url}' timed out. Please try again."),
@@ -82,6 +85,35 @@ class AuthenticatedClient extends http.BaseClient {
 
   Uri resolveUri(String path) {
     return _baseUri.resolve(path);
+  }
+
+  /// Releases the connection of a [response] that will not be used, so it can be reused for
+  /// the next request. The connection stays busy until the body is read, so the body is read
+  /// and discarded.
+  static Future<void> _releaseConnection(http.StreamedResponse response) {
+    return response.stream.timeout(const Duration(seconds: 30)).drain<void>();
+  }
+
+  /// Returns an unsent copy of [request], since `http` refuses to send the same request twice.
+  static http.Request _copyRequest(http.Request request) {
+    return http.Request(request.method, request.url)
+      ..headers.addAll(request.headers)
+      ..followRedirects = request.followRedirects
+      ..maxRedirects = request.maxRedirects
+      ..persistentConnection = request.persistentConnection
+      ..bodyBytes = request.bodyBytes;
+  }
+
+  Future<String?> _getIdToken(User user, {bool forceRefresh = false}) async {
+    try {
+      return await user.getIdToken(forceRefresh);
+    } on FirebaseAuthException catch (e) {
+      // An offline token refresh is a network error, so callers fall back to cached data.
+      if (e.code == "network-request-failed") {
+        throw HttpException("Failed to get ID token: ${e.message}");
+      }
+      rethrow;
+    }
   }
 
   Future<String> _getAppCheckToken() async {

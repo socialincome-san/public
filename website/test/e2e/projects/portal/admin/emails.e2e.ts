@@ -5,7 +5,7 @@ test('admin emails: catalog matches screenshot', async ({ page }) => {
 	await page.goto('/portal/admin/emails');
 	await expect(page.getByTestId('data-table')).toBeVisible();
 	await expect(page.getByRole('cell', { name: 'Monthly summary', exact: true })).toBeVisible();
-	await expect(page.getByRole('cell', { name: 'Welcome series', exact: true })).toBeVisible();
+	await expect(page.getByRole('cell', { name: 'Donor welcome 1', exact: true })).toBeVisible();
 	await expectToHaveScreenshot(page);
 });
 

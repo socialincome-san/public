@@ -19,6 +19,7 @@ import {
 } from '@socialincome/design-system/data-display/table/table';
 import { Alert, AlertDescription } from '@socialincome/design-system/feedback/alert/alert';
 import { AppLoadingSkeleton } from '@socialincome/design-system/feedback/app-loading-skeleton/app-loading-skeleton';
+import { TabNavigation } from '@socialincome/design-system/navigation/tab-navigation/tab-navigation';
 import { Suspense } from 'react';
 
 type EmailPageProps = {
@@ -37,7 +38,9 @@ export default function EmailPage(props: EmailPageProps) {
 const EmailDataLoader = async ({ params, searchParams }: EmailPageProps) => {
 	const user = await requireAdmin();
 	const { key } = await params;
-	const result = await getEmailCatalogDetail(user.id, key);
+	const query = await searchParams;
+	const language = typeof query.language === 'string' ? query.language : undefined;
+	const result = await getEmailCatalogDetail(user.id, key, language);
 	if (!result.success) {
 		return (
 			<Alert variant="destructive">
@@ -47,7 +50,7 @@ const EmailDataLoader = async ({ params, searchParams }: EmailPageProps) => {
 	}
 
 	const email = result.data;
-	const tableQuery = tableQueryFromSearchParams(await searchParams);
+	const tableQuery = tableQueryFromSearchParams(query);
 	const logResult = email.status === 'live' ? await getPaginatedSentEmailTableView(user.id, tableQuery, key) : null;
 	const automationsResult = email.status === 'live' ? null : await getEmailAutomations(key);
 	const automations = automationsResult?.success ? automationsResult.data : [];
@@ -94,21 +97,36 @@ type EmailDetailSectionProps = {
 };
 
 const EmailDetailSection = ({ email, automations, automationsError }: EmailDetailSectionProps) => {
-	if (email.preview) {
+	const preview = email.preview;
+	if (preview) {
 		return (
-			<EmailPreview
-				headers={[
-					{ label: 'From', value: email.preview.from },
-					{ label: 'To', value: email.preview.to },
-					{ label: 'Subject', value: email.preview.subject },
-				]}
-				body={email.preview.body}
-				footnote={
-					email.preview.sendgridTemplateId
-						? `SendGrid renders the dynamic template ${email.preview.sendgridTemplateId} with the same data; this is the plain-text version stored in the log.`
-						: 'Rendered with sample data.'
-				}
-			/>
+			<div className="space-y-4">
+				{email.languages.length > 1 && (
+					<TabNavigation
+						variant="segmented"
+						label="Preview language"
+						links={email.languages.map((language) => ({
+							href: `/portal/admin/emails/${email.key}?language=${language}`,
+							label: language.toUpperCase(),
+							active: language === preview.language,
+						}))}
+					/>
+				)}
+				<EmailPreview
+					headers={[
+						{ label: 'From', value: preview.from },
+						{ label: 'To', value: preview.to },
+						{ label: 'Subject', value: preview.subject },
+					]}
+					body={preview.body}
+					html={preview.html ? { document: preview.html, title: `Email: ${preview.subject}` } : undefined}
+					footnote={
+						preview.sendgridTemplateId
+							? `SendGrid renders the dynamic template ${preview.sendgridTemplateId} with the same data; this is the plain-text version stored in the log.`
+							: `Rendered with sample data in ${languageNames.of(preview.language) ?? preview.language}.`
+					}
+				/>
+			</div>
 		);
 	}
 
@@ -166,6 +184,8 @@ const EmailDetailSection = ({ email, automations, automationsError }: EmailDetai
 const statusBadgeVariant = { live: 'verified', planned: 'secondary', external: 'default' } as const;
 
 const dateFormat = new Intl.DateTimeFormat('de-CH', { dateStyle: 'short', timeStyle: 'short' });
+
+const languageNames = new Intl.DisplayNames('en', { type: 'language' });
 
 const receiversLabel = (email: EmailCatalogDetail) => {
 	if (email.status !== 'live') {

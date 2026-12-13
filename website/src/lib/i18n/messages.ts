@@ -5,6 +5,7 @@ import countries from './locales/en/countries.json';
 import createProgramWizard from './locales/en/create-program-wizard.json';
 import donationCertificate from './locales/en/donation-certificate.json';
 import donationWizard from './locales/en/donation-wizard.json';
+import emails from './locales/en/emails.json';
 import websiteCampaign from './locales/en/website-campaign.json';
 import websiteCommon from './locales/en/website-common.json';
 import websiteCommunity from './locales/en/website-community.json';
@@ -26,6 +27,7 @@ const englishMessages = {
 	'create-program-wizard': createProgramWizard,
 	'donation-certificate': donationCertificate,
 	'donation-wizard': donationWizard,
+	emails,
 	'website-campaign': websiteCampaign,
 	'website-common': websiteCommon,
 	'website-community': websiteCommunity,

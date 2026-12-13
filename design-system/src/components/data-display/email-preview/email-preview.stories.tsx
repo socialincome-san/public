@@ -30,7 +30,8 @@ Campaign: https://socialincome.org/en/int/campaigns/run-for-sierra-leone`,
 	parameters: {
 		docs: {
 			description: {
-				component: 'Shows a plain-text email with its envelope lines, e.g. to preview a notification with sample data.',
+				component:
+					'Shows an email with its envelope lines, e.g. to preview a notification with sample data. Plain text by default; an HTML document renders in a sandboxed frame.',
 			},
 		},
 	},
@@ -44,6 +45,28 @@ export const Default: Story = {};
 
 export const WithFootnote: Story = {
 	args: { footnote: 'SendGrid renders template d-215d4d09 instead; this is the plain-text fallback stored in the log.' },
+};
+
+export const Html: Story = {
+	args: {
+		headers: [
+			{ label: 'From', value: 'hello@socialincome.org' },
+			{ label: 'To', value: 'lea@example.com' },
+			{ label: 'Subject', value: 'Welcome Lea | Social Income' },
+		],
+		html: {
+			title: 'Email: Welcome Lea | Social Income',
+			document: `<!DOCTYPE html>
+<html lang="en">
+	<body style="margin:0;padding:24px;background-color:#fdf6e8;font-family:Helvetica,Arial,sans-serif;color:#191a19">
+		<h1 style="margin:0 0 16px;font-size:32px;line-height:40px">From human to human. From phone to phone.</h1>
+		<p style="font-size:18px;line-height:26px">Hi Lea,</p>
+		<p style="font-size:18px;line-height:26px">You are now part of a committed community that addresses inequality with direct cash transfers.</p>
+	</body>
+</html>`,
+		},
+		footnote: 'Rendered with sample data in English.',
+	},
 };
 
 export const MissingReceivers: Story = {

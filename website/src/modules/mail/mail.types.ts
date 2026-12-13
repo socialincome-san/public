@@ -1,7 +1,8 @@
 import type { SentEmailStatus } from '@/generated/prisma/enums';
+import type { WebsiteLanguage } from '@/lib/i18n/utils';
 import type { MonthlySummary } from '@/modules/monthly-summaries/monthly-summary.types';
 
-type EmailAudience = 'contributor' | 'staff' | 'recipient' | 'partner';
+type EmailAudience = 'contributor' | 'subscriber' | 'staff' | 'recipient' | 'partner';
 type EmailCategory = 'auth' | 'transactional' | 'marketing' | 'internal';
 
 type EmailDescription = {
@@ -13,9 +14,40 @@ type EmailDescription = {
 	languages: string[];
 };
 
+export const emailLanguages = ['de', 'en', 'fr', 'it'] as const satisfies readonly WebsiteLanguage[];
+export type EmailLanguage = (typeof emailLanguages)[number];
+
+type EmailSender = { name: string; email: string };
+
+export const welcomeSender = {
+	name: 'Aurélie Schmiedlin (Social Income)',
+	email: 'aurelie@socialincome.org',
+} as const satisfies EmailSender;
+
+// Marketing emails go through the SendGrid unsubscribe group whose id is in the named environment variable.
+const welcomeSeriesEmail = {
+	category: 'marketing',
+	status: 'planned',
+	sender: welcomeSender,
+	unsubscribeGroupEnv: 'SENDGRID_WELCOME_GROUP_ID',
+} as const;
+
+const newsletterWelcomeEmail = {
+	...welcomeSeriesEmail,
+	trigger: 'Not sent yet: the welcome series in the code starts in a later step and replaces the SendGrid Automation.',
+	audience: 'subscriber',
+} as const;
+
+const donorWelcomeEmail = {
+	...welcomeSeriesEmail,
+	trigger:
+		'Not sent yet: a later step sends it on day 0, 2, 5 and 31 after the first donation and replaces the SendGrid draft.',
+	audience: 'contributor',
+} as const;
+
 // Every email the code sends is registered here and shown in the portal
 // under Admin › Emails. Staff receivers come from the named comma-separated
-// environment variable.
+// environment variable; every other type is sent to one person, given by the caller.
 export const notificationTypes = {
 	'monthly-summary': {
 		name: 'Monthly summary',
@@ -44,9 +76,71 @@ export const notificationTypes = {
 		languages: ['en'],
 		recipientsEnv: 'CAMPAIGN_NOTIFICATION_RECIPIENTS',
 	},
-} as const satisfies Record<string, EmailDescription & { recipientsEnv: string }>;
+	'newsletter-welcome-1': {
+		...newsletterWelcomeEmail,
+		name: 'Newsletter welcome 1',
+		languages: ['de', 'en', 'fr', 'it'],
+		description: 'First of four emails introducing Social Income to new newsletter subscribers who have not donated.',
+	},
+	'newsletter-welcome-2': {
+		...newsletterWelcomeEmail,
+		name: 'Newsletter welcome 2',
+		languages: ['de', 'en', 'fr', 'it'],
+		description: 'Second welcome email: four personal reasons to help people in poverty.',
+	},
+	'newsletter-welcome-3': {
+		...newsletterWelcomeEmail,
+		name: 'Newsletter welcome 3',
+		languages: ['de', 'en', 'fr', 'it'],
+		description: 'Third welcome email: transparency, the team in Sierra Leone and the volunteers.',
+	},
+	'newsletter-welcome-4': {
+		...newsletterWelcomeEmail,
+		name: 'Newsletter welcome 4',
+		languages: ['de', 'en', 'fr', 'it'],
+		description: 'Fourth welcome email: asks for a recurring donation of 1% of the income.',
+	},
+	'donor-welcome-1': {
+		...donorWelcomeEmail,
+		name: 'Donor welcome 1',
+		languages: ['de', 'en', 'fr', 'it'],
+		description: 'First of four emails for new contributors: how a donation reaches a recipient within days.',
+	},
+	'donor-welcome-2': {
+		...donorWelcomeEmail,
+		name: 'Donor welcome 2',
+		languages: ['de', 'en', 'fr', 'it'],
+		description: 'Second donor welcome email: the five principles behind low overhead and transparency.',
+	},
+	'donor-welcome-3': {
+		...donorWelcomeEmail,
+		name: 'Donor welcome 3',
+		languages: ['de', 'en', 'fr', 'it'],
+		description: 'Third donor welcome email: a recipient in her own words and how recipients are selected.',
+	},
+	'donor-welcome-4': {
+		...donorWelcomeEmail,
+		name: 'Donor welcome 4',
+		languages: ['de', 'en', 'fr', 'it'],
+		description: 'Fourth donor welcome email: ways to get involved and to give 1% of the income every month.',
+	},
+} as const satisfies Record<
+	string,
+	EmailDescription & {
+		recipientsEnv?: string;
+		status?: 'planned';
+		sender?: EmailSender;
+		unsubscribeGroupEnv?: string;
+	}
+>;
 
 export type NotificationType = keyof typeof notificationTypes;
+
+type StaffNotificationType = {
+	[Type in NotificationType]: (typeof notificationTypes)[Type] extends { recipientsEnv: string } ? Type : never;
+}[NotificationType];
+
+type EmailRecipient = { contactId: string } | { email: string; language: EmailLanguage };
 
 type OtherEmail = EmailDescription & {
 	key: string;
@@ -75,7 +169,8 @@ export const otherEmails: OtherEmail[] = [
 	{
 		key: 'donor-welcome-series',
 		name: 'Donor welcome series',
-		description: 'Four emails for new contributors, starting with "Your donation is already on its way". Draft.',
+		description:
+			'Four emails for new contributors, starting with "Your donation is already on its way". Draft, replaced by donor-welcome-1 to 4.',
 		trigger: 'SendGrid Automation, entry segment limited to one test address.',
 		audience: 'contributor',
 		category: 'marketing',
@@ -197,17 +292,33 @@ export type CampaignEditedEmailData = {
 	hadUnpublishedChanges: boolean;
 };
 
+type WelcomeEmailData = {
+	firstName: string | null;
+};
+
 type NotificationDataByType = {
 	'monthly-summary': MonthlySummary;
 	'campaign-created': CampaignCreatedEmailData;
 	'campaign-edited': CampaignEditedEmailData;
+	'newsletter-welcome-1': WelcomeEmailData;
+	'newsletter-welcome-2': WelcomeEmailData;
+	'newsletter-welcome-3': WelcomeEmailData;
+	'newsletter-welcome-4': WelcomeEmailData;
+	'donor-welcome-1': WelcomeEmailData;
+	'donor-welcome-2': WelcomeEmailData;
+	'donor-welcome-3': WelcomeEmailData;
+	'donor-welcome-4': WelcomeEmailData;
 };
 
 export type NotificationContent = {
 	[Type in NotificationType]: { type: Type; data: NotificationDataByType[Type] };
 }[NotificationType];
 
-export type SendNotificationInput = NotificationContent & {
+export type SendNotificationInput = {
+	[Type in NotificationType]: { type: Type; data: NotificationDataByType[Type] } & (Type extends StaffNotificationType
+		? object
+		: { to: EmailRecipient });
+}[NotificationType] & {
 	// Scoped per receiver, so a retry only sends to those who did not get it yet.
 	idempotencyKey?: string;
 	campaignId?: string;
@@ -217,6 +328,7 @@ export type RenderedEmail = {
 	subject: string;
 	// Stored as the sent email body; SendGrid renders the template instead when one is given.
 	text: string;
+	html?: string;
 	template?: { id: string; data: Record<string, unknown> };
 };
 
@@ -248,6 +360,8 @@ export type EmailPreview = {
 	to: string;
 	subject: string;
 	body: string;
+	html: string | null;
+	language: EmailLanguage;
 	sendgridTemplateId: string | null;
 };
 
@@ -278,6 +392,7 @@ export type SentEmailTableViewRow = {
 	body: string;
 	fromEmail: string;
 	type: string;
+	language: string;
 	status: SentEmailStatus;
 	errorMessage: string;
 	contact: string;

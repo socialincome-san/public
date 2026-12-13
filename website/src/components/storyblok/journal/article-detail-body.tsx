@@ -1,4 +1,5 @@
 import { AfricaMapBlock } from '@/components/content-blocks/africa-map';
+import { CountryReadinessBlock, type CountryReadinessBlok } from '@/components/content-blocks/country-readiness';
 import { JournalTeasersBlock } from '@/components/content-blocks/journal-teasers';
 import { PeoplePillBlock } from '@/components/content-blocks/people-pill';
 import { SelectionFunnelBlock } from '@/components/content-blocks/selection-funnel';
@@ -25,13 +26,14 @@ type Props = {
 	currency: WebsiteCurrency;
 };
 
-type ServerBlok = AfricaMap | JournalTeasers | PeoplePill | SelectionFunnel;
+type ServerBlok = AfricaMap | CountryReadinessBlok | JournalTeasers | PeoplePill | SelectionFunnel;
 
 const isServerBlok = (blok: unknown): blok is ServerBlok =>
 	typeof blok === 'object' &&
 	blok !== null &&
 	'component' in blok &&
 	(blok.component === 'africaMap' ||
+		blok.component === 'countryReadiness' ||
 		blok.component === 'journalTeasers' ||
 		blok.component === 'peoplePill' ||
 		blok.component === 'selectionFunnel') &&
@@ -46,6 +48,8 @@ export const ArticleDetailBody = async ({ story, slug, lang, currency }: Props) 
 		switch (blok.component) {
 			case 'africaMap':
 				return <AfricaMapBlock blok={blok} lang={lang} currency={currency} placement="article" />;
+			case 'countryReadiness':
+				return <CountryReadinessBlock blok={blok} lang={lang} currency={currency} placement="article" />;
 			case 'journalTeasers':
 				return (
 					<JournalTeasersBlock
