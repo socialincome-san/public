@@ -43,7 +43,7 @@ jobs:
           esac
           paths=$(tr '\t' '\n' <<<"$entries")
           changedFiles=true
-          if [ "$complete" = true ] && ! grep -qE '^(recipients_app/|\.github/workflows/recipients-app(-changes)?\.yml$)' <<<"$paths"; then
+          if [ "$complete" = true ] && ! grep -qE '^(recipients_app/|\.github/workflows/recipients-app(-changes)?\.yml$|\.github/workflows/actions/setup-flutter/)' <<<"$paths"; then
             changedFiles=false
           fi
           echo "recipients-app-changed=$changedFiles" >>"$GITHUB_OUTPUT"
