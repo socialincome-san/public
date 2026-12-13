@@ -1,0 +1,87 @@
+name: Recipients App
+
+# Required checks: the workflow always runs on PRs and merge groups and its jobs skip when the recipients app is
+# unchanged. Skipped jobs count as passed; a paths filter on the trigger would leave them pending.
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches:
+      - main
+    paths:
+      - "recipients_app/**"
+      - ".github/workflows/recipients-app.yml"
+      - ".github/workflows/recipients-app-changes.yml"
+
+defaults:
+  run:
+    working-directory: recipients_app
+
+jobs:
+  changes:
+    uses: ./.github/workflows/recipients-app-changes.yml
+    permissions:
+      contents: read
+      pull-requests: read
+
+  analyze:
+    name: "✨ Recipients App Lint"
+    needs:
+      - changes
+    # Runs if the change detection fails: only a clear "false" skips the checks
+    if: ${{ !cancelled() && needs.changes.outputs.recipients-app-changed != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version-file: recipients_app/.fvmrc
+          cache: true
+      - run: flutter pub get
+      # The real Firebase options are not in the repository; the entry points only need the class to exist.
+      - name: Create Firebase options stubs
+        run: |
+          for flavor in stage prod; do
+            cat > "lib/firebase_options_$flavor.dart" <<'EOF'
+          // ignore_for_file: avoid_classes_with_only_static_members
+          import "package:firebase_core/firebase_core.dart";
+
+          class DefaultFirebaseOptions {
+            static FirebaseOptions get currentPlatform => throw UnimplementedError();
+          }
+          EOF
+          done
+      - run: flutter analyze
+
+  format-check:
+    name: "💅 Recipients App Format Check"
+    needs:
+      - changes
+    # Runs if the change detection fails: only a clear "false" skips the checks
+    if: ${{ !cancelled() && needs.changes.outputs.recipients-app-changed != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version-file: recipients_app/.fvmrc
+          cache: true
+      - run: flutter pub get
+      # drift writes *.g.dart at 80 columns and, unlike dart_mappable, without a "dart format off" header
+      - run: find lib test -name '*.dart' ! -name '*.g.dart' -print0 | xargs -0 dart format --output=none --set-exit-if-changed
+
+  test:
+    name: "🧪 Recipients App Tests"
+    needs:
+      - changes
+    # Runs if the change detection fails: only a clear "false" skips the checks
+    if: ${{ !cancelled() && needs.changes.outputs.recipients-app-changed != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version-file: recipients_app/.fvmrc
+          cache: true
+      - run: flutter pub get
+      - run: flutter test
