@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    image: postgres:19-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
     ports:
       - "5432:5432"
     environment:
@@ -14,7 +14,7 @@ services:
   # databases every run, so it lives in memory without durability.
   postgres-e2e:
     profiles: ["e2e"]
-    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    image: postgres:19-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
     command: postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_connections=300
     tmpfs:
       - /var/lib/postgresql
