@@ -1,0 +1,36 @@
+name: Set up Flutter
+description: Install the Flutter version from recipients_app/.fvmrc and cache it with the pub packages
+
+# Replaces subosito/flutter-action: it uses actions/cache by tag, which the repository's SHA pinning policy rejects.
+runs:
+  using: composite
+  steps:
+    - id: version
+      shell: bash
+      run: echo "flutter=$(jq -r .flutter recipients_app/.fvmrc)" >>"$GITHUB_OUTPUT"
+
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/flutter
+          ~/.pub-cache
+        key: flutter-${{ runner.os }}-${{ steps.version.outputs.flutter }}-${{ hashFiles('recipients_app/pubspec.lock') }}
+        restore-keys: |
+          flutter-${{ runner.os }}-${{ steps.version.outputs.flutter }}-
+
+    - shell: bash
+      env:
+        VERSION: ${{ steps.version.outputs.flutter }}
+      run: |
+        # Restored from the cache, also by a restore key from an older pubspec.lock
+        [ -x ~/flutter/bin/flutter ] && exit 0
+        base=https://storage.googleapis.com/flutter_infra_release/releases
+        release=$(curl -fsSL "$base/releases_linux.json" |
+          jq -er --arg v "$VERSION" '.releases[] | select(.version == $v and .channel == "stable") | "\(.archive) \(.sha256)"')
+        read -r archive sha256 <<<"$release"
+        curl -fsSL -o "$RUNNER_TEMP/flutter.tar.xz" "$base/$archive"
+        echo "$sha256  $RUNNER_TEMP/flutter.tar.xz" | sha256sum -c -
+        tar -xJf "$RUNNER_TEMP/flutter.tar.xz" -C ~
+
+    - shell: bash
+      run: echo ~/flutter/bin >>"$GITHUB_PATH"

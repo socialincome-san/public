@@ -12,6 +12,7 @@ on:
       - "recipients_app/**"
       - ".github/workflows/recipients-app.yml"
       - ".github/workflows/recipients-app-changes.yml"
+      - ".github/workflows/actions/setup-flutter/**"
 
 defaults:
   run:
@@ -33,10 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          flutter-version-file: recipients_app/.fvmrc
-          cache: true
+      - uses: ./.github/workflows/actions/setup-flutter
       - run: flutter pub get
       # The real Firebase options are not in the repository; the entry points only need the class to exist.
       - name: Create Firebase options stubs
@@ -62,10 +60,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          flutter-version-file: recipients_app/.fvmrc
-          cache: true
+      - uses: ./.github/workflows/actions/setup-flutter
       - run: flutter pub get
       # drift writes *.g.dart at 80 columns and, unlike dart_mappable, without a "dart format off" header
       - run: find lib test -name '*.dart' ! -name '*.g.dart' -print0 | xargs -0 dart format --output=none --set-exit-if-changed
@@ -79,9 +74,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          flutter-version-file: recipients_app/.fvmrc
-          cache: true
+      - uses: ./.github/workflows/actions/setup-flutter
       - run: flutter pub get
       - run: flutter test
