@@ -77,3 +77,13 @@ jobs:
       - uses: ./.github/workflows/actions/setup-flutter
       - run: flutter pub get
       - run: flutter test
+      # macOS and Windows cannot render the CI goldens exactly as Linux does: commit the files from this artifact
+      # to recipients_app/test/golden_tests/goldens/ci after an intended UI change.
+      - name: Render CI goldens
+        if: ${{ failure() }}
+        run: flutter test --tags golden --update-goldens
+      - if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: recipients-app-ci-goldens
+          path: recipients_app/test/golden_tests/goldens/ci/
