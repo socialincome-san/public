@@ -36,7 +36,9 @@ const getStoryUuid = <T,>(story: ISbStoryData<T> | string | undefined) => (typeo
 const getArticles = async (blok: JournalTeasers, lang: WebsiteLanguage) => {
 	switch (blok.articlesDisplayMode) {
 		case 'selected': {
-			const articleUuids = [...new Set((blok.selectedArticles ?? []).flatMap((article) => getStoryUuid(article) ?? []))];
+			const articleUuids = [
+				...new Set((blok.selectedArticles ?? []).flatMap((article) => getStoryUuid(article) ?? []).filter(Boolean)),
+			];
 			if (!articleUuids.length) {
 				return [];
 			}
