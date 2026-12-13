@@ -55,7 +55,7 @@ export const ImpactMeasurementView = async ({
 			<div className="space-y-6">
 				{searchParams ? <ImpactMeasurementFilterSection lang={lang} scope={scope} /> : null}
 				{showStudyDetails ? (
-					<Suspense key={suspenseKey} fallback={<ImpactMeasurementStudyDetailsSkeleton />}>
+					<Suspense key={`summary-${suspenseKey}`} fallback={<ImpactMeasurementStudyDetailsSkeleton />}>
 						<ImpactMeasurementStudyDetails lang={lang} filters={filters} scope={scope} />
 					</Suspense>
 				) : null}
