@@ -84,7 +84,7 @@ export type MonthlySummaryTemplateData = {
 export type MonthlySummaryEmail = {
 	subject: string;
 	text: string;
-	template: {
+	template?: {
 		id: string;
 		data: MonthlySummaryTemplateData;
 	};

@@ -38,7 +38,8 @@ export const EditCampaignDialog = ({ campaignId, editLabel, labels, lang, curren
 			return;
 		}
 		if (!result?.success) {
-			const message = result && isCampaignSubmissionErrorCode(result.error) ? labels.errors[result.error] : labels.error;
+			const message =
+				result && isCampaignSubmissionErrorCode(result.error) ? (labels.errors[result.error] ?? labels.error) : labels.error;
 			setLoadState({ kind: 'error', message });
 
 			return;

@@ -115,9 +115,7 @@ const parsePositiveInt = (value: QueryValue, fallback: number) => {
 const normalizeTableQuery = (input: TableQueryInput): TableQueryState => {
 	const page = parsePositiveInt(input.page, DEFAULT_TABLE_QUERY.page);
 	const rawPageSize = parsePositiveInt(input.pageSize, DEFAULT_TABLE_QUERY.pageSize);
-	const pageSize = TABLE_PAGE_SIZE_OPTIONS.includes(rawPageSize as (typeof TABLE_PAGE_SIZE_OPTIONS)[number])
-		? rawPageSize
-		: DEFAULT_TABLE_QUERY.pageSize;
+	const pageSize = TABLE_PAGE_SIZE_OPTIONS.some((size) => size === rawPageSize) ? rawPageSize : DEFAULT_TABLE_QUERY.pageSize;
 	const search = normalizeToken(input.search, MAX_SEARCH_LENGTH) || DEFAULT_TABLE_QUERY.search;
 	const sortBy = normalizeToken(input.sortBy, MAX_QUERY_TOKEN_LENGTH);
 	const rawSortDirection = normalizeToken(input.sortDirection, MAX_QUERY_TOKEN_LENGTH).toLowerCase();

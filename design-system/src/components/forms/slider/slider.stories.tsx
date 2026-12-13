@@ -26,7 +26,7 @@ type Story = StoryObj<typeof meta>;
 
 const renderSlider = (args: React.ComponentProps<typeof Slider>) => (
 	<div className="w-80">
-		<Slider {...args} />
+		<Slider aria-label="Amount" {...args} />
 	</div>
 );
 

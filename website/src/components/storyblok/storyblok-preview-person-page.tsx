@@ -28,6 +28,7 @@ export const StoryblokPreviewPersonPage = async ({
 
 	return await StoryblokPreviewStory<ISbStoryData<JournalPerson>>({
 		storyPath,
+		component: 'person',
 		lang,
 		previewRoutePath,
 		searchParams,

@@ -5,6 +5,7 @@ import type {
 	CampaignGlobals,
 	CommunityGlobals,
 	Country,
+	Document,
 	Focus,
 	LocalPartner,
 	Page,
@@ -62,6 +63,7 @@ const CONTENT_TYPE = {
 	articleType: 'articleType',
 	campaign: 'Campaign',
 	country: 'Country',
+	document: 'document',
 	focus: 'Focus',
 	localPartner: 'Local Partner',
 	person: 'person',
@@ -244,6 +246,12 @@ export const getAllPersons = async (language: string): Promise<Result<ISbStoryDa
 		content_type: CONTENT_TYPE.person,
 	});
 
+export const getDocuments = async (language: string): Promise<Result<ISbStoryData<Document>[]>> =>
+	fetchStoryblokStories<ISbStoryData<Document>>({
+		...(await getStoryParams(language)),
+		content_type: CONTENT_TYPE.document,
+	});
+
 export const getCommunityPages = async (language: string): Promise<Result<ISbStoryData<CommunityPageContent>[]>> => {
 	const result = await fetchStoryblokStories<ISbStoryData<CommunityPageContent>>({
 		...(await getStoryParams(language)),
@@ -254,6 +262,20 @@ export const getCommunityPages = async (language: string): Promise<Result<ISbSto
 
 	return result.success
 		? resultOk(result.data.filter((story) => !isCampaignStory(story) || isListedCampaignStory(story)))
+		: result;
+};
+
+/** Path tails (`about`, `programs/foo`) of the pages whose editors hid the donation form in the footer. */
+export const getPathsWithoutFooterDonationForm = async (language: string): Promise<Result<string[]>> => {
+	const result = await fetchStoryblokStories<ISbStoryData<unknown>>({
+		...(await getStoryParams(language)),
+		starts_with: `${STORYBLOK_PAGES_FOLDER}/`,
+		filter_query: { hideFooterDonationForm: { is: true } },
+		excluding_fields: CONTENT_FIELD,
+	});
+
+	return result.success
+		? resultOk(result.data.map((story) => getWebsitePathTailFromStoryblokSlug(story.full_slug)))
 		: result;
 };
 
@@ -563,6 +585,10 @@ export const getArticle = async (language: string, slug: string): Promise<Result
 	}
 	if (!result.success) {
 		return resultFail(result.error, result.status);
+	}
+	// The journal overview story lives in the same folder as the articles
+	if (!isArticleStory(result.data)) {
+		return resultFail('Article not found', 404);
 	}
 	if (!isResolvedArticle(result.data)) {
 		return resultFail('Article relations are unresolved');

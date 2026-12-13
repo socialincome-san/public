@@ -18,14 +18,18 @@ export type PortalNavbarLink = {
 
 export type PortalNavbarProps = {
 	homeHref: string;
+	// Names the logo link, which has no text
+	homeLabel: string;
+	// Names the icon-only button that opens the menu on small screens
+	menuLabel: string;
 	links: PortalNavbarLink[];
 	programMenu: Omit<PortalProgramMenuProps, 'variant'>;
 	userMenu: Omit<PortalUserMenuProps, 'variant' | 'align' | 'onNavigate'>;
 };
 
-const PortalNavbarDesktop = ({ homeHref, links, programMenu, userMenu }: PortalNavbarProps) => (
+const PortalNavbarDesktop = ({ homeHref, homeLabel, links, programMenu, userMenu }: PortalNavbarProps) => (
 	<nav className="w-site-width max-w-content mx-auto flex h-20 items-center justify-between">
-		<Link href={homeHref}>
+		<Link href={homeHref} aria-label={homeLabel}>
 			<SILogo />
 		</Link>
 
@@ -49,14 +53,20 @@ const PortalNavbarDesktop = ({ homeHref, links, programMenu, userMenu }: PortalN
 	</nav>
 );
 
-const PortalNavbarMobile = ({ links, programMenu, userMenu }: PortalNavbarProps) => {
+const PortalNavbarMobile = ({ menuLabel, links, programMenu, userMenu }: PortalNavbarProps) => {
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
 	const closeMenu = () => setIsMenuOpen(false);
 
 	return (
 		<nav className="mb-4 lg:hidden">
 			<div className={cn('flex h-14 items-center justify-between px-4', !isMenuOpen && 'border-border border-b')}>
-				<Button variant="ghost" size="icon" onClick={() => setIsMenuOpen((open) => !open)}>
+				<Button
+					variant="ghost"
+					size="icon"
+					aria-label={menuLabel}
+					aria-expanded={isMenuOpen}
+					onClick={() => setIsMenuOpen((open) => !open)}
+				>
 					<span
 						className={cn(
 							'absolute transition-all duration-300',

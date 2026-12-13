@@ -111,6 +111,8 @@ const STORYBLOK_JOURNAL_TAGS_FOLDER = `${STORYBLOK_GLOBALS_JOURNAL_FOLDER}/tags`
 
 const STORYBLOK_JOURNAL_ARTICLE_TYPES_FOLDER = `${STORYBLOK_GLOBALS_JOURNAL_FOLDER}/article-types`;
 
+export const getJournalOverviewStoryPath = () => `${STORYBLOK_JOURNAL_FOLDER}/${WEBSITE_JOURNAL_PATH_SEGMENT}`;
+
 export const getJournalArticleStoryPath = (articleSlug: string) => `${STORYBLOK_JOURNAL_FOLDER}/${articleSlug}`;
 
 export const getJournalTagStoryPath = (tagSlug: string) => `${STORYBLOK_JOURNAL_TAGS_FOLDER}/${tagSlug}`;
@@ -161,6 +163,10 @@ export const normalizeStoryblokSlug = (rawSlug: string): string => {
 
 	if (slug === STORYBLOK_CAMPAIGNS_OVERVIEW_SLUG || slug === STORYBLOK_CAMPAIGNS_FOLDER) {
 		return getCampaignsOverviewStoryPath();
+	}
+
+	if (slug === WEBSITE_JOURNAL_PATH_SEGMENT || slug === STORYBLOK_JOURNAL_FOLDER) {
+		return getJournalOverviewStoryPath();
 	}
 
 	if (slug.startsWith('programs/') && !slug.startsWith(`${STORYBLOK_PROGRAMS_FOLDER}/`)) {
@@ -273,6 +279,10 @@ export const getWebsitePathTailFromStoryblokSlug = (storyblokSlug: string): stri
 
 	if (slug.startsWith(`${STORYBLOK_PERSONS_FOLDER}/`)) {
 		return `${WEBSITE_PERSON_PATH_SEGMENT}/${slug.slice(STORYBLOK_PERSONS_FOLDER.length + 1)}`;
+	}
+
+	if (slug === getJournalOverviewStoryPath()) {
+		return WEBSITE_JOURNAL_PATH_SEGMENT;
 	}
 
 	if (slug.startsWith(`${STORYBLOK_JOURNAL_FOLDER}/`)) {

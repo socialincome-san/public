@@ -65,6 +65,15 @@ export const getCandidateByName = async (firstName: string, lastName: string) =>
 	});
 };
 
+// Without a Storyblok story (the fixtures have none), a campaign is shown by its slug
+export const shownCampaignTitle = (slug: string | null) => {
+	if (!slug) {
+		throw new Error('Seeded campaign without slug');
+	}
+
+	return slug;
+};
+
 export const assertContactExistsByEmail = async (email: string) => {
 	await prisma.contact.findUniqueOrThrow({
 		where: {

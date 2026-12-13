@@ -1,3 +1,4 @@
+import { assetFixture, createStoryFixture } from '@/lib/storyblok/story-fixture';
 import type { PublicProgramFilterDataMap, PublicProgramStatsMap } from '@/modules/programs/program.types';
 import type { ProgramStory } from './program.types';
 import {
@@ -11,21 +12,30 @@ import {
 	programMatchesStatusQuery,
 } from './programs-overview.server';
 
-const createProgram = ({ portalSlug, title, description }: { portalSlug: string; title: string; description: string }) =>
-	({
+const createProgram = ({
+	portalSlug,
+	title,
+	description,
+}: {
+	portalSlug: string;
+	title: string;
+	description: string;
+}): ProgramStory =>
+	createStoryFixture({
 		uuid: portalSlug,
 		slug: portalSlug,
 		content: {
 			portalSlug,
 			title,
 			description,
-			primaryImage: {},
-			secondaryImage: {},
-			tertiaryImage: {},
+			primaryImage: assetFixture,
+			secondaryImage: assetFixture,
+			tertiaryImage: assetFixture,
+			fourthImage: assetFixture,
 			component: 'program',
 			_uid: portalSlug,
 		},
-	}) as ProgramStory;
+	});
 
 const programs = [
 	createProgram({

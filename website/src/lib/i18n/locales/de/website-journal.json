@@ -4,6 +4,14 @@
 	},
 	"overview": {
 		"all": "Alle",
+		"type-nav-label": "Artikeltyp",
+		"type-descriptions": {
+			"all": "Alles, das Neueste zuerst",
+			"perspectives": "Essays und Meinungen aus unserem Team",
+			"field-notes": "Berichte aus Sierra Leone, Ghana und Liberia",
+			"news-analysis": "Was es für Cash Transfers bedeutet",
+			"resources": "Leitfäden, Daten und Downloads"
+		},
 		"title": "Journal",
 		"description": "News, Insights und Einblicke in die Arbeit von Social Income.",
 		"editors": "Mitwirkende Redakteure",
@@ -11,6 +19,7 @@
 		"article-count": "{count, plural, one {{count} Artikel} other {{count} Artikel}}",
 		"article-count-filtered": "{count} von {total, plural, one {# Artikel} other {# Artikeln}}",
 		"search": "Artikel suchen",
+		"loading": "Artikel werden geladen…",
 		"no-results": "Keine Artikel passen zu «{query}».",
 		"clear-search": "Suche zurücksetzen",
 		"search-count": "{count, plural, one {# Artikel} other {# Artikel}} durchsuchen"
@@ -43,8 +52,12 @@
 		"contributions-title": "Beiträge",
 		"contributions-pages": "<person></person> betreut <b>{count, plural, one {# Seite} other {# Seiten}}</b> dieser Website.",
 		"contributions-assessments": "<person></person> hat <b>{count, plural, one {# lokalen Partner} other {# lokale Partner}}</b> geprüft.",
+		"contributions-documents": "<person></person> ist bei <b>{count, plural, one {# Dokument} other {# Dokumenten}}</b> als Autor:in genannt.",
 		"contributions-assessment-lead": "Leitung",
 		"contributions-assessment-reviewer": "Gegenprüfung",
+		"contributions-code": "<person></person> hat <b>{count, plural, one {# Beitrag} other {# Beiträge}}</b> zu unserem Open-Source-Code geleistet.",
+		"contributions-code-author": "Autor:in",
+		"contributions-code-reviewer": "Review",
 		"contributions-show-more": "{count} weitere anzeigen",
 		"contributions-counter": "{shown} von {total}",
 		"more-people": "Weitere Menschen hinter Social Income",

@@ -19,6 +19,7 @@ type Props = {
 export const StoryblokPreviewPage = async ({ storyPath, lang, currency, previewRoutePath, searchParams }: Props) => {
 	return await StoryblokPreviewStory({
 		storyPath,
+		component: 'page',
 		lang,
 		previewRoutePath,
 		searchParams,

@@ -25,7 +25,7 @@ export const SearchInput = ({ placeholder, compactPlaceholder, ...props }: Searc
 		{compactPlaceholder ? (
 			<span
 				aria-hidden
-				className="text-muted-foreground pointer-events-none absolute inset-y-0 right-3 left-9 flex items-center text-sm peer-[:not(:placeholder-shown)]:hidden"
+				className="text-muted-foreground pointer-events-none absolute inset-y-0 right-3 left-9 flex items-center text-sm peer-[:not(:placeholder-shown)]:hidden pointer-coarse:text-base"
 			>
 				<span className="truncate @3xl/filter-bar:hidden">{compactPlaceholder}</span>
 				<span className="hidden truncate @3xl/filter-bar:inline">{placeholder}</span>

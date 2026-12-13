@@ -122,7 +122,8 @@ export const StepIndicator = ({ steps, activeIndex, variant = 'dots', ariaLabel,
 								</span>
 								<span
 									className={cn(
-										'hidden text-sm font-medium whitespace-nowrap transition-colors sm:inline',
+										// Only visually hidden on small screens: it names the button
+										'sr-only text-sm font-medium whitespace-nowrap transition-colors sm:not-sr-only',
 										labelClasses[state],
 									)}
 								>

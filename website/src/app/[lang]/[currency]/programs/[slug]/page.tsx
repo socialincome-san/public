@@ -1,9 +1,10 @@
 import { DefaultLayoutPropsWithSlug } from '@/app/[lang]/[currency]';
-import { getPageMetadata } from '@/app/[lang]/[currency]/page-metadata';
+import { getPageMetadata, getPageStructuredData } from '@/app/[lang]/[currency]/page-metadata';
 import { getPublishedSlugParams } from '@/app/[lang]/[currency]/published-slug-params';
 import { loadProgramDetailData } from '@/components/storyblok/program/load-program-detail-data';
 import { ProgramDetail } from '@/components/storyblok/program/program-detail';
-import { toWebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
+import { JsonLd } from '@/components/structured-data/json-ld';
+import { toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
 import { getStoryblokMetadataImage } from '@/lib/storyblok/storyblok-utils';
 import { getCommunityPanelData } from '@/modules/community/community.cache';
 import { notFound } from 'next/navigation';
@@ -18,7 +19,7 @@ export const generateMetadata = async ({ params }: DefaultLayoutPropsWithSlug) =
 	const programDetailData = await getProgramDetailData(slug, lang);
 
 	return getPageMetadata(
-		lang as WebsiteLanguage,
+		toWebsiteLanguage(lang),
 		`programs/${slug}`,
 		programDetailData
 			? {
@@ -37,18 +38,20 @@ export default async function ProgramPage({ params }: DefaultLayoutPropsWithSlug
 		return notFound();
 	}
 
-	const communityResult = await getCommunityPanelData(
-		programDetailData.communityPage ?? {},
-		lang,
-		toWebsiteCurrency(currency),
-	);
+	const [communityResult, structuredData] = await Promise.all([
+		getCommunityPanelData(programDetailData.communityPage ?? {}, lang, toWebsiteCurrency(currency)),
+		getPageStructuredData(toWebsiteLanguage(lang), `programs/${slug}`, programDetailData),
+	]);
 
 	return (
-		<ProgramDetail
-			programDetailData={programDetailData}
-			lang={lang as WebsiteLanguage}
-			currency={toWebsiteCurrency(currency)}
-			community={communityResult.success ? communityResult.data : null}
-		/>
+		<>
+			<JsonLd data={structuredData} />
+			<ProgramDetail
+				programDetailData={programDetailData}
+				lang={toWebsiteLanguage(lang)}
+				currency={toWebsiteCurrency(currency)}
+				community={communityResult.success ? communityResult.data : null}
+			/>
+		</>
 	);
 }

@@ -13,7 +13,9 @@ export const mainWebsiteLanguages: WebsiteLanguage[] = ['en', 'de', 'fr', 'it'];
 export const allWebsiteLanguages: WebsiteLanguage[] = ['en', 'de', 'fr', 'it', 'kri'];
 
 export const isWebsiteLanguage = (value: string | undefined): value is WebsiteLanguage =>
-	allWebsiteLanguages.includes(value as WebsiteLanguage);
+	allWebsiteLanguages.some((language) => language === value);
+
+export const toWebsiteLanguage = (value: string): WebsiteLanguage => (isWebsiteLanguage(value) ? value : defaultLanguage);
 
 export const getSafeNumberFormatLocale = (lang: WebsiteLanguage): string => {
 	try {
@@ -47,7 +49,7 @@ export const toWebsiteCurrency = (segment: string): WebsiteCurrency => parseCurr
 
 export const getWebsiteBasePath = (lang: string, currency: WebsiteCurrency) => `/${lang}/${toCurrencySegment(currency)}`;
 
-const isMainWebsiteLanguage = (value: string): value is WebsiteLanguage =>
+export const isMainWebsiteLanguage = (value: string): value is WebsiteLanguage =>
 	mainWebsiteLanguages.some((language) => language === value);
 
 /** The country's own currency, if the website supports it. */

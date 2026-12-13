@@ -81,7 +81,7 @@ export type SubmissionLabels = {
 	programsEmpty: string;
 	defaultImagesLoading: string;
 	defaultImagesError: string;
-	errors: Record<CampaignSubmissionErrorCode, string>;
+	errors: Partial<Record<CampaignSubmissionErrorCode, string>>;
 };
 
 export type CampaignSubmissionStepId = 'program' | 'details' | 'about' | 'personal';

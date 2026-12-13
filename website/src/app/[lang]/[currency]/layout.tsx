@@ -1,5 +1,6 @@
 import { DefaultLayoutProps } from '@/app/[lang]/[currency]';
 import { RootDocument, rootViewport } from '@/app/root-document';
+import { SiteAnnouncement } from '@/components/announcement/site-announcement';
 import { WebsiteAppShell } from '@/components/app-shells/website/app-shell';
 import { CommunityBackstageProvider } from '@/components/community/community-backstage';
 import { VisitorCountryProvider } from '@/lib/geo/visitor-country';
@@ -67,7 +68,13 @@ const WebsiteShell = ({
 		<WebsiteCurrencyProvider currency={currency}>
 			<VisitorCountryProvider country={visitorCountry}>
 				<CommunityBackstageProvider>
-					<WebsiteAppShell sessions={sessions} lang={lang} currency={currency} scope="website">
+					<WebsiteAppShell
+						sessions={sessions}
+						lang={lang}
+						currency={currency}
+						scope="website"
+						announcement={<SiteAnnouncement lang={lang} currency={currency} />}
+					>
 						{children}
 					</WebsiteAppShell>
 				</CommunityBackstageProvider>

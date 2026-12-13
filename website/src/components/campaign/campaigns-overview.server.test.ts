@@ -1,9 +1,11 @@
 import type { CampaignStory } from '@/components/storyblok/campaign/campaign.types';
+import type { Campaign } from '@/generated/storyblok/types/109655/storyblok-components';
+import { assetFixture, createStoryFixture } from '@/lib/storyblok/story-fixture';
 import type { CampaignCmsJoin } from '@/modules/campaigns/campaign.types';
 import { resolveCampaignsWithCmsEntries } from './campaigns-overview.server';
 
 const createStory = (portalSlug: string, storySlug: string): CampaignStory =>
-	({
+	createStoryFixture<Campaign>({
 		slug: storySlug,
 		full_slug: `pages/campaigns/${storySlug}`,
 		content: {
@@ -12,10 +14,16 @@ const createStory = (portalSlug: string, storySlug: string): CampaignStory =>
 			title: 'CMS title',
 			description: 'Description',
 			creatorName: 'CMS creator',
-			primaryImage: { filename: 'https://a.storyblok.com/f/109655/image.jpg', alt: 'Cover', focus: '0x0:100x100' },
+			quote: '',
+			primaryImage: {
+				...assetFixture,
+				filename: 'https://a.storyblok.com/f/109655/image.jpg',
+				alt: 'Cover',
+				focus: '0x0:100x100',
+			},
 			_uid: 'uid',
 		},
-	}) as CampaignStory;
+	});
 
 const createDbCampaign = (slug: string): CampaignCmsJoin => ({
 	id: `id-${slug}`,

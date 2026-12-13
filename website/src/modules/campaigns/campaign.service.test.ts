@@ -25,6 +25,7 @@ import { ProgramPermission, type Currency } from '@/generated/prisma/enums';
 import { resultOk, type Result } from '@/lib/result';
 import { getLatestRateForCurrency } from '@/modules/exchange-rates/exchange-rate.service';
 import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
+import { Decimal } from '@prisma/client/runtime/client';
 import * as campaignRepository from './campaign.repository.read';
 import {
 	getCampaignsForCmsJoin,
@@ -33,11 +34,11 @@ import {
 	getPublicCampaignsWithStats,
 } from './campaign.service';
 
-const mockFindCampaignsForCmsJoin = campaignRepository.findCampaignsForCmsJoin as jest.Mock;
-const mockFindCampaignsForPublicStats = campaignRepository.findCampaignsForPublicStats as jest.Mock;
-const mockFindCampaignTableEntries = campaignRepository.findCampaignTableEntries as jest.Mock;
-const mockGetLatestRateForCurrency = getLatestRateForCurrency as jest.Mock;
-const mockGetAccessiblePrograms = getAccessiblePrograms as jest.Mock;
+const mockFindCampaignsForCmsJoin = jest.mocked(campaignRepository.findCampaignsForCmsJoin);
+const mockFindCampaignsForPublicStats = jest.mocked(campaignRepository.findCampaignsForPublicStats);
+const mockFindCampaignTableEntries = jest.mocked(campaignRepository.findCampaignTableEntries);
+const mockGetLatestRateForCurrency = jest.mocked(getLatestRateForCurrency);
+const mockGetAccessiblePrograms = jest.mocked(getAccessiblePrograms);
 
 const expectSuccess = <T>(result: Result<T>) => {
 	expect(result.success).toBe(true);
@@ -73,9 +74,9 @@ describe('campaign public preview data', () => {
 				slug: ' holiday-fundraiser ',
 				currency: 'CHF',
 				endDate: new Date('2025-07-15T12:00:00.000Z'),
-				goal: 10_000,
-				additionalAmountChf: 0,
-				contributions: [{ amountChf: 100 }],
+				goal: new Decimal(10_000),
+				additionalAmountChf: new Decimal(0),
+				contributions: [{ amountChf: new Decimal(100) }],
 			},
 			{
 				id: 'campaign-2',
@@ -109,18 +110,18 @@ describe('campaign public preview data', () => {
 				slug: 'active-campaign',
 				currency: 'CHF',
 				endDate: new Date('2025-07-15T12:00:00.000Z'),
-				goal: 10_000,
-				additionalAmountChf: 0,
-				contributions: [{ amountChf: 100 }],
+				goal: new Decimal(10_000),
+				additionalAmountChf: new Decimal(0),
+				contributions: [{ amountChf: new Decimal(100) }],
 			},
 			{
 				id: 'campaign-2',
 				slug: 'inactive-campaign',
 				currency: 'EUR',
 				endDate: new Date('2025-05-01T12:00:00.000Z'),
-				goal: 10_000,
-				additionalAmountChf: 0,
-				contributions: [{ amountChf: 100 }],
+				goal: new Decimal(10_000),
+				additionalAmountChf: new Decimal(0),
+				contributions: [{ amountChf: new Decimal(100) }],
 			},
 		]);
 
@@ -153,27 +154,27 @@ describe('campaign public preview data', () => {
 				slug: 'ended-campaign',
 				currency: 'EUR',
 				endDate: new Date('2025-05-01T12:00:00.000Z'),
-				goal: 10_000,
-				additionalAmountChf: 0,
-				contributions: [{ amountChf: 100 }],
+				goal: new Decimal(10_000),
+				additionalAmountChf: new Decimal(0),
+				contributions: [{ amountChf: new Decimal(100) }],
 			},
 			{
 				id: 'campaign-funded',
 				slug: 'funded-campaign',
 				currency: 'CHF',
 				endDate: new Date('2025-07-15T12:00:00.000Z'),
-				goal: 500,
-				additionalAmountChf: 0,
-				contributions: [{ amountChf: 500 }],
+				goal: new Decimal(500),
+				additionalAmountChf: new Decimal(0),
+				contributions: [{ amountChf: new Decimal(500) }],
 			},
 			{
 				id: 'campaign-active',
 				slug: 'active-campaign',
 				currency: 'CHF',
 				endDate: new Date('2025-07-15T12:00:00.000Z'),
-				goal: 10_000,
-				additionalAmountChf: 0,
-				contributions: [{ amountChf: 100 }],
+				goal: new Decimal(10_000),
+				additionalAmountChf: new Decimal(0),
+				contributions: [{ amountChf: new Decimal(100) }],
 			},
 		]);
 
@@ -205,10 +206,10 @@ describe('campaign public preview data', () => {
 			{
 				id: 'campaign-1',
 				endDate,
-				goal: 10_000,
+				goal: new Decimal(10_000),
 				currency: 'CHF',
-				additionalAmountChf: 500,
-				contributions: [{ amountChf: 2_000 }, { amountChf: 5_733 }],
+				additionalAmountChf: new Decimal(500),
+				contributions: [{ amountChf: new Decimal(2_000) }, { amountChf: new Decimal(5_733) }],
 			},
 		]);
 
@@ -231,10 +232,10 @@ describe('campaign public preview data', () => {
 			{
 				id: 'campaign-1',
 				endDate,
-				goal: 4_000,
+				goal: new Decimal(4_000),
 				currency: 'EUR',
-				additionalAmountChf: 500,
-				contributions: [{ amountChf: 2_000 }],
+				additionalAmountChf: new Decimal(500),
+				contributions: [{ amountChf: new Decimal(2_000) }],
 			},
 		]);
 
@@ -284,10 +285,10 @@ describe('campaign public preview data', () => {
 			{
 				id: 'campaign-1',
 				endDate,
-				goal: 2_000,
+				goal: new Decimal(2_000),
 				currency: 'EUR',
 				additionalAmountChf: null,
-				contributions: [{ amountChf: 1_000 }],
+				contributions: [{ amountChf: new Decimal(1_000) }],
 			},
 		]);
 
@@ -309,10 +310,10 @@ describe('campaign public preview data', () => {
 			{
 				id: 'campaign-1',
 				endDate,
-				goal: 2_000,
+				goal: new Decimal(2_000),
 				currency: 'CHF',
 				additionalAmountChf: null,
-				contributions: [{ amountChf: 1_000 }],
+				contributions: [{ amountChf: new Decimal(1_000) }],
 			},
 		]);
 
@@ -334,10 +335,10 @@ describe('campaign public preview data', () => {
 			{
 				id: 'campaign-1',
 				endDate,
-				goal: 2_000,
+				goal: new Decimal(2_000),
 				currency: 'EUR',
 				additionalAmountChf: null,
-				contributions: [{ amountChf: 1_000 }],
+				contributions: [{ amountChf: new Decimal(1_000) }],
 			},
 		]);
 
@@ -358,7 +359,7 @@ describe('campaign public preview data', () => {
 				goal: null,
 				currency: 'CHF',
 				additionalAmountChf: null,
-				contributions: [{ amountChf: 1_000 }],
+				contributions: [{ amountChf: new Decimal(1_000) }],
 			},
 		]);
 
@@ -378,7 +379,7 @@ describe('campaign public preview data', () => {
 			{
 				id: 'campaign-1',
 				endDate,
-				goal: 1_000,
+				goal: new Decimal(1_000),
 				currency: 'CHF',
 				additionalAmountChf: null,
 				contributions: [],
@@ -436,7 +437,7 @@ describe('getCampaignTableEntries', () => {
 				additionalAmountChf: null,
 				program: { name: 'Program', slug: 'program' },
 				createdAt: new Date('2025-01-01T00:00:00.000Z'),
-				contributions: [{ amountChf: 41.2 }],
+				contributions: [{ amountChf: new Decimal(41.2) }],
 			},
 		]);
 

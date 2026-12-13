@@ -6,6 +6,8 @@ Open-source platform for unconditional basic income. Read the
 - `design-system/`: generic React components, design tokens, Storybook
 - `website/`: Next.js app (public site, portal, dashboard, partner
   space, API) and its backend
+- `image-generator/`: Next.js app that generates illustrations, own
+  database
 - `recipients_app/`: Flutter app, own rules
 - `seed/`: Firebase emulator seed data
 
@@ -21,7 +23,8 @@ Open-source platform for unconditional basic income. Read the
   kernel). Expected failures are returned as `Result<T>`, not thrown.
 - Writes to data people edit are audited through
   `*.repository.write.ts` (`website/src/lib/audit/README.md`).
-- ESLint enforces most of this. Fix the code, never disable a rule.
+- ESLint enforces most of this, including unsafe `as` casts. Fix the
+  code: inline `eslint-disable` comments have no effect.
 
 ## Working Rules
 
@@ -33,6 +36,8 @@ Open-source platform for unconditional basic income. Read the
   quirk, a trap for the next person. Never restate what the code, a
   name or a type already says. When in doubt, leave it out.
 - Never edit `website/src/generated/**` or applied Prisma migrations.
+- Never read or print `.env*.local` files: they hold real keys. Ask for
+  the value you need instead.
 
 ## TypeScript And React
 
@@ -49,8 +54,15 @@ Open-source platform for unconditional basic income. Read the
 
 ## Commands
 
-Install once from the root with `npm ci`. Run everything else inside the
-workspace (`website/` or `design-system/`). Before finishing, run in
-each workspace you changed: `npm run lint`, `npm run typecheck`,
-`npm run test:unit`, `npm run format:check` (`format:fix` to fix) and
-`npm run check:unused`. Setup and local login: `README.md`.
+Install once from the root with `npm ci`. Before finishing, run
+`npm run check:changed` from the root. It runs typecheck, lint, format,
+unused-code and related unit tests for every workspace your branch
+changed (Claude Code runs it automatically). To fix, run
+`npm run format:fix` or `npm run lint:fix` inside the workspace. Setup
+and local login: `README.md`.
+
+Ask before running anything that changes a database or external data:
+`npm run build` in `website/` (its `prebuild` applies migrations to
+`DATABASE_URL`), `db:migrate:deploy`, `db:migrate:dev`,
+`db:migrate:reset` (drops the database) and every `--apply` or `:apply`
+script.

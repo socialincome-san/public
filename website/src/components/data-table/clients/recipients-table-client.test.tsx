@@ -4,7 +4,7 @@ import { RecipientsTableClient } from '@/components/data-table/clients/recipient
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const mockRefresh = jest.fn();
 const mockToastSuccess = jest.fn<void, [string]>();

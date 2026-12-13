@@ -25,6 +25,8 @@ const mockGetArticlesByUuids = jest.fn();
 const mockGetAllPersons = jest.fn();
 const mockGetPersonContributions = jest.fn();
 const mockGetPersonAssessments = jest.fn();
+const mockGetPullRequestContributions = jest.fn();
+const mockGetPersonDocuments = jest.fn();
 
 jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({
 	getOverviewAuthors: mockGetOverviewAuthors,
@@ -55,6 +57,11 @@ jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({
 jest.mock('@/modules/community/community.cache', () => ({
 	getPersonContributions: mockGetPersonContributions,
 	getPersonAssessments: mockGetPersonAssessments,
+	getPersonDocuments: mockGetPersonDocuments,
+}));
+
+jest.mock('@/modules/github/github.cache', () => ({
+	getPullRequestContributions: mockGetPullRequestContributions,
 }));
 
 import {
@@ -129,6 +136,7 @@ beforeEach(() => {
 	mockGetAllPersons.mockResolvedValue({ success: true, data: [] });
 	mockGetPersonContributions.mockResolvedValue({ success: true, data: [] });
 	mockGetPersonAssessments.mockResolvedValue({ success: true, data: [] });
+	mockGetPersonDocuments.mockResolvedValue({ success: true, data: [] });
 });
 
 describe('getJournalOverviewPageData', () => {
@@ -167,6 +175,30 @@ describe('getJournalOverviewPageData', () => {
 			],
 		});
 		expect(mockGetArticlesByTag).toHaveBeenCalledWith('tag-1', 'de');
+	});
+
+	test('summarizes the unfiltered journal and every article type with its newest authors, without the team byline', async () => {
+		const team = { uuid: 'team', slug: 'team', content: { firstName: 'Social Income', lastName: 'Team', fullName: 'Team' } };
+		const coAuthor = { uuid: 'author-2', content: { firstName: 'Grace', lastName: 'Hopper', fullName: 'Grace Hopper' } };
+		const newest = {
+			...article,
+			uuid: 'article-2',
+			content: { ...article.content, author: coAuthor, coAuthors: [author, team] },
+		};
+		mockGetOverviewArticles.mockResolvedValue({ success: true, data: [newest, article, article] });
+
+		const result = await getJournalOverviewPageData({ lang: defaultLanguage, currency: 'CHF', labels });
+
+		expect(result.success && result.data.allArticlesSummary).toEqual({
+			count: 3,
+			latestAuthors: [
+				{ name: 'Grace Hopper', avatarSrc: undefined },
+				{ name: 'Ada Lovelace', avatarSrc: undefined },
+			],
+		});
+		expect(result.success && result.data.articleTypeSummaries).toEqual({
+			interview: { count: 1, latestAuthors: [{ name: 'Ada Lovelace', avatarSrc: undefined }] },
+		});
 	});
 
 	test('does not request a second count in the default language', async () => {
@@ -302,6 +334,44 @@ describe('getJournalPersonPageData', () => {
 			'zoe',
 			'zoe',
 		]);
+	});
+});
+
+describe('getJournalPersonPageData code contributions', () => {
+	const request = { lang: 'en', currency: 'CHF', slug: 'ada' } as const;
+	const withGithubName = (githubName: string) =>
+		mockGetPerson.mockResolvedValue({ success: true, data: { ...author, content: { ...author.content, githubName } } });
+	const codeContributions = {
+		total: 12,
+		items: [{ number: 1, title: 'Fix it', url: 'https://github.com/socialincome-san/public/pull/1', role: 'author' }],
+	};
+
+	test('loads the pull requests of the GitHub name stored on the person', async () => {
+		withGithubName(' ada-l ');
+		mockGetPullRequestContributions.mockResolvedValue({ success: true, data: codeContributions });
+
+		const result = await getJournalPersonPageData(request);
+
+		expect(mockGetPullRequestContributions).toHaveBeenCalledWith('ada-l');
+		expect(result.success && result.data.codeContributions).toEqual(codeContributions);
+	});
+
+	test('does not ask GitHub for a person without a GitHub name', async () => {
+		withGithubName('  ');
+
+		const result = await getJournalPersonPageData(request);
+
+		expect(mockGetPullRequestContributions).not.toHaveBeenCalled();
+		expect(result.success && result.data.codeContributions).toEqual({ total: 0, items: [] });
+	});
+
+	test('renders the page without code contributions when GitHub fails', async () => {
+		withGithubName('ada-l');
+		mockGetPullRequestContributions.mockResolvedValue({ success: false, error: 'GitHub API rate limit exceeded' });
+
+		const result = await getJournalPersonPageData(request);
+
+		expect(result.success && result.data.codeContributions).toEqual({ total: 0, items: [] });
 	});
 });
 

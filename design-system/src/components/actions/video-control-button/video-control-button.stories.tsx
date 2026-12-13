@@ -10,6 +10,14 @@ const meta = {
 		'aria-label': 'Play video',
 		children: '▶',
 	},
+	// It sits on a playing video
+	decorators: [
+		(Story) => (
+			<div className="rounded-xl bg-black p-8">
+				<Story />
+			</div>
+		),
+	],
 } satisfies Meta<typeof VideoControlButton>;
 
 export default meta;

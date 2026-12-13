@@ -1,11 +1,14 @@
 import { findPathTails, getLinkPathTails } from '@/app/[lang]/[currency]/page-metadata';
-import { getCampaignStoryblokSlug } from '@/components/storyblok/campaign/campaign.utils';
+import { getCampaignPortalSlug, getCampaignStoryblokSlug } from '@/components/storyblok/campaign/campaign.utils';
+import { type Campaign } from '@/generated/storyblok/types/109655/storyblok-components';
 import { defaultLanguage, mainWebsiteLanguages } from '@/lib/i18n/utils';
 import { getWebsitePathTailFromStoryblokSlug, WEBSITE_JOURNAL_PATH_SEGMENT } from '@/lib/storyblok/storyblok-paths';
 import { getCanonicalPath, getHreflangPaths } from '@/lib/utils/metadata';
 import { WEBSITE_ORIGIN } from '@/lib/utils/metadata-image';
+import { isExcludedFromSitemap } from '@/lib/utils/sitemap-exclusions';
 import { getCampaigns, getPublishedPageLinks } from '@/modules/storyblok-content/storyblok-content.cache';
 import type { StoryblokPublishedLink } from '@/modules/storyblok-content/storyblok-content.types';
+import { type ISbStoryData } from '@storyblok/js';
 import type { MetadataRoute } from 'next';
 import { connection } from 'next/server';
 
@@ -22,7 +25,11 @@ const collectStoryblokPathTails = (links: StoryblokPublishedLink[]) =>
 		return [...getLinkPathTails(link).values()];
 	});
 
-// Only listed campaigns
+// The campaign overview's rule (`isListedCampaignStory`: public and approved), repeated so the sitemap does not rely on
+// how `getCampaigns` filters. The campaign page answers 404 without a portal slug.
+const isPublicCampaign = (story: ISbStoryData<Campaign>) =>
+	story.content.public === true && story.content.approved === true && getCampaignPortalSlug(story.content) !== '';
+
 const collectCampaignPathTails = async () => {
 	const result = await getCampaigns(defaultLanguage);
 	if (!result.success) {
@@ -32,31 +39,34 @@ const collectCampaignPathTails = async () => {
 	return result.data.flatMap((story) => {
 		const slug = getCampaignStoryblokSlug(story).trim();
 
-		return slug ? [`campaigns/${slug}`] : [];
+		return slug && isPublicCampaign(story) ? [`campaigns/${slug}`] : [];
 	});
 };
 
-// Pages without a Storyblok story
+// Pages rendered by code, not from a Storyblok story
 const STATIC_PATH_TAILS = [WEBSITE_JOURNAL_PATH_SEGMENT, 'open-research/country-eligibility'];
 
 /**
  * One entry per language URL that is its own canonical. A language without a published translation renders
  * the fallback content with the translation as canonical, so it is neither listed nor named as an alternate.
  * Every entry of a page carries the hreflang set its head renders. Only the canonical currency is listed: the
- * other currencies show the same content with converted amounts.
+ * other currencies show the same content with converted amounts. A page whose path is excluded in any language is
+ * left out in every language, so no entry names an excluded URL as an alternate.
  */
 const buildEntries = (links: StoryblokPublishedLink[], pathTail: string): MetadataRoute.Sitemap => {
 	const pathTails = findPathTails(links, pathTail);
+	if ([pathTail, ...pathTails.values()].some(isExcludedFromSitemap)) {
+		return [];
+	}
+
 	const languages = Object.fromEntries(
 		Object.entries(getHreflangPaths(pathTails)).map(([hreflang, path]) => [hreflang, absoluteUrl(path)]),
 	);
 
-	const changeFrequency = pathTail.startsWith('journal/') ? 'monthly' : 'weekly';
-
 	return mainWebsiteLanguages.flatMap((lang) => {
 		const canonicalPath = pathTails.get(lang) === pathTail ? getCanonicalPath(lang, pathTails) : undefined;
 
-		return canonicalPath ? [{ url: absoluteUrl(canonicalPath), alternates: { languages }, changeFrequency }] : [];
+		return canonicalPath ? [{ url: absoluteUrl(canonicalPath), alternates: { languages } }] : [];
 	});
 };
 

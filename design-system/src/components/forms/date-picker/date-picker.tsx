@@ -19,6 +19,8 @@ export const DatePicker = ({
 	startMonth,
 	endMonth,
 	placeholder = 'Select date',
+	id,
+	'aria-describedby': ariaDescribedBy,
 }: {
 	selected?: Date;
 	startMonth?: Date;
@@ -26,6 +28,9 @@ export const DatePicker = ({
 	onSelect: (date: Date) => void;
 	disabled?: boolean;
 	placeholder?: string;
+	// Set by FormControl, so the FormLabel names the button and the error message describes it
+	id?: string;
+	'aria-describedby'?: string;
 }) => {
 	const [open, setOpen] = React.useState(false);
 	const formatter = new Intl.DateTimeFormat('de-CH', {
@@ -44,7 +49,8 @@ export const DatePicker = ({
 						type="button"
 						data-testid="date-picker-button"
 						disabled={disabled}
-						id="date"
+						id={id}
+						aria-describedby={ariaDescribedBy}
 						className={selectTriggerVariants()}
 						data-placeholder={date ? undefined : ''}
 					>

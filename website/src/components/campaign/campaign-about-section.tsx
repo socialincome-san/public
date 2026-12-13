@@ -111,6 +111,9 @@ export const CampaignAboutSection = ({
 		sectionImage?.focus && naturalSectionImageDimensions?.width && naturalSectionImageDimensions?.height
 			? focusToObjectPosition(sectionImage.focus, naturalSectionImageDimensions.width, naturalSectionImageDimensions.height)
 			: undefined;
+	const imageStyle: (CSSProperties & Record<`--${string}`, string>) | undefined = objectPosition
+		? { '--section-image-object-position': objectPosition }
+		: undefined;
 	const hasLinks = Boolean(tiktok ?? x ?? instagram ?? websiteHref);
 	const showTextCard = Boolean(description ?? hasLinks);
 
@@ -169,10 +172,7 @@ export const CampaignAboutSection = ({
 				) : null}
 				{imageSrc ? (
 					<div className="bg-card flex min-h-72 w-full min-w-0 flex-col overflow-hidden rounded-3xl p-3 shadow-lg">
-						<div
-							className="relative h-full min-h-64 overflow-hidden rounded-xl"
-							style={objectPosition ? ({ ['--section-image-object-position']: objectPosition } as CSSProperties) : undefined}
-						>
+						<div className="relative h-full min-h-64 overflow-hidden rounded-xl" style={imageStyle}>
 							<NextImage
 								src={imageSrc}
 								alt={sectionImage?.alt ?? ''}

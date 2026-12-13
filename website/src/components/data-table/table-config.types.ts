@@ -13,7 +13,7 @@ type TableFilterOption = {
 
 export type TableFilterConfig = {
 	id: string;
-	queryKey: keyof TableQueryState;
+	queryKey: Exclude<keyof TableQueryState, 'page' | 'pageSize' | 'search' | 'sortBy' | 'sortDirection'>;
 	label: string;
 	placeholder: string;
 	value?: string;

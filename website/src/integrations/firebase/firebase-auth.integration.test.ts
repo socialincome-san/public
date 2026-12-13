@@ -15,12 +15,8 @@ jest.mock('./firebase-admin.integration', () => ({
 
 import { synchronizeFirebaseSurveyUser } from './firebase-auth.integration';
 
-const userNotFoundError = (): Error & { code: string } => {
-	const error = new Error('not found') as Error & { code: string };
-	error.code = 'auth/user-not-found';
-
-	return error;
-};
+const userNotFoundError = (): Error & { code: string } =>
+	Object.assign(new Error('not found'), { code: 'auth/user-not-found' });
 
 describe('synchronizeFirebaseSurveyUser', () => {
 	beforeEach(() => {

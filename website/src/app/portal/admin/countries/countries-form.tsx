@@ -1,8 +1,8 @@
 'use client';
 
 import DynamicForm, { FormField } from '@/components/dynamic-form/dynamic-form';
-import { cloneFormSchema, getZodEnum } from '@/components/dynamic-form/helper';
-import { NetworkTechnology, SanctionRegime } from '@/generated/prisma/enums';
+import { cloneFormSchema } from '@/components/dynamic-form/helper';
+import { type CountryCode, type Currency, NetworkTechnology, SanctionRegime } from '@/generated/prisma/enums';
 import { handleResult } from '@/lib/result-client';
 import { COUNTRY_OPTIONS, isValidCountryCode } from '@/lib/types/country';
 import { allCurrencies, bestGuessCurrency } from '@/lib/types/currency';
@@ -31,42 +31,42 @@ export type CountryFormSchema = {
 		countrySettings: {
 			label: string;
 			fields: {
-				isoCode: FormField;
-				isActive: FormField;
-				currency: FormField;
-				defaultPayoutAmount: FormField;
+				isoCode: FormField<CountryCode>;
+				isActive: FormField<boolean | undefined>;
+				currency: FormField<Currency>;
+				defaultPayoutAmount: FormField<number>;
 			};
 		};
 		suitabilityOfCash: {
 			label: string;
 			fields: {
-				cashConditionOverride: FormField;
-				microfinanceIndex: FormField;
-				latestSurveyDate: FormField;
-				microfinanceSourceText: FormField;
-				microfinanceSourceHref: FormField;
+				cashConditionOverride: FormField<boolean | undefined>;
+				microfinanceIndex: FormField<number | undefined>;
+				latestSurveyDate: FormField<Date | undefined>;
+				microfinanceSourceText: FormField<string | undefined>;
+				microfinanceSourceHref: FormField<string | undefined>;
 			};
 		};
 		mobileMoney: {
 			label: string;
 			fields: {
-				mobileMoneyConditionOverride: FormField;
-				mobileMoneyProviders: FormField;
+				mobileMoneyConditionOverride: FormField<boolean | undefined>;
+				mobileMoneyProviders: FormField<string[] | undefined>;
 			};
 		};
 		mobileNetwork: {
 			label: string;
 			fields: {
-				populationCoverage: FormField;
-				networkTechnology: FormField;
-				networkSourceText: FormField;
-				networkSourceHref: FormField;
+				populationCoverage: FormField<number | undefined>;
+				networkTechnology: FormField<NetworkTechnology | undefined>;
+				networkSourceText: FormField<string | undefined>;
+				networkSourceHref: FormField<string | undefined>;
 			};
 		};
 		noSanctions: {
 			label: string;
 			fields: {
-				sanctions: FormField;
+				sanctions: FormField<SanctionRegime[] | undefined>;
 			};
 		};
 	};
@@ -80,7 +80,7 @@ const initialFormSchema: CountryFormSchema = {
 			fields: {
 				isoCode: {
 					label: 'Country',
-					zodSchema: z.enum(COUNTRY_OPTIONS.map((c) => c.code) as [string, ...string[]]),
+					zodSchema: z.enum(COUNTRY_OPTIONS.map((c) => c.code)),
 					useCombobox: true,
 					options: COUNTRY_OPTIONS.map((c) => ({
 						id: c.code,
@@ -105,7 +105,7 @@ const initialFormSchema: CountryFormSchema = {
 					label: 'Currency',
 					placeholder: 'Select currency',
 					useCombobox: true,
-					zodSchema: z.nativeEnum(getZodEnum(allCurrencies.map((currency) => ({ id: currency, label: currency })))),
+					zodSchema: z.enum(allCurrencies),
 				},
 				defaultPayoutAmount: {
 					placeholder: '100',

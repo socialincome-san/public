@@ -13,6 +13,7 @@ export type ResumableWizardStep = Exclude<DonationWizardEntry, 'stepAmount'>;
 type StripeCheckoutStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 type QrBillStatus = 'idle' | 'loading' | 'ready' | 'error';
+export type QrBillError = 'account-exists' | 'failed';
 
 type WizardPaymentSource = 'stripe' | 'qr' | null;
 
@@ -25,6 +26,8 @@ export type QrDonorContext = {
 
 export type DonationWizardContext = DonationAmountContext & {
 	communityStats: ContributorCommunityStats | null;
+	// Only the answer to this request may fill the checkout: earlier requests cannot be cancelled and may answer late
+	stripeCheckoutRequestId: string | null;
 	stripeCheckoutSessionId: string | null;
 	stripeClientSecret: string | null;
 	stripePublishableKey: string | null;
@@ -39,10 +42,11 @@ export type DonationWizardContext = DonationAmountContext & {
 	qrContributionReferenceId: string | null;
 	qrBillDisplay: QrBillDisplay | null;
 	qrBillStatus: QrBillStatus;
-	qrBillError: string | null;
+	qrBillError: QrBillError | null;
 };
 
 export const resetStripeCheckoutContext = {
+	stripeCheckoutRequestId: null,
 	stripeCheckoutSessionId: null,
 	stripeClientSecret: null,
 	stripePublishableKey: null,

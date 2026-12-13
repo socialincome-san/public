@@ -238,17 +238,16 @@ describe('runStoryblokMarginMigrationDryRun', () => {
 		]);
 
 		const serialized = serializeStoryblokMarginMigrationReport(report, 'fixture-run');
-		const parsed = JSON.parse(serialized) as {
-			schemaVersion: number;
-			runId: string;
-			summary: typeof report.summary;
-			stories: typeof report.stories;
-		};
+		const parsed: unknown = JSON.parse(serialized);
 
-		expect(parsed.schemaVersion).toBe(1);
-		expect(parsed.runId).toBe('fixture-run');
-		expect(parsed.summary).toEqual(report.summary);
-		expect(parsed.stories).toEqual(report.stories);
+		expect(parsed).toEqual(
+			expect.objectContaining({
+				schemaVersion: 1,
+				runId: 'fixture-run',
+				summary: report.summary,
+				stories: report.stories,
+			}),
+		);
 		expect(JSON.parse(JSON.stringify(parsed))).toEqual(parsed);
 	});
 
@@ -279,15 +278,14 @@ describe('runStoryblokMarginMigrationDryRun', () => {
 			null,
 		]);
 
-		const serialized = JSON.parse(serializeStoryblokMarginMigrationReport(report, 'summary-run')) as {
-			summary: typeof report.summary;
-			stories: typeof report.stories;
-		};
-		const successfulStories = serialized.stories.filter(({ status }) => status === 'success');
-		const failedStories = serialized.stories.filter(({ status }) => status === 'failed');
+		const serialized: unknown = JSON.parse(serializeStoryblokMarginMigrationReport(report, 'summary-run'));
+		expect(serialized).toEqual(expect.objectContaining({ summary: report.summary, stories: report.stories }));
 
-		expect(serialized.summary).toEqual({
-			storiesInspected: serialized.stories.length,
+		const successfulStories = report.stories.filter(({ status }) => status === 'success');
+		const failedStories = report.stories.filter(({ status }) => status === 'failed');
+
+		expect(report.summary).toEqual({
+			storiesInspected: report.stories.length,
 			affectedStories: successfulStories.filter(({ changes }) => changes.length > 0).length,
 			affectedBlocks: successfulStories.reduce(
 				(total, { changes }) => total + new Set(changes.map(({ path }) => path)).size,

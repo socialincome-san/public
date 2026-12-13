@@ -1,6 +1,7 @@
 import type { CountryStory } from '@/components/storyblok/country/country.types';
-import type { AfricaMap as AfricaMapBlok } from '@/generated/storyblok/types/109655/storyblok-components';
+import type { AfricaMap as AfricaMapBlok, Country } from '@/generated/storyblok/types/109655/storyblok-components';
 import { resultFail, resultOk } from '@/lib/result';
+import { assetFixture, createStoryFixture, richTextFixture } from '@/lib/storyblok/story-fixture';
 import { getPublicCountryStatsByIsoCodesAction } from '@/modules/countries/country.actions';
 import { getCountriesAction } from '@/modules/storyblok-content/storyblok-content.actions';
 import { AfricaMap } from '@socialincome/design-system/data-display/africa-map/africa-map';
@@ -29,13 +30,20 @@ jest.mock('next-intl/server', () => ({
 	),
 }));
 
-const countryPage = (isoCode: string, title: string, slug: string) =>
-	({
+const countryPage = (isoCode: string, title: string, slug: string): CountryStory =>
+	createStoryFixture<Country>({
 		uuid: slug,
 		slug,
 		full_slug: `pages/countries/${slug}`,
-		content: { isoCode, title, component: 'Country', _uid: slug },
-	}) as CountryStory;
+		content: {
+			isoCode,
+			title,
+			description: richTextFixture,
+			heroImage: assetFixture,
+			component: 'Country',
+			_uid: slug,
+		},
+	});
 
 const renderBlock = async (fields: Partial<AfricaMapBlok>) => {
 	const blok: AfricaMapBlok = { component: 'africaMap', _uid: 'map', ...fields };

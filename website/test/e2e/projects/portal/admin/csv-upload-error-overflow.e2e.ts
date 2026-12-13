@@ -33,7 +33,8 @@ test('admin csv upload: errors stay inside the scrollable dialog', async ({ page
 	expect(await errorText.textContent()).toBe(longError);
 
 	await expect(errorText).toHaveCSS('white-space', 'pre-line');
-	await expect(errorText).toHaveCSS('overflow-wrap', 'break-word');
+	// Long unbroken values wrap instead of widening the alert
+	expect(await errorText.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
 
 	const dialog = page.getByRole('dialog');
 	const dialogBox = await dialog.boundingBox();

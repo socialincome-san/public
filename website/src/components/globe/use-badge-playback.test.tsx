@@ -7,7 +7,7 @@ import { clearBadgeSlot, createBadgeSlotElement, mountBadgeContent } from './glo
 import type { GlobeRendererHandle } from './globe-renderer';
 import type { useBadgePlayback as UseBadgePlayback } from './use-badge-playback';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 jest.mock('@/lib/types/country', () => ({
 	isValidCountryCode: (code: string) => ['CH', 'DE', 'US', 'FR'].includes(code),

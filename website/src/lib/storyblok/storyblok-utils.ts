@@ -1,4 +1,4 @@
-import type { ArticleType, Person } from '@/generated/storyblok/types/109655/storyblok-components';
+import type { ArticleType, Document, Person } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { StoryblokMultilink } from '@/generated/storyblok/types/storyblok.d.ts';
 import { defaultCurrency, defaultLanguage, getWebsiteBasePath, type WebsiteCurrency } from '@/lib/i18n/utils';
 import { type WebsitePageMetadata } from '@/lib/utils/metadata';
@@ -62,6 +62,21 @@ export const getArticleAuthors = (article: ResolvedArticle): ISbStoryData<Person
 		// Unpublished co-authors stay unresolved uuids
 		...(article.coAuthors ?? []).filter((coAuthor): coAuthor is ISbStoryData<Person> => typeof coAuthor !== 'string'),
 	].filter((person, index, all) => all.findIndex((other) => other.uuid === person.uuid) === index);
+
+// A document credits its first three authors. Storyblok doesn't resolve relations nested inside resolved relations,
+// so they arrive as uuids
+export const getDocumentAuthorUuids = (document: ISbStoryData<Document>) =>
+	document.content.authors?.filter((author) => typeof author === 'string').slice(0, 3) ?? [];
+
+// Year is meant to be required; until every document has one, the publish date stands in. The field is free text:
+// Storyblok sends an empty one as "", and a value that doesn't start with a year counts as missing too
+export const getDocumentYear = ({ content, first_published_at }: ISbStoryData<Document>) => {
+	const date = [content.year, content.publishedAt, first_published_at]
+		.map((value) => value?.trim() ?? '')
+		.find((value) => /^\d{4}/.test(value));
+
+	return Number((date ?? '').slice(0, 4));
+};
 
 // Several full names don't fit next to an avatar stack, so co-authored articles name authors by first name
 // unless two of them share one

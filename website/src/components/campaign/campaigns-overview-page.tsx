@@ -61,6 +61,7 @@ export const CampaignsOverviewPage = async ({ overview, lang, currency, searchPa
 		currentLabel: title,
 		lang,
 		currency,
+		includeCurrentLabel: false,
 	});
 
 	return (

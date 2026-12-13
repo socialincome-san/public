@@ -1,4 +1,6 @@
 import { blockMargins } from '@/components/content-blocks/block-margins';
+import { getCountryEligibilityContact } from '@/components/country-eligibility/country-eligibility-contact';
+import { CountryEligibilityIntro } from '@/components/country-eligibility/country-eligibility-intro';
 import { CountryEligibilityTable } from '@/components/country-eligibility/country-eligibility-table';
 import { getCountryPageHrefs } from '@/components/country-eligibility/country-page-hrefs';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
@@ -11,6 +13,7 @@ import { getTranslations } from 'next-intl/server';
 // Mirrors the `countryEligibility` component in Storyblok. Replace it with the generated type the next time
 // the Storyblok types are regenerated.
 export type CountryEligibilityBlok = {
+	showIntro?: boolean;
 	showSearch?: boolean;
 	showFilters?: boolean;
 	showExpandAll?: boolean;
@@ -29,7 +32,11 @@ type Props = {
 };
 
 export const CountryEligibilityBlock = async ({ blok, lang, currency }: Props) => {
-	const [result, countryPageHrefs] = await Promise.all([getCountryEligibilityAction(), getCountryPageHrefs(lang, currency)]);
+	const [result, countryPageHrefs, contact] = await Promise.all([
+		getCountryEligibilityAction(),
+		getCountryPageHrefs(lang, currency),
+		blok.showIntro ? getCountryEligibilityContact(lang, currency) : undefined,
+	]);
 
 	if (!result.success) {
 		const t = await getTranslations('create-program-wizard');
@@ -43,16 +50,20 @@ export const CountryEligibilityBlock = async ({ blok, lang, currency }: Props) =
 		);
 	}
 
-	// Storyblok omits booleans that were never saved, so only an explicit false hides an option
+	// Storyblok omits booleans that were never saved, so only an explicit false hides a table option. The intro
+	// was added later and is off unless switched on, so blocks placed before it look the same.
 	return (
 		<BlockWrapper {...blockMargins(blok)} {...storyblokEditable(blok)}>
-			<CountryEligibilityTable
-				rows={result.data}
-				countryPageHrefs={countryPageHrefs}
-				showSearch={blok.showSearch !== false}
-				showFilters={blok.showFilters !== false}
-				showExpandAll={blok.showExpandAll !== false}
-			/>
+			<div className="space-y-10">
+				{blok.showIntro ? <CountryEligibilityIntro rows={result.data} contact={contact} /> : null}
+				<CountryEligibilityTable
+					rows={result.data}
+					countryPageHrefs={countryPageHrefs}
+					showSearch={blok.showSearch !== false}
+					showFilters={blok.showFilters !== false}
+					showExpandAll={blok.showExpandAll !== false}
+				/>
+			</div>
 		</BlockWrapper>
 	);
 };

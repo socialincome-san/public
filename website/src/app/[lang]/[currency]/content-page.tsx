@@ -5,7 +5,7 @@ import { Community } from '@/components/community/community';
 import { pickCommunityPage } from '@/components/community/pick-community-page';
 import PageContentType from '@/components/content-types/page';
 import { Page } from '@/generated/storyblok/types/109655/storyblok-components';
-import { toWebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
+import { toWebsiteCurrency, toWebsiteLanguage, type WebsiteLanguage } from '@/lib/i18n/utils';
 import { getCircleSlugFromStoryblokSlug, isFolderOverviewStoryblokSlug } from '@/lib/storyblok/storyblok-paths';
 import { getPageStoryMetadata } from '@/lib/storyblok/storyblok-richtext';
 import { getStoryblokMetadataImage, getTranslatedStoryName } from '@/lib/storyblok/storyblok-utils';
@@ -60,7 +60,7 @@ export const ContentPage = async ({ storyPath, lang, currency, searchParams, chi
 		buildBreadcrumbLinks({
 			fullSlug: story.full_slug,
 			currentLabel: title,
-			lang: lang as WebsiteLanguage,
+			lang: toWebsiteLanguage(lang),
 			currency: toWebsiteCurrency(currency),
 			includeCurrentLabel: !isFolderOverview,
 		}),
@@ -78,7 +78,7 @@ export const ContentPage = async ({ storyPath, lang, currency, searchParams, chi
 		<>
 			<PageContentType
 				blok={story.content}
-				lang={lang as WebsiteLanguage}
+				lang={toWebsiteLanguage(lang)}
 				currency={toWebsiteCurrency(currency)}
 				searchParams={searchParams}
 				storyUuid={story.uuid}

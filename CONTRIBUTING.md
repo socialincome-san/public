@@ -14,8 +14,7 @@ The `AGENTS.md` files are written for people and coding agents alike.
 They describe the architecture that lint enforces: generic UI lives in
 the design system, the website composes it, and backend code follows the
 module, integration and lib structure. Point your agent at them, and run
-`npm run lint`, `npm run typecheck` and `npm run test:unit` in every
-workspace you changed before opening a pull request.
+`npm run check:changed` from the root before opening a pull request.
 
 #### Find your issue to work on:
 

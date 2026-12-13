@@ -1,7 +1,6 @@
 'use client';
 
 import { type SubscriptionCancellationReason } from '@/generated/prisma/enums';
-import { SUBSCRIPTION_CANCEL_REASONS } from '@/modules/subscriptions/subscription.types';
 import { Button } from '@socialincome/design-system/actions/button/button';
 import { Label } from '@socialincome/design-system/forms/label/label';
 import { RadioGroup, RadioGroupItem } from '@socialincome/design-system/forms/radio-group/radio-group';
@@ -9,7 +8,7 @@ import { isSubscriptionCancellationReason } from '../subscription-cancellation';
 
 type Props = {
 	selectedReason?: SubscriptionCancellationReason;
-	reasonLabels: Record<SubscriptionCancellationReason, string>;
+	reasons: { value: SubscriptionCancellationReason; label: string }[];
 	labels: {
 		heading: string;
 		confirm: string;
@@ -23,7 +22,7 @@ type Props = {
 
 export const CancelReasonStep = ({
 	selectedReason,
-	reasonLabels,
+	reasons,
 	labels,
 	error,
 	isSubmitting,
@@ -43,10 +42,10 @@ export const CancelReasonStep = ({
 				}}
 				aria-label={labels.heading}
 			>
-				{SUBSCRIPTION_CANCEL_REASONS.map((reason) => (
+				{reasons.map(({ value: reason, label }) => (
 					<Label key={reason} htmlFor={`cancel-reason-${reason}`}>
 						<RadioGroupItem id={`cancel-reason-${reason}`} value={reason} data-testid={`cancel-reason-${reason}`} />
-						<span className="text-sm">{reasonLabels[reason]}</span>
+						<span className="text-sm">{label}</span>
 					</Label>
 				))}
 			</RadioGroup>

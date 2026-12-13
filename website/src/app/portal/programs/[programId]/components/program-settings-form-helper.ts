@@ -41,6 +41,7 @@ type ProgramSettingsFormFields = {
 	country: FormField;
 	coveredByReserves: FormField;
 	isConcluded: FormField;
+	hideDonationForm: FormField;
 	programDurationInMonths: FormField;
 	payoutPerInterval: FormField;
 	payoutInterval: FormField;
@@ -67,6 +68,7 @@ export const buildUpdateProgramSettingsInput = (
 		countryId: typeof fields.country.value === 'string' ? fields.country.value : '',
 		coveredByReserves: fields.coveredByReserves.value === true,
 		isConcluded: fields.isConcluded.value === true,
+		hideDonationForm: fields.hideDonationForm.value === true,
 		programDurationInMonths: toNumber(fields.programDurationInMonths.value),
 		payoutPerInterval: toNumber(fields.payoutPerInterval.value),
 		payoutInterval: toPayoutInterval(fields.payoutInterval.value),

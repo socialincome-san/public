@@ -42,6 +42,8 @@
 		"impact-tooltip-aria": "Cosa significano diretto e indiretto"
 	},
 	"stepStripeCheckout": {
+		"errorTitle": "Impossibile caricare il modulo di pagamento",
+		"errorDescription": "Riprova. Se ancora non funziona, scegli un altro metodo di pagamento.",
 		"loading": "Caricamento del modulo di pagamento…",
 		"try-again": "Riprova"
 	},
@@ -56,7 +58,20 @@
 		"noBackAfterGenerateHint": "Dopo aver generato il codice QR, non potrai più modificare importo, metodo di pagamento o dati di contatto in questo flusso.",
 		"generateCta": "Genera codice QR",
 		"generating": "Generazione…",
-		"generateError": "Impossibile generare la QR-fattura. Riprova."
+		"generateError": "Impossibile generare la QR-fattura. Riprova.",
+		"existingAccount": {
+			"title": "Ti diamo il bentornato!",
+			"description": "Esiste già un account per <strong>{email}</strong>. Accedi per donare con questo account: ti inviamo un link di accesso e poi ti riportiamo direttamente qui.",
+			"sendLink": "Invia link di accesso",
+			"sending": "Invio…",
+			"useOtherEmail": "Usa un'altra e-mail",
+			"sentTitle": "Controlla la tua casella di posta",
+			"sentDescription": "Ti abbiamo inviato un link di accesso a <strong>{email}</strong>. Aprilo per tornare direttamente su questa pagina.",
+			"sentHint": "Non è arrivato nulla? Controlla la cartella spam.",
+			"sendError": "Impossibile inviare il link di accesso. Riprova.",
+			"otherAccountTitle": "Questa e-mail appartiene a un altro account",
+			"otherAccountDescription": "Hai effettuato l'accesso con un account diverso da <strong>{email}</strong>. Usa l'e-mail del tuo account per donare."
+		}
 	},
 	"stepQrBill": {
 		"title": "Pagamento QR",
@@ -68,8 +83,8 @@
 		"paymentTypeLabel": "Tipo di pagamento",
 		"paymentTypeStandingOrder": "Ordine permanente (mensile)",
 		"paymentTypeOneTime": "Pagamento una tantum",
-		"confirmStandingOrder": "Conferma ordine permanente",
-		"confirmOneTime": "Conferma pagamento",
+		"confirmStandingOrder": "Ho impostato l'ordine permanente",
+		"confirmOneTime": "Ho effettuato il pagamento",
 		"confirming": "Elaborazione…",
 		"confirmError": "Impossibile confermare il pagamento. Riprova.",
 		"downloadPdf": "Scarica PDF",
@@ -94,7 +109,7 @@
 		"message": "Grazie per il tuo aiuto!",
 		"loginPrompt": {
 			"title": "Il tuo account è pronto",
-			"description": "Vai alla pagina di accesso per entrare nel tuo account.",
+			"description": "Accedi per vedere le tue donazioni.",
 			"loginButton": "Accedi",
 			"supportPrefix": "Domande? Contatta"
 		},

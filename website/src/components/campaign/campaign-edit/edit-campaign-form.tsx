@@ -124,7 +124,7 @@ export const EditCampaignForm = ({ campaign, labels, lang, currency, onSaved }: 
 	const [saved, setSaved] = useState(false);
 
 	const resolveError = useCallback(
-		(code: string) => (isCampaignSubmissionErrorCode(code) ? labels.errors[code] : labels.error),
+		(code: string) => (isCampaignSubmissionErrorCode(code) ? (labels.errors[code] ?? labels.error) : labels.error),
 		[labels.error, labels.errors],
 	);
 

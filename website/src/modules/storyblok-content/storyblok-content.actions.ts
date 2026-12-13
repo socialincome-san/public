@@ -24,6 +24,8 @@ import {
 	getFocuses,
 	getLocalPartners,
 	getPagelessFolderName,
+	getPathsWithoutFooterDonationForm,
+	getPerson,
 	getPersonsByCountryOffice,
 	getPersonsByUuids,
 	getPrimaryRoleLabels,
@@ -63,6 +65,12 @@ export const getPagelessFolderNameAction = async (input: unknown): Promise<Resul
 	return parsed.success
 		? getPagelessFolderName(parsed.data.storyPath, parsed.data.language)
 		: resultFail('Invalid Storyblok folder request');
+};
+
+export const getPathsWithoutFooterDonationFormAction = async (input: unknown): Promise<Result<string[]>> => {
+	const parsed = storyblokLanguageSchema.safeParse(input);
+
+	return parsed.success ? getPathsWithoutFooterDonationForm(parsed.data) : resultFail('Invalid Storyblok language');
 };
 
 export const getProgramsAction = async (input: unknown): Promise<Result<ISbStoryData<Program>[]>> => {
@@ -125,6 +133,12 @@ export const getFocusBySlugAction = async (input: unknown): Promise<Result<ISbSt
 	return parsed.success
 		? getFocusBySlug(parsed.data.slug, parsed.data.language)
 		: resultFail('Invalid Storyblok focus request');
+};
+
+export const getPersonAction = async (input: unknown): Promise<Result<ISbStoryData<Person>>> => {
+	const parsed = storyblokSlugInputSchema.safeParse(input);
+
+	return parsed.success ? getPerson(parsed.data.slug, parsed.data.language) : resultFail('Invalid Storyblok slug');
 };
 
 export const getPersonsByUuidsAction = async (input: unknown): Promise<Result<ISbStoryData<Person>[]>> => {

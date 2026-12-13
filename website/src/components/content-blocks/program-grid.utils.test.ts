@@ -1,15 +1,27 @@
 import type { ProgramStory } from '@/components/storyblok/program/program.types';
+import type { Program } from '@/generated/storyblok/types/109655/storyblok-components';
+import { assetFixture, createStoryFixture } from '@/lib/storyblok/story-fixture';
 import type { PublicProgramFilterDataMap, PublicProgramStats } from '@/modules/programs/program.types';
 import { limitGridPrograms, programMatchesGridFilter, sortGridPrograms } from './program-grid.utils';
 
-const createProgram = (portalSlug: string, title: string, firstPublishedAt: string) =>
-	({
+const createProgram = (portalSlug: string, title: string, firstPublishedAt: string): ProgramStory =>
+	createStoryFixture<Program>({
 		uuid: portalSlug,
 		slug: portalSlug,
 		created_at: '2020-01-01T00:00:00.000Z',
 		first_published_at: firstPublishedAt,
-		content: { portalSlug, title, component: 'program', _uid: portalSlug },
-	}) as ProgramStory;
+		content: {
+			portalSlug,
+			title,
+			description: '',
+			primaryImage: assetFixture,
+			secondaryImage: assetFixture,
+			tertiaryImage: assetFixture,
+			fourthImage: assetFixture,
+			component: 'program',
+			_uid: portalSlug,
+		},
+	});
 
 const kenya = createProgram('kenya-health', 'Kenya Health', '2024-05-01T00:00:00.000Z');
 const sierraLeone = createProgram('sl-education', 'Sierra Leone Education', '2025-02-01T00:00:00.000Z');
@@ -32,7 +44,15 @@ const filterData: PublicProgramFilterDataMap = {
 	'et-health': { programId: '3', countryIsoCode: 'ET', focuses: [{ id: 'f1', slug: 'health' }], localPartnerSlugs: [] },
 };
 
-const createStats = (recipientsCount: number) => ({ recipientsCount }) as PublicProgramStats;
+const createStats = (recipientsCount: number): PublicProgramStats => ({
+	campaignsCount: 0,
+	recipientsCount,
+	countryIsoCode: 'KE',
+	payoutCurrency: 'USD',
+	totalPayoutsSum: 0,
+	totalPayoutsSumChf: 0,
+	isConcluded: false,
+});
 
 describe('programMatchesGridFilter', () => {
 	const matching = (filter: Parameters<typeof programMatchesGridFilter>[1]) =>

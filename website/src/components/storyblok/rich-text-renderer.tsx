@@ -2,23 +2,25 @@
 
 import { LottieBlock } from '@/components/content-blocks/lottie';
 import {
-	storyblokRichTextBasicNodeResolvers,
+	isRichTextBlok,
+	renderRichText,
 	storyblokRichTextMarkResolvers,
+	storyblokRichTextNodeResolvers,
 } from '@/components/storyblok/rich-text/shared-resolvers';
 import type { Lottie } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { StoryblokRichtext } from '@/generated/storyblok/types/storyblok';
-import { ReactNode } from 'react';
-import { render } from 'storyblok-rich-text-react-renderer';
 
 type RichTextRendererProps = {
 	richTextDocument: StoryblokRichtext;
 };
 
 export const RichTextRenderer = ({ richTextDocument }: RichTextRendererProps) =>
-	render(richTextDocument, {
+	renderRichText(richTextDocument, {
 		markResolvers: storyblokRichTextMarkResolvers,
-		nodeResolvers: storyblokRichTextBasicNodeResolvers,
-		blokResolvers: {
-			lottie: (props) => <LottieBlock blok={props as Lottie} />,
+		nodeResolvers: storyblokRichTextNodeResolvers,
+		defaultBlokResolver: (component, props) => {
+			const blok = { ...props, component };
+
+			return isRichTextBlok<Lottie>(blok, 'lottie') ? <LottieBlock blok={blok} /> : null;
 		},
-	}) as ReactNode;
+	});

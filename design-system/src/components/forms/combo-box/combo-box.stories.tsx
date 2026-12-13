@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useState } from 'react';
 
+import { Label } from '../label/label';
 import { Combobox } from './combo-box';
 
 const options = [
@@ -22,7 +23,12 @@ type Story = StoryObj<typeof meta>;
 const ComboboxExample = () => {
 	const [value, setValue] = useState<string | undefined>('gh');
 
-	return <Combobox options={options} value={value} onChange={setValue} placeholder="Select a country" />;
+	return (
+		<div className="grid gap-2">
+			<Label htmlFor="country">Country</Label>
+			<Combobox options={options} value={value} onChange={setValue} placeholder="Select a country" id="country" />
+		</div>
+	);
 };
 
 export const Default: Story = {

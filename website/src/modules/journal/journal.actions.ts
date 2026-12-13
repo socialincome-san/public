@@ -2,7 +2,11 @@
 
 import type { Person } from '@/generated/storyblok/types/109655/storyblok-components';
 import { resultFail, type Result } from '@/lib/result';
-import type { JournalArticlePageData, JournalPersonPageData } from '@/modules/journal/journal.types';
+import type {
+	JournalArticlePageData,
+	JournalOverviewPageData,
+	JournalPersonPageData,
+} from '@/modules/journal/journal.types';
 import type { ResolvedArticle } from '@/modules/storyblok-content/storyblok-content.types';
 import type { ISbStoryData } from '@storyblok/js';
 import {
@@ -12,6 +16,7 @@ import {
 	getJournalArticlesByTag,
 	getJournalArticlesByUuids,
 	getJournalAuthorArticleCounts,
+	getJournalOverviewPageData,
 	getJournalPerson,
 	getJournalPersonPageData,
 	getLatestJournalArticles,
@@ -23,9 +28,16 @@ import {
 	journalArticlesByUuidsRequestSchema,
 	journalAuthorArticleCountsRequestSchema,
 	journalLanguageRequestSchema,
+	journalOverviewRequestSchema,
 	journalPageRequestSchema,
 	journalPersonPageRequestSchema,
 } from './journal.schemas';
+
+export const getJournalOverviewPageDataAction = async (input: unknown): Promise<Result<JournalOverviewPageData>> => {
+	const parsed = journalOverviewRequestSchema.safeParse(input);
+
+	return parsed.success ? getJournalOverviewPageData(parsed.data) : resultFail('Invalid journal overview request');
+};
 
 export const getJournalArticlePageDataAction = async (input: unknown): Promise<Result<JournalArticlePageData>> => {
 	const parsed = journalPageRequestSchema.safeParse(input);

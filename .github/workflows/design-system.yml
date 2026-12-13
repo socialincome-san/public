@@ -13,9 +13,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 26
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci --no-audit --no-fund
@@ -31,9 +31,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 26
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci --no-audit --no-fund
@@ -45,9 +45,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 26
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci --no-audit --no-fund
@@ -58,12 +58,164 @@ jobs:
     name: "📚 Design System Storybook Build"
     runs-on: ubuntu-latest
     steps:
+      # The PR head, like the story test shards: they compare its stories with the screenshots committed there
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: 26
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci --no-audit --no-fund
       - working-directory: design-system
-        run: npm run build-storybook
+        run: npm run storybook:build
+      # The story tests run against this build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: storybook-static
+          path: design-system/storybook-static/
+          retention-days: 1
+
+  # Every story: no axe violations and its screenshot (design-system/test/helpers/playwright.ts)
+  story-tests-shard:
+    name: "📸 Design System Story Tests (${{ matrix.shard }}/3)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs:
+      - storybook-build
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-jammy@sha256:8f1abdf2c107803994031a9e15192ff02442ac4a37897712e8e88b7e35a4d6c3
+    env:
+      HOME: /root
+      SKIP_SNAPSHOT_UPDATE: ${{ github.event_name != 'pull_request' || github.actor == 'renovate[bot]' || github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.full_name != github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: storybook-static
+          path: design-system/storybook-static
+
+      # The stories mostly wait on the browser, so twice as many workers as the runner's cores
+      - name: Run story tests
+        working-directory: design-system
+        run: npx playwright test --workers=4 --shard=${{ matrix.shard }}/3 ${{ env.SKIP_SNAPSHOT_UPDATE != 'true' && '--update-snapshots=changed' || '' }}
+
+      # Committed by the story-tests job, so the shards don't push over each other
+      - name: Collect updated snapshots
+        if: always() && env.SKIP_SNAPSHOT_UPDATE != 'true'
+        shell: bash
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          mkdir -p story-snapshots
+          git ls-files --modified --others --exclude-standard -z -- 'design-system/src/**/__screenshots__/*' \
+            | xargs -0 -r cp --parents -t story-snapshots
+
+      - name: Upload updated snapshots
+        if: always() && env.SKIP_SNAPSHOT_UPDATE != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: story-snapshots-${{ matrix.shard }}
+          path: story-snapshots/
+          if-no-files-found: ignore
+          retention-days: 1
+
+      - name: Upload blob report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: story-blob-report-${{ matrix.shard }}
+          path: design-system/blob-report/
+          retention-days: 1
+
+  # Merges the shards' reports and commits their updated snapshots
+  story-tests:
+    name: "📸 Design System Story Tests"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs:
+      - story-tests-shard
+    if: ${{ !cancelled() }}
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-jammy@sha256:8f1abdf2c107803994031a9e15192ff02442ac4a37897712e8e88b7e35a4d6c3
+    env:
+      HOME: /root
+      SKIP_SNAPSHOT_UPDATE: ${{ github.event_name != 'pull_request' || github.actor == 'renovate[bot]' || github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.full_name != github.repository }}
+    steps:
+      # Pushes with the CI app token trigger the checks again; pushes with GITHUB_TOKEN don't
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        if: env.SKIP_SNAPSHOT_UPDATE != 'true'
+        with:
+          client-id: ${{ vars.CI_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          token: ${{ steps.app-token.outputs.token || github.token }}
+          persist-credentials: true
+
+      - name: Download blob reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: story-blob-report-*
+          path: blob-reports
+          merge-multiple: true
+
+      - name: Merge reports
+        run: npx -y playwright@1.65.1 merge-reports --reporter html ./blob-reports
+
+      - name: Upload Test Report (only if failure)
+        if: needs.story-tests-shard.result != 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: story-report-${{ github.sha }}
+          path: playwright-report/
+
+      - name: Download updated snapshots
+        if: env.SKIP_SNAPSHOT_UPDATE != 'true' && needs.story-tests-shard.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: story-snapshots-*
+          path: .
+          merge-multiple: true
+
+      # Rebased onto CI auto-commits only (the website's E2E job may have pushed its snapshots in the meantime).
+      # After a developer's push, these snapshots are from older code; the run for that push updates them.
+      - name: Commit and push updated snapshots
+        if: env.SKIP_SNAPSHOT_UPDATE != 'true' && needs.story-tests-shard.result == 'success'
+        shell: bash
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add -- 'design-system/src/**/__screenshots__/*'
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: update design system snapshots (CI auto-commit)"
+          git fetch origin "$BRANCH"
+          if git log --format=%ae HEAD~1..FETCH_HEAD | grep -qvx actions@github.com; then
+            echo "The branch has new commits; their run updates the snapshots."
+            exit 0
+          fi
+          git rebase FETCH_HEAD
+          git push origin "HEAD:$BRANCH"
+
+      - name: Fail if a shard failed
+        if: needs.story-tests-shard.result != 'success'
+        run: exit 1

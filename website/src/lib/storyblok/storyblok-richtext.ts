@@ -6,7 +6,9 @@ import { fromMarkdown } from 'mdast-util-from-markdown';
 type RichTextNode = StoryblokRichTextDoc | StoryblokRichTextDoc['content'][number];
 
 // A page, or another story built from page blocks, such as the programs overview
-type PageStory = Pick<Page, 'content'> & Partial<Pick<Page, 'metaTitle' | 'metaDescription' | 'metaImage'>>;
+type PageStory = { content?: Record<string, unknown>[] } & Partial<
+	Pick<Page, 'metaTitle' | 'metaDescription' | 'metaImage'>
+>;
 
 const isRichTextDoc = (value: unknown): value is StoryblokRichTextDoc =>
 	typeof value === 'object' && value !== null && 'type' in value && value.type === 'doc' && 'content' in value;

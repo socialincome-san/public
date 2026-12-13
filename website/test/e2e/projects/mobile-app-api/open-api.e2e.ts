@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import { expect, test } from '../../test';
 
 test.use({ seed: false });
@@ -8,7 +7,7 @@ test('mobile app api: OpenAPI JSON matches snapshot', async ({ page }) => {
 	expect(response?.ok()).toBeTruthy();
 
 	const text = await response!.text();
-	const json = JSON.parse(text);
+	const json: unknown = JSON.parse(text);
 
 	const serialized = JSON.stringify(json, null, 2);
 

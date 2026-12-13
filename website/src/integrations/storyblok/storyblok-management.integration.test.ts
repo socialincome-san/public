@@ -209,7 +209,7 @@ describe('updatePublishedCampaignStory', () => {
 	test('publishes every space language and ignores a failed language publish', async () => {
 		process.env.STORYBLOK_MANAGEMENT_TOKEN = 'test-token';
 		jest.spyOn(console, 'error').mockImplementation(() => undefined);
-		const fetchMock = jest.fn((url: string) => {
+		const fetchMock = jest.fn().mockImplementation((url: string) => {
 			if (url.endsWith('/publish?lang=de')) {
 				return Promise.resolve(jsonResponse({}, 500));
 			}
@@ -219,12 +219,12 @@ describe('updatePublishedCampaignStory', () => {
 
 			return Promise.resolve(jsonResponse({ story: { id: 42 } }));
 		});
-		global.fetch = fetchMock as unknown as typeof fetch;
+		global.fetch = fetchMock;
 
 		const result = await updatePublishedCampaignStory(42, content);
 
 		expect(result).toEqual({ success: true, data: { allLanguagesPublished: false } });
-		const urls = fetchMock.mock.calls.map(([url]) => url);
+		const urls = fetchMock.mock.calls.map(([url]: unknown[]) => url);
 		expect(urls).toEqual(
 			expect.arrayContaining([
 				expect.stringContaining('/stories/42/publish?lang=de'),

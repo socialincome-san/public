@@ -46,6 +46,7 @@ const cells = [
 	{ name: 'Days count (later)', cell: <DataTableDaysCountCell days={45} /> },
 	{ name: 'Progress', cell: <DataTableProgressCell percent={33} received={12} total={36} /> },
 	{ name: 'Progress (urgent)', cell: <DataTableProgressCell percent={92} received={33} total={36} urgent /> },
+	{ name: 'Progress (percentage only)', cell: <DataTableProgressCell percent={33} /> },
 	{ name: 'Gender', cell: <DataTableGenderCell gender="female" /> },
 	{ name: 'ID', cell: <DataTableIdCell id="clx2w7k9a0000s6ab1c2d3e4f" /> },
 	{ name: 'Copy URL', cell: <DataTableCopyUrlCell url="https://socialincome.org/survey/abc" /> },

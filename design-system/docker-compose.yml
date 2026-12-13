@@ -1,0 +1,23 @@
+name: socialincome-design-system
+
+services:
+  # The browser the story tests drive locally: the image and version of CI, so screenshots match. Storybook on the
+  # host is reached through Playwright's connection (exposeNetwork in playwright.config.ts). Its own port, so it runs
+  # next to the website's E2E browser.
+  playwright-browser:
+    image: mcr.microsoft.com/playwright:v1.65.2-jammy@sha256:8f1abdf2c107803994031a9e15192ff02442ac4a37897712e8e88b7e35a4d6c3
+    command: npx -y playwright@1.65.1 run-server --port 3920 --host 0.0.0.0
+    init: true
+    ipc: host
+    ports:
+      - "127.0.0.1:3920:3920"
+    volumes:
+      - playwright-npm-cache:/root/.npm
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/3920'"]
+      interval: 1s
+      timeout: 5s
+      retries: 120
+
+volumes:
+  playwright-npm-cache:

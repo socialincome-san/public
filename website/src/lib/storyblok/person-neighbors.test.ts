@@ -1,9 +1,19 @@
 import type { Person } from '@/generated/storyblok/types/109655/storyblok-components';
-import type { ISbStoryData } from '@storyblok/js';
+import { assetFixture, createStoryFixture } from '@/lib/storyblok/story-fixture';
 import { getPersonNeighbors } from './person-neighbors';
 
 const person = (uuid: string, firstName: string, lastName = '') =>
-	({ uuid, content: { firstName, lastName, fullName: `${firstName} ${lastName}`.trim() } }) as ISbStoryData<Person>;
+	createStoryFixture<Person>({
+		uuid,
+		content: {
+			firstName,
+			lastName,
+			fullName: `${firstName} ${lastName}`.trim(),
+			avatar: assetFixture,
+			component: 'person',
+			_uid: uuid,
+		},
+	});
 
 const persons = [
 	person('c', 'Chidi', 'Okafor'),

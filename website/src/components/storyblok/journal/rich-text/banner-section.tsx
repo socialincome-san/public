@@ -4,11 +4,11 @@ import {
 	bannerRichTextMarkResolvers,
 	bannerRichTextNodeResolvers,
 } from '@/components/storyblok/rich-text/journal-resolvers';
+import { renderRichText } from '@/components/storyblok/rich-text/shared-resolvers';
 import type { BannerSection } from '@/generated/storyblok/types/109655/storyblok-components';
 import { Banner } from '@socialincome/design-system/data-display/banner/banner';
 import { useTranslations } from 'next-intl';
-import { type ComponentProps, type ReactNode } from 'react';
-import { render } from 'storyblok-rich-text-react-renderer';
+import { type ComponentProps } from 'react';
 
 type BannerColor = BannerSection['color'];
 type BannerVariant = ComponentProps<typeof Banner>['variant'];
@@ -60,12 +60,10 @@ export const BannerSectionBlock = ({ text, color, smallText, collapsible, collap
 						: undefined
 				}
 			>
-				{
-					render(text, {
-						markResolvers: bannerRichTextMarkResolvers,
-						nodeResolvers: bannerRichTextNodeResolvers,
-					}) as ReactNode
-				}
+				{renderRichText(text, {
+					markResolvers: bannerRichTextMarkResolvers,
+					nodeResolvers: bannerRichTextNodeResolvers,
+				})}
 			</Banner>
 		</div>
 	);

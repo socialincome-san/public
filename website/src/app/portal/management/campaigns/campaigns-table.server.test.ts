@@ -1,6 +1,8 @@
 import type { CampaignStory } from '@/components/storyblok/campaign/campaign.types';
 import type { ProgramStory } from '@/components/storyblok/program/program.types';
 import { Currency } from '@/generated/prisma/client';
+import type { Campaign, Program } from '@/generated/storyblok/types/109655/storyblok-components';
+import { assetFixture, createStoryFixture } from '@/lib/storyblok/story-fixture';
 import type { CampaignTableEntry } from '@/modules/campaigns/campaign.types';
 import { getCampaignTableView } from './campaigns-table.server';
 
@@ -8,33 +10,37 @@ jest.mock('@/generated/prisma/client', () => ({
 	Currency: { CHF: 'CHF' },
 }));
 
-const createProgram = (portalSlug: string, title: string) =>
-	({
+const createProgram = (portalSlug: string, title: string): ProgramStory =>
+	createStoryFixture<Program>({
 		uuid: portalSlug,
 		slug: portalSlug,
 		content: {
 			portalSlug,
 			title,
 			description: '',
-			primaryImage: {},
-			secondaryImage: {},
-			tertiaryImage: {},
-			fourthImage: {},
+			primaryImage: assetFixture,
+			secondaryImage: assetFixture,
+			tertiaryImage: assetFixture,
+			fourthImage: assetFixture,
 			component: 'program',
 			_uid: portalSlug,
 		},
-	}) as ProgramStory;
+	});
 
 const createCampaign = (portalSlug: string): CampaignStory =>
-	({
+	createStoryFixture<Campaign>({
 		slug: portalSlug,
 		content: {
 			portalSlug,
 			title: `Campaign ${portalSlug}`,
+			description: '',
+			primaryImage: assetFixture,
+			creatorName: '',
+			quote: '',
 			component: 'Campaign',
 			_uid: portalSlug,
 		},
-	}) as CampaignStory;
+	});
 
 const createEntry = ({
 	id,

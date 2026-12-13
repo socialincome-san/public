@@ -1,5 +1,5 @@
 import { campaignSubmissionConfig } from '@/lib/campaign-submission';
-import { campaignSubmissionErrorCodes, type CampaignSubmissionErrorCode } from '@/modules/campaigns/campaign.types';
+import { campaignSubmissionErrorCodes } from '@/modules/campaigns/campaign.types';
 import { type useTranslations } from 'next-intl';
 import type { SubmissionLabels } from './campaign-submission/types';
 
@@ -9,9 +9,9 @@ export const buildCampaignSubmissionLabels = (t: ReturnType<typeof useTranslatio
 		maxDays: campaignSubmissionConfig.maxCampaignDurationDays,
 		maxImageMb: campaignSubmissionConfig.maxImageBytes / (1024 * 1024),
 	};
-	const submissionErrors = Object.fromEntries(
+	const submissionErrors: SubmissionLabels['errors'] = Object.fromEntries(
 		campaignSubmissionErrorCodes.map((code) => [code, t(`campaigns-page.submission.errors.${code}`, errorContext)]),
-	) as Record<CampaignSubmissionErrorCode, string>;
+	);
 
 	return {
 		markdown: {

@@ -17,7 +17,7 @@ export default async function Layout({ children, params }: PropsWithChildren<Def
 	const basePath = getWebsiteBasePath(lang, toWebsiteCurrency(currency));
 	await requireSessions('contributor', `${basePath}/login`);
 
-	const t = await getTranslations('website-me');
+	const [t, tCommon] = await Promise.all([getTranslations('website-me'), getTranslations('website-common')]);
 
 	const sections = [
 		{ href: `${basePath}/dashboard/subscriptions`, label: t('sections.contributions.subscriptions') },
@@ -31,7 +31,7 @@ export default async function Layout({ children, params }: PropsWithChildren<Def
 	];
 
 	const breadcrumbLinks = [
-		{ href: basePath, label: t('breadcrumb.website') },
+		{ href: basePath, label: tCommon('breadcrumb.home') },
 		{ href: `${basePath}/dashboard`, label: t('breadcrumb.dashboard') },
 	];
 

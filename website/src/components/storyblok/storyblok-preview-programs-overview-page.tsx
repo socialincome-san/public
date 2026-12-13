@@ -22,6 +22,7 @@ export const StoryblokPreviewProgramsOverviewPage = async ({
 }: Props) => {
 	return await StoryblokPreviewStory<ISbStoryData<ProgramOverview>>({
 		storyPath,
+		component: 'programOverview',
 		lang,
 		previewRoutePath,
 		searchParams,

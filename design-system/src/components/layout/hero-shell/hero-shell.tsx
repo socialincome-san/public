@@ -59,14 +59,17 @@ type HeroShellProps = Omit<WithoutClassName<HTMLAttributes<HTMLElement>>, 'style
  * The dark frame of a hero: full width, from the very top of the page behind the floating site header, with only
  * the two bottom corners rounded. `full-bleed-hero` is what tells the website shell to drop the space for the header.
  */
-export const HeroShell = ({ children, below, size, expanded = false, imagePosition, ...props }: HeroShellProps) => (
-	<section className="storyblok__outline full-bleed-hero flex flex-col gap-6" {...props}>
-		<div
-			className={frameVariants({ size, expanded })}
-			style={imagePosition ? ({ '--media-hero-object-position': imagePosition } as CSSProperties) : undefined}
-		>
-			{children}
-		</div>
-		{below}
-	</section>
-);
+export const HeroShell = ({ children, below, size, expanded = false, imagePosition, ...props }: HeroShellProps) => {
+	const frameStyle: (CSSProperties & { '--media-hero-object-position': string }) | undefined = imagePosition
+		? { '--media-hero-object-position': imagePosition }
+		: undefined;
+
+	return (
+		<section className="storyblok__outline full-bleed-hero flex flex-col gap-6" {...props}>
+			<div className={frameVariants({ size, expanded })} style={frameStyle}>
+				{children}
+			</div>
+			{below}
+		</section>
+	);
+};

@@ -22,6 +22,7 @@ import {
 } from './donation-machine-logic';
 import {
 	type DonationWizardContext,
+	type QrBillError,
 	type QrDonorContext,
 	type ResumableWizardStep,
 	getInitialWizardContext,
@@ -31,59 +32,70 @@ import {
 
 type CommunityStatsLoadedEvent = { type: 'COMMUNITY_STATS_LOADED'; stats: ContributorCommunityStats };
 
+type DonationMachineTypes = {
+	context: DonationWizardContext;
+	tags: 'currencyEditable';
+	events:
+		| { type: 'OPEN'; currency: WebsiteCurrency }
+		| { type: 'OPEN_FROM_FORM'; context: DonationAmountContext }
+		| { type: 'RESUME'; context: DonationAmountContext; step: ResumableWizardStep }
+		| {
+				type: 'OPEN_FROM_STRIPE_RETURN';
+				context: DonationAmountContext | null;
+				sessionId: string;
+				currency: WebsiteCurrency;
+				// Only for analytics: the wallet of a payment made in the donation bar
+				expressPaymentType?: string;
+		  }
+		| { type: 'CLOSE' }
+		| { type: 'SET_CURRENCY'; value: WebsiteCurrency }
+		| { type: 'SET_MONTHLY_INCOME'; value: number | null }
+		| { type: 'SELECT_ONE_PERCENT' }
+		| { type: 'SET_PRESET_AMOUNT'; value: PresetAmount | 'other' }
+		| { type: 'SET_CUSTOM_AMOUNT'; value: number | null }
+		| { type: 'SET_CADENCE'; value: Cadence }
+		| { type: 'SET_ONE_TIME_PLAN_CHOICE'; value: OneTimePlanChoice }
+		| { type: 'SET_TIER'; value: PlanTier }
+		| { type: 'SET_PAYMENT_METHOD'; value: PaymentMethod }
+		| { type: 'SET_COVER_TRANSACTION_COSTS'; value: boolean }
+		| { type: 'SUBMIT' }
+		| { type: 'PROCEED_TO_PAYMENT' }
+		| { type: 'COMPLETE' }
+		| { type: 'START_QR_FLOW' }
+		| { type: 'QR_CONTACT_SUBMIT'; donor: Omit<QrDonorContext, 'language'>; language: string }
+		| {
+				type: 'QR_BILL_READY';
+				contributorReferenceId: string;
+				contributionReferenceId: string;
+				display: QrBillDisplay;
+		  }
+		| { type: 'QR_BILL_ERROR'; error: QrBillError }
+		| { type: 'QR_CONTACT_EDIT' }
+		| { type: 'QR_PAYMENT_CONFIRMED' }
+		| { type: 'START_STRIPE_CHECKOUT' }
+		| { type: 'STRIPE_CHECKOUT_REQUESTED'; requestId: string }
+		| {
+				type: 'STRIPE_CHECKOUT_READY';
+				requestId: string;
+				clientSecret: string;
+				sessionId: string;
+				publishableKey: string;
+		  }
+		| { type: 'STRIPE_CHECKOUT_ERROR'; requestId: string; message: string }
+		| { type: 'STRIPE_CHECKOUT_RETRY' }
+		| { type: 'STRIPE_CHECKOUT_COMPLETE' }
+		| { type: 'DONATION_ONBOARDING_PERSONAL_COMPLETE'; email: string }
+		| { type: 'DONATION_ONBOARDING_SKIP_TO_THANK_YOU'; email?: string; isLoggedInDonor?: boolean }
+		| { type: 'DONATION_ONBOARDING_REFERRAL_COMPLETE' }
+		| { type: 'BACK' }
+		| CommunityStatsLoadedEvent;
+};
+
+// setup() only reads the types of this object.
+const machineTypes: Partial<DonationMachineTypes> = {};
+
 export const donationWizardMachine = setup({
-	// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- XState uses this empty object to carry machine types.
-	types: {} as {
-		context: DonationWizardContext;
-		tags: 'currencyEditable';
-		events:
-			| { type: 'OPEN'; currency: WebsiteCurrency }
-			| { type: 'OPEN_FROM_FORM'; context: DonationAmountContext }
-			| { type: 'RESUME'; context: DonationAmountContext; step: ResumableWizardStep }
-			| {
-					type: 'OPEN_FROM_STRIPE_RETURN';
-					context: DonationAmountContext | null;
-					sessionId: string;
-					currency: WebsiteCurrency;
-					// Only for analytics: the wallet of a payment made in the donation bar
-					expressPaymentType?: string;
-			  }
-			| { type: 'CLOSE' }
-			| { type: 'SET_CURRENCY'; value: WebsiteCurrency }
-			| { type: 'SET_MONTHLY_INCOME'; value: number | null }
-			| { type: 'SELECT_ONE_PERCENT' }
-			| { type: 'SET_PRESET_AMOUNT'; value: PresetAmount | 'other' }
-			| { type: 'SET_CUSTOM_AMOUNT'; value: number | null }
-			| { type: 'SET_CADENCE'; value: Cadence }
-			| { type: 'SET_ONE_TIME_PLAN_CHOICE'; value: OneTimePlanChoice }
-			| { type: 'SET_TIER'; value: PlanTier }
-			| { type: 'SET_PAYMENT_METHOD'; value: PaymentMethod }
-			| { type: 'SET_COVER_TRANSACTION_COSTS'; value: boolean }
-			| { type: 'SUBMIT' }
-			| { type: 'PROCEED_TO_PAYMENT' }
-			| { type: 'COMPLETE' }
-			| { type: 'START_QR_FLOW' }
-			| { type: 'QR_CONTACT_SUBMIT'; donor: Omit<QrDonorContext, 'language'>; language: string }
-			| {
-					type: 'QR_BILL_READY';
-					contributorReferenceId: string;
-					contributionReferenceId: string;
-					display: QrBillDisplay;
-			  }
-			| { type: 'QR_BILL_ERROR'; message: string }
-			| { type: 'QR_PAYMENT_CONFIRMED' }
-			| { type: 'START_STRIPE_CHECKOUT' }
-			| { type: 'STRIPE_CHECKOUT_READY'; clientSecret: string; sessionId: string; publishableKey: string }
-			| { type: 'STRIPE_CHECKOUT_ERROR'; message: string }
-			| { type: 'STRIPE_CHECKOUT_RETRY' }
-			| { type: 'STRIPE_CHECKOUT_BACK' }
-			| { type: 'STRIPE_CHECKOUT_COMPLETE' }
-			| { type: 'DONATION_ONBOARDING_PERSONAL_COMPLETE'; email: string }
-			| { type: 'DONATION_ONBOARDING_SKIP_TO_THANK_YOU'; email?: string; isLoggedInDonor?: boolean }
-			| { type: 'DONATION_ONBOARDING_REFERRAL_COMPLETE' }
-			| { type: 'BACK' }
-			| CommunityStatsLoadedEvent;
-	},
+	types: machineTypes,
 	actors: {
 		loadCommunityStats: fromCallback<EventObject, undefined, CommunityStatsLoadedEvent>(({ sendBack }) => {
 			void getContributorCommunityStatsAction()
@@ -418,7 +430,13 @@ export const donationWizardMachine = setup({
 				QR_BILL_ERROR: {
 					actions: assign({
 						qrBillStatus: () => 'error' as const,
-						qrBillError: ({ event }) => event.message,
+						qrBillError: ({ event }) => event.error,
+					}),
+				},
+				QR_CONTACT_EDIT: {
+					actions: assign({
+						qrBillStatus: () => 'idle' as const,
+						qrBillError: () => null,
 					}),
 				},
 				BACK: {
@@ -448,7 +466,11 @@ export const donationWizardMachine = setup({
 		},
 		stepStripeCheckout: {
 			on: {
+				STRIPE_CHECKOUT_REQUESTED: {
+					actions: assign({ stripeCheckoutRequestId: ({ event }) => event.requestId }),
+				},
 				STRIPE_CHECKOUT_READY: {
+					guard: ({ context, event }) => event.requestId === context.stripeCheckoutRequestId,
 					actions: assign({
 						stripeClientSecret: ({ event }) => event.clientSecret,
 						stripeCheckoutSessionId: ({ event }) => event.sessionId,
@@ -458,6 +480,7 @@ export const donationWizardMachine = setup({
 					}),
 				},
 				STRIPE_CHECKOUT_ERROR: {
+					guard: ({ context, event }) => event.requestId === context.stripeCheckoutRequestId,
 					actions: assign({
 						stripeCheckoutStatus: () => 'error' as const,
 						stripeCheckoutError: ({ event }) => event.message,
@@ -474,7 +497,7 @@ export const donationWizardMachine = setup({
 						stripePublishableKey: () => null,
 					}),
 				},
-				STRIPE_CHECKOUT_BACK: {
+				BACK: {
 					target: 'stepPayment',
 					actions: assign(resetStripeCheckoutContext),
 				},

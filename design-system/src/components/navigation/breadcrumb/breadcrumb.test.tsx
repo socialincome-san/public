@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
 
 import { Breadcrumb, truncateBreadcrumbLabel } from './breadcrumb';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 window.matchMedia = (): MediaQueryList => ({
 	matches: false,
 	media: '',

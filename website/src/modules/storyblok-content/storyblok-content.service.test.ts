@@ -17,6 +17,7 @@ jest.mock('next/headers', () => ({
 }));
 
 import {
+	getArticle,
 	getCountries,
 	getLatestArticlesByArticleType,
 	getLatestArticlesByTag,
@@ -28,6 +29,24 @@ import {
 const relation = { uuid: 'relation', content: {} };
 const createArticle = (uuid: string) => ({ uuid, content: { author: relation, type: relation, tags: [relation] } });
 const unresolvedArticle = { uuid: 'unresolved', content: { author: 'author-uuid', type: relation } };
+
+describe('article by slug', () => {
+	test('does not find a story of another content type, such as the journal overview', async () => {
+		mockFetchStoryblokStory.mockResolvedValue({
+			success: true,
+			data: { uuid: 'overview', content: { component: 'journalOverview', content: [] } },
+		});
+
+		expect(await getArticle('en', 'journal')).toEqual({ success: false, error: 'Article not found', status: 404 });
+	});
+
+	test('finds an article with resolved relations', async () => {
+		const article = { uuid: 'article', content: { component: 'article', author: relation, type: relation } };
+		mockFetchStoryblokStory.mockResolvedValue({ success: true, data: article });
+
+		expect(await getArticle('en', 'cash-works')).toEqual({ success: true, data: article });
+	});
+});
 
 describe('latest articles by tag or article type', () => {
 	beforeEach(() => {

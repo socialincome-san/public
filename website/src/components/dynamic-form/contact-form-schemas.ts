@@ -4,10 +4,33 @@ import { COUNTRY_OPTIONS } from '@/lib/types/country';
 import { now } from '@/lib/utils/now';
 import { E164_OPTIONAL_PHONE_REGEX } from '@/lib/utils/regex';
 import z from 'zod';
-import { FormSchema } from './dynamic-form';
+import { type FormField } from './dynamic-form';
 import { getZodEnum } from './helper';
 
-export const getFormSchema = (options?: { isEmailRequired: boolean }): FormSchema => {
+export type ContactFormFields = {
+	firstName: FormField<string>;
+	lastName: FormField<string>;
+	callingName: FormField<string | null>;
+	email: FormField<string | undefined>;
+	language: FormField<string | undefined>;
+	dateOfBirth: FormField<Date | undefined>;
+	profession: FormField<string | null>;
+	gender: FormField<Gender | undefined>;
+	phone: FormField<string | undefined>;
+	hasWhatsApp: FormField<boolean | undefined>;
+	street: FormField<string | null>;
+	number: FormField<string | null>;
+	city: FormField<string | null>;
+	zip: FormField<string | null>;
+	country: FormField<string | undefined>;
+};
+
+export type ContactFormSchema = {
+	label: string;
+	fields: ContactFormFields;
+};
+
+export const getFormSchema = (options?: { isEmailRequired: boolean }): ContactFormSchema => {
 	return {
 		label: 'Contact',
 		fields: {

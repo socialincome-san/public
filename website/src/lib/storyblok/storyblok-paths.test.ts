@@ -12,6 +12,7 @@ import {
 	getFolderOverviewStoryPath,
 	getHomeStoryPath,
 	getJournalArticleStoryPath,
+	getJournalOverviewStoryPath,
 	getJournalTagStoryPath,
 	getJournalTagWebsitePathTail,
 	getLocalPartnerStoryPath,
@@ -79,6 +80,15 @@ describe('storyblok-paths', () => {
 
 	it('builds journal article story paths under pages/journal', () => {
 		expect(getJournalArticleStoryPath('my-article')).toBe('pages/journal/my-article');
+	});
+
+	it('serves the journal overview story at the journal path', () => {
+		expect(getJournalOverviewStoryPath()).toBe('pages/journal/journal');
+		for (const slug of ['pages/journal/journal', 'pages/journal', 'journal', 'de/pages/journal/journal']) {
+			expect(normalizeStoryblokSlug(slug)).toBe('pages/journal/journal');
+			expect(getWebsitePathTailFromStoryblokSlug(slug)).toBe('journal');
+		}
+		expect(getWebsitePathTailFromStoryblokSlug('pages/journal/journal-of-a-year')).toBe('journal/journal-of-a-year');
 	});
 
 	it('builds journal tag story paths under globals/journal/tags', () => {

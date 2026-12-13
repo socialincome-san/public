@@ -38,3 +38,18 @@ export const ExtraSmall: Story = {
 export const ExtraLarge: Story = {
 	args: { size: 'xl' },
 };
+
+export const NamesOnHover: Story = {
+	args: { showNamesOnHover: true },
+};
+
+export const OnForeground: Story = {
+	args: { ring: 'foreground' },
+	decorators: [
+		(Story) => (
+			<div className="bg-foreground rounded-3xl p-5 scheme-dark">
+				<Story />
+			</div>
+		),
+	],
+};

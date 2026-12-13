@@ -86,6 +86,9 @@ const defaultFormValues = (): CampaignSubmissionFormValues => ({
 	email: '',
 });
 
+const isFormFieldName = (path: string): path is keyof CampaignSubmissionFormValues =>
+	Object.hasOwn(defaultFormValues(), path);
+
 export const CampaignSubmissionForm = ({ labels, lang, currency, onSuccess }: Props) => {
 	const { auth } = useAuth();
 	const websiteBasePath = useWebsiteBasePath();
@@ -127,7 +130,7 @@ export const CampaignSubmissionForm = ({ labels, lang, currency, onSuccess }: Pr
 	const resolveError = useCallback(
 		(code: string) => {
 			if (isCampaignSubmissionErrorCode(code)) {
-				return labels.errors[code];
+				return labels.errors[code] ?? labels.error;
 			}
 
 			return labels.error;
@@ -375,12 +378,11 @@ export const CampaignSubmissionForm = ({ labels, lang, currency, onSuccess }: Pr
 		issues: { path: PropertyKey[]; message: string }[],
 	) => {
 		for (const issue of issues) {
-			const path = issue.path[0];
-			if (typeof path !== 'string') {
+			const fieldName = issue.path[0];
+			if (typeof fieldName !== 'string' || !isFormFieldName(fieldName)) {
 				continue;
 			}
 
-			const fieldName = path as FieldPath<CampaignSubmissionFormValues>;
 			issuePaths.add(fieldName);
 			form.setError(fieldName, {
 				type: 'manual',

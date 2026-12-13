@@ -1,6 +1,6 @@
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { createHash } from 'node:crypto';
-import SFTPClient from 'ssh2-sftp-client';
+import SFTPClient, { type SftpConnectConfig } from 'ssh2-sftp-client';
 import { z } from 'zod';
 
 export type PostFinanceReport = {
@@ -91,7 +91,7 @@ const getPostFinanceSftpConfig = (): Result<PostFinanceSftpConfig> => {
 	return resultOk(parsedConfig.data);
 };
 
-const toConnectionOptions = (config: PostFinanceSftpConfig): SFTPClient.ConnectOptions => {
+const toConnectionOptions = (config: PostFinanceSftpConfig): SftpConnectConfig => {
 	const { hostFingerprint } = config;
 	if (!hostFingerprint) {
 		console.warn('PostFinance SFTP host key is not pinned, set POSTFINANCE_FTP_HOST_FINGERPRINT');

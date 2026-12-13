@@ -15,92 +15,96 @@ import type {
 import { assign, fromPromise, setup } from 'xstate';
 import type { RecipientApproachType } from './types';
 
+type CreateProgramMachineTypes = {
+	context: {
+		// step 1
+		countries: ProgramCountryFeasibilityRow[];
+		selectedCountryId: string | null;
+		openCountryRowIds: string[];
+
+		// step 2
+		recipientApproach: RecipientApproachType | null;
+		targetFocuses: string[];
+		focusOptions: { id: string; name: string }[];
+		focusOptionsError?: string;
+		targetProfiles: Profile[];
+		targetLocalPartnerIds: string[];
+		localPartnerOptions: { id: string; name: string }[];
+		localPartnerOptionsError?: string;
+
+		// step 3
+		amountOfRecipients: number;
+		totalRecipients: number;
+		filteredRecipients: number;
+		isCountingRecipients: boolean;
+
+		programDuration: number;
+		defaultPayoutPerInterval: number;
+		payoutPerInterval: number;
+		payoutInterval: PayoutInterval;
+		payoutCurrency: Currency;
+		displayCurrency: Currency;
+		calculatedTotalBudget: number;
+		displayMonthlyCost: number;
+		exchangeRateText?: string;
+		payoutToDisplayRate?: number;
+		totalBudgetTooltipText: string;
+		payoutPerIntervalMin: number;
+		payoutPerIntervalMax: number;
+		isCalculatingBudget: boolean;
+		customizePayouts: boolean;
+
+		// step 4
+		isAuthenticated: boolean;
+		contactEmail: string;
+		contactFirstName: string;
+		contactLastName: string;
+
+		// meta
+		createdProgramId?: string;
+		error?: string;
+	};
+
+	events:
+		| { type: 'SELECT_COUNTRY'; id: string }
+		| { type: 'TOGGLE_COUNTRY_ROW'; id: string }
+
+		// step 2
+		| { type: 'SELECT_RECIPIENT_APPROACH'; value: RecipientApproachType }
+		| { type: 'TOGGLE_TARGET_FOCUS'; focus: string }
+		| { type: 'TOGGLE_TARGET_PROFILE'; profile: Profile }
+		| { type: 'TOGGLE_TARGET_LOCAL_PARTNER'; localPartnerId: string }
+
+		// step 3
+		| { type: 'SET_AMOUNT_OF_RECIPIENTS'; value: number }
+		| { type: 'SET_PROGRAM_DURATION'; value: number }
+		| { type: 'SET_PAYOUT_PER_INTERVAL'; value: number }
+		| { type: 'SET_PAYOUT_INTERVAL'; value: PayoutInterval }
+		| { type: 'SET_CURRENCY'; value: Currency }
+		| { type: 'TOGGLE_CUSTOMIZE_PAYOUTS' }
+		| { type: 'NEXT' }
+		| { type: 'BACK' }
+
+		// step 4
+		| { type: 'SET_CONTACT_EMAIL'; value: string }
+		| { type: 'SET_CONTACT_FIRST_NAME'; value: string }
+		| { type: 'SET_CONTACT_LAST_NAME'; value: string }
+
+		// meta
+		| { type: 'OPEN' }
+		| { type: 'CLOSE' }
+		| { type: 'RETRY' };
+
+	input: {
+		isAuthenticated: boolean;
+	};
+};
+
+// setup() only reads the types of this object.
+const machineTypes: Partial<CreateProgramMachineTypes> = {};
+
 export const createProgramWizardMachine = setup({
-	// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- XState uses this empty object to carry machine types.
-	types: {} as {
-		context: {
-			// step 1
-			countries: ProgramCountryFeasibilityRow[];
-			selectedCountryId: string | null;
-			openCountryRowIds: string[];
-
-			// step 2
-			recipientApproach: RecipientApproachType | null;
-			targetFocuses: string[];
-			focusOptions: { id: string; name: string }[];
-			focusOptionsError?: string;
-			targetProfiles: Profile[];
-			targetLocalPartnerIds: string[];
-			localPartnerOptions: { id: string; name: string }[];
-			localPartnerOptionsError?: string;
-
-			// step 3
-			amountOfRecipients: number;
-			totalRecipients: number;
-			filteredRecipients: number;
-			isCountingRecipients: boolean;
-
-			programDuration: number;
-			defaultPayoutPerInterval: number;
-			payoutPerInterval: number;
-			payoutInterval: PayoutInterval;
-			payoutCurrency: Currency;
-			displayCurrency: Currency;
-			calculatedTotalBudget: number;
-			displayMonthlyCost: number;
-			exchangeRateText?: string;
-			payoutToDisplayRate?: number;
-			totalBudgetTooltipText: string;
-			payoutPerIntervalMin: number;
-			payoutPerIntervalMax: number;
-			isCalculatingBudget: boolean;
-			customizePayouts: boolean;
-
-			// step 4
-			isAuthenticated: boolean;
-			contactEmail: string;
-			contactFirstName: string;
-			contactLastName: string;
-
-			// meta
-			createdProgramId?: string;
-			error?: string;
-		};
-
-		events:
-			| { type: 'SELECT_COUNTRY'; id: string }
-			| { type: 'TOGGLE_COUNTRY_ROW'; id: string }
-
-			// step 2
-			| { type: 'SELECT_RECIPIENT_APPROACH'; value: RecipientApproachType }
-			| { type: 'TOGGLE_TARGET_FOCUS'; focus: string }
-			| { type: 'TOGGLE_TARGET_PROFILE'; profile: Profile }
-			| { type: 'TOGGLE_TARGET_LOCAL_PARTNER'; localPartnerId: string }
-
-			// step 3
-			| { type: 'SET_AMOUNT_OF_RECIPIENTS'; value: number }
-			| { type: 'SET_PROGRAM_DURATION'; value: number }
-			| { type: 'SET_PAYOUT_PER_INTERVAL'; value: number }
-			| { type: 'SET_PAYOUT_INTERVAL'; value: PayoutInterval }
-			| { type: 'SET_CURRENCY'; value: Currency }
-			| { type: 'TOGGLE_CUSTOMIZE_PAYOUTS' }
-			| { type: 'NEXT' }
-			| { type: 'BACK' }
-
-			// step 4
-			| { type: 'SET_CONTACT_EMAIL'; value: string }
-			| { type: 'SET_CONTACT_FIRST_NAME'; value: string }
-			| { type: 'SET_CONTACT_LAST_NAME'; value: string }
-
-			// meta
-			| { type: 'OPEN' }
-			| { type: 'CLOSE' }
-			| { type: 'RETRY' };
-
-		input: {
-			isAuthenticated: boolean;
-		};
-	},
+	types: machineTypes,
 
 	actors: {
 		loadCountries: fromPromise(async ({ input }: { input: { isAuthenticated: boolean } }) => {

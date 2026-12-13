@@ -1,7 +1,7 @@
 import type { ProgramOverview } from '@/generated/storyblok/types/109655/storyblok-components';
 import { resultFail, resultOk } from '@/lib/result';
+import { assetFixture, createStoryFixture } from '@/lib/storyblok/story-fixture';
 import { getStoryWithFallback } from '@/modules/storyblok-content/storyblok-content.cache';
-import type { ISbStoryData } from '@storyblok/js';
 import { getPageMetadata } from '../page-metadata';
 import { generateMetadata } from './page';
 
@@ -13,10 +13,18 @@ jest.mock('@/components/storyblok/program/programs-overview-page', () => ({ Prog
 
 const mockStory = (content: Partial<ProgramOverview>) =>
 	jest.mocked(getStoryWithFallback).mockResolvedValue(
-		resultOk({
-			name: 'Programs story',
-			content: { component: 'programOverview', _uid: 'overview', ...content },
-		} as ISbStoryData<ProgramOverview>),
+		resultOk(
+			createStoryFixture<ProgramOverview>({
+				name: 'Programs story',
+				content: {
+					content: [],
+					programDefaultImage: assetFixture,
+					component: 'programOverview',
+					_uid: 'overview',
+					...content,
+				},
+			}),
+		),
 	);
 
 const run = () => generateMetadata({ params: Promise.resolve({ lang: 'en', currency: 'usd' }) });

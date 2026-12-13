@@ -17,7 +17,9 @@ type Props = {
 
 const focusDialogTitleOnOpen = (event: Event) => {
 	event.preventDefault();
-	(event.currentTarget as HTMLElement).querySelector('h2')?.focus();
+	if (event.currentTarget instanceof HTMLElement) {
+		event.currentTarget.querySelector('h2')?.focus();
+	}
 };
 
 export const ModalCardsBlock = ({ blok }: Props) => {

@@ -226,7 +226,7 @@ export const OnboardingStep = ({ state, send }: DonationWizardStepProps) => {
 
 	return (
 		<div
-			className="flex w-full flex-col gap-6 px-4 pt-6 pb-8 sm:px-9 sm:pt-6 sm:pb-11"
+			className="flex w-full flex-col px-4 pt-5 pb-6 sm:px-6 sm:pb-9 md:px-9"
 			data-testid="donation-wizard-step-onboarding"
 		>
 			<OnboardingSuccessHeader amountLine={amountLine} />

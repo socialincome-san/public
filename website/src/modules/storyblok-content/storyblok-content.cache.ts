@@ -5,6 +5,7 @@ import type {
 	CampaignGlobals,
 	CommunityGlobals,
 	Country,
+	Document,
 	Focus,
 	LocalPartner,
 	Page,
@@ -122,12 +123,24 @@ export const getAllPersons = async (language: string): Promise<Result<ISbStoryDa
 	return withStoryblokCache(service.getAllPersons(language));
 };
 
+export const getDocuments = async (language: string): Promise<Result<ISbStoryData<Document>[]>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getDocuments(language));
+};
+
 export const getCommunityPages = async (
 	language: string,
 ): Promise<Result<ISbStoryData<Page | Country | Program | Focus | LocalPartner | Campaign>[]>> => {
 	'use cache';
 
 	return withStoryblokCache(service.getCommunityPages(language));
+};
+
+export const getPathsWithoutFooterDonationForm = async (language: string): Promise<Result<string[]>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getPathsWithoutFooterDonationForm(language));
 };
 
 export const getOverviewArticleTypes = async (language: string): Promise<Result<ISbStoryData<ArticleType>[]>> => {

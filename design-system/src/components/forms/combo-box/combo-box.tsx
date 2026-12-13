@@ -21,6 +21,9 @@ export const Combobox = ({
 	emptyLabel = 'No results found.',
 	ariaLabel,
 	disabled = false,
+	id,
+	'aria-describedby': ariaDescribedBy,
+	'aria-invalid': ariaInvalid,
 }: {
 	options?: ComboboxOption[];
 	value: string | undefined;
@@ -30,6 +33,10 @@ export const Combobox = ({
 	emptyLabel?: string;
 	ariaLabel?: string;
 	disabled?: boolean;
+	// Set by FormControl, so the FormLabel names the trigger and errors are announced
+	id?: string;
+	'aria-describedby'?: string;
+	'aria-invalid'?: boolean;
 }) => {
 	const [open, setOpen] = useState(false);
 	const listId = useId();
@@ -39,11 +46,14 @@ export const Combobox = ({
 		<Popover open={open} onOpenChange={setOpen} modal>
 			<PopoverTrigger asChild>
 				<button
+					id={id}
 					type="button"
 					role="combobox"
 					aria-expanded={open}
 					aria-controls={listId}
 					aria-label={ariaLabel}
+					aria-describedby={ariaDescribedBy}
+					aria-invalid={ariaInvalid}
 					className={selectTriggerVariants()}
 					data-placeholder={selected ? undefined : ''}
 					disabled={disabled}

@@ -4,6 +4,14 @@
 	},
 	"overview": {
 		"all": "Tutti",
+		"type-nav-label": "Tipo di articolo",
+		"type-descriptions": {
+			"all": "Tutto, dal più recente",
+			"perspectives": "Saggi e opinioni del nostro team",
+			"field-notes": "Resoconti da Sierra Leone, Ghana e Liberia",
+			"news-analysis": "Cosa significa per i trasferimenti di denaro",
+			"resources": "Guide, dati e download"
+		},
 		"title": "Giornale",
 		"description": "Storie e aggiornamenti sul nostro percorso per creare un impatto.",
 		"editors": "Redattori collaboratori",
@@ -11,6 +19,7 @@
 		"article-count": "{count, plural, one {{count} articolo} other {{count} articoli}}",
 		"article-count-filtered": "{count} di {total, plural, one {# articolo} other {# articoli}}",
 		"search": "Cerca articoli",
+		"loading": "Caricamento degli articoli…",
 		"no-results": "Nessun articolo corrisponde a «{query}».",
 		"clear-search": "Cancella la ricerca",
 		"search-count": "Cerca tra {count, plural, one {# articolo} other {# articoli}}"
@@ -43,8 +52,12 @@
 		"contributions-title": "Contributi",
 		"contributions-pages": "<person></person> si occupa di <b>{count, plural, one {# pagina} other {# pagine}}</b> di questo sito.",
 		"contributions-assessments": "<person></person> ha valutato <b>{count, plural, one {# partner locale} other {# partner locali}}</b>.",
+		"contributions-documents": "<person></person> figura tra chi ha scritto <b>{count, plural, one {# documento} other {# documenti}}</b>.",
 		"contributions-assessment-lead": "Conduzione",
 		"contributions-assessment-reviewer": "Verifica",
+		"contributions-code": "<person></person> ha dato <b>{count, plural, one {# contributo} other {# contributi}}</b> al nostro codice open source.",
+		"contributions-code-author": "Autore/Autrice",
+		"contributions-code-reviewer": "Revisione",
 		"contributions-show-more": "Mostra altre {count}",
 		"contributions-counter": "{shown} di {total}",
 		"more-people": "Altre persone dietro Social Income",

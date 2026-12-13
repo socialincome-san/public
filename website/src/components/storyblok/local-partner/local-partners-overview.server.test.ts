@@ -1,4 +1,5 @@
 import { getSearchQuery } from '@/components/filters/filter-query';
+import { assetFixture, createStoryFixture } from '@/lib/storyblok/story-fixture';
 import type { LocalPartnerStory } from './local-partner.types';
 import {
 	getCountryFilterOptions,
@@ -14,14 +15,15 @@ type CreateLocalPartnerInput = {
 	countryIsoCode?: string;
 };
 
-const createLocalPartner = ({ slug, title, description, countryIsoCode }: CreateLocalPartnerInput) =>
-	({
+const createLocalPartner = ({ slug, title, description, countryIsoCode }: CreateLocalPartnerInput): LocalPartnerStory =>
+	createStoryFixture({
 		uuid: slug,
 		slug,
 		full_slug: `pages/local-partners/${slug}`,
 		content: {
-			component: 'localPartner',
+			component: 'Local Partner',
 			_uid: slug,
+			heroImage: assetFixture,
 			title,
 			countryIsoCode,
 			description: {
@@ -29,7 +31,7 @@ const createLocalPartner = ({ slug, title, description, countryIsoCode }: Create
 				content: [{ type: 'text', text: description }],
 			},
 		},
-	}) as unknown as LocalPartnerStory;
+	});
 
 const localPartners = [
 	createLocalPartner({

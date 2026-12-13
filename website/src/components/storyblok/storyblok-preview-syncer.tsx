@@ -2,7 +2,6 @@
 
 import { registerStoryblokBridge } from '@/lib/storyblok/preview/register-bridge';
 import { updateStoryblokPreviewAction } from '@/modules/storyblok-content/storyblok-content.actions';
-import type { ISbStoryData } from '@storyblok/js';
 import { loadStoryblokBridge } from '@storyblok/js';
 import { startTransition, useEffect, useRef } from 'react';
 
@@ -20,7 +19,7 @@ export const StoryblokPreviewSyncer = ({ previewToken, previewTimestamp, preview
 			return;
 		}
 
-		const handleInput = (story: ISbStoryData) => {
+		const handleInput = (story: unknown) => {
 			if (debounceTimerRef.current) {
 				clearTimeout(debounceTimerRef.current);
 			}

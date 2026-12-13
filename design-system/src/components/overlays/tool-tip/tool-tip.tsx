@@ -60,8 +60,12 @@ const TooltipTrigger = ({
 	onClick,
 	onPointerDown,
 	onPointerCancel,
+	hoverOnly = false,
 	...props
-}: WithoutClassName<React.ComponentProps<typeof TooltipPrimitive.Trigger>>) => {
+}: WithoutClassName<React.ComponentProps<typeof TooltipPrimitive.Trigger>> & {
+	// For a trigger inside a link or button: a tap goes to that instead of opening the tooltip
+	hoverOnly?: boolean;
+}) => {
 	const tooltip = React.use(TooltipContext);
 	// Set per press: touch on a device whose primary pointer is a mouse (e.g. a touchscreen laptop) counts as a tap too
 	const tapRef = React.useRef(false);
@@ -71,7 +75,7 @@ const TooltipTrigger = ({
 			data-slot="tooltip-trigger"
 			onPointerDown={(event) => {
 				onPointerDown?.(event);
-				tapRef.current = event.pointerType === 'touch' || isCoarsePointer();
+				tapRef.current = !hoverOnly && (event.pointerType === 'touch' || isCoarsePointer());
 
 				if (event.defaultPrevented || !tooltip || !tapRef.current) {
 					return;
@@ -88,7 +92,7 @@ const TooltipTrigger = ({
 				onClick?.(event);
 
 				// Radix closes the tooltip on click unless it was prevented, which would undo the tap that opened it
-				if (tapRef.current || isCoarsePointer()) {
+				if (!hoverOnly && (tapRef.current || isCoarsePointer())) {
 					event.preventDefault();
 				}
 				tapRef.current = false;

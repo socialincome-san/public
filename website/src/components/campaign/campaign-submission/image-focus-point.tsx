@@ -122,7 +122,6 @@ export const ImageFocusPoint = ({
 			)}
 			style={{ aspectRatio }}
 		>
-			{/* eslint-disable-next-line @next/next/no-img-element -- local object URL preview */}
 			<img
 				src={previewUrl}
 				alt=""

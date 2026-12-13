@@ -54,7 +54,7 @@ export const setPreviewCache = <T>(key: string, value: T, ttlMs = DEFAULT_PREVIE
 	});
 };
 
-export const getPreviewCache = <T>(key: string): T | undefined => {
+export const getPreviewCache = (key: string): unknown => {
 	const store = getStore();
 	const entry = store.get(key);
 
@@ -68,5 +68,5 @@ export const getPreviewCache = <T>(key: string): T | undefined => {
 		return undefined;
 	}
 
-	return entry.value as T;
+	return entry.value;
 };

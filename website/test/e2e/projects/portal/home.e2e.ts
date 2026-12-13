@@ -17,9 +17,10 @@ test('portal home: country list of the create program wizard matches screenshot'
 	}
 
 	await page.getByRole('dialog').evaluate((element) => {
-		const dialog = element as HTMLElement;
-		dialog.style.maxHeight = 'none';
-		dialog.style.overflow = 'visible';
+		if (element instanceof HTMLElement) {
+			element.style.maxHeight = 'none';
+			element.style.overflow = 'visible';
+		}
 	});
 	// The table scrolls inside a frame of limited height: lifting every limit puts all rows in the screenshot
 	await page.getByTestId('country-table').evaluate((element) => {

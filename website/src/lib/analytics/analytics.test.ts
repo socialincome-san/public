@@ -55,7 +55,9 @@ describe('ensureConsentDefault', () => {
 		ad_personalization: 'denied',
 		analytics_storage: 'denied',
 	};
-	const queued = () => (window.dataLayer ?? []).map((entry): unknown[] => Array.from(entry as IArguments));
+	const isArguments = (value: unknown): value is IArguments =>
+		Object.prototype.toString.call(value) === '[object Arguments]';
+	const queued = () => (window.dataLayer ?? []).map((entry): unknown[] => (isArguments(entry) ? Array.from(entry) : []));
 
 	beforeEach(() => {
 		localStorage.clear();
