@@ -49,3 +49,13 @@ export const WithMedia: Story = {
 		media: <div className="bg-muted h-full w-full rounded-lg" />,
 	},
 };
+
+export const Stretched: Story = {
+	decorators: [
+		(Story) => (
+			<div className="grid h-96">
+				<Story />
+			</div>
+		),
+	],
+};

@@ -300,7 +300,8 @@ describe('ProgramDetail', () => {
 				expect(container.querySelector('[data-testid="program-surveys"]')).toBeNull();
 				expect(ProgramSurveys).not.toHaveBeenCalled();
 			}
-			expect(recipients?.parentElement?.classList.contains('sm:grid-cols-2')).toBe(completedSurveysCount > 0);
+			// Without surveys, recipients take the whole key-figure row
+			expect(recipients?.parentElement?.classList.contains('sm:col-span-2')).toBe(completedSurveysCount === 0);
 		} finally {
 			act(() => root.unmount());
 		}

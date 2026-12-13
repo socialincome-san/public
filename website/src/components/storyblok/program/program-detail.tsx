@@ -130,37 +130,57 @@ export const ProgramDetail = async ({ programDetailData, lang, currency, communi
 					</div>
 				) : null}
 				<BlockWrapper marginTop="none" marginBottom="none">
-					<div className="grid grid-cols-1 gap-7 lg:grid-cols-2">
-						<div className="flex flex-col gap-7">
+					{/* Stacked below lg, key figures after «About». lg: two columns that end flush, the country card first on
+					    the right. xl: one grid, key figures beside the finances, the country card below them; the column
+					    wrappers dissolve with `contents`. Each card sits in a `grid` wrapper so it stretches. */}
+					<div className="grid grid-cols-1 gap-7 lg:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr]">
+						<div className="contents lg:flex lg:flex-col lg:gap-7 xl:contents">
 							{financesDisplayAmounts && programDetailData.programId ? (
-								<ProgramFinances
-									displayAmounts={financesDisplayAmounts}
-									programId={programDetailData.programId}
-									lang={lang}
-									currency={currency}
-								/>
-							) : null}
-							<ProgramAbout
-								programDetailData={programDetailData}
-								lang={lang}
-								currency={currency}
-								resolvedCountry={resolvedCountry}
-								financesDisplayAmounts={financesDisplayAmounts}
-							/>
-						</div>
-						<div className="flex flex-col gap-7">
-							{resolvedCountry ? <ProgramCountry resolvedCountry={resolvedCountry} /> : null}
-							<div className={cn('grid flex-1 grid-cols-1 gap-7', completedSurveysCount > 0 && 'sm:grid-cols-2')}>
-								<ProgramRecipients count={recipientsCount} programId={programDetailData.programId} lang={lang} />
-								{completedSurveysCount > 0 ? (
-									<ProgramSurveys
-										completedCount={completedSurveysCount}
+								<div className="grid xl:col-start-1 xl:row-start-1">
+									<ProgramFinances
+										displayAmounts={financesDisplayAmounts}
+										programId={programDetailData.programId}
 										lang={lang}
 										currency={currency}
-										programId={programDetailData.programId}
 									/>
+								</div>
+							) : null}
+							<div className="grid lg:flex-1 xl:col-start-1 xl:row-start-2">
+								<ProgramAbout
+									programDetailData={programDetailData}
+									lang={lang}
+									currency={currency}
+									resolvedCountry={resolvedCountry}
+									financesDisplayAmounts={financesDisplayAmounts}
+								/>
+							</div>
+						</div>
+						<div className="contents lg:flex lg:flex-col lg:gap-7 xl:contents">
+							<div className="grid grid-cols-1 gap-7 sm:grid-cols-2 xl:contents">
+								<div
+									className={cn(
+										'grid xl:row-start-1',
+										completedSurveysCount > 0 ? 'xl:col-start-2' : 'sm:col-span-2 xl:col-[2/4]',
+									)}
+								>
+									<ProgramRecipients count={recipientsCount} programId={programDetailData.programId} lang={lang} />
+								</div>
+								{completedSurveysCount > 0 ? (
+									<div className="grid xl:col-start-3 xl:row-start-1">
+										<ProgramSurveys
+											completedCount={completedSurveysCount}
+											lang={lang}
+											currency={currency}
+											programId={programDetailData.programId}
+										/>
+									</div>
 								) : null}
 							</div>
+							{resolvedCountry ? (
+								<div className="grid lg:order-first lg:flex-1 xl:col-[2/4] xl:row-start-2">
+									<ProgramCountry resolvedCountry={resolvedCountry} />
+								</div>
+							) : null}
 						</div>
 					</div>
 				</BlockWrapper>

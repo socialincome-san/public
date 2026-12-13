@@ -16,7 +16,7 @@ export const ProgramCountry = async ({ resolvedCountry }: Props) => {
 	return (
 		<DetailPanel title={name} media={<MapRectangle isoCode={isoCode} countryName={name} />}>
 			{description ? (
-				<div className="text-foreground prose line-clamp-8 max-w-none text-base">
+				<div className="text-foreground prose line-clamp-8 max-w-none text-base lg:line-clamp-6 xl:line-clamp-13">
 					<RichTextRenderer richTextDocument={description} />
 				</div>
 			) : null}
