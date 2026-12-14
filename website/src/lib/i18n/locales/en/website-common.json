@@ -299,6 +299,7 @@
 		"login-to-manage": "Login to Manage",
 		"manage": "Manage",
 		"payout-forecast-info": "Forecast is calculated from currently eligible recipients, remaining payout duration, and latest exchange rates.",
+		"finance-stats-error": "Error loading financial statistics",
 		"sent-to-recipients": "Sent to recipients to date",
 		"payouts-total-title": "Paid to recipients through this program",
 		"total-program-costs": "Total program costs",

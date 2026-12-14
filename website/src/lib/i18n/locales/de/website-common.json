@@ -299,6 +299,7 @@
 		"login-to-manage": "Zum Verwalten anmelden",
 		"manage": "Verwalten",
 		"payout-forecast-info": "Die Prognose basiert auf derzeit berechtigten Empfänger:\u200binnen, verbleibender Auszahlungsdauer und aktuellen Wechselkursen.",
+		"finance-stats-error": "Die Finanzstatistiken konnten nicht geladen werden",
 		"sent-to-recipients": "Bisher an Empfänger:\u200binnen ausbezahlt",
 		"payouts-total-title": "An Empfänger:\u200binnen des Programms ausbezahlt",
 		"total-program-costs": "Gesamte Programmkosten",

@@ -299,6 +299,7 @@
 		"login-to-manage": "Se connecter pour gérer",
 		"manage": "Gérer",
 		"payout-forecast-info": "La prévision est calculée à partir des bénéficiaires actuellement éligibles, de la durée de versement restante et des derniers taux de change.",
+		"finance-stats-error": "Impossible de charger les statistiques financières",
 		"sent-to-recipients": "Versé aux bénéficiaires à ce jour",
 		"payouts-total-title": "Versé aux bénéficiaires dans le cadre de ce programme",
 		"total-program-costs": "Coûts totaux du programme",
