@@ -71,7 +71,7 @@ jest.mock('@/components/content-blocks/faq-selection-content', () => ({
 }));
 
 jest.mock('@/components/storyblok/program/program-about', () => ({
-	ProgramAbout: jest.fn(() => <div />),
+	ProgramAbout: jest.fn(() => <div data-testid="program-about" />),
 }));
 
 jest.mock('@/components/storyblok/program/program-country', () => ({
@@ -302,6 +302,20 @@ describe('ProgramDetail', () => {
 			}
 			// Without surveys, recipients take the whole key-figure row
 			expect(recipients?.parentElement?.classList.contains('sm:col-span-2')).toBe(completedSurveysCount === 0);
+		} finally {
+			act(() => root.unmount());
+		}
+	});
+
+	test.each([
+		{ name: 'below the finances', data: { ...programDetailData, dashboardStats }, rowClass: 'xl:row-start-2' },
+		{ name: 'in the first row when there are no finances', data: programDetailData, rowClass: 'xl:row-[1/3]' },
+	])('places the about card $name', async ({ data, rowClass }) => {
+		const { container, root } = await renderProgramDetail(data);
+
+		try {
+			const about = container.querySelector('[data-testid="program-about"]');
+			expect(about?.parentElement?.classList.contains(rowClass)).toBe(true);
 		} finally {
 			act(() => root.unmount());
 		}

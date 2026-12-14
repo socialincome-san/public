@@ -63,7 +63,7 @@ export const ProgramDetail = async ({ programDetailData, lang, currency, communi
 	const completedSurveysCount =
 		programDetailData.dashboardStats?.completedSurveysCount ?? programDetailData.programDetails?.completedSurveysCount ?? 0;
 
-	const { dashboardStats } = programDetailData;
+	const { dashboardStats, programId } = programDetailData;
 	const [t, tFaq, breadcrumbLinks, resolvedCountry, financesDisplayAmounts, statusBreakdownResult] = await Promise.all([
 		getTranslations('website-common'),
 		getTranslations('website-faq'),
@@ -93,6 +93,7 @@ export const ProgramDetail = async ({ programDetailData, lang, currency, communi
 				}
 			: undefined;
 
+	const showFinances = financesDisplayAmounts !== undefined && !!programId;
 	const showDonationForm = !programDetailData.programDetails?.hideDonationForm;
 
 	return (
@@ -130,22 +131,25 @@ export const ProgramDetail = async ({ programDetailData, lang, currency, communi
 					</div>
 				) : null}
 				<BlockWrapper marginTop="none" marginBottom="none">
-					{/* Stacked below lg, key figures after «About». lg: two columns that end flush, the country card first on
-					    the right. xl: one grid, key figures beside the finances, the country card below them; the column
-					    wrappers dissolve with `contents`. Each card sits in a `grid` wrapper so it stretches. */}
+					{/* Each card sits in a `grid` wrapper so it stretches to line up with its neighbours */}
 					<div className="grid grid-cols-1 gap-7 lg:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr]">
 						<div className="contents lg:flex lg:flex-col lg:gap-7 xl:contents">
-							{financesDisplayAmounts && programDetailData.programId ? (
+							{showFinances ? (
 								<div className="grid xl:col-start-1 xl:row-start-1">
 									<ProgramFinances
 										displayAmounts={financesDisplayAmounts}
-										programId={programDetailData.programId}
+										programId={programId}
 										lang={lang}
 										currency={currency}
 									/>
 								</div>
 							) : null}
-							<div className="grid lg:flex-1 xl:col-start-1 xl:row-start-2">
+							<div
+								className={cn(
+									'grid lg:flex-1 xl:col-start-1',
+									showFinances ? 'xl:row-start-2' : resolvedCountry ? 'xl:row-[1/3]' : 'xl:row-start-1',
+								)}
+							>
 								<ProgramAbout
 									programDetailData={programDetailData}
 									lang={lang}
