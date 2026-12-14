@@ -500,6 +500,15 @@ export interface ImageWithCaption {
 }
 
 export interface ImpactMeasurement {
+  filterCountries?: (ISbStoryData<Country> | string)[];
+  filterPrograms?: (ISbStoryData<Program> | string)[];
+  filterFocuses?: (ISbStoryData<Focus> | string)[];
+  filterSurveys?: ("" | "onboarding" | "checkin" | "offboarding" | "offboarded_checkin")[];
+  filterGenders?: ("" | "male" | "female")[];
+  filterAgeGroups?: ("" | "youth" | "youngAdults" | "middleAged" | "olderAdults")[];
+  hideFilters?: boolean;
+  marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
   component: "impactMeasurement";
   _uid: string;
   _editable?: string | undefined;
