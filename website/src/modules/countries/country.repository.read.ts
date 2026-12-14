@@ -11,6 +11,7 @@ export const countryPayloadSelect = {
 	isActive: true,
 	currency: true,
 	defaultPayoutAmount: true,
+	averageMonthlyIncome: true,
 	microfinanceIndex: true,
 	cashConditionOverride: true,
 	populationCoverage: true,
@@ -188,6 +189,12 @@ export const findCountryByIsoCode = async (isoCode: CountryCode) =>
 	prisma.country.findUnique({
 		where: { isoCode },
 		select: { id: true, isoCode: true },
+	});
+
+export const findCountryAverageMonthlyIncome = async (isoCode: CountryCode) =>
+	prisma.country.findUnique({
+		where: { isoCode },
+		select: { averageMonthlyIncome: true },
 	});
 
 export const findCountryForDeletion = async (countryId: string) =>

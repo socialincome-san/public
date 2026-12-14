@@ -1213,6 +1213,7 @@ model Country {
   isActive                     Boolean                             @default(false) @map("is_active")
   currency                     Currency                            @map("currency")
   defaultPayoutAmount          Decimal                             @map("default_payout_amount") @db.Decimal(12, 4)
+  averageMonthlyIncome         Decimal?                            @map("average_monthly_income") @db.Decimal(12, 2)
   cashConditionOverride        Boolean                             @default(false) @map("cash_condition_override")
   microfinanceIndex            Decimal?                            @map("microfinance_index") @db.Decimal(4, 2)
   latestSurveyDate             DateTime?                           @map("latest_survey_date") @db.Date
