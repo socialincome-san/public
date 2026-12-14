@@ -5,6 +5,7 @@ import { getWebsiteBasePath, type WebsiteCurrency, type WebsiteLanguage } from '
 import { storyblokRichtextToPlainText } from '@/lib/storyblok/storyblok-richtext';
 import { resolveStoryblokLink } from '@/lib/storyblok/storyblok-utils';
 import { createHash } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 
 type RichTextNode = StoryblokRichTextDoc | StoryblokRichTextDoc['content'][number];
 
@@ -21,7 +22,10 @@ export type Announcement = {
 	id: string;
 	style: (typeof STYLES)[number];
 	text: AnnouncementTextSegment[];
+	// Takes the place of the text on phones
+	mobileText?: AnnouncementTextSegment[];
 	action?: AnnouncementAction;
+	hideActionOnMobile: boolean;
 	// Milliseconds since the epoch
 	startsAt?: number;
 	endsAt?: number;
@@ -110,16 +114,30 @@ const toAnnouncement = (
 	if (currencies.length > 0 && !currencies.includes(currency)) {
 		return undefined;
 	}
+	const plainText = storyblokRichtextToPlainText(text);
 	const defaultText = defaultBlok.text ? storyblokRichtextToPlainText(defaultBlok.text) : '';
+	const websiteBasePath = getWebsiteBasePath(lang, currency);
+
+	// As segments, not as plain text, which has no emoji and no links: a translation can differ only in where it links
+	const toMobileText = (mobile: AnnouncementBlok['textMobile']) => (mobile ? toTextSegments(mobile, websiteBasePath) : []);
+	const mobileText = toMobileText(blok.textMobile);
+	// Storyblok fills an untranslated text for phones with the English one. Next to a translated text it would put
+	// English on the phones of a language that has its own text, so the translated text is shown there too. The
+	// delivery does not say whether a field was translated, so a phone text written the same in both languages (a name,
+	// an emoji) counts as untranslated as well.
+	const isMobileTextUntranslated =
+		plainText !== defaultText && isDeepStrictEqual(mobileText, toMobileText(defaultBlok.textMobile));
 
 	return {
 		id: createHash('sha256')
-			.update(`${defaultText || storyblokRichtextToPlainText(text)}\n${blok.start ?? ''}`)
+			.update(`${defaultText || plainText}\n${blok.start ?? ''}`)
 			.digest('hex')
 			.slice(0, 12),
 		style: STYLES.find((style) => style === blok.style) ?? 'info',
-		text: toTextSegments(text, getWebsiteBasePath(lang, currency)),
+		text: toTextSegments(text, websiteBasePath),
+		...(mobileText.some((segment) => segment.text.trim()) && !isMobileTextUntranslated ? { mobileText } : {}),
 		action: getAction(blok, lang, currency),
+		hideActionOnMobile: blok.hideButtonMobile === true,
 		startsAt: toTimestamp(blok.start),
 		endsAt: toTimestamp(blok.end),
 		dismissible: blok.dismissible !== false,

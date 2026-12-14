@@ -35,6 +35,7 @@ delete process.env.NEXT_PUBLIC_FIXED_TIME;
 const STORAGE_KEY = 'announcement-dismissed';
 const DISMISS_BUTTON = 'button[aria-label="Close announcement"]';
 const TEXT_LINK = '/en/chf/tax-deduction?utm_source=banner&gclid=abc';
+const MOBILE_TEXT_LINK = '/en/chf/christmas';
 
 const announcement: Announcement = {
 	id: 'a1b2c3d4e5f6',
@@ -43,6 +44,7 @@ const announcement: Announcement = {
 		{ text: 'Donations until 31 December count for this tax year. ' },
 		{ text: 'How it works', bold: true, link: { href: TEXT_LINK, newTab: false } },
 	],
+	hideActionOnMobile: false,
 	dismissible: true,
 	countries: [],
 };
@@ -117,6 +119,25 @@ describe('AnnouncementBanner', () => {
 		expect(room?.textContent).toBe('For Switzerland.Donate now');
 		expect(room?.closest('.invisible')).not.toBeNull();
 		expect(loadPage().find('section section')).toBeNull();
+	});
+
+	it('has the text for phones next to the text, and reports a click on its link', () => {
+		const page = loadPage({
+			mobileText: [{ text: 'Give by 31 December. ' }, { text: 'How', link: { href: MOBILE_TEXT_LINK, newTab: false } }],
+		});
+		const [forPhones, forLargerScreens] = [...(page.bar()?.querySelectorAll('p') ?? [])];
+
+		expect(forPhones?.textContent).toBe('Give by 31 December. How');
+		expect(forLargerScreens?.textContent).toBe('Donations until 31 December count for this tax year. How it works');
+		expect(loadPage().bar()?.querySelectorAll('p')).toHaveLength(1);
+
+		page.click('p a');
+
+		expect(mockTrackEvent).toHaveBeenCalledWith('announcement_click', {
+			banner_id: 'a1b2c3d4e5f6',
+			banner_style: 'urgent',
+			link_target: MOBILE_TEXT_LINK,
+		});
 	});
 
 	it.each(['/en/chf', '/de/eur/journal/an-article', '/en/usd/campaigns/login', '/fr/chf/dashboard-of-impact'])(
