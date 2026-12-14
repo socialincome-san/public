@@ -8,6 +8,7 @@ const VisitorCountryContext = createContext<Promise<CountryCode | null>>(Promise
 const DonationInitialMonthlyIncomeContext = createContext<Promise<number | null>>(Promise.resolve(null));
 
 const useResolvedVisitorCountry = createResolvedPromiseHook<CountryCode | null>();
+const useResolvedMonthlyIncome = createResolvedPromiseHook<number | null>();
 
 // The layout passes the country unresolved, so the static shell needs no request data.
 export const VisitorCountryProvider = ({
@@ -28,4 +29,6 @@ export const useIsSwissVisitor = () => useResolvedVisitorCountry(use(VisitorCoun
 
 export const useDonationInitialMonthlyIncome = () => use(use(DonationInitialMonthlyIncomeContext));
 
-export const useDonationInitialMonthlyIncomePromise = () => use(DonationInitialMonthlyIncomeContext);
+// For event handlers: null until the income has streamed in, so they never wait for it.
+export const useResolvedDonationInitialMonthlyIncome = () =>
+	useResolvedMonthlyIncome(use(DonationInitialMonthlyIncomeContext))?.value ?? null;
