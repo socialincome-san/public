@@ -9,7 +9,7 @@ import { formatStoryblokUrl } from '@/lib/storyblok/storyblok-utils';
 import { nowMs } from '@/lib/utils/now';
 import { getLatestRateForCurrency } from '@/modules/exchange-rates/exchange-rate.service';
 import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
-import { canListCampaigns } from './campaign.permissions';
+import { canListCampaigns, canListProgramCampaigns } from './campaign.permissions';
 import * as campaignRepository from './campaign.repository.read';
 import * as campaignWriteRepository from './campaign.repository.write';
 import {
@@ -20,6 +20,7 @@ import {
 	type CampaignPage,
 	type CampaignReference,
 	type CampaignTableEntry,
+	type ProgramCampaignTableEntries,
 	type PublicCampaignActivity,
 	type PublicCampaignStats,
 	type PublicCampaignStatsMap,
@@ -221,6 +222,40 @@ export const getCampaignFilterOption = async (
 	}
 };
 
+const toCampaignTableEntries = async (
+	campaigns: Awaited<ReturnType<typeof campaignRepository.findCampaignTableEntries>>,
+): Promise<CampaignTableEntry[]> => {
+	const exchangeRateCache = new Map<Currency, number | null>();
+	const entries: CampaignTableEntry[] = [];
+	for (const campaign of campaigns) {
+		const slug = campaign.slug?.trim();
+		const { amountCollected } = await computeCollectedAmount(
+			campaign.contributions,
+			campaign.additionalAmountChf,
+			campaign.currency,
+			campaign.goal,
+			exchangeRateCache,
+		);
+
+		entries.push({
+			id: campaign.id,
+			slug: slug?.length ? slug : null,
+			currency: campaign.currency,
+			endDate: campaign.endDate,
+			isActive: isCampaignActive({
+				endDate: campaign.endDate,
+				goal: campaign.goal,
+				amountCollected,
+			}),
+			programName: campaign.program?.name ?? null,
+			programPortalSlug: campaign.program?.slug ?? null,
+			createdAt: campaign.createdAt,
+		});
+	}
+
+	return entries;
+};
+
 export const getCampaignTableEntries = async (userId: string): Promise<Result<CampaignTableEntry[]>> => {
 	try {
 		const accessibleProgramsResult = await getAccessiblePrograms(userId);
@@ -240,36 +275,7 @@ export const getCampaignTableEntries = async (userId: string): Promise<Result<Ca
 			return resultOk([]);
 		}
 
-		const campaigns = await campaignRepository.findCampaignTableEntries(programIds);
-		const exchangeRateCache = new Map<Currency, number | null>();
-		const entries: CampaignTableEntry[] = [];
-		for (const campaign of campaigns) {
-			const slug = campaign.slug?.trim();
-			const { amountCollected } = await computeCollectedAmount(
-				campaign.contributions,
-				campaign.additionalAmountChf,
-				campaign.currency,
-				campaign.goal,
-				exchangeRateCache,
-			);
-
-			entries.push({
-				id: campaign.id,
-				slug: slug?.length ? slug : null,
-				currency: campaign.currency,
-				endDate: campaign.endDate,
-				isActive: isCampaignActive({
-					endDate: campaign.endDate,
-					goal: campaign.goal,
-					amountCollected,
-				}),
-				programName: campaign.program?.name ?? null,
-				programPortalSlug: campaign.program?.slug ?? null,
-				createdAt: campaign.createdAt,
-			});
-		}
-
-		return resultOk(entries);
+		return resultOk(await toCampaignTableEntries(await campaignRepository.findCampaignTableEntries(programIds)));
 	} catch (error) {
 		console.error(error);
 
@@ -277,51 +283,29 @@ export const getCampaignTableEntries = async (userId: string): Promise<Result<Ca
 	}
 };
 
-export const getCampaignTableEntriesForProgram = async (
+// Owners see the program but not its campaigns, like on the management campaigns page
+export const getProgramCampaignTableEntries = async (
 	userId: string,
 	programId: string,
-): Promise<Result<CampaignTableEntry[]>> => {
+): Promise<Result<ProgramCampaignTableEntries>> => {
 	try {
 		const accessibleProgramsResult = await getAccessiblePrograms(userId);
 		if (!accessibleProgramsResult.success) {
 			return resultFail(accessibleProgramsResult.error);
 		}
-
-		const hasProgramAccess = accessibleProgramsResult.data.some(
-			(access) => access.programId === programId && access.permission === ProgramPermission.operator,
-		);
-		if (!hasProgramAccess) {
-			return resultOk([]);
+		const programAccess = accessibleProgramsResult.data.find((access) => access.programId === programId);
+		if (!programAccess) {
+			return resultFail('Access denied for this program');
+		}
+		if (!canListProgramCampaigns(accessibleProgramsResult.data, programId)) {
+			return resultOk({ canListCampaigns: false, entries: [] });
 		}
 
 		const campaigns = await campaignRepository.findCampaignTableEntries([programId]);
-		const exchangeRateCache = new Map<Currency, number | null>();
-		const entries: CampaignTableEntry[] = [];
-		for (const campaign of campaigns) {
-			const slug = campaign.slug?.trim();
-			const { amountCollected } = await computeCollectedAmount(
-				campaign.contributions,
-				campaign.additionalAmountChf,
-				campaign.currency,
-				campaign.goal,
-				exchangeRateCache,
-			);
 
-			entries.push({
-				id: campaign.id,
-				slug: slug?.length ? slug : null,
-				currency: campaign.currency,
-				endDate: campaign.endDate,
-				isActive: isCampaignActive({ endDate: campaign.endDate, goal: campaign.goal, amountCollected }),
-				programName: campaign.program?.name ?? null,
-				programPortalSlug: campaign.program?.slug ?? null,
-				createdAt: campaign.createdAt,
-			});
-		}
-
-		return resultOk(entries);
+		return resultOk({ canListCampaigns: true, entries: await toCampaignTableEntries(campaigns) });
 	} catch (error) {
-		console.error(error);
+		console.error('Could not fetch program campaigns', { programId, error });
 
 		return resultFail('Could not fetch program campaigns');
 	}

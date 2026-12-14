@@ -22,7 +22,7 @@ jest.mock('@/lib/utils/now', () => ({
 }));
 
 import { ProgramPermission, type Currency } from '@/generated/prisma/enums';
-import { resultOk, type Result } from '@/lib/result';
+import { resultFail, resultOk, type Result } from '@/lib/result';
 import { getLatestRateForCurrency } from '@/modules/exchange-rates/exchange-rate.service';
 import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
 import { Decimal } from '@prisma/client/runtime/client';
@@ -30,7 +30,7 @@ import * as campaignRepository from './campaign.repository.read';
 import {
 	getCampaignsForCmsJoin,
 	getCampaignTableEntries,
-	getCampaignTableEntriesForProgram,
+	getProgramCampaignTableEntries,
 	getPublicCampaignStatsByIds,
 	getPublicCampaignsWithStats,
 } from './campaign.service';
@@ -424,30 +424,6 @@ describe('getCampaignTableEntries', () => {
 		setExchangeRates();
 	});
 
-	test('returns only campaigns for the requested accessible program', async () => {
-		mockGetAccessiblePrograms.mockResolvedValue(
-			resultOk([{ programId: 'program-1', programName: 'Program', permission: ProgramPermission.operator }]),
-		);
-		mockFindCampaignTableEntries.mockResolvedValue([
-			{
-				id: 'campaign-1',
-				slug: 'program-campaign',
-				currency: 'CHF',
-				endDate: new Date('2025-07-15T12:00:00.000Z'),
-				goal: null,
-				additionalAmountChf: null,
-				program: { name: 'Program', slug: 'program' },
-				createdAt: new Date('2025-01-01T00:00:00.000Z'),
-				contributions: [{ amountChf: new Decimal(41.2) }],
-			},
-		]);
-
-		const entries = expectSuccess(await getCampaignTableEntriesForProgram('user-1', 'program-1'));
-
-		expect(entries).toEqual([expect.objectContaining({ id: 'campaign-1', programName: 'Program' })]);
-		expect(mockFindCampaignTableEntries).toHaveBeenCalledWith(['program-1']);
-	});
-
 	test('keeps campaigns without a slug', async () => {
 		mockGetAccessiblePrograms.mockResolvedValue(
 			resultOk([{ programId: 'program-1', programName: 'Program', permission: ProgramPermission.operator }]),
@@ -470,5 +446,64 @@ describe('getCampaignTableEntries', () => {
 
 		expect(entries).toEqual([expect.objectContaining({ id: 'campaign-1', slug: null })]);
 		expect(mockFindCampaignTableEntries).toHaveBeenCalledWith(['program-1']);
+	});
+});
+
+describe('getProgramCampaignTableEntries', () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+		setExchangeRates();
+	});
+
+	test('returns the campaigns of a program the user operates', async () => {
+		mockGetAccessiblePrograms.mockResolvedValue(
+			resultOk([
+				{ programId: 'program-1', programName: 'Program', permission: ProgramPermission.operator },
+				{ programId: 'program-2', programName: 'Other', permission: ProgramPermission.operator },
+			]),
+		);
+		mockFindCampaignTableEntries.mockResolvedValue([
+			{
+				id: 'campaign-1',
+				slug: 'program-campaign',
+				currency: 'CHF',
+				endDate: new Date('2025-07-15T12:00:00.000Z'),
+				goal: null,
+				additionalAmountChf: null,
+				program: { name: 'Program', slug: 'program' },
+				createdAt: new Date('2025-01-01T00:00:00.000Z'),
+				contributions: [{ amountChf: new Decimal(41.2) }],
+			},
+		]);
+
+		const result = expectSuccess(await getProgramCampaignTableEntries('user-1', 'program-1'));
+
+		expect(result).toEqual({
+			canListCampaigns: true,
+			entries: [expect.objectContaining({ id: 'campaign-1', programName: 'Program' })],
+		});
+		expect(mockFindCampaignTableEntries).toHaveBeenCalledWith(['program-1']);
+	});
+
+	test('does not load campaigns for program owners', async () => {
+		mockGetAccessiblePrograms.mockResolvedValue(
+			resultOk([{ programId: 'program-1', programName: 'Program', permission: ProgramPermission.owner }]),
+		);
+
+		const result = expectSuccess(await getProgramCampaignTableEntries('user-1', 'program-1'));
+
+		expect(result).toEqual({ canListCampaigns: false, entries: [] });
+		expect(mockFindCampaignTableEntries).not.toHaveBeenCalled();
+	});
+
+	test('fails for a program the user cannot access', async () => {
+		mockGetAccessiblePrograms.mockResolvedValue(
+			resultOk([{ programId: 'program-1', programName: 'Program', permission: ProgramPermission.operator }]),
+		);
+
+		const result = await getProgramCampaignTableEntries('user-1', 'program-2');
+
+		expect(result).toEqual(resultFail('Access denied for this program'));
+		expect(mockFindCampaignTableEntries).not.toHaveBeenCalled();
 	});
 });
