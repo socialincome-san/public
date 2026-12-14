@@ -98,6 +98,8 @@ export type JournalPersonPageData = {
 	codeContributions: GithubPullRequestContributions;
 	documents: PersonDocument[];
 	otherPersons: ISbStoryData<Person>[];
+	// By university uuid: the active and former volunteers linked to it
+	universityVolunteerCounts: Record<string, number>;
 };
 
 export const JOURNAL_CACHE_TAG = 'journal';

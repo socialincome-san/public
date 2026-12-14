@@ -114,6 +114,19 @@
 		"assessment": "NGO assessment led by <leadLink>{lead}</leadLink>",
 		"assessment-with-reviewer": "NGO assessment led by <leadLink>{lead}</leadLink>, reviewed by <reviewerLink>{reviewer}</reviewerLink>"
 	},
+	"universities-page": {
+		"empty": "No universities with volunteers yet.",
+		"no-results": "No universities match the selected filters.",
+		"loading": "Loading universities…",
+		"load-error": "Could not load the universities.",
+		"search-label": "Search universities",
+		"search-placeholder": "Search",
+		"search-placeholder-count": "Search {count, plural, one {# university} other {# universities}}",
+		"university-count": "{count, plural, one {# university} other {# universities}}",
+		"all-countries": "All countries ({count})",
+		"sort-name": "Name A–Z",
+		"sort-volunteers": "Most volunteers"
+	},
 	"downloads": {
 		"all-years": "All years ({count})",
 		"all-documents": "All documents ({count})",

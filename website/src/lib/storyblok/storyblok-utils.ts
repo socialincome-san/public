@@ -98,6 +98,24 @@ export const getPersonLinkedInUrl = (handle: string) => `https://www.linkedin.co
 
 export const getPersonGitHubUrl = (username: string) => `https://github.com/${encodeURIComponent(username)}`;
 
+/**
+ * By university uuid: the active and former volunteers linked to it. People without a volunteer status, such as
+ * guest authors, are left out.
+ */
+export const groupVolunteersByUniversity = (persons: ISbStoryData<Person>[]): Record<string, ISbStoryData<Person>[]> =>
+	persons
+		.filter((person) => person.content.volunteerStatus)
+		.flatMap((person) =>
+			(person.content.universities ?? []).map((university) => ({
+				uuid: typeof university === 'string' ? university : university.uuid,
+				person,
+			})),
+		)
+		.reduce<Record<string, ISbStoryData<Person>[]>>(
+			(groups, { uuid, person }) => ({ ...groups, [uuid]: [...(groups[uuid] ?? []), person] }),
+			{},
+		);
+
 // Storyblok option fields can hold a numeric datasource id as well as a string value
 export const getOptionCode = (value: string | number | undefined | null): string =>
 	value === undefined || value === null ? '' : String(value).trim();

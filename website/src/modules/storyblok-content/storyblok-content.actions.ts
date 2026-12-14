@@ -7,6 +7,7 @@ import type {
 	LocalPartner,
 	Person,
 	Program,
+	University,
 } from '@/generated/storyblok/types/109655/storyblok-components';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { buildPreviewCacheKey, setPreviewCache } from '@/lib/storyblok/preview/preview-cache';
@@ -33,6 +34,7 @@ import {
 	getPrograms,
 	getStoryTitle,
 	getStoryWithFallback,
+	getUniversities,
 } from './storyblok-content.cache';
 import {
 	storyblokLanguageSchema,
@@ -161,6 +163,12 @@ export const getAllPersonsAction = async (input: unknown): Promise<Result<ISbSto
 	const parsed = storyblokLanguageSchema.safeParse(input);
 
 	return parsed.success ? getAllPersons(parsed.data) : resultFail('Invalid Storyblok language');
+};
+
+export const getUniversitiesAction = async (input: unknown): Promise<Result<ISbStoryData<University>[]>> => {
+	const parsed = storyblokLanguageSchema.safeParse(input);
+
+	return parsed.success ? getUniversities(parsed.data) : resultFail('Invalid Storyblok language');
 };
 
 export const getPrimaryRoleLabelsAction = async (input: unknown): Promise<Result<Record<string, string>>> => {

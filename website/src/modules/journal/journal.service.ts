@@ -15,6 +15,7 @@ import {
 	getArticleTypeLabel,
 	getPersonAvatarSrc,
 	getPersonDisplayName,
+	groupVolunteersByUniversity,
 	toStringArray,
 } from '@/lib/storyblok/storyblok-utils';
 import * as community from '@/modules/community/community.cache';
@@ -321,6 +322,9 @@ export const getJournalPersonPageData = async (
 			codeContributions: codeContributionsResult?.success ? codeContributionsResult.data : { total: 0, items: [] },
 			documents: documentsResult.success ? documentsResult.data : [],
 			otherPersons: pickOtherPersons(person, persons),
+			universityVolunteerCounts: Object.fromEntries(
+				Object.entries(groupVolunteersByUniversity(persons)).map(([uuid, volunteers]) => [uuid, volunteers.length]),
+			),
 		});
 	} catch (error) {
 		console.error('Could not load journal person', { error });

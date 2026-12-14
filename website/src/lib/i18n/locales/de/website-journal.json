@@ -46,6 +46,8 @@
 		"status-active": "Aktiv im Team",
 		"status-inactive": "Nicht mehr aktiv",
 		"about": "Über {name}",
+		"universities": "Studium",
+		"university-volunteers": "{count, plural, one {# Freiwillige:r} other {# Freiwillige}}",
 		"articles": "Artikel von {name}",
 		"opens-in-new-tab": "(öffnet in neuem Tab)",
 		"volunteering-since": "Freiwillig seit",
