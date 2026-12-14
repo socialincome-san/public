@@ -130,8 +130,9 @@ const DiscLabel = ({ label }: { label: string }) => {
 	);
 };
 
+// No wrapping: Chrome measures a label with a gap a pixel or two short and breaks its last word
 const LegendItem = ({ tone, label }: { tone: string; label: string }) => (
-	<li className="inline-flex items-center gap-1.5">
+	<li className="inline-flex items-center gap-1.5 whitespace-nowrap">
 		<span aria-hidden="true" className={cn('size-3 shrink-0 rounded-full', tone)} />
 		{label}
 	</li>

@@ -82,12 +82,15 @@ describe('focuses overview server helpers', () => {
 	});
 
 	it('derives SDG options from assigned focus SDGs', () => {
-		const sdgOptions = getSdgFilterOptions(focuses);
+		const sdgOptions = getSdgFilterOptions(focuses, {
+			getLabel: (goal) => `Goal ${goal}`,
+			getShortLabel: (goal) => `SDG ${goal}`,
+		});
 
 		expect(sdgOptions).toEqual([
-			{ value: '1', label: 'SDG 1: No Poverty', shortLabel: 'SDG 1' },
-			{ value: '3', label: 'SDG 3: Good Health and Well-being', shortLabel: 'SDG 3' },
-			{ value: '4', label: 'SDG 4: Quality Education', shortLabel: 'SDG 4' },
+			{ value: '1', label: 'Goal 1', shortLabel: 'SDG 1' },
+			{ value: '3', label: 'Goal 3', shortLabel: 'SDG 3' },
+			{ value: '4', label: 'Goal 4', shortLabel: 'SDG 4' },
 		]);
 	});
 

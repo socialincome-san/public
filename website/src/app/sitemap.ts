@@ -1,4 +1,5 @@
 import { findPathTails, getLinkPathTails } from '@/app/[lang]/[currency]/page-metadata';
+import { getSdgPathTail } from '@/components/sdg/sdg.utils';
 import { getCampaignPortalSlug, getCampaignStoryblokSlug } from '@/components/storyblok/campaign/campaign.utils';
 import { type Campaign } from '@/generated/storyblok/types/109655/storyblok-components';
 import { defaultLanguage, mainWebsiteLanguages } from '@/lib/i18n/utils';
@@ -8,6 +9,7 @@ import { WEBSITE_ORIGIN } from '@/lib/utils/metadata-image';
 import { isExcludedFromSitemap } from '@/lib/utils/sitemap-exclusions';
 import { getCampaigns, getPublishedPageLinks } from '@/modules/storyblok-content/storyblok-content.cache';
 import type { StoryblokPublishedLink } from '@/modules/storyblok-content/storyblok-content.types';
+import { SDG_GOALS } from '@socialincome/design-system/data-display/sdg-badge/sdg-badge';
 import { type ISbStoryData } from '@storyblok/js';
 import type { MetadataRoute } from 'next';
 import { connection } from 'next/server';
@@ -44,7 +46,12 @@ const collectCampaignPathTails = async () => {
 };
 
 // Pages rendered by code, not from a Storyblok story
-const STATIC_PATH_TAILS = [WEBSITE_JOURNAL_PATH_SEGMENT, 'open-research/country-eligibility'];
+const STATIC_PATH_TAILS = [
+	WEBSITE_JOURNAL_PATH_SEGMENT,
+	'open-research/country-eligibility',
+	getSdgPathTail(),
+	...SDG_GOALS.map((goal) => getSdgPathTail(goal)),
+];
 
 /**
  * One entry per language URL that is its own canonical. A language without a published translation renders
