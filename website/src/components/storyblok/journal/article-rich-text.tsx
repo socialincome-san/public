@@ -92,6 +92,7 @@ export const ArticleRichText = ({ document, lang, donationForm, serverBloks = {}
 				case 'countryReadiness':
 				case 'peoplePill':
 				case 'selectionFunnel':
+				case 'journalTeasers':
 					return serverBlok(props);
 				default:
 					return null;

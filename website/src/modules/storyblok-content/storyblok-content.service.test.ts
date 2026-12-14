@@ -20,6 +20,7 @@ import {
 	getArticle,
 	getCountries,
 	getLatestArticlesByArticleType,
+	getLatestArticlesByAuthor,
 	getLatestArticlesByTag,
 	getPagelessFolderName,
 	getPublishedPageLinks,
@@ -48,7 +49,7 @@ describe('article by slug', () => {
 	});
 });
 
-describe('latest articles by tag or article type', () => {
+describe('latest articles by tag, article type or author', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 	});
@@ -79,13 +80,25 @@ describe('latest articles by tag or article type', () => {
 		);
 	});
 
-	test('skips unresolved articles and keeps the newest three', async () => {
-		const stories = [unresolvedArticle, ...['a', 'b', 'c', 'd'].map(createArticle)];
+	test('filters by author or co-author', async () => {
+		mockFetchStoryblokStoriesPage.mockResolvedValue({ success: true, data: { stories: [], total: 0 } });
+
+		await getLatestArticlesByAuthor('person-1', 'en');
+
+		expect(mockFetchStoryblokStoriesPage).toHaveBeenCalledWith(
+			expect.objectContaining({
+				filter_query: { __or: [{ author: { in: 'person-1' } }, { coAuthors: { any_in_array: 'person-1' } }] },
+			}),
+		);
+	});
+
+	test('skips unresolved articles and keeps the newest three and a spare one', async () => {
+		const stories = [unresolvedArticle, ...['a', 'b', 'c', 'd', 'e'].map(createArticle)];
 		mockFetchStoryblokStoriesPage.mockResolvedValue({ success: true, data: { stories, total: stories.length } });
 
 		const result = await getLatestArticlesByTag('tag-1', 'en');
 
-		expect(result.success && result.data.map((article) => article.uuid)).toEqual(['a', 'b', 'c']);
+		expect(result.success && result.data.map((article) => article.uuid)).toEqual(['a', 'b', 'c', 'd']);
 	});
 
 	test('passes Storyblok failures on', async () => {
