@@ -22,9 +22,13 @@ import {
 	getPersonStoryPath,
 	getProgramStoryPath,
 	getProgramsOverviewStoryPath,
+	getPublishedWebsitePathTails,
+	getVolunteerOpportunitySlugFromStoryblokSlug,
+	getVolunteerOpportunityStoryPath,
 	getWebsitePathTailFromStoryblokSlug,
 	getWebsiteRelativePathFromStoryblokSlug,
 	isAllowedStoryblokPreviewSlug,
+	isContentPageStoryblokSlug,
 	isFolderOverviewStoryblokSlug,
 	normalizeStoryblokSlug,
 } from './storyblok-paths';
@@ -34,6 +38,56 @@ describe('storyblok-paths', () => {
 		expect(getCircleSlugFromStoryblokSlug('pages/circle/operation')).toBe('operation');
 		expect(getCircleSlugFromStoryblokSlug(getCirclesOverviewStoryPath())).toBeUndefined();
 		expect(getCircleSlugFromStoryblokSlug('pages/about')).toBeUndefined();
+	});
+
+	it('gives volunteer openings, which are kept with the globals, a page below the openings overview', () => {
+		const storyPath = getVolunteerOpportunityStoryPath('frontend-engineer');
+
+		expect(storyPath).toBe('globals/volunteer-opportunities/frontend-engineer');
+		expect(getWebsitePathTailFromStoryblokSlug(storyPath)).toBe('volunteering/openings/frontend-engineer');
+		expect(getWebsitePathTailFromStoryblokSlug('pages/volunteering/openings')).toBe('volunteering/openings');
+		expect(isAllowedStoryblokPreviewSlug(storyPath)).toBe(true);
+		expect(isAllowedStoryblokPreviewSlug('globals/faqs/how-it-works')).toBe(false);
+		expect(
+			getPublishedWebsitePathTails([
+				{ slug: storyPath, is_folder: false, published: true },
+				{ slug: 'globals/faqs/how-it-works', is_folder: false, published: true },
+			]),
+		).toEqual(new Set(['volunteering/openings/frontend-engineer']));
+	});
+
+	it('gives a volunteer opening in a subfolder no page', () => {
+		const archived = 'globals/volunteer-opportunities/archive/old-role';
+
+		expect(getVolunteerOpportunitySlugFromStoryblokSlug(archived)).toBeUndefined();
+		expect(getVolunteerOpportunitySlugFromStoryblokSlug('globals/volunteer-opportunities/archive/')).toBeUndefined();
+		expect(getVolunteerOpportunitySlugFromStoryblokSlug('de/globals/volunteer-opportunities/old-role')).toBe('old-role');
+		expect(isAllowedStoryblokPreviewSlug(archived)).toBe(false);
+		expect(getPublishedWebsitePathTails([{ slug: archived, is_folder: false, published: true }])).toEqual(new Set());
+	});
+
+	it('gives the start page of an openings subfolder and an opening called "preview" no page', () => {
+		const pageless = ['globals/volunteer-opportunities/archive/', 'globals/volunteer-opportunities/preview'];
+
+		for (const slug of pageless) {
+			expect(isAllowedStoryblokPreviewSlug(slug)).toBe(false);
+		}
+		expect(getPublishedWebsitePathTails(pageless.map((slug) => ({ slug, is_folder: false, published: true })))).toEqual(
+			new Set(),
+		);
+	});
+
+	it('gives a page saved one level below the openings overview no page, as the openings route answers there', () => {
+		const shadowed = ['pages/volunteering/openings/team-day', 'pages/volunteering/openings/archive/archive'];
+		const shown = ['pages/volunteering/openings', 'pages/volunteering/openings/openings', 'pages/volunteering/faq'];
+
+		for (const slug of shadowed) {
+			expect(isAllowedStoryblokPreviewSlug(slug)).toBe(false);
+			expect(isContentPageStoryblokSlug(slug)).toBe(false);
+		}
+		expect(
+			getPublishedWebsitePathTails([...shadowed, ...shown].map((slug) => ({ slug, is_folder: false, published: true }))),
+		).toEqual(new Set(['volunteering/openings', 'volunteering/faq']));
 	});
 
 	it('builds page story paths at the space root', () => {
