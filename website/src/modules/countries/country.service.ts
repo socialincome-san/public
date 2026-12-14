@@ -376,7 +376,7 @@ const toCountryPayload = (country: CountryRecord): CountryPayload => ({
 	isActive: country.isActive,
 	currency: country.currency,
 	defaultPayoutAmount: Number(country.defaultPayoutAmount),
-	averageMonthlyIncome: country.averageMonthlyIncome === null ? null : Number(country.averageMonthlyIncome),
+	averageMonthlyIncome: country.averageMonthlyIncome ? Number(country.averageMonthlyIncome) : null,
 	microfinanceIndex: country.microfinanceIndex ? Number(country.microfinanceIndex) : null,
 	cashConditionOverride: country.cashConditionOverride ?? false,
 	populationCoverage: country.populationCoverage ? Number(country.populationCoverage) : null,
