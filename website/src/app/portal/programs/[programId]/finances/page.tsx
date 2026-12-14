@@ -1,4 +1,5 @@
 import type { SearchParamsPageProps } from '@/app/page-props';
+import { FinanceStatPanels } from '@/app/portal/programs/[programId]/overview/components/finance-stat-panels';
 import { StatsSection } from '@/app/portal/programs/[programId]/overview/components/stats-section';
 import { ConfiguredDataTableClient } from '@/components/data-table/clients/configured-data-table-client';
 import { payoutForecastTableConfig } from '@/components/data-table/configs/payout-forecast-table.config';
@@ -43,7 +44,11 @@ const FinancesProgramScopedDataLoader = async ({ params, searchParams }: Props) 
 
 	return (
 		<div className="space-y-6">
-			{statsResult.success && <StatsSection programId={programId} stats={statsResult.data} showOperationalCards={false} />}
+			{statsResult.success && (
+				<StatsSection>
+					<FinanceStatPanels programId={programId} stats={statsResult.data} />
+				</StatsSection>
+			)}
 			<Card>
 				<ConfiguredDataTableClient
 					config={payoutForecastTableConfig}
