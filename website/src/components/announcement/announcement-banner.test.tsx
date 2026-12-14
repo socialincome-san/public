@@ -44,12 +44,13 @@ const announcement: Announcement = {
 		{ text: 'How it works', bold: true, link: { href: TEXT_LINK, newTab: false } },
 	],
 	dismissible: true,
+	countries: [],
 };
 
 const openPages: (() => void)[] = [];
 
 // A page load: the modules start again, so what they kept in memory is gone, while storage stays.
-const loadPage = (fields: Partial<Announcement> = {}, pathname = '/en/chf') => {
+const loadPage = (fields: Partial<Announcement> = {}, pathname = '/en/chf', alternatives?: Announcement[]) => {
 	jest.resetModules();
 	mockPathname = pathname;
 	const { act } = jest.requireActual<typeof import('react')>('react');
@@ -61,6 +62,7 @@ const loadPage = (fields: Partial<Announcement> = {}, pathname = '/en/chf') => {
 		root.render(
 			<AnnouncementBanner
 				announcement={{ ...announcement, ...fields }}
+				alternatives={alternatives}
 				labels={{ region: 'Announcement', dismiss: 'Close announcement' }}
 			/>,
 		),
@@ -101,6 +103,20 @@ describe('AnnouncementBanner', () => {
 		expect(page.bar()?.textContent).toContain('Donations until 31 December count for this tax year. How it works');
 		expect(page.find('strong')?.textContent).toBe('How it works');
 		expect(page.find('h1, h2, h3, h4, h5, h6, img, picture, svg:not([aria-hidden])')).toBeNull();
+	});
+
+	it('leaves room for the announcements that can take its place, without showing them', () => {
+		const other: Announcement = {
+			...announcement,
+			id: 'f6e5d4c3b2a1',
+			text: [{ text: 'For Switzerland.' }],
+			action: { type: 'donate', label: 'Donate now' },
+		};
+		const room = loadPage({}, '/en/chf', [other]).find('section section');
+
+		expect(room?.textContent).toBe('For Switzerland.Donate now');
+		expect(room?.closest('.invisible')).not.toBeNull();
+		expect(loadPage().find('section section')).toBeNull();
 	});
 
 	it.each(['/en/chf', '/de/eur/journal/an-article', '/en/usd/campaigns/login', '/fr/chf/dashboard-of-impact'])(
