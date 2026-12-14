@@ -107,6 +107,17 @@ describe('isMissingWebsitePage', () => {
 		expect(getLatestPublishedPageLinks).not.toHaveBeenCalled();
 	});
 
+	test('reports payback pages only for audiences that do not exist', async () => {
+		const { isMissingWebsitePage } = loadModule();
+
+		expect(await isMissingWebsitePage('payback', waitUntil)).toBe(false);
+		expect(await isMissingWebsitePage('payback/individuals', waitUntil)).toBe(false);
+		expect(await isMissingWebsitePage('payback/companies', waitUntil)).toBe(false);
+		expect(await isMissingWebsitePage('payback/foo', waitUntil)).toBe(true);
+		expect(await isMissingWebsitePage('payback/individuals/extra', waitUntil)).toBe(true);
+		expect(getLatestPublishedPageLinks).not.toHaveBeenCalled();
+	});
+
 	test('leaves the decision to the page when the list fails or is empty', async () => {
 		const { isMissingWebsitePage } = loadModule();
 		jest.mocked(getLatestPublishedPageLinks).mockResolvedValueOnce({ success: false, error: 'failed' });

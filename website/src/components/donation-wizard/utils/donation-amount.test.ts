@@ -1,4 +1,5 @@
 import {
+	DONATION_CUSTOM_AMOUNT_MAX,
 	getBeneficiaryImpact,
 	getDonationBaseAmount,
 	getDonationDisplayAmount,
@@ -7,8 +8,10 @@ import {
 	getMonthlyUpsellAmount,
 	getOnePercentAmount,
 	getOnlineTransactionCost,
+	getPaybackAmountWithExtra,
 	getTierAmounts,
 	isAmountValid,
+	PAYBACK_AMOUNT_MAX,
 	resolveAmount,
 	type DonationAmountContext,
 } from './donation-amount';
@@ -129,5 +132,29 @@ describe('donation-amount', () => {
 			expect(getBeneficiaryImpact(60)).toEqual({ directCount: 2, indirectCount: 12 });
 			expect(getBeneficiaryImpact(90)).toEqual({ directCount: 3, indirectCount: 18 });
 		});
+	});
+});
+
+describe('getPaybackAmountWithExtra', () => {
+	it.each([
+		[50, 60],
+		[33, 40],
+		[1, 2],
+		[2, 3],
+	])('adds 20 %%, rounded up, to %i', (amount, expected) => {
+		expect(getPaybackAmountWithExtra(amount)).toBe(expected);
+	});
+
+	it('stays within the checkout limit for the largest payback amount with covered fees', () => {
+		const context = withContext({
+			cadence: 'one-time',
+			selectedAmount: 'other',
+			customAmount: getPaybackAmountWithExtra(PAYBACK_AMOUNT_MAX),
+			paymentMethod: 'online',
+			coverTransactionCosts: true,
+		});
+
+		expect(isAmountValid(context)).toBe(true);
+		expect(getDonationDisplayAmount(context)).toBeLessThanOrEqual(DONATION_CUSTOM_AMOUNT_MAX);
 	});
 });
