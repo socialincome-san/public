@@ -721,8 +721,10 @@ model SentEmail {
   contact           Contact?        @relation(fields: [contactId], references: [id], onDelete: SetNull)
   subject           String          @map("subject")
   body              String          @map("body")
+  bodyHtml          String?         @map("body_html")
   sentAt            DateTime        @default(now()) @map("sent_at") @db.Timestamptz(3)
   type              String?         @map("type")
+  language          String?         @map("language")
   status            SentEmailStatus @default(sent) @map("status")
   statusUpdatedAt   DateTime?       @map("status_updated_at") @db.Timestamptz(3)
   errorMessage      String?         @map("error_message")
@@ -1211,6 +1213,7 @@ model Country {
   isActive                     Boolean                             @default(false) @map("is_active")
   currency                     Currency                            @map("currency")
   defaultPayoutAmount          Decimal                             @map("default_payout_amount") @db.Decimal(12, 4)
+  averageMonthlyIncome         Decimal?                            @map("average_monthly_income") @db.Decimal(12, 2)
   cashConditionOverride        Boolean                             @default(false) @map("cash_condition_override")
   microfinanceIndex            Decimal?                            @map("microfinance_index") @db.Decimal(4, 2)
   latestSurveyDate             DateTime?                           @map("latest_survey_date") @db.Date

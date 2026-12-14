@@ -13,6 +13,7 @@ import {
 	getJournalArticle,
 	getJournalArticlePageData,
 	getJournalArticlesByArticleType,
+	getJournalArticlesByAuthor,
 	getJournalArticlesByTag,
 	getJournalArticlesByUuids,
 	getJournalAuthorArticleCounts,
@@ -24,6 +25,7 @@ import {
 import {
 	journalArticleRequestSchema,
 	journalArticlesByArticleTypeRequestSchema,
+	journalArticlesByAuthorRequestSchema,
 	journalArticlesByTagRequestSchema,
 	journalArticlesByUuidsRequestSchema,
 	journalAuthorArticleCountsRequestSchema,
@@ -104,5 +106,13 @@ export const getJournalArticlesByArticleTypeAction = async (
 
 	return parsed.success
 		? getJournalArticlesByArticleType(parsed.data.language, parsed.data.articleTypeUuid)
+		: resultFail('Invalid journal articles request');
+};
+
+export const getJournalArticlesByAuthorAction = async (input: unknown): Promise<Result<ISbStoryData<ResolvedArticle>[]>> => {
+	const parsed = journalArticlesByAuthorRequestSchema.safeParse(input);
+
+	return parsed.success
+		? getJournalArticlesByAuthor(parsed.data.language, parsed.data.authorUuid)
 		: resultFail('Invalid journal articles request');
 };

@@ -3,7 +3,6 @@
 import { cva } from 'class-variance-authority';
 import { ChevronDown, Wallet } from 'lucide-react';
 import Link from 'next/link';
-import { type ReactElement, type ReactNode } from 'react';
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -25,8 +24,8 @@ export type PortalProgramMenuProps = {
 	programs: PortalProgramMenuProgram[];
 	emptyLabel: string;
 	createProgramLabel: string;
-	// Lets the app wrap the styled trigger in its own create-program dialog
-	renderCreateProgram: (trigger: ReactNode) => ReactElement;
+	// The app renders its dialog outside the menu: content inside closes with it, e.g. when the window loses focus
+	onCreateProgram: () => void;
 	active?: boolean;
 };
 
@@ -52,7 +51,7 @@ export const PortalProgramMenu = ({
 	programs,
 	emptyLabel,
 	createProgramLabel,
-	renderCreateProgram,
+	onCreateProgram,
 	active = false,
 }: PortalProgramMenuProps) => (
 	<DropdownMenu>
@@ -77,13 +76,9 @@ export const PortalProgramMenu = ({
 
 			<DropdownMenuSeparator />
 
-			<DropdownMenuItem asChild>
-				{renderCreateProgram(
-					<p className="hover:bg-accent flex cursor-pointer items-center gap-2 rounded-md p-2 text-sm font-medium transition-colors duration-200">
-						<Wallet className="h-4 w-4" />
-						{createProgramLabel}
-					</p>,
-				)}
+			<DropdownMenuItem onSelect={onCreateProgram}>
+				<Wallet />
+				{createProgramLabel}
 			</DropdownMenuItem>
 		</DropdownMenuContent>
 	</DropdownMenu>

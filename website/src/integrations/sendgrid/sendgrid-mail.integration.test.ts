@@ -65,6 +65,22 @@ describe('sendSendgridEmail', () => {
 		});
 	});
 
+	test('sends the HTML version along with the text', async () => {
+		process.env.SENDGRID_API_KEY = 'test-api-key';
+		mockSend.mockResolvedValue(sendResponse);
+
+		await sendSendgridEmail({
+			to: 'one@example.com',
+			from: 'sender@example.com',
+			subject: 'Subject',
+			text: 'Body',
+			html: '<p>Body</p>',
+			...tracking,
+		});
+
+		expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({ text: 'Body', html: '<p>Body</p>' }));
+	});
+
 	test('sends a dynamic template instead of the text when a template is given', async () => {
 		process.env.SENDGRID_API_KEY = 'test-api-key';
 		mockSend.mockResolvedValue(sendResponse);
@@ -86,6 +102,25 @@ describe('sendSendgridEmail', () => {
 			dynamicTemplateData: { month: 'August 2026' },
 			...tracking,
 		});
+	});
+
+	test('sends with a sender name and an unsubscribe group', async () => {
+		process.env.SENDGRID_API_KEY = 'test-api-key';
+		mockSend.mockResolvedValue(sendResponse);
+
+		await sendSendgridEmail({
+			to: 'recipient@example.com',
+			from: 'aurelie@example.com',
+			fromName: 'Aurélie',
+			subject: 'Subject',
+			text: 'Body',
+			unsubscribeGroupId: 45640,
+			...tracking,
+		});
+
+		expect(mockSend).toHaveBeenCalledWith(
+			expect.objectContaining({ from: { email: 'aurelie@example.com', name: 'Aurélie' }, asm: { groupId: 45640 } }),
+		);
 	});
 
 	test('returns a stable error when SendGrid fails', async () => {

@@ -63,7 +63,7 @@ export const ProgramDetail = async ({ programDetailData, lang, currency, communi
 	const completedSurveysCount =
 		programDetailData.dashboardStats?.completedSurveysCount ?? programDetailData.programDetails?.completedSurveysCount ?? 0;
 
-	const { dashboardStats } = programDetailData;
+	const { dashboardStats, programId } = programDetailData;
 	const [t, tFaq, breadcrumbLinks, resolvedCountry, financesDisplayAmounts, statusBreakdownResult] = await Promise.all([
 		getTranslations('website-common'),
 		getTranslations('website-faq'),
@@ -93,6 +93,9 @@ export const ProgramDetail = async ({ programDetailData, lang, currency, communi
 				}
 			: undefined;
 
+	const showFinances = financesDisplayAmounts !== undefined && !!programId;
+	// At xl, without a country card below them, the key figures also fill the row of «About»
+	const keyFiguresRow = showFinances && !resolvedCountry ? 'xl:row-[1/3]' : 'xl:row-start-1';
 	const showDonationForm = !programDetailData.programDetails?.hideDonationForm;
 
 	return (
@@ -130,37 +133,62 @@ export const ProgramDetail = async ({ programDetailData, lang, currency, communi
 					</div>
 				) : null}
 				<BlockWrapper marginTop="none" marginBottom="none">
-					<div className="grid grid-cols-1 gap-7 lg:grid-cols-2">
-						<div className="flex flex-col gap-7">
-							{financesDisplayAmounts && programDetailData.programId ? (
-								<ProgramFinances
-									displayAmounts={financesDisplayAmounts}
-									programId={programDetailData.programId}
-									lang={lang}
-									currency={currency}
-								/>
-							) : null}
-							<ProgramAbout
-								programDetailData={programDetailData}
-								lang={lang}
-								currency={currency}
-								resolvedCountry={resolvedCountry}
-								financesDisplayAmounts={financesDisplayAmounts}
-							/>
-						</div>
-						<div className="flex flex-col gap-7">
-							{resolvedCountry ? <ProgramCountry resolvedCountry={resolvedCountry} /> : null}
-							<div className={cn('grid flex-1 grid-cols-1 gap-7', completedSurveysCount > 0 && 'sm:grid-cols-2')}>
-								<ProgramRecipients count={recipientsCount} programId={programDetailData.programId} lang={lang} />
-								{completedSurveysCount > 0 ? (
-									<ProgramSurveys
-										completedCount={completedSurveysCount}
+					{/* Each card sits in a `grid` wrapper so it stretches to line up with its neighbours. Below lg the key
+					    figures follow «About» directly; the country card moves above them only from lg. */}
+					<div className="grid grid-cols-1 gap-7 lg:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr]">
+						<div className="contents lg:flex lg:flex-col lg:gap-7 xl:contents">
+							{showFinances ? (
+								<div className="grid xl:col-start-1 xl:row-start-1">
+									<ProgramFinances
+										displayAmounts={financesDisplayAmounts}
+										programId={programId}
 										lang={lang}
 										currency={currency}
-										programId={programDetailData.programId}
 									/>
+								</div>
+							) : null}
+							<div
+								className={cn(
+									'grid lg:flex-1 xl:col-start-1',
+									showFinances ? 'xl:row-start-2' : resolvedCountry ? 'xl:row-[1/3]' : 'xl:row-start-1',
+								)}
+							>
+								<ProgramAbout
+									programDetailData={programDetailData}
+									lang={lang}
+									currency={currency}
+									resolvedCountry={resolvedCountry}
+									financesDisplayAmounts={financesDisplayAmounts}
+								/>
+							</div>
+						</div>
+						<div className="contents lg:flex lg:flex-col lg:gap-7 xl:contents">
+							<div className={cn('grid grid-cols-1 gap-7 sm:grid-cols-2 xl:contents', !resolvedCountry && 'lg:flex-1')}>
+								<div
+									className={cn(
+										'grid',
+										keyFiguresRow,
+										completedSurveysCount > 0 ? 'xl:col-start-2' : 'sm:col-span-2 xl:col-[2/4]',
+									)}
+								>
+									<ProgramRecipients count={recipientsCount} programId={programDetailData.programId} lang={lang} />
+								</div>
+								{completedSurveysCount > 0 ? (
+									<div className={cn('grid xl:col-start-3', keyFiguresRow)}>
+										<ProgramSurveys
+											completedCount={completedSurveysCount}
+											lang={lang}
+											currency={currency}
+											programId={programDetailData.programId}
+										/>
+									</div>
 								) : null}
 							</div>
+							{resolvedCountry ? (
+								<div className="grid lg:order-first lg:flex-1 xl:col-[2/4] xl:row-start-2">
+									<ProgramCountry resolvedCountry={resolvedCountry} />
+								</div>
+							) : null}
 						</div>
 					</div>
 				</BlockWrapper>

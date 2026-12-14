@@ -16,16 +16,20 @@ export const ProgramRecipients = async ({ count, programId, lang }: Props) => {
 	const t = await getTranslations('website-common');
 
 	return (
-		<DetailPanel title={t('navigation.recipients')} value={formatNumberLocale(count, locale)}>
-			{programId ? (
-				<ProgramRecipientsDialog
-					dialogTitle={t('program-detail-page.program-recipients-title')}
-					viewDemographicsLabel={t('program-detail-page.view-demographics')}
-					manageLabel={<ProgramManageLabel />}
-					manageHref={`/portal/programs/${programId}/recipients`}
-					programId={programId}
-				/>
-			) : null}
-		</DetailPanel>
+		<DetailPanel
+			title={t('navigation.recipients')}
+			value={formatNumberLocale(count, locale)}
+			action={
+				programId ? (
+					<ProgramRecipientsDialog
+						dialogTitle={t('program-detail-page.program-recipients-title')}
+						viewDemographicsLabel={t('program-detail-page.view-demographics')}
+						manageLabel={<ProgramManageLabel />}
+						manageHref={`/portal/programs/${programId}/recipients`}
+						programId={programId}
+					/>
+				) : null
+			}
+		/>
 	);
 };
