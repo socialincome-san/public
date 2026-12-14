@@ -245,7 +245,7 @@ export const formatStoryblokResizeUrl = (url: string, width: number, height: num
 const formatStoryblokUrlDirect = (url: string, width: number, height: number, focus?: string | null) =>
 	`${url}/m/${width}x${height}${focus ? `/filters:focal(${normalizeStoryblokFocusForImageService(focus)})` : '/smart'}`;
 
-const STORYBLOK_SPACE_TIMEZONE = 'Europe/Zurich';
+export const STORYBLOK_SPACE_TIMEZONE = 'Europe/Zurich';
 
 const DATE_TIME_WITHOUT_OFFSET = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/;
 

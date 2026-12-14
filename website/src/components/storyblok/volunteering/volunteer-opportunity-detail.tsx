@@ -94,11 +94,9 @@ export const VolunteerOpportunityDetail = async ({ opportunity, lang, currency, 
 					eyebrow={t('volunteering.eyebrow')}
 					headline={title}
 					headingLevel={1}
-					intro={
+					body={
 						isRichTextDoc(content.text) ? (
-							<div className="text-foreground text-lg">
-								<RichTextRenderer richTextDocument={content.text} headings="subheadings" />
-							</div>
+							<RichTextRenderer richTextDocument={content.text} headings="subheadings" />
 						) : undefined
 					}
 				>

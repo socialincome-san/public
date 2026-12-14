@@ -37,7 +37,8 @@ export const isExcludedFromSitemap = (pathTail: string): boolean => {
 
 	// Person pages and openings are always listed: a name such as "Testa" or a role such as "Test Engineer" is not a
 	// test page.
-	if (firstSegment === WEBSITE_PERSON_PATH_SEGMENT || segments.join('/').startsWith(`${WEBSITE_VOLUNTEER_OPENINGS_PATH}/`)) {
+	const isOpening = segments.length === 3 && segments.join('/').startsWith(`${WEBSITE_VOLUNTEER_OPENINGS_PATH}/`);
+	if (firstSegment === WEBSITE_PERSON_PATH_SEGMENT || isOpening) {
 		return false;
 	}
 

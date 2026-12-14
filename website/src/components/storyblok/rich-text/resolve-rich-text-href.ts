@@ -1,6 +1,8 @@
 import { mainWebsiteLanguages } from '@/lib/i18n/utils';
 import {
+	getVolunteerOpportunitySlugFromStoryblokSlug,
 	getWebsitePathTailFromStoryblokSlug,
+	normalizeStoryblokSlug,
 	STORYBLOK_PAGES_FOLDER,
 	STORYBLOK_VOLUNTEER_OPPORTUNITIES_FOLDER,
 } from '@/lib/storyblok/storyblok-paths';
@@ -17,6 +19,11 @@ export const resolveRichTextHref = (href: string, websiteBasePath: string, linkt
 	}
 	const storyblokSlug = STORY_LINK.exec(href)?.[1];
 	if (!storyblokSlug) {
+		return href;
+	}
+	// Only openings directly in their folder have a page; an archived one or the reserved preview slug has none
+	const isOpeningsFolder = normalizeStoryblokSlug(storyblokSlug).startsWith(`${STORYBLOK_VOLUNTEER_OPPORTUNITIES_FOLDER}/`);
+	if (isOpeningsFolder && getVolunteerOpportunitySlugFromStoryblokSlug(storyblokSlug) === undefined) {
 		return href;
 	}
 	const pathTail = getWebsitePathTailFromStoryblokSlug(storyblokSlug);

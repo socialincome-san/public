@@ -9,12 +9,17 @@ describe('isExcludedFromSitemap', () => {
 		},
 	);
 
-	it.each(['test', 'test-landing', 'test_landing', 'test/page', 'programs/test-program', 'Test-Page'])(
-		'excludes the test slug or a slug starting with test- or test_ (%s)',
-		(pathTail) => {
-			expect(isExcludedFromSitemap(pathTail)).toBe(true);
-		},
-	);
+	it.each([
+		'test',
+		'test-landing',
+		'test_landing',
+		'test/page',
+		'programs/test-program',
+		'Test-Page',
+		'volunteering/openings/test-engineer/draft',
+	])('excludes the test slug or a slug starting with test- or test_ (%s)', (pathTail) => {
+		expect(isExcludedFromSitemap(pathTail)).toBe(true);
+	});
 
 	it.each(['login', 'auth', 'auth/sign-in', 'dashboard', 'dashboard/contributions'])(
 		'excludes the sign-in and account route %s',

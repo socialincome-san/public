@@ -1,9 +1,7 @@
+import { STORYBLOK_SPACE_TIMEZONE } from '@/lib/storyblok/storyblok-utils';
 import { DateTime } from 'luxon';
 import { cacheLife } from 'next/cache';
 import { nowMs } from './now';
-
-// Dates in the CMS are whole days in Zurich
-const DAY_CHANGE_TIMEZONE = 'Europe/Zurich';
 
 /**
  * Prerendering rejects reading the clock outside a cache, so pages that count up to today read it here. The entry
@@ -12,8 +10,11 @@ const DAY_CHANGE_TIMEZONE = 'Europe/Zurich';
 export const getTodayMs = async () => {
 	'use cache';
 	const time = nowMs();
-	const nextDay = DateTime.fromMillis(time, { zone: DAY_CHANGE_TIMEZONE }).plus({ days: 1 }).startOf('day');
-	cacheLife({ revalidate: Math.max(Math.ceil((nextDay.toMillis() - time) / 1000), 60) });
+	// Dates in the CMS are whole days in the time zone of the space
+	const nextDay = DateTime.fromMillis(time, { zone: STORYBLOK_SPACE_TIMEZONE }).plus({ days: 1 }).startOf('day');
+	const secondsLeft = Math.max(Math.ceil((nextDay.toMillis() - time) / 1000), 60);
+	// `expire` as well: past `revalidate` alone, the next read still gets the old day while a new one is made
+	cacheLife({ revalidate: secondsLeft, expire: secondsLeft });
 
 	return Promise.resolve(time);
 };
