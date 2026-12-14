@@ -38,9 +38,8 @@ export const countryIsoCodesSchema = z.array(z.string());
 
 export const countryPageIsoCodeSchema = z.string();
 
-export const countryStatisticsComparisonSchema = z.object({
+export const countryStatisticsSchema = z.object({
 	countryCode: z.nativeEnum(CountryCode),
-	visitorCountryCode: z.nativeEnum(CountryCode),
 });
 
 export type CountryCreateInput = z.infer<typeof countryCreateInputSchema>;

@@ -7,7 +7,7 @@ import {
 	countryIdSchema,
 	countryIsoCodesSchema,
 	countryPageIsoCodeSchema,
-	countryStatisticsComparisonSchema,
+	countryStatisticsSchema,
 	countryTableQuerySchema,
 	countryUpdateInputSchema,
 } from '@/modules/countries/country.schemas';
@@ -24,7 +24,7 @@ import type {
 	CountryPageStats,
 	CountryPaginatedTableView,
 	CountryPayload,
-	CountryStatisticRow,
+	CountryStatisticEntry,
 	ProgramCountryFeasibilityView,
 	PublicCountryStatsMap,
 } from '@/modules/countries/country.types';
@@ -32,7 +32,7 @@ import { revalidatePath } from 'next/cache';
 import {
 	getCountryEligibility,
 	getCountryPageStats,
-	getCountryStatisticsComparison,
+	getCountryStatistics,
 	getPublicCountryStatsByIsoCodes,
 } from './country.cache';
 
@@ -134,11 +134,11 @@ export const getPublicCountryStatsByIsoCodesAction = async (input: unknown): Pro
 	return getPublicCountryStatsByIsoCodes(parsedInput.data);
 };
 
-export const getCountryStatisticsComparisonAction = async (input: unknown): Promise<Result<CountryStatisticRow[]>> => {
-	const parsedInput = countryStatisticsComparisonSchema.safeParse(input);
+export const getCountryStatisticsAction = async (input: unknown): Promise<Result<CountryStatisticEntry[]>> => {
+	const parsedInput = countryStatisticsSchema.safeParse(input);
 	if (!parsedInput.success) {
 		return resultFail('Invalid input.');
 	}
 
-	return getCountryStatisticsComparison(parsedInput.data.countryCode, parsedInput.data.visitorCountryCode);
+	return getCountryStatistics(parsedInput.data.countryCode);
 };

@@ -116,17 +116,20 @@ export type PublicCountryStatsMap = Record<string, PublicCountryStats>;
 
 export type CountryStatisticFormat = 'number' | 'percentage' | 'years';
 
-export type CountryStatisticRow = {
-	key: 'population' | 'growthRate' | 'literacyRate' | 'povertyLevel' | 'lifeExpectancy';
-	labelKey:
-		| 'countries-page.statistics.population'
-		| 'countries-page.statistics.growth-rate'
-		| 'countries-page.statistics.literacy-rate'
-		| 'countries-page.statistics.poverty-level'
-		| 'countries-page.statistics.life-expectancy';
+export type CountryStatisticKey = 'population' | 'growthRate' | 'literacyRate' | 'povertyLevel' | 'lifeExpectancy';
+
+export type CountryStatisticLabelKey =
+	| 'countries-page.statistics.population'
+	| 'countries-page.statistics.growth-rate'
+	| 'countries-page.statistics.literacy-rate'
+	| 'countries-page.statistics.poverty-level'
+	| 'countries-page.statistics.life-expectancy';
+
+export type CountryStatisticEntry = {
+	key: CountryStatisticKey;
+	labelKey: CountryStatisticLabelKey;
 	format: CountryStatisticFormat;
-	countryValue: number;
-	visitorValue: number;
+	value: number | null;
 };
 
 export type CountryPageStats = {

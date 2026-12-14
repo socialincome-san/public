@@ -24,8 +24,10 @@ jest.mock('@/modules/recipients/recipient.service', () => ({
 	countCandidatesForCountry: mockCountCandidatesForLocalPartnerCountry,
 }));
 
+const mockFetchWorldBankIndicator = jest.fn();
+
 jest.mock('@/integrations/world-bank/world-bank.integration', () => ({
-	fetchWorldBankIndicator: jest.fn(),
+	fetchWorldBankIndicator: mockFetchWorldBankIndicator,
 }));
 
 jest.mock('./country.repository.read', () => ({
@@ -47,6 +49,7 @@ import {
 	deleteCountry,
 	getCountryEligibility,
 	getCountryPageStats,
+	getCountryStatistics,
 	getPaginatedCountryTableView,
 	getProgramCountryFeasibility,
 } from './country.service';
@@ -188,6 +191,25 @@ describe('country service', () => {
 		mockCountCandidatesForLocalPartnerCountry.mockResolvedValue({ success: true, data: 3 });
 
 		expect(await getCountryPageStats('SL')).toMatchObject({ success: false });
+	});
+
+	test('returns all country statistics entries including null values for missing indicators', async () => {
+		mockFetchWorldBankIndicator
+			.mockResolvedValueOnce({ success: true, data: 8_819_794 })
+			.mockResolvedValueOnce({ success: true, data: 2.04 })
+			.mockResolvedValueOnce({ success: true, data: null })
+			.mockResolvedValueOnce({ success: true, data: 41.5 })
+			.mockResolvedValueOnce({ success: true, data: 62 });
+
+		const entries = expectSuccess(await getCountryStatistics('SL'));
+
+		expect(entries).toEqual([
+			{ key: 'population', labelKey: 'countries-page.statistics.population', format: 'number', value: 8_819_794 },
+			{ key: 'growthRate', labelKey: 'countries-page.statistics.growth-rate', format: 'percentage', value: 2.04 },
+			{ key: 'literacyRate', labelKey: 'countries-page.statistics.literacy-rate', format: 'percentage', value: null },
+			{ key: 'povertyLevel', labelKey: 'countries-page.statistics.poverty-level', format: 'percentage', value: 41.5 },
+			{ key: 'lifeExpectancy', labelKey: 'countries-page.statistics.life-expectancy', format: 'years', value: 62 },
+		]);
 	});
 });
 
