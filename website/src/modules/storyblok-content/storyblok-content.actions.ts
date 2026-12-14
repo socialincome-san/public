@@ -9,6 +9,7 @@ import type {
 	Person,
 	Program,
 	University,
+	VolunteerOpportunity,
 } from '@/generated/storyblok/types/109655/storyblok-components';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { buildPreviewCacheKey, setPreviewCache } from '@/lib/storyblok/preview/preview-cache';
@@ -38,6 +39,8 @@ import {
 	getStoryTitle,
 	getStoryWithFallback,
 	getUniversities,
+	getVolunteerOpportunities,
+	getVolunteerOpportunity,
 } from './storyblok-content.cache';
 import {
 	storyblokLanguageSchema,
@@ -181,6 +184,22 @@ export const getUniversitiesAction = async (input: unknown): Promise<Result<ISbS
 	const parsed = storyblokLanguageSchema.safeParse(input);
 
 	return parsed.success ? getUniversities(parsed.data) : resultFail('Invalid Storyblok language');
+};
+
+export const getVolunteerOpportunitiesAction = async (
+	input: unknown,
+): Promise<Result<ISbStoryData<VolunteerOpportunity>[]>> => {
+	const parsed = storyblokLanguageSchema.safeParse(input);
+
+	return parsed.success ? getVolunteerOpportunities(parsed.data) : resultFail('Invalid Storyblok language');
+};
+
+export const getVolunteerOpportunityAction = async (input: unknown): Promise<Result<ISbStoryData<VolunteerOpportunity>>> => {
+	const parsed = storyblokSlugInputSchema.safeParse(input);
+
+	return parsed.success
+		? getVolunteerOpportunity(parsed.data.slug, parsed.data.language)
+		: resultFail('Invalid Storyblok slug');
 };
 
 export const getPrimaryRoleLabelsAction = async (input: unknown): Promise<Result<Record<string, string>>> => {

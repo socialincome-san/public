@@ -16,6 +16,25 @@ describe('resolveRichTextHref', () => {
 		expect(resolveRichTextHref('fr/pages/home', '/fr/chf')).toBe('/fr/chf');
 	});
 
+	it('maps a link to a volunteer opening, which is kept outside the pages folder', () => {
+		expect(resolveRichTextHref('/globals/volunteer-opportunities/frontend-engineer', '/en/usd')).toBe(
+			'/en/usd/volunteering/openings/frontend-engineer',
+		);
+		expect(resolveRichTextHref('/de/globals/volunteer-opportunities/frontend-engineer', '/de/chf')).toBe(
+			'/de/chf/volunteering/openings/frontend-engineer',
+		);
+		expect(resolveRichTextHref('/globals/faqs/how-it-works', '/en/usd')).toBe('/globals/faqs/how-it-works');
+	});
+
+	it('leaves links to stories in the openings folder that have no page as they are', () => {
+		expect(resolveRichTextHref('/globals/volunteer-opportunities/archive/old-role', '/en/usd')).toBe(
+			'/globals/volunteer-opportunities/archive/old-role',
+		);
+		expect(resolveRichTextHref('/globals/volunteer-opportunities/preview', '/en/usd')).toBe(
+			'/globals/volunteer-opportunities/preview',
+		);
+	});
+
 	it('renders email links as mailto', () => {
 		expect(resolveRichTextHref('hello@socialincome.org', '/en/usd', 'email')).toBe('mailto:hello@socialincome.org');
 		expect(resolveRichTextHref('mailto:hello@socialincome.org', '/en/usd', 'email')).toBe('mailto:hello@socialincome.org');
