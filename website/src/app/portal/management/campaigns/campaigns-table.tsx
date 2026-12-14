@@ -3,6 +3,7 @@
 import { ConfiguredDataTableClient } from '@/components/data-table/clients/configured-data-table-client';
 import { campaignsTableConfig } from '@/components/data-table/configs/campaigns-table.config';
 import type { TableQueryState } from '@/components/data-table/query-state';
+import type { DataTableConfig } from '@/components/data-table/table-config.types';
 import type { CampaignTableViewRow } from '@/modules/campaigns/campaign.types';
 import { useState } from 'react';
 import { CampaignDialog } from './campaign-dialog';
@@ -12,13 +13,13 @@ export default function CampaignsTable({
 	error,
 	query,
 	titleInfoTooltip = 'Shows campaigns belonging to your active organization.',
-	hideProgramName = false,
+	config = campaignsTableConfig,
 }: {
 	rows: CampaignTableViewRow[];
 	error: string | null;
 	query?: TableQueryState & { totalRows: number };
 	titleInfoTooltip?: string;
-	hideProgramName?: boolean;
+	config?: DataTableConfig<CampaignTableViewRow>;
 }) {
 	const [selectedCampaign, setSelectedCampaign] = useState<CampaignTableViewRow>();
 	const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -31,13 +32,12 @@ export default function CampaignsTable({
 	return (
 		<>
 			<ConfiguredDataTableClient
-				config={campaignsTableConfig}
+				config={config}
 				titleInfoTooltip={titleInfoTooltip}
 				rows={rows}
 				error={error}
 				query={query}
 				onRowClick={openCampaign}
-				hideProgramName={hideProgramName}
 			/>
 
 			{selectedCampaign && <CampaignDialog open={isDialogOpen} onOpenChange={setIsDialogOpen} campaign={selectedCampaign} />}

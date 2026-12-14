@@ -1,6 +1,7 @@
 import type { SearchParamsPageProps } from '@/app/page-props';
 import CampaignsTable from '@/app/portal/management/campaigns/campaigns-table';
 import { getCampaignTableView } from '@/app/portal/management/campaigns/campaigns-table.server';
+import { programCampaignsTableConfig } from '@/components/data-table/configs/campaigns-table.config';
 import { tableQueryFromSearchParams } from '@/components/data-table/query-state';
 import { defaultLanguage } from '@/lib/i18n/utils';
 import { getProgramCampaignTableEntries } from '@/modules/campaigns/campaign.service';
@@ -62,7 +63,7 @@ const FundraisingProgramScopedDataLoader = async ({ params, searchParams }: Prop
 			error={error}
 			query={{ ...tableQuery, totalRows: campaignTableView.totalCount }}
 			titleInfoTooltip={t('program-detail-page.fundraising-info')}
-			hideProgramName
+			config={programCampaignsTableConfig}
 		/>
 	);
 };

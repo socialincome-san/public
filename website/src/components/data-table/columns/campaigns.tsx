@@ -63,3 +63,5 @@ export const makeCampaignColumns = (hideProgramName = false): ColumnDef<Campaign
 		},
 	];
 };
+
+export const makeProgramCampaignColumns = () => makeCampaignColumns(true);
