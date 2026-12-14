@@ -51,7 +51,7 @@ export default async function OverviewProgramScopedDataLoader({ params }: Props)
 				)}
 
 				<StatsSection>
-					<FinanceStatPanels programId={programId} stats={stats} />
+					<FinanceStatPanels stats={stats} creditsHref={`/portal/programs/${programId}/finances`} />
 					<OperationalStatPanels programId={programId} stats={stats} />
 				</StatsSection>
 			</div>

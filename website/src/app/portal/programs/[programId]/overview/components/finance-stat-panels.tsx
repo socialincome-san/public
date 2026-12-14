@@ -10,11 +10,11 @@ import { AlertCircle, CheckCircle, TriangleAlert } from 'lucide-react';
 import { formatStatMoney, formatStatNumber } from './stat-formatters';
 
 type FinanceStatPanelsProps = {
-	programId: string;
 	stats: ProgramDashboardStats;
+	creditsHref?: string;
 };
 
-export const FinanceStatPanels = ({ programId, stats }: FinanceStatPanelsProps) => {
+export const FinanceStatPanels = ({ stats, creditsHref }: FinanceStatPanelsProps) => {
 	const getCreditStatusLabel = (creditsInIntervals: number, totalExpected: number) => {
 		if (creditsInIntervals < 1) {
 			return 'Not secured';
@@ -195,7 +195,7 @@ export const FinanceStatPanels = ({ programId, stats }: FinanceStatPanelsProps) 
 				</StatGrid>
 			</StatPanel>
 
-			<StatPanel href={`/portal/programs/${programId}/finances`}>
+			<StatPanel href={creditsHref}>
 				<StatHeadline
 					title="Available Credits"
 					value={`${formatStatNumber(stats.availableCreditsInIntervals, 1)} intervals`}
