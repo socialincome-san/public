@@ -1,4 +1,5 @@
 import { isWebsiteCurrency, type WebsiteCurrency } from '@/lib/i18n/utils';
+import { isValidPaybackRequest } from '../../payback/payback-link';
 import type {
 	Cadence,
 	DonationAmountContext,
@@ -33,11 +34,7 @@ const isPaymentMethod = (value: unknown): value is PaymentMethod => value === 'q
 const isOneTimePlanChoice = (value: unknown): value is OneTimePlanChoice => value === 'one-time' || value === 'monthly-half';
 
 const isOptionalPaybackRequest = (value: unknown): value is PaybackRequest | undefined =>
-	value === undefined ||
-	(isRecord(value) &&
-		typeof value.amount === 'number' &&
-		Number.isFinite(value.amount) &&
-		(value.name === null || typeof value.name === 'string'));
+	value === undefined || (isRecord(value) && isValidPaybackRequest({ amount: value.amount, name: value.name }));
 
 const getStorageKey = (sessionId: string): string => `${STORAGE_KEY_PREFIX}${sessionId}`;
 

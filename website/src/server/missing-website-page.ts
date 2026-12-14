@@ -1,3 +1,4 @@
+import { isPaybackAudience } from '@/components/donation-wizard/payback/payback-link';
 import { SDG_PATH_SEGMENT, SDG_SLUG_REGEX } from '@/components/sdg/sdg-slug';
 import { getPublishedWebsitePathTails } from '@/lib/storyblok/storyblok-paths';
 import { getLatestPublishedPageLinks } from '@/modules/storyblok-content/storyblok-content.service';
@@ -24,7 +25,8 @@ const STATIC_PATH_TAILS = new Set([
 	'open-research/country-eligibility',
 	'programs',
 ]);
-const STATIC_FIRST_SEGMENTS = new Set(['auth', 'dashboard', 'payback', SDG_PATH_SEGMENT, 'survey']);
+const PAYBACK_PATH_SEGMENT = 'payback';
+const STATIC_FIRST_SEGMENTS = new Set(['auth', 'dashboard', PAYBACK_PATH_SEGMENT, SDG_PATH_SEGMENT, 'survey']);
 
 let publishedPathTails: Set<string> | undefined;
 let refreshedAt = 0;
@@ -43,12 +45,21 @@ export const isStoryblokPagePath = (pathTail: string) => {
 	);
 };
 
-// Below sdg/ only the pages of the 17 goals exist. A deeper path would fall through to the Storyblok catch-all,
-// which can only stream a 200.
-const isUnknownGoalPath = (pathTail: string) => {
-	const [firstSegment, goalSlug, ...rest] = pathTail.split('/');
+// Below sdg/ only the pages of the 17 goals exist and below payback/ only those of the two audiences. Any other
+// path there would reach a page that can only call notFound() after streaming a 200.
+const isUnknownChildPath = (pathTail: string) => {
+	const [firstSegment, childSegment, ...rest] = pathTail.split('/');
+	if (childSegment === undefined) {
+		return false;
+	}
+	if (firstSegment === SDG_PATH_SEGMENT) {
+		return rest.length > 0 || !SDG_SLUG_REGEX.test(childSegment);
+	}
+	if (firstSegment === PAYBACK_PATH_SEGMENT) {
+		return rest.length > 0 || !isPaybackAudience(childSegment);
+	}
 
-	return firstSegment === SDG_PATH_SEGMENT && goalSlug !== undefined && (rest.length > 0 || !SDG_SLUG_REGEX.test(goalSlug));
+	return false;
 };
 
 const refreshPublishedPathTails = async () => {
@@ -77,7 +88,7 @@ export const isMissingWebsitePage = async (pathTail: string, waitUntil: (promise
 	if (process.env.NODE_ENV !== 'production') {
 		return false;
 	}
-	if (isUnknownGoalPath(pathTail)) {
+	if (isUnknownChildPath(pathTail)) {
 		return true;
 	}
 	if (!isStoryblokPagePath(pathTail)) {
