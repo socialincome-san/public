@@ -51,7 +51,6 @@ export type JournalArticlesSummary = {
 
 export type JournalOverviewPageData = {
 	articles: ISbStoryData<JournalArticle>[];
-	authors: ISbStoryData<Person>[];
 	articleTypes: ISbStoryData<ArticleType>[];
 	// What the unfiltered journal and each article type lists, whichever filter is active
 	allArticlesSummary: JournalArticlesSummary;
@@ -64,7 +63,6 @@ export type JournalOverviewPageData = {
 	journalPath: string;
 	pathname: string;
 	breadcrumbs: JournalBreadcrumbLink[];
-	roleLabels: Record<string, string>;
 };
 
 export type JournalArticleAuthor = {
