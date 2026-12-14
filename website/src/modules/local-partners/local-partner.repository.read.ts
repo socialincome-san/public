@@ -168,7 +168,12 @@ export const findLocalPartnerMessagingTargets = async (localPartnerIds: string[]
 
 export const findLocalPartnerSession = async (firebaseAuthUserId: string) =>
 	prisma.localPartner.findFirst({
-		where: { account: { firebaseAuthUserId } },
+		where: {
+			OR: [
+				{ account: { firebaseAuthUserId } },
+				{ accountMappings: { some: { account: { firebaseAuthUserId } } } },
+			],
+		},
 		select: {
 			id: true,
 			name: true,

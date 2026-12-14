@@ -587,9 +587,10 @@ model Account {
 
   firebaseAuthUserId String @unique @map("firebase_auth_user_id")
 
-  contributor  Contributor?
-  user         User?
-  localPartner LocalPartner?
+  contributor         Contributor?
+  user                User?
+  localPartner        LocalPartner?
+  localPartnerAccounts LocalPartnerAccount[]
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime? @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -853,6 +854,7 @@ model LocalPartner {
   contact           Contact             @relation(fields: [contactId], references: [id])
   accountId         String              @unique @map("account_id")
   account           Account             @relation(fields: [accountId], references: [id])
+  accountMappings   LocalPartnerAccount[]
 
   recipients Recipient[]
 
@@ -860,6 +862,20 @@ model LocalPartner {
   updatedAt DateTime? @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("local_partner")
+}
+
+model LocalPartnerAccount {
+  id             String       @id @default(cuid()) @map("id")
+  localPartnerId String       @map("local_partner_id")
+  localPartner   LocalPartner @relation(fields: [localPartnerId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  accountId      String       @map("account_id")
+  account        Account      @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([localPartnerId, accountId])
+  @@index([accountId])
+  @@map("local_partner_account")
 }
 
 model OrganizationAccess {
