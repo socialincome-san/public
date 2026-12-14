@@ -2,15 +2,17 @@ import { type WebsiteCurrency, defaultCurrency } from '@/lib/i18n/utils';
 import { getContributorCommunityStatsAction } from '@/modules/contributors/contributor.actions';
 import type { ContributorCommunityStats } from '@/modules/contributors/contributor.types';
 import type { QrBillDisplay } from '@/modules/qr-bills/qr-bill.types';
-import { type EventObject, assign, fromCallback, setup, spawnChild, stopChild } from 'xstate';
+import { type EventObject, and, assign, fromCallback, setup, spawnChild, stopChild } from 'xstate';
 import { buildCompletedDonationSummary } from '../steps/step-stripe-checkout/map-wizard-to-stripe-checkout';
 import {
 	type Cadence,
 	type DonationAmountContext,
 	type OneTimePlanChoice,
+	type PaybackRequest,
 	type PaymentMethod,
 	type PlanTier,
 	type PresetAmount,
+	getPaybackAmountWithExtra,
 	isAmountValid,
 } from '../utils/donation-amount';
 import {
@@ -38,6 +40,7 @@ type DonationMachineTypes = {
 	events:
 		| { type: 'OPEN'; currency: WebsiteCurrency }
 		| { type: 'OPEN_FROM_FORM'; context: DonationAmountContext }
+		| { type: 'OPEN_FOR_PAYBACK'; payback: PaybackRequest; currency: WebsiteCurrency }
 		| { type: 'RESUME'; context: DonationAmountContext; step: ResumableWizardStep }
 		| {
 				type: 'OPEN_FROM_STRIPE_RETURN';
@@ -55,6 +58,7 @@ type DonationMachineTypes = {
 		| { type: 'SET_CUSTOM_AMOUNT'; value: number | null }
 		| { type: 'SET_CADENCE'; value: Cadence }
 		| { type: 'SET_ONE_TIME_PLAN_CHOICE'; value: OneTimePlanChoice }
+		| { type: 'SET_PAYBACK_EXTRA'; value: boolean }
 		| { type: 'SET_TIER'; value: PlanTier }
 		| { type: 'SET_PAYMENT_METHOD'; value: PaymentMethod }
 		| { type: 'SET_COVER_TRANSACTION_COSTS'; value: boolean }
@@ -120,6 +124,9 @@ export const donationWizardMachine = setup({
 		isMonthlyContext: ({ context }) => context.cadence === 'monthly',
 		isOnlinePayment: ({ context }) => context.paymentMethod === 'online',
 		returnsToOneTimePlanStep: ({ context }) => context.returnsToOneTimePlanStep,
+		// A payback amount is fixed, so the amount step with its 1 % plan is never shown
+		isNotPayback: ({ context }) => context.payback === undefined,
+		hasValidAmount: ({ context }) => isAmountValid(context),
 	},
 	actions: {
 		resetContext: assign(({ context }) => getInitialWizardContext(context.currency)),
@@ -164,6 +171,17 @@ export const donationWizardMachine = setup({
 						})),
 					},
 				],
+				OPEN_FOR_PAYBACK: {
+					target: 'stepPlanOneTime',
+					actions: assign(({ event }) => ({
+						...getInitialWizardContext(event.currency),
+						...oneTimePlanStepDefaults,
+						cadence: 'one-time' as const,
+						selectedAmount: 'other' as const,
+						customAmount: event.payback.amount,
+						payback: event.payback,
+					})),
+				},
 				RESUME: [
 					{
 						guard: ({ event }) => event.step === 'stepPlanMonthly',
@@ -317,9 +335,18 @@ export const donationWizardMachine = setup({
 						oneTimePlanChoice: ({ event }) => event.value,
 					}),
 				},
+				SET_PAYBACK_EXTRA: {
+					actions: assign(({ context, event }) =>
+						context.payback
+							? {
+									customAmount: event.value ? getPaybackAmountWithExtra(context.payback.amount) : context.payback.amount,
+								}
+							: {},
+					),
+				},
 				SET_CADENCE: [
 					{
-						guard: 'isMonthlyCadence',
+						guard: and(['isMonthlyCadence', 'isNotPayback']),
 						target: 'stepPlanMonthly',
 						actions: assign({
 							cadence: () => 'monthly' as const,
@@ -329,6 +356,7 @@ export const donationWizardMachine = setup({
 					},
 				],
 				PROCEED_TO_PAYMENT: {
+					guard: 'hasValidAmount',
 					target: 'stepPayment',
 					actions: assign(({ context }) => ({
 						paymentMethod: 'qr' as const,
@@ -339,7 +367,10 @@ export const donationWizardMachine = setup({
 						wizardPaymentSource: null,
 					})),
 				},
-				BACK: 'stepAmount',
+				BACK: {
+					guard: 'isNotPayback',
+					target: 'stepAmount',
+				},
 				CLOSE: {
 					target: 'closed',
 					actions: 'resetContext',

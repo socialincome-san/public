@@ -1,6 +1,6 @@
 import { getContributorCommunityStatsAction } from '@/modules/contributors/contributor.actions';
 import { createActor, waitFor } from 'xstate';
-import { getInitialDonationContext } from '../utils/donation-amount';
+import { getDonationBaseAmount, getInitialDonationContext } from '../utils/donation-amount';
 import { donationWizardMachine } from './donation-machine';
 
 jest.mock('@/modules/contributors/contributor.actions', () => ({
@@ -163,5 +163,48 @@ describe('donationWizardMachine community stats', () => {
 		await new Promise((resolve) => setTimeout(resolve, 0));
 
 		expect(actor.getSnapshot().context.communityStats).toBeNull();
+	});
+});
+
+describe('donationWizardMachine payback link', () => {
+	const openForPayback = () => {
+		const actor = createActor(donationWizardMachine).start();
+		actor.send({ type: 'OPEN_FOR_PAYBACK', payback: { amount: 50, name: 'Mike' }, currency: 'CHF' });
+
+		return actor;
+	};
+
+	it('opens on the one-time plan with the amount of the link', () => {
+		const snapshot = openForPayback().getSnapshot();
+
+		expect(snapshot.matches('stepPlanOneTime')).toBe(true);
+		expect(snapshot.context).toMatchObject({ cadence: 'one-time', customAmount: 50, currency: 'CHF' });
+	});
+
+	it('adds 20 % on request and pays that amount', () => {
+		const actor = openForPayback();
+		actor.send({ type: 'SET_PAYBACK_EXTRA', value: true });
+		actor.send({ type: 'PROCEED_TO_PAYMENT' });
+
+		const snapshot = actor.getSnapshot();
+		expect(snapshot.matches('stepPayment')).toBe(true);
+		expect(snapshot.context).toMatchObject({ cadence: 'one-time', customAmount: 60 });
+		expect(getDonationBaseAmount(snapshot.context)).toBe(60);
+	});
+
+	it('neither goes back to the 1 % amount step nor switches to monthly', () => {
+		const actor = openForPayback();
+		actor.send({ type: 'BACK' });
+		actor.send({ type: 'SET_CADENCE', value: 'monthly' });
+
+		expect(actor.getSnapshot().matches('stepPlanOneTime')).toBe(true);
+	});
+
+	it('forgets the payback link once closed', () => {
+		const actor = openForPayback();
+		actor.send({ type: 'CLOSE' });
+		actor.send({ type: 'OPEN', currency: 'CHF' });
+
+		expect(actor.getSnapshot().context.payback).toBeUndefined();
 	});
 });

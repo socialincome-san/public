@@ -90,12 +90,6 @@ export const getGalleriesByUuids = async (
 	return withStoryblokCache(service.getGalleriesByUuids(language, galleryUuids));
 };
 
-export const getOverviewAuthors = async (language: string): Promise<Result<ISbStoryData<Person>[]>> => {
-	'use cache';
-
-	return withStoryblokCache(service.getOverviewAuthors(language));
-};
-
 export const getPersonsByCountryOffice = async (
 	language: string,
 	isoCodes: string[],

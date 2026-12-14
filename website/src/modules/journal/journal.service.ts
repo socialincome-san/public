@@ -100,14 +100,8 @@ export const getJournalOverviewPageData = async (
 		const { lang, currency, labels, filter } = request;
 		const journalPath = createWebsiteJournalPath(lang, currency);
 		const pathname = buildJournalOverviewPathname(journalPath, filter);
-		const [authorsResult, articleTypesResult, roleLabelsResult] = await Promise.all([
-			storyblokContent.getOverviewAuthors(lang),
-			storyblokContent.getOverviewArticleTypes(lang),
-			storyblokContent.getPrimaryRoleLabels(lang),
-		]);
-		const authors = authorsResult.success ? authorsResult.data : [];
+		const articleTypesResult = await storyblokContent.getOverviewArticleTypes(lang);
 		const articleTypes = articleTypesResult.success ? articleTypesResult.data : [];
-		const roleLabels = roleLabelsResult.success ? roleLabelsResult.data : {};
 		const summaries = await getArticleSummaries(lang, articleTypes);
 
 		if (filter?.tagSlug) {
@@ -123,7 +117,6 @@ export const getJournalOverviewPageData = async (
 
 			return resultOk({
 				articles,
-				authors,
 				articleTypes,
 				...summaries,
 				showMoreArticlesLink: totalInDefault > articles.length,
@@ -136,7 +129,6 @@ export const getJournalOverviewPageData = async (
 					label: tagResult.data.content.value,
 					href: createWebsiteJournalTagLink(filter.tagSlug, lang, currency),
 				}),
-				roleLabels,
 			});
 		}
 
@@ -155,7 +147,6 @@ export const getJournalOverviewPageData = async (
 
 			return resultOk({
 				articles,
-				authors,
 				articleTypes,
 				...summaries,
 				showMoreArticlesLink: totalInDefault > articles.length,
@@ -168,7 +159,6 @@ export const getJournalOverviewPageData = async (
 					label: articleTypeLabel,
 					href: createWebsiteJournalArticleTypeLink(filter.articleTypeSlug, lang, currency),
 				}),
-				roleLabels,
 			});
 		}
 
@@ -180,7 +170,6 @@ export const getJournalOverviewPageData = async (
 
 		return resultOk({
 			articles,
-			authors,
 			articleTypes,
 			...summaries,
 			showMoreArticlesLink: totalInDefault > articles.length,
@@ -189,7 +178,6 @@ export const getJournalOverviewPageData = async (
 			journalPath,
 			pathname,
 			breadcrumbs: buildJournalOverviewBreadcrumbs(labels, journalPath, lang, currency),
-			roleLabels,
 		});
 	} catch (error) {
 		console.error('Could not load journal overview', { error });

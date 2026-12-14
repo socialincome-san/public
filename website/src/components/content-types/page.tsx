@@ -63,9 +63,11 @@ import { VideoCarouselBlock } from '@/components/content-blocks/video-carousel';
 import { VideoTextBlock } from '@/components/content-blocks/video-text';
 import { VolunteerOpportunityGridBlock } from '@/components/content-blocks/volunteer-opportunity-grid';
 import { NewsletterSignup } from '@/components/newsletter/newsletter-signup';
+import { TableBlock } from '@/components/storyblok/journal/rich-text/table';
 import type { Page, TwoColumn } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
+import { storyblokEditable } from '@storyblok/react';
 import { Fragment, type ReactNode } from 'react';
 
 // The hand-written bloks join the generated union the next time the Storyblok types are regenerated
@@ -190,6 +192,17 @@ const renderPageBlock = (
 			return <RichtextButtonHeaderBlock blok={block} lang={lang} currency={currency} />;
 		case 'spacer':
 			return <SpacerBlock blok={block} />;
+		case 'table':
+			if (!block.table?.tbody?.length) {
+				return null;
+			}
+
+			return (
+				<BlockWrapper {...blockMargins(block)} {...storyblokEditable(block)}>
+					{/* The wide layout breaks out of the article's narrow text column; on pages it would shrink the table */}
+					<TableBlock {...block} layout="" />
+				</BlockWrapper>
+			);
 		case 'tabNavigation':
 			return <TabNavigationBlock blok={block} lang={lang} currency={currency} storyUuid={storyUuid} />;
 		case 'taskCards':

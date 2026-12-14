@@ -1,6 +1,7 @@
 {
 	"modal": {
 		"title": "Spenden",
+		"title-for-name": "Jetzt spenden, {name}",
 		"campaign-for": "Für {title}",
 		"currency": "Währung"
 	},
@@ -35,6 +36,8 @@
 		"per-year": "{amount} pro Jahr",
 		"helps-more": "helfen uns mehr",
 		"double-impact-badge": "Wirkung verdoppeln",
+		"payback-extra": "Plus 20 %",
+		"payback-extra-badge": "20 % mehr Wirkung",
 		"back": "Zurück",
 		"choose-payment": "Zahlungsmethode wählen",
 		"impact-short": "<b>{directCount}</b> direkt · <b>{indirectCount}</b> indirekt",
