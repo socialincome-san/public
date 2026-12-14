@@ -2,22 +2,33 @@
 
 import { AddRecipientsFromPoolDialog } from '@/components/add-recipients-from-pool/add-recipients-from-pool-dialog';
 import { ConfiguredDataTableClient } from '@/components/data-table/clients/configured-data-table-client';
-import { makeRecipientColumns } from '@/components/data-table/columns/recipients';
+import { makeRecipientColumns, makeRowSelectionColumn } from '@/components/data-table/columns/recipients';
 import { getRecipientsTableFilters, recipientsTableConfig } from '@/components/data-table/configs/recipients-table.config';
 import { useRecordDialog } from '@/components/data-table/hooks/use-record-dialog';
 import { TableQueryState } from '@/components/data-table/query-state';
+import { Gender } from '@/generated/prisma/enums';
 import { downloadCsv as downloadCsvFile } from '@/lib/utils/csv';
+import { formatUtcDate } from '@/lib/utils/string-utils';
 import type { Session } from '@/modules/auth/auth.types';
-import { downloadRecipientsCsvAction, importRecipientsCsvAction } from '@/modules/recipients/recipient.actions';
+import {
+	bulkUpdateRecipientGendersAction,
+	bulkUpdateRecipientStartDatesAction,
+	downloadRecipientsCsvAction,
+	importRecipientsCsvAction,
+} from '@/modules/recipients/recipient.actions';
 import type { RecipientProgramFilterOption, RecipientTableViewRow } from '@/modules/recipients/recipient.types';
+import { Button } from '@socialincome/design-system/actions/button/button';
 import { DownloadIcon, PlusIcon, UploadIcon, UsersIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import type { ActionMenuItem } from '../elements/action-menu';
 import { CsvUploadDialog } from './csv-upload-dialog';
 import { RecipientDialog } from './recipient-dialog';
+import { RecipientsBulkActionBar } from './recipients-bulk-action-bar';
+import { RecipientsBulkEditDialog, type BulkEditMode } from './recipients-bulk-edit-dialog';
+import { formatGenderLabel } from './recipients-bulk-edit.utils';
 import { recipientsCsvTemplate } from './recipients-csv-template';
 
 type Props = {
@@ -49,12 +60,13 @@ export const RecipientsTableClient = ({
 	const router = useRouter();
 	const canManageRecipients = sessionType === 'user';
 	const isReadOnly = readOnly ?? false;
+	const canBulkEdit = canManageRecipients && !isReadOnly;
 	const canAddFromPool = Boolean(programId) && canManageRecipients && !isReadOnly;
 	const canDownloadCsv = sessionType === 'local-partner' || !isReadOnly;
 	const tableConfig = {
 		...recipientsTableConfig,
-		makeColumns: (hideProgramName?: boolean, hideLocalPartner?: boolean) => {
-			return makeRecipientColumns(hideProgramName, hideLocalPartner, undefined, isReadOnly);
+		makeColumns: (hideProgram?: boolean, hideLocalPartner?: boolean) => {
+			return makeRecipientColumns(hideProgram, hideLocalPartner, undefined, isReadOnly);
 		},
 	};
 	const recipientDialog = useRecordDialog('recipientId');
@@ -63,6 +75,148 @@ export const RecipientsTableClient = ({
 	const [isCsvDownloading, setIsCsvDownloading] = useState(false);
 	const [isPoolDialogOpen, setIsPoolDialogOpen] = useState(false);
 	const [poolDialogKey, setPoolDialogKey] = useState(0);
+
+	// Reset row selection whenever page, search, or filters change.
+	const selectionScopeKey = JSON.stringify([
+		query?.page,
+		query?.pageSize,
+		query?.search,
+		query?.programId,
+		query?.recipientStatus,
+		query?.localPartnerId,
+	]);
+	const [prevSelectionScopeKey, setPrevSelectionScopeKey] = useState(selectionScopeKey);
+	const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+	if (prevSelectionScopeKey !== selectionScopeKey) {
+		setPrevSelectionScopeKey(selectionScopeKey);
+		if (selectedIds.size > 0) {
+			setSelectedIds(new Set());
+		}
+	}
+
+	const [bulkEditMode, setBulkEditMode] = useState<BulkEditMode | null>(null);
+	const [isBulkSubmitting, setIsBulkSubmitting] = useState(false);
+	const [bulkError, setBulkError] = useState<string | null>(null);
+	const startDateTriggerRef = useRef<HTMLButtonElement | null>(null);
+	const genderTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+	const visibleRowIds = new Set(rows.map((row) => row.id));
+	const activeSelectedIds = new Set([...selectedIds].filter((id) => visibleRowIds.has(id)));
+	const selectedRows = rows.filter((row) => activeSelectedIds.has(row.id));
+	const allSelected = rows.length > 0 && selectedRows.length === rows.length;
+	const someSelected = selectedRows.length > 0 && selectedRows.length < rows.length;
+
+	const toggleRowSelection = (row: RecipientTableViewRow) => {
+		setSelectedIds((previous) => {
+			const next = new Set(previous);
+			if (next.has(row.id)) {
+				next.delete(row.id);
+			} else {
+				next.add(row.id);
+			}
+
+			return next;
+		});
+	};
+
+	const toggleAllSelection = () => {
+		if (allSelected) {
+			setSelectedIds(new Set());
+
+			return;
+		}
+		setSelectedIds(new Set(rows.map((row) => row.id)));
+	};
+
+	const showUndoToast = (message: string, onUndo: () => Promise<void>) => {
+		toast.custom(
+			(toastInstance) => (
+				<div className="bg-primary text-primary-foreground shadow-overlay flex items-center gap-3 rounded-full px-4 py-2 text-sm scheme-dark">
+					<span>{message}</span>
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						onClick={() => {
+							toast.dismiss(toastInstance.id);
+							void onUndo();
+						}}
+					>
+						Undo
+					</Button>
+				</div>
+			),
+			{ duration: 6000, position: 'bottom-left' },
+		);
+	};
+
+	const handleApplyBulkStartDate = async (startDate: Date, targets: RecipientTableViewRow[]) => {
+		setIsBulkSubmitting(true);
+		setBulkError(null);
+		const previousValues = targets.map((row) => ({ recipientId: row.id, startDate: row.startDate }));
+		const result = await bulkUpdateRecipientStartDatesAction(
+			{ updates: targets.map((row) => ({ recipientId: row.id, startDate })) },
+			sessionType,
+		);
+		setIsBulkSubmitting(false);
+
+		if (!result.success) {
+			setBulkError(result.error);
+
+			return;
+		}
+
+		setBulkEditMode(null);
+		setSelectedIds(new Set());
+		router.refresh();
+		const count = targets.length;
+		showUndoToast(
+			`Start date set to ${formatUtcDate(startDate)} for ${count} ${count === 1 ? 'recipient' : 'recipients'}`,
+			async () => {
+				const undoResult = await bulkUpdateRecipientStartDatesAction({ updates: previousValues }, sessionType);
+				if (!undoResult.success) {
+					toast.error(undoResult.error);
+
+					return;
+				}
+				router.refresh();
+			},
+		);
+	};
+
+	const handleApplyBulkGender = async (gender: Gender, targets: RecipientTableViewRow[]) => {
+		setIsBulkSubmitting(true);
+		setBulkError(null);
+		const previousValues = targets.map((row) => ({ recipientId: row.id, gender: row.gender }));
+		const result = await bulkUpdateRecipientGendersAction(
+			{ updates: targets.map((row) => ({ recipientId: row.id, gender })) },
+			sessionType,
+		);
+		setIsBulkSubmitting(false);
+
+		if (!result.success) {
+			setBulkError(result.error);
+
+			return;
+		}
+
+		setBulkEditMode(null);
+		setSelectedIds(new Set());
+		router.refresh();
+		const count = targets.length;
+		showUndoToast(
+			`Gender set to ${formatGenderLabel(gender)} for ${count} ${count === 1 ? 'recipient' : 'recipients'}`,
+			async () => {
+				const undoResult = await bulkUpdateRecipientGendersAction({ updates: previousValues }, sessionType);
+				if (!undoResult.success) {
+					toast.error(undoResult.error);
+
+					return;
+				}
+				router.refresh();
+			},
+		);
+	};
 
 	const openCreateRecipientDialog = () => {
 		setRecipientError(null);
@@ -140,6 +294,19 @@ export const RecipientsTableClient = ({
 			: []),
 	];
 
+	const leadingColumns = canBulkEdit
+		? [
+				makeRowSelectionColumn<RecipientTableViewRow>({
+					selectedIds: activeSelectedIds,
+					allSelected,
+					someSelected,
+					onToggleAll: toggleAllSelection,
+					onToggleRow: toggleRowSelection,
+					getRowLabel: (row) => `${row.firstName} ${row.lastName}`.trim() || row.id,
+				}),
+			]
+		: undefined;
+
 	return (
 		<>
 			<ConfiguredDataTableClient
@@ -158,8 +325,53 @@ export const RecipientsTableClient = ({
 				hideProgramName={hideProgramName}
 				hideLocalPartner={sessionType === 'local-partner'}
 				showEntityIdColumn={sessionType !== 'local-partner'}
+				leadingColumns={leadingColumns}
+				isRowSelected={canBulkEdit ? (row) => activeSelectedIds.has(row.id) : undefined}
 				onRowClick={isReadOnly ? undefined : openEditRecipientDialog}
 			/>
+
+			{canBulkEdit ? (
+				<>
+					<RecipientsBulkActionBar
+						selectedCount={selectedRows.length}
+						startDateButtonRef={startDateTriggerRef}
+						genderButtonRef={genderTriggerRef}
+						onSetStartDate={() => {
+							setBulkError(null);
+							setBulkEditMode('startDate');
+						}}
+						onSetGender={() => {
+							setBulkError(null);
+							setBulkEditMode('gender');
+						}}
+						onClearSelection={() => setSelectedIds(new Set())}
+					/>
+					{bulkEditMode !== null ? (
+						<RecipientsBulkEditDialog
+							open
+							mode={bulkEditMode}
+							selectedRows={selectedRows}
+							isSubmitting={isBulkSubmitting}
+							errorMessage={bulkError}
+							onOpenChange={(open) => {
+								if (!open) {
+									setBulkEditMode(null);
+									setBulkError(null);
+								}
+							}}
+							onReturnFocus={() => {
+								if (bulkEditMode === 'gender') {
+									genderTriggerRef.current?.focus();
+								} else {
+									startDateTriggerRef.current?.focus();
+								}
+							}}
+							onApplyStartDate={(date, targets) => void handleApplyBulkStartDate(date, targets)}
+							onApplyGender={(gender, targets) => void handleApplyBulkGender(gender, targets)}
+						/>
+					) : null}
+				</>
+			) : null}
 
 			{!isReadOnly && (
 				<RecipientDialog

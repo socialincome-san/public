@@ -4,6 +4,7 @@ import DataTable from '@/components/data-table/data-table';
 import { useTableQueryNavigation } from '@/components/data-table/hooks/use-table-query-navigation';
 import { TableQueryState } from '@/components/data-table/query-state';
 import { DataTableConfig, TableFilterConfig } from '@/components/data-table/table-config.types';
+import type { ColumnDef } from '@/components/data-table/tanstack-table';
 import type { RowData } from '@tanstack/react-table';
 import type { ActionMenuItem } from '../elements/action-menu';
 
@@ -22,6 +23,8 @@ type ConfiguredDataTableClientProps<Row extends RowData> = {
 	hideLocalPartner?: boolean;
 	showEntityIdColumn?: boolean;
 	isLoading?: boolean;
+	leadingColumns?: ColumnDef<Row>[];
+	isRowSelected?: (row: Row) => boolean;
 };
 
 export const ConfiguredDataTableClient = <Row extends RowData>({
@@ -38,6 +41,8 @@ export const ConfiguredDataTableClient = <Row extends RowData>({
 	hideLocalPartner = false,
 	showEntityIdColumn,
 	isLoading = false,
+	leadingColumns,
+	isRowSelected,
 }: ConfiguredDataTableClientProps<Row>) => {
 	const { isPending, updateQuery } = useTableQueryNavigation();
 	const handleQueryChange = onQueryChange ?? updateQuery;
@@ -65,6 +70,8 @@ export const ConfiguredDataTableClient = <Row extends RowData>({
 			pageSizeOptions={config.pageSizeOptions}
 			isLoading={isLoading || isPending}
 			toolbarFilters={toolbarFilters}
+			leadingColumns={leadingColumns}
+			isRowSelected={isRowSelected}
 		/>
 	);
 };

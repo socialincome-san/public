@@ -42,6 +42,8 @@ import {
 	recipientIdSchema,
 	recipientSelfUpdateSchema,
 	recipientUpdateSchema,
+	type BulkUpdateRecipientGenderInput,
+	type BulkUpdateRecipientStartDateInput,
 	type CreateRecipientInput,
 	type UpdateRecipientInput,
 	type UpdateRecipientSelfInput,
@@ -71,6 +73,7 @@ import {
 	SurveyRecipientOption,
 	UnassignedRecipientCountry,
 	UpcomingOnboardingTableViewRow,
+	type BulkRecipientUpdateResult,
 	type PayoutProcessRecipient,
 } from './recipient.types';
 
@@ -232,6 +235,93 @@ export const createRecipient = async (
 		console.error(error);
 
 		return resultFail('Could not create recipient. Please try again later.');
+	}
+};
+
+export const bulkUpdateRecipientStartDates = async (
+	session: Session,
+	input: BulkUpdateRecipientStartDateInput,
+): Promise<Result<BulkRecipientUpdateResult>> => {
+	if (session.type !== 'user') {
+		return resultFail('Permission denied');
+	}
+
+	try {
+		const accessResult = await getActorAccessiblePrograms(session);
+		if (!accessResult.success) {
+			return resultFail(accessResult.error);
+		}
+
+		const recipientIds = [...new Set(input.updates.map((update) => update.recipientId))];
+		const recipients = await recipientRepository.findRecipientsForBulkUpdate(recipientIds);
+		if (recipients.length !== recipientIds.length) {
+			return resultFail('One or more recipients were not found.');
+		}
+
+		const hasOperatorAccess = recipients.every(
+			(recipient) => getProgramPermission(accessResult.data, recipient.programId) === ProgramPermission.operator,
+		);
+		if (!hasOperatorAccess) {
+			return resultFail('Permission denied');
+		}
+
+		const result = await recipientWriteRepository.updateRecipientStartDatesBulk(
+			getSessionAuditContext(session),
+			input.updates,
+		);
+
+		return resultOk(result);
+	} catch (error) {
+		console.error('Could not bulk update recipient start dates', { error });
+
+		return resultFail('Could not update recipients. Please try again later.');
+	}
+};
+
+export const bulkUpdateRecipientGenders = async (
+	session: Session,
+	input: BulkUpdateRecipientGenderInput,
+): Promise<Result<BulkRecipientUpdateResult>> => {
+	if (session.type !== 'user') {
+		return resultFail('Permission denied');
+	}
+
+	try {
+		const accessResult = await getActorAccessiblePrograms(session);
+		if (!accessResult.success) {
+			return resultFail(accessResult.error);
+		}
+
+		const recipientIds = [...new Set(input.updates.map((update) => update.recipientId))];
+		const recipients = await recipientRepository.findRecipientsForBulkUpdate(recipientIds);
+		if (recipients.length !== recipientIds.length) {
+			return resultFail('One or more recipients were not found.');
+		}
+
+		const contactIdByRecipientId = new Map<string, string>();
+		for (const recipient of recipients) {
+			if (getProgramPermission(accessResult.data, recipient.programId) !== ProgramPermission.operator) {
+				return resultFail('Permission denied');
+			}
+			contactIdByRecipientId.set(recipient.id, recipient.contactId);
+		}
+
+		const contactUpdates = input.updates.flatMap((update) => {
+			const contactId = contactIdByRecipientId.get(update.recipientId);
+
+			return contactId ? [{ recipientId: update.recipientId, contactId, gender: update.gender }] : [];
+		});
+
+		const result = await recipientWriteRepository.updateRecipientGendersBulk(
+			getSessionAuditContext(session),
+			contactUpdates,
+		);
+
+		return resultOk(result);
+	} catch (error) {
+		console.error('Could not bulk update recipient genders', { error });
+
+		return resultFail('Could not update recipients. Please try again later.');
 	}
 };
 
@@ -1432,6 +1522,7 @@ const mapRecipientTableRows = (
 				permission === ProgramPermission.operator ? (recipient.paymentInformation?.code ?? null) : OBFUSCATED_SENTINEL,
 			dateOfBirth:
 				permission === ProgramPermission.operator ? (recipient.contact?.dateOfBirth ?? null) : OBFUSCATED_SENTINEL,
+			gender: permission === ProgramPermission.operator ? (recipient.contact?.gender ?? null) : null,
 			startDate: recipient.startDate,
 			localPartnerName: showLocalPartnerName ? (recipient.localPartner?.name ?? null) : null,
 			suspendedAt: recipient.suspendedAt,

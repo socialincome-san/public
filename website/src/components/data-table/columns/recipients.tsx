@@ -13,6 +13,8 @@ import type { DataTableTranslator } from '@/components/data-table/table-config.t
 import type { ColumnDef } from '@/components/data-table/tanstack-table';
 import type { PublicRecipientTableViewRow, RecipientTableViewRow } from '@/modules/recipients/recipient.types';
 import { DataTableRowChevronCell } from '@socialincome/design-system/data-display/data-table-cells/data-table-cells';
+import { Checkbox } from '@socialincome/design-system/forms/checkbox/checkbox';
+import { formatGenderLabel } from '../clients/recipients-bulk-edit.utils';
 
 const buildRecipientLeadColumns = <TRow extends PublicRecipientTableViewRow>(
 	translator?: ColumnLabelTranslator,
@@ -157,6 +159,23 @@ export const makeRecipientColumns = (
 		columns.splice(startDateIndex, 0, buildRecipientProgramColumn());
 	}
 
+	const ageIndex = columns.findIndex((column) => 'accessorKey' in column && column.accessorKey === 'dateOfBirth');
+	const genderColumn: ColumnDef<RecipientTableViewRow> = {
+		accessorKey: 'gender',
+		header: (ctx) => (
+			<SortableHeader ctx={ctx} sortable>
+				Gender
+			</SortableHeader>
+		),
+		cell: ({ row }) =>
+			row.original.gender ? (
+				<span>{formatGenderLabel(row.original.gender)}</span>
+			) : (
+				<span className="text-muted-foreground">Not set</span>
+			),
+	};
+	columns.splice(ageIndex >= 0 ? ageIndex + 1 : columns.length, 0, genderColumn);
+
 	if (!readOnly) {
 		columns.push({
 			id: 'actions',
@@ -168,3 +187,41 @@ export const makeRecipientColumns = (
 
 	return columns;
 };
+
+export const makeRowSelectionColumn = <TRow extends { id: string }>({
+	selectedIds,
+	allSelected,
+	someSelected,
+	onToggleAll,
+	onToggleRow,
+	getRowLabel,
+}: {
+	selectedIds: ReadonlySet<string>;
+	allSelected: boolean;
+	someSelected: boolean;
+	onToggleAll: () => void;
+	onToggleRow: (row: TRow) => void;
+	getRowLabel: (row: TRow) => string;
+}): ColumnDef<TRow> => ({
+	id: 'select',
+	enableHiding: false,
+	enableSorting: false,
+	header: () => (
+		<div onClick={(event) => event.stopPropagation()}>
+			<Checkbox
+				checked={allSelected ? true : someSelected ? 'indeterminate' : false}
+				onCheckedChange={onToggleAll}
+				aria-label="Select all recipients on this page"
+			/>
+		</div>
+	),
+	cell: ({ row }) => (
+		<div onClick={(event) => event.stopPropagation()}>
+			<Checkbox
+				checked={selectedIds.has(row.original.id)}
+				onCheckedChange={() => onToggleRow(row.original)}
+				aria-label={`Select ${getRowLabel(row.original)}`}
+			/>
+		</div>
+	),
+});
