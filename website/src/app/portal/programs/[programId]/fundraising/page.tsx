@@ -1,41 +1,66 @@
-import { getCampaignTableEntriesForProgram } from '@/modules/campaigns/campaign.service';
+import type { SearchParamsPageProps } from '@/app/page-props';
+import CampaignsTable from '@/app/portal/management/campaigns/campaigns-table';
+import { getCampaignTableView } from '@/app/portal/management/campaigns/campaigns-table.server';
+import { tableQueryFromSearchParams } from '@/components/data-table/query-state';
+import { defaultLanguage } from '@/lib/i18n/utils';
+import { getProgramCampaignTableEntries } from '@/modules/campaigns/campaign.service';
+import { getCampaigns, getPrograms } from '@/modules/storyblok-content/storyblok-content.cache';
 import { requireSession } from '@/server/session';
 import { Card } from '@socialincome/design-system/data-display/card/card';
+import { Alert, AlertDescription } from '@socialincome/design-system/feedback/alert/alert';
+import { AppLoadingSkeleton } from '@socialincome/design-system/feedback/app-loading-skeleton/app-loading-skeleton';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
+import { getTranslations } from 'next-intl/server';
+import { Suspense } from 'react';
 
-export default async function ProgramFundraisingPage({ params }: { params: Promise<{ programId: string }> }) {
-	const { programId } = await params;
-	const user = await requireSession('user');
-	const result = await getCampaignTableEntriesForProgram(user.id, programId);
+type Props = SearchParamsPageProps & { params: Promise<{ programId: string }> };
 
-	if (!result.success) {
-		return (
-			<BlockWrapper marginTop="none" marginBottom="none">
-				<p className="text-destructive">{result.error}</p>
-			</BlockWrapper>
-		);
-	}
-
+export default function ProgramFundraisingPage({ params, searchParams }: Props) {
 	return (
 		<BlockWrapper marginTop="none" marginBottom="none">
-			<h2 className="mb-6 text-2xl font-medium">Fundraising campaigns</h2>
-			{result.data.length === 0 ? (
-				<p className="text-muted-foreground">No fundraising campaigns for this program.</p>
-			) : (
-				<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-					{result.data.map((campaign) => (
-						<Card key={campaign.id} padding="compact" elevation="flat">
-							<div className="flex h-full flex-col gap-3">
-								<p className="font-medium">{campaign.slug ?? 'Unpublished campaign'}</p>
-								<p className="text-muted-foreground text-sm">
-									{campaign.isActive ? 'Active' : 'Inactive'} · {campaign.currency}
-								</p>
-								<p className="text-muted-foreground mt-auto text-xs">Ends {campaign.endDate.toLocaleDateString()}</p>
-							</div>
-						</Card>
-					))}
-				</div>
-			)}
+			<Card>
+				<Suspense fallback={<AppLoadingSkeleton />}>
+					<FundraisingProgramScopedDataLoader params={params} searchParams={searchParams} />
+				</Suspense>
+			</Card>
 		</BlockWrapper>
 	);
 }
+
+const FundraisingProgramScopedDataLoader = async ({ params, searchParams }: Props) => {
+	const { programId } = await params;
+	const resolvedSearchParams = await searchParams;
+	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams);
+	const user = await requireSession('user');
+
+	const [campaignsResult, campaignStoriesResult, programsResult] = await Promise.all([
+		getProgramCampaignTableEntries(user.id, programId),
+		getCampaigns(defaultLanguage),
+		getPrograms(defaultLanguage),
+	]);
+
+	if (campaignsResult.success && !campaignsResult.data.canListCampaigns) {
+		const t = await getTranslations('website-common');
+
+		return (
+			<Alert>
+				<AlertDescription>{t('program-detail-page.fundraising-operators-only')}</AlertDescription>
+			</Alert>
+		);
+	}
+
+	const campaignStories = campaignStoriesResult.success ? campaignStoriesResult.data : [];
+	const programStories = programsResult.success ? programsResult.data : [];
+	const campaignTableView = campaignsResult.success
+		? getCampaignTableView(campaignsResult.data.entries, campaignStories, programStories, tableQuery)
+		: { tableRows: [], totalCount: 0 };
+	const error = campaignsResult.success ? null : campaignsResult.error;
+
+	return (
+		<CampaignsTable
+			rows={campaignTableView.tableRows}
+			error={error}
+			query={{ ...tableQuery, totalRows: campaignTableView.totalCount }}
+		/>
+	);
+};

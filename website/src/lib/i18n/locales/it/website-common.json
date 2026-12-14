@@ -299,6 +299,7 @@
 		"login-to-manage": "Accedi per gestire",
 		"manage": "Gestisci",
 		"payout-forecast-info": "La previsione è calcolata in base ai beneficiari attualmente idonei, alla durata residua dei pagamenti e agli ultimi tassi di cambio.",
+		"fundraising-operators-only": "Solo gli operatori del programma possono vedere le campagne di raccolta fondi di questo programma.",
 		"sent-to-recipients": "Versato ai beneficiari ad oggi",
 		"payouts-total-title": "Versato ai beneficiari nell’ambito di questo programma",
 		"total-program-costs": "Costi totali del programma",
