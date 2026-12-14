@@ -93,9 +93,12 @@ export const ProgramDetail = async ({ programDetailData, lang, currency, communi
 				}
 			: undefined;
 
+	const showDonationForm = !programDetailData.programDetails?.hideDonationForm;
+
 	return (
 		<>
 			<HeroHeader
+				showDonationForm={showDonationForm}
 				showDonationsFormMobile={false}
 				campaignId={programDetailData.campaignId}
 				title={programDetailData.title}
@@ -119,11 +122,13 @@ export const ProgramDetail = async ({ programDetailData, lang, currency, communi
 			/>
 			<div className="flex flex-col gap-8 py-8">
 				<Breadcrumb links={breadcrumbLinks} layout="section" aside={community ? <Community data={community} /> : null} />
-				<div className="lg:hidden">
-					<BlockWrapper marginTop="none" marginBottom="none">
-						<DonationForm campaignId={programDetailData.campaignId} />
-					</BlockWrapper>
-				</div>
+				{showDonationForm ? (
+					<div className="lg:hidden">
+						<BlockWrapper marginTop="none" marginBottom="none">
+							<DonationForm campaignId={programDetailData.campaignId} />
+						</BlockWrapper>
+					</div>
+				) : null}
 				<BlockWrapper marginTop="none" marginBottom="none">
 					<div className="grid grid-cols-1 gap-7 lg:grid-cols-2">
 						<div className="flex flex-col gap-7">

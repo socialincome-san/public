@@ -252,7 +252,7 @@ export const findPaymentEventByTransactionId = async (transactionId: string) =>
 		select: {
 			id: true,
 			metadata: true,
-			contribution: { select: { id: true, status: true, contributorId: true } },
+			contribution: { select: { id: true, status: true, contributorId: true, campaignId: true } },
 		},
 	});
 

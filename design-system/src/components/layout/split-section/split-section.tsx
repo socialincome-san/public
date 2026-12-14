@@ -11,12 +11,22 @@ type SplitSectionProps = {
 	headingLevel?: 1 | 2;
 	// Paragraphs are separated by a blank line
 	description?: string;
+	// Formatted text in place of `description`, e.g. rich text with headings and lists
+	body?: ReactNode;
 	// Below the headline, e.g. a video link or a certification
 	intro?: ReactNode;
 	children: ReactNode;
 };
 
-export const SplitSection = ({ eyebrow, headline, headingLevel = 2, description, intro, children }: SplitSectionProps) => {
+export const SplitSection = ({
+	eyebrow,
+	headline,
+	headingLevel = 2,
+	description,
+	body,
+	intro,
+	children,
+}: SplitSectionProps) => {
 	const Heading = headingLevel === 1 ? 'h1' : 'h2';
 
 	return (
@@ -27,6 +37,7 @@ export const SplitSection = ({ eyebrow, headline, headingLevel = 2, description,
 					{headline}
 				</Heading>
 				{description ? <p className="text-foreground mt-2 text-lg leading-7 whitespace-pre-line">{description}</p> : null}
+				{body ? <div className="text-foreground mt-2 text-lg leading-7">{body}</div> : null}
 				{intro ? <div className="mt-4">{intro}</div> : null}
 			</div>
 			<div className="flex flex-col gap-4">{children}</div>

@@ -15,7 +15,11 @@ jest.mock('@/modules/campaigns/campaign.service', () => ({
 	getFallbackCampaign: jest.fn(),
 }));
 jest.mock('@/modules/contributions/contribution.service', () => ({
+	getContributionCampaignIdByTransactionId: jest.fn(),
 	upsertFromBankTransfer: jest.fn(),
+}));
+jest.mock('@/modules/subscriptions/subscription.service', () => ({
+	getBankStandingOrderCampaignId: jest.fn(),
 }));
 jest.mock('@/modules/contributors/contributor.service', () => ({
 	findContributorsByPaymentReferenceIds: jest.fn(),

@@ -2,16 +2,17 @@
 
 import { useContributorSession } from '@/components/contributor/use-contributor-session';
 import { cn } from '@socialincome/design-system/cn';
+import { Alert, AlertDescription } from '@socialincome/design-system/feedback/alert/alert';
 import { Form, FormControl, FormField, FormItem, FormLabel } from '@socialincome/design-system/forms/form/form';
 import { Input } from '@socialincome/design-system/forms/input/input';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import toast from 'react-hot-toast';
 import { getDonationWizardCardClass } from '../../utils/donation-wizard-layout';
 import { isQrContactValid, type QrContactFields } from '../../utils/donation-wizard-validation';
 import type { DonationWizardStepProps } from '../../wizard/types';
 import { WizardFooter } from '../../wizard/wizard-footer';
+import { QrExistingAccountPrompt } from './qr-existing-account-prompt';
 import { QrWizardStepFooter } from './qr-wizard-step-footer';
 import { requestQrBillGeneration } from './request-qr-bill-generation';
 
@@ -22,10 +23,11 @@ export const QrContactStep = ({ state, send }: DonationWizardStepProps) => {
 	const isLoading = state.context.qrBillStatus === 'loading';
 
 	const form = useForm<QrContactFields>({
+		// Coming back from the existing-account prompt keeps what the donor typed
 		defaultValues: {
-			firstName: '',
-			lastName: '',
-			email: '',
+			firstName: state.context.qrDonor?.firstName ?? '',
+			lastName: state.context.qrDonor?.lastName ?? '',
+			email: state.context.qrDonor?.email ?? '',
 		},
 	});
 
@@ -45,6 +47,17 @@ export const QrContactStep = ({ state, send }: DonationWizardStepProps) => {
 		form.setValue('lastName', contributorSession.lastName ?? '');
 	}, [contributorSession, form]);
 
+	const existingAccountEmail = state.context.qrBillError === 'account-exists' ? state.context.qrDonor?.email : undefined;
+	if (existingAccountEmail) {
+		return (
+			<QrExistingAccountPrompt
+				email={existingAccountEmail}
+				signedIn={Boolean(contributorSession)}
+				onUseOtherEmail={() => send({ type: 'QR_CONTACT_EDIT' })}
+			/>
+		);
+	}
+
 	const titleKey = state.context.cadence === 'monthly' ? 'stepQrContact.titleStandingOrder' : 'stepQrContact.titleOneTime';
 
 	const onSubmit = (submitted: QrContactFields) => {
@@ -61,13 +74,6 @@ export const QrContactStep = ({ state, send }: DonationWizardStepProps) => {
 			send,
 		});
 	};
-
-	useEffect(() => {
-		if (state.context.qrBillStatus !== 'error' || !state.context.qrBillError) {
-			return;
-		}
-		toast.error(t('stepQrContact.generateError'));
-	}, [state.context.qrBillError, state.context.qrBillStatus, t]);
 
 	return (
 		<div
@@ -116,6 +122,12 @@ export const QrContactStep = ({ state, send }: DonationWizardStepProps) => {
 							)}
 						/>
 					</div>
+
+					{state.context.qrBillError === 'failed' && (
+						<Alert variant="destructive" data-testid="donation-wizard-qr-error">
+							<AlertDescription>{t('stepQrContact.generateError')}</AlertDescription>
+						</Alert>
+					)}
 
 					<WizardFooter>
 						<QrWizardStepFooter

@@ -50,9 +50,6 @@ export default async function CountryPage({ params }: DefaultLayoutPropsWithSlug
 			description: storyblokRichtextToPlainText(country.description),
 		}),
 	]);
-	const { activeProgramsCount, recipientsCount, candidatesCount } = statsResult.success
-		? statsResult.data
-		: { activeProgramsCount: 0, recipientsCount: 0, candidatesCount: 0 };
 
 	return (
 		<>
@@ -61,9 +58,7 @@ export default async function CountryPage({ params }: DefaultLayoutPropsWithSlug
 				country={countryResult.data}
 				lang={toWebsiteLanguage(lang)}
 				currency={toWebsiteCurrency(currency)}
-				activeProgramsCount={activeProgramsCount}
-				recipientsCount={recipientsCount}
-				candidatesCount={candidatesCount}
+				pageStats={statsResult.success ? statsResult.data : null}
 				community={communityResult.success ? communityResult.data : null}
 			/>
 		</>

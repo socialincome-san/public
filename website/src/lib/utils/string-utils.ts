@@ -27,6 +27,24 @@ const getCurrencyLocale = (currency: string, locale: string): string => {
 	return currency === 'CHF' ? `${new Intl.Locale(locale).language}-CH` : locale;
 };
 
+// For settings such as "a@example.org, b@example.org": trimmed, without empty entries or duplicates.
+export const parseCommaSeparatedList = (value: string | undefined): string[] => [
+	...new Set(
+		(value ?? '')
+			.split(',')
+			.map((entry) => entry.trim())
+			.filter(Boolean),
+	),
+];
+
+// Lower case, without accents and with plain apostrophes, so "senegal" finds "Sénégal" and "they're" finds "they’re"
+export const normalizeSearchText = (value: string): string =>
+	value
+		.normalize('NFD')
+		.replace(/\p{Diacritic}/gu, '')
+		.replace(/[\u2018\u2019\u02BC]/g, "'")
+		.toLowerCase();
+
 export const slugify = (value: string): string => {
 	return value.toLowerCase().trim().replace(NON_ALPHANUMERIC_DASH_REGEX, '-').replace(LEADING_TRAILING_DASHES_REGEX, '');
 };

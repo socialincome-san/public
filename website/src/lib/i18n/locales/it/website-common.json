@@ -114,6 +114,19 @@
 		"assessment": "Valutazione dell’ONG condotta da <leadLink>{lead}</leadLink>",
 		"assessment-with-reviewer": "Valutazione dell’ONG condotta da <leadLink>{lead}</leadLink>, verificata da <reviewerLink>{reviewer}</reviewerLink>"
 	},
+	"universities-page": {
+		"empty": "Ancora nessuna università con volontari.",
+		"no-results": "Nessuna università corrisponde ai filtri selezionati.",
+		"loading": "Caricamento delle università…",
+		"load-error": "Impossibile caricare le università.",
+		"search-label": "Cerca università",
+		"search-placeholder": "Cerca",
+		"search-placeholder-count": "Cerca tra {count, plural, one {# università} other {# università}}",
+		"university-count": "{count, plural, one {# università} other {# università}}",
+		"all-countries": "Tutti i paesi ({count})",
+		"sort-name": "Nome A–Z",
+		"sort-volunteers": "Più volontari"
+	},
 	"downloads": {
 		"all-years": "Tutti gli anni ({count})",
 		"all-documents": "Tutti i documenti ({count})",
@@ -500,6 +513,7 @@
 	"circles": {
 		"title": "Circoli",
 		"empty": "Ancora nessun circolo.",
+		"projects-empty": "Ancora nessun progetto.",
 		"active-count": "{count, plural, one {# Membro} other {# Membri}}",
 		"interested-count": "{count} Follower",
 		"legend-active": "Membri del circolo",
@@ -575,7 +589,24 @@
 	},
 	"people-pill": {
 		"volunteer-since": "Volontariato dal {date}",
-		"circle-more": "{circle} e {count, plural, one {# altro circolo} other {altri # circoli}}"
+		"circle-more": "{circle} e {count, plural, one {# altro circolo} other {altri # circoli}}",
+		"project-more": "{project} e {count, plural, one {# altro progetto} other {altri # progetti}}"
+	},
+	"volunteering": {
+		"eyebrow": "Incarico di volontariato",
+		"empty": "Al momento non ci sono incarichi aperti.",
+		"hours": "{hours} ore a settimana",
+		"open": "Aperto alle candidature",
+		"open-until": "Candidature fino a: {date}",
+		"opens-on": "Candidature da: {date}",
+		"closed": "Questo incarico non è più aperto",
+		"facts-title": "In breve",
+		"circle": "Circolo",
+		"hours-label": "Ore a settimana",
+		"onboarding": "Introduzione a cura di",
+		"contacts-title": "Con chi lavori",
+		"direct-colleague": "Collega diretto",
+		"contact-person": "Persona di contatto"
 	},
 	"selection-funnel": {
 		"previous": "Passo precedente",
@@ -585,5 +616,13 @@
 		"pool": "Gruppo per il sorteggio",
 		"candidates": "Candidati",
 		"recipients": "Beneficiari"
+	},
+	"photo-gallery": {
+		"close": "Chiudi",
+		"previous": "Foto precedente",
+		"next": "Foto successiva",
+		"open": "Apri la foto {index} di {total}: {alt}",
+		"open-without-alt": "Apri la foto {index} di {total}",
+		"photo": "Foto {index} di {total}"
 	}
 }

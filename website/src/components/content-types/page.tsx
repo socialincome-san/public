@@ -5,6 +5,7 @@ import { CampaignGridBlock } from '@/components/content-blocks/campaign-grid';
 import { CircleGridBlock } from '@/components/content-blocks/circle-grid';
 import { CountryEligibilityBlock, type CountryEligibilityBlok } from '@/components/content-blocks/country-eligibility';
 import { CountryOfficeBlock } from '@/components/content-blocks/country-office';
+import { CountryReadinessBlock, type CountryReadinessBlok } from '@/components/content-blocks/country-readiness';
 import { CtaBannerBlock } from '@/components/content-blocks/cta-banner';
 import { DonationCalculatorBlock } from '@/components/content-blocks/donation-calculator';
 import { DonationGlobeBlock } from '@/components/content-blocks/donation-globe-block';
@@ -12,6 +13,7 @@ import { DonationsTotalBlockServer } from '@/components/content-blocks/donations
 import { DownloadsBlock } from '@/components/content-blocks/downloads';
 import { ExplainerVideoHeaderBlock } from '@/components/content-blocks/explainer-video-header';
 import { FaqSelectionBlock } from '@/components/content-blocks/faq-selection';
+import { GalleryBlock } from '@/components/content-blocks/gallery';
 import { HeroVideoBlockServer } from '@/components/content-blocks/hero-video-server';
 import { IframeEmbedBlock } from '@/components/content-blocks/iframe-embed';
 import { ImageGeneratorGalleryBlock } from '@/components/content-blocks/image-generator-gallery';
@@ -38,6 +40,7 @@ import { PartnershipsCarouselBlock } from '@/components/content-blocks/partnersh
 import { PeoplePillBlock } from '@/components/content-blocks/people-pill';
 import { PersonGridBlock } from '@/components/content-blocks/person-grid';
 import { ProgramGridBlock } from '@/components/content-blocks/program-grid';
+import { ProjectGridBlock } from '@/components/content-blocks/project-grid';
 import { ReservesBlock } from '@/components/content-blocks/reserves-block';
 import { RichtextButtonHeaderBlock } from '@/components/content-blocks/richtext-button-header';
 import { RunwayMonthGridBlock } from '@/components/content-blocks/runway-month-grid-block';
@@ -49,22 +52,31 @@ import { TeamGridBlock } from '@/components/content-blocks/team-grid';
 import { TestimonialCarouselBlock } from '@/components/content-blocks/testimonial-carousel';
 import { TestimonialBlock } from '@/components/content-blocks/testimonial-entry';
 import { TextBlock } from '@/components/content-blocks/text';
+import { ThreeColumnTextBlock } from '@/components/content-blocks/three-column-text';
 import { TimelineBlock } from '@/components/content-blocks/timeline';
 import { TransparencyCountriesBlock } from '@/components/content-blocks/transparency-countries-block';
 import { TransparencySummaryBlock } from '@/components/content-blocks/transparency-summary-block';
 import { TwoColumnBlock } from '@/components/content-blocks/two-column';
 import { TwoColumnTextBlock } from '@/components/content-blocks/two-column-text';
+import { UniversityGridBlock } from '@/components/content-blocks/university-grid';
 import { VideoCarouselBlock } from '@/components/content-blocks/video-carousel';
 import { VideoTextBlock } from '@/components/content-blocks/video-text';
+import { VolunteerOpportunityGridBlock } from '@/components/content-blocks/volunteer-opportunity-grid';
 import { NewsletterSignup } from '@/components/newsletter/newsletter-signup';
+import { TableBlock } from '@/components/storyblok/journal/rich-text/table';
 import type { Page, TwoColumn } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
+import { storyblokEditable } from '@storyblok/react';
 import { Fragment, type ReactNode } from 'react';
 
 // The hand-written bloks join the generated union the next time the Storyblok types are regenerated
 export type PageBlock =
-	Page['content'][number] | CountryEligibilityBlok | JournalArticleListBlok | JournalArticleTypeFilterBlok;
+	| Page['content'][number]
+	| CountryEligibilityBlok
+	| CountryReadinessBlok
+	| JournalArticleListBlok
+	| JournalArticleTypeFilterBlok;
 type NestedPageBlock = TwoColumn['leftColumn'][number];
 
 type PageContentTypeProps = {
@@ -92,14 +104,20 @@ const renderPageBlock = (
 	switch (block.component) {
 		case 'africaMap':
 			return <AfricaMapBlock blok={block} lang={lang} currency={currency} />;
+		case 'galleryBlock':
+			return <GalleryBlock blok={block} lang={lang} />;
 		case 'campaignGrid':
 			return <CampaignGridBlock blok={block} lang={lang} currency={currency} />;
 		case 'circleGrid':
 			return <CircleGridBlock blok={block} lang={lang} currency={currency} />;
+		case 'projectGrid':
+			return <ProjectGridBlock blok={block} lang={lang} />;
 		case 'countryEligibility':
 			return <CountryEligibilityBlock blok={block} lang={lang} currency={currency} />;
 		case 'countryOffice':
 			return <CountryOfficeBlock blok={block} lang={lang} />;
+		case 'countryReadiness':
+			return <CountryReadinessBlock blok={block} lang={lang} currency={currency} />;
 		case 'ctaBanner':
 			return <CtaBannerBlock blok={block} lang={lang} currency={currency} />;
 		case 'donationCalculator':
@@ -174,6 +192,17 @@ const renderPageBlock = (
 			return <RichtextButtonHeaderBlock blok={block} lang={lang} currency={currency} />;
 		case 'spacer':
 			return <SpacerBlock blok={block} />;
+		case 'table':
+			if (!block.table?.tbody?.length) {
+				return null;
+			}
+
+			return (
+				<BlockWrapper {...blockMargins(block)} {...storyblokEditable(block)}>
+					{/* The wide layout breaks out of the article's narrow text column; on pages it would shrink the table */}
+					<TableBlock {...block} layout="" />
+				</BlockWrapper>
+			);
 		case 'tabNavigation':
 			return <TabNavigationBlock blok={block} lang={lang} currency={currency} storyUuid={storyUuid} />;
 		case 'taskCards':
@@ -186,6 +215,8 @@ const renderPageBlock = (
 			return <TestimonialCarouselBlock blok={block} />;
 		case 'text':
 			return <TextBlock blok={block} />;
+		case 'threeColumnText':
+			return <ThreeColumnTextBlock blok={block} />;
 		case 'timeline':
 			return <TimelineBlock blok={block} lang={lang} currency={currency} />;
 		case 'transparencyCountries':
@@ -212,10 +243,14 @@ const renderPageBlock = (
 		}
 		case 'twoColumnText':
 			return <TwoColumnTextBlock blok={block} />;
+		case 'universityGrid':
+			return <UniversityGridBlock blok={block} lang={lang} currency={currency} searchParams={searchParams} />;
 		case 'videoCarousel':
 			return <VideoCarouselBlock blok={block} />;
 		case 'videoText':
 			return <VideoTextBlock blok={block} />;
+		case 'volunteerOpportunityGrid':
+			return <VolunteerOpportunityGridBlock blok={block} lang={lang} currency={currency} />;
 		case 'selectionFunnel':
 			return <SelectionFunnelBlock blok={block} lang={lang} currency={currency} />;
 		case 'runwayMonthGrid':

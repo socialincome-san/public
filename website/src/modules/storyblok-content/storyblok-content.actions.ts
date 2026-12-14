@@ -4,9 +4,12 @@ import type {
 	Campaign,
 	Country,
 	Focus,
+	Gallery,
 	LocalPartner,
 	Person,
 	Program,
+	University,
+	VolunteerOpportunity,
 } from '@/generated/storyblok/types/109655/storyblok-components';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { buildPreviewCacheKey, setPreviewCache } from '@/lib/storyblok/preview/preview-cache';
@@ -22,16 +25,22 @@ import {
 	getCountryByIsoCode,
 	getFocusBySlug,
 	getFocuses,
+	getGalleriesByUuids,
 	getLocalPartners,
 	getPagelessFolderName,
+	getPathsWithoutFooterDonationForm,
 	getPerson,
 	getPersonsByCountryOffice,
 	getPersonsByUuids,
 	getPrimaryRoleLabels,
 	getProgramBySlug,
 	getPrograms,
+	getProjectLabels,
 	getStoryTitle,
 	getStoryWithFallback,
+	getUniversities,
+	getVolunteerOpportunities,
+	getVolunteerOpportunity,
 } from './storyblok-content.cache';
 import {
 	storyblokLanguageSchema,
@@ -39,6 +48,7 @@ import {
 	storyblokSlugInputSchema,
 	storyblokStoryInputSchema,
 	storyblokStringListInputSchema,
+	storyblokUuidListInputSchema,
 } from './storyblok-content.schemas';
 import type { StoryTitleData } from './storyblok-content.types';
 
@@ -64,6 +74,12 @@ export const getPagelessFolderNameAction = async (input: unknown): Promise<Resul
 	return parsed.success
 		? getPagelessFolderName(parsed.data.storyPath, parsed.data.language)
 		: resultFail('Invalid Storyblok folder request');
+};
+
+export const getPathsWithoutFooterDonationFormAction = async (input: unknown): Promise<Result<string[]>> => {
+	const parsed = storyblokLanguageSchema.safeParse(input);
+
+	return parsed.success ? getPathsWithoutFooterDonationForm(parsed.data) : resultFail('Invalid Storyblok language');
 };
 
 export const getProgramsAction = async (input: unknown): Promise<Result<ISbStoryData<Program>[]>> => {
@@ -142,6 +158,14 @@ export const getPersonsByUuidsAction = async (input: unknown): Promise<Result<IS
 		: resultFail('Invalid Storyblok persons request');
 };
 
+export const getGalleriesByUuidsAction = async (input: unknown): Promise<Result<ISbStoryData<Gallery>[]>> => {
+	const parsed = storyblokUuidListInputSchema.safeParse(input);
+
+	return parsed.success
+		? getGalleriesByUuids(parsed.data.language, parsed.data.values)
+		: resultFail('Invalid Storyblok galleries request');
+};
+
 export const getPersonsByCountryOfficeAction = async (input: unknown): Promise<Result<ISbStoryData<Person>[]>> => {
 	const parsed = storyblokStringListInputSchema.safeParse(input);
 
@@ -156,6 +180,28 @@ export const getAllPersonsAction = async (input: unknown): Promise<Result<ISbSto
 	return parsed.success ? getAllPersons(parsed.data) : resultFail('Invalid Storyblok language');
 };
 
+export const getUniversitiesAction = async (input: unknown): Promise<Result<ISbStoryData<University>[]>> => {
+	const parsed = storyblokLanguageSchema.safeParse(input);
+
+	return parsed.success ? getUniversities(parsed.data) : resultFail('Invalid Storyblok language');
+};
+
+export const getVolunteerOpportunitiesAction = async (
+	input: unknown,
+): Promise<Result<ISbStoryData<VolunteerOpportunity>[]>> => {
+	const parsed = storyblokLanguageSchema.safeParse(input);
+
+	return parsed.success ? getVolunteerOpportunities(parsed.data) : resultFail('Invalid Storyblok language');
+};
+
+export const getVolunteerOpportunityAction = async (input: unknown): Promise<Result<ISbStoryData<VolunteerOpportunity>>> => {
+	const parsed = storyblokSlugInputSchema.safeParse(input);
+
+	return parsed.success
+		? getVolunteerOpportunity(parsed.data.slug, parsed.data.language)
+		: resultFail('Invalid Storyblok slug');
+};
+
 export const getPrimaryRoleLabelsAction = async (input: unknown): Promise<Result<Record<string, string>>> => {
 	const parsed = storyblokLanguageSchema.safeParse(input);
 
@@ -166,6 +212,12 @@ export const getCircleLabelsAction = async (input: unknown): Promise<Result<Reco
 	const parsed = storyblokLanguageSchema.safeParse(input);
 
 	return parsed.success ? getCircleLabels(parsed.data) : resultFail('Invalid Storyblok language');
+};
+
+export const getProjectLabelsAction = async (input: unknown): Promise<Result<Record<string, string>>> => {
+	const parsed = storyblokLanguageSchema.safeParse(input);
+
+	return parsed.success ? getProjectLabels(parsed.data) : resultFail('Invalid Storyblok language');
 };
 
 export const updateStoryblokPreviewAction = async (input: unknown): Promise<Result<void>> => {

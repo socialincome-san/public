@@ -17,6 +17,11 @@ export const storyblokStringListInputSchema = z.object({
 	values: z.array(z.string()),
 });
 
+export const storyblokUuidListInputSchema = z.object({
+	language: storyblokLanguageSchema,
+	values: z.array(z.guid()),
+});
+
 export const storyblokPreviewUpdateSchema = z.object({
 	story: z.object({}).passthrough(),
 	previewToken: z.string().min(1),

@@ -821,6 +821,18 @@ export const recipientWithPaymentInformationSelect = {
 	},
 } satisfies Prisma.RecipientSelect;
 
+const buildPhoneSearchFilters = (search: string, canSearchPrivateFields = true): Prisma.RecipientWhereInput[] => {
+	const phoneSearch = canSearchPrivateFields && /^[+\d\s().-]+$/.test(search) ? search.replace(/\D/g, '') : '';
+	if (!phoneSearch) {
+		return [];
+	}
+
+	return [
+		{ contact: { is: { phone: { is: { number: { contains: phoneSearch } } } } } },
+		{ paymentInformation: { is: { phone: { is: { number: { contains: phoneSearch } } } } } },
+	];
+};
+
 const buildRecipientTableWhere = (
 	programIds: string[],
 	localPartnerId: string | undefined,
@@ -837,7 +849,6 @@ const buildRecipientTableWhere = (
 		return baseWhere;
 	}
 
-	const phoneSearch = canSearchPrivateFields && /^[+\d\s().-]+$/.test(search) ? search.replace(/\D/g, '') : '';
 	const nameFilters: Prisma.RecipientWhereInput[] = canSearchPrivateFields
 		? [
 				{ contact: { is: { firstName: { contains: search, mode: 'insensitive' } } } },
@@ -847,12 +858,7 @@ const buildRecipientTableWhere = (
 	const paymentCodeFilters: Prisma.RecipientWhereInput[] = canSearchPrivateFields
 		? [{ paymentInformation: { is: { code: { contains: search, mode: 'insensitive' } } } }]
 		: [];
-	const phoneFilters: Prisma.RecipientWhereInput[] = phoneSearch
-		? [
-				{ contact: { is: { phone: { is: { number: { contains: phoneSearch } } } } } },
-				{ paymentInformation: { is: { phone: { is: { number: { contains: phoneSearch } } } } } },
-			]
-		: [];
+	const phoneFilters = buildPhoneSearchFilters(search, canSearchPrivateFields);
 
 	return {
 		AND: [
@@ -896,6 +902,7 @@ const buildLocalPartnerRecipientTableWhere = (
 					{ contact: { is: { lastName: { contains: search, mode: 'insensitive' } } } },
 					{ paymentInformation: { is: { code: { contains: search, mode: 'insensitive' } } } },
 					{ program: { is: { name: { contains: search, mode: 'insensitive' } } } },
+					...buildPhoneSearchFilters(search),
 				],
 			},
 		],
@@ -927,7 +934,7 @@ const buildUpcomingOnboardingWhere = (
 					{ contact: { is: { lastName: { contains: search, mode: 'insensitive' } } } },
 					{ program: { is: { name: { contains: search, mode: 'insensitive' } } } },
 					{ localPartner: { is: { name: { contains: search, mode: 'insensitive' } } } },
-					{ contact: { is: { phone: { is: { number: { contains: search, mode: 'insensitive' } } } } } },
+					...buildPhoneSearchFilters(search),
 				],
 			},
 		],

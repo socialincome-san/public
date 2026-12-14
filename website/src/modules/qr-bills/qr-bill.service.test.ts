@@ -240,6 +240,7 @@ describe('QR bill service', () => {
 		mockGetOrCreateReferenceIdByEmail.mockResolvedValue({
 			success: false,
 			error: 'An account already exists for this email. Please sign in.',
+			status: 409,
 		});
 
 		const result = await createWizardQrBill({
@@ -256,6 +257,7 @@ describe('QR bill service', () => {
 		expect(result).toEqual({
 			success: false,
 			error: 'An account already exists for this email. Please sign in.',
+			status: 409,
 		});
 		expect(mockGetOrCreateContributorByReferenceId).not.toHaveBeenCalled();
 	});

@@ -114,6 +114,19 @@
 		"assessment": "NGO-Prüfung geleitet von <leadLink>{lead}</leadLink>",
 		"assessment-with-reviewer": "NGO-Prüfung geleitet von <leadLink>{lead}</leadLink>, gegengeprüft von <reviewerLink>{reviewer}</reviewerLink>"
 	},
+	"universities-page": {
+		"empty": "Noch keine Hochschulen mit Freiwilligen.",
+		"no-results": "Keine Hochschulen entsprechen den gewählten Filtern.",
+		"loading": "Hochschulen werden geladen…",
+		"load-error": "Die Hochschulen konnten nicht geladen werden.",
+		"search-label": "Hochschulen suchen",
+		"search-placeholder": "Suchen",
+		"search-placeholder-count": "{count, plural, one {# Hochschule} other {# Hochschulen}} durchsuchen",
+		"university-count": "{count, plural, one {# Hochschule} other {# Hochschulen}}",
+		"all-countries": "Alle Länder ({count})",
+		"sort-name": "Name A–Z",
+		"sort-volunteers": "Meiste Freiwillige"
+	},
 	"downloads": {
 		"all-years": "Alle Jahre ({count})",
 		"all-documents": "Alle Dokumente ({count})",
@@ -500,6 +513,7 @@
 	"circles": {
 		"title": "Kreise",
 		"empty": "Noch keine Kreise.",
+		"projects-empty": "Noch keine Projekte.",
 		"active-count": "{count, plural, one {# Mitglied} other {# Mitglieder}}",
 		"interested-count": "{count} Follower",
 		"legend-active": "Kreismitglieder",
@@ -575,7 +589,24 @@
 	},
 	"people-pill": {
 		"volunteer-since": "Freiwillig seit {date}",
-		"circle-more": "{circle} und {count, plural, one {# weiterer Kreis} other {# weitere Kreise}}"
+		"circle-more": "{circle} und {count, plural, one {# weiterer Kreis} other {# weitere Kreise}}",
+		"project-more": "{project} und {count, plural, one {# weiteres Projekt} other {# weitere Projekte}}"
+	},
+	"volunteering": {
+		"eyebrow": "Freiwilligeneinsatz",
+		"empty": "Zurzeit sind keine Einsätze offen.",
+		"hours": "{hours} Stunden pro Woche",
+		"open": "Offen für Bewerbungen",
+		"open-until": "Offen bis {date}",
+		"opens-on": "Offen ab {date}",
+		"closed": "Dieser Einsatz ist nicht mehr offen",
+		"facts-title": "Auf einen Blick",
+		"circle": "Kreis",
+		"hours-label": "Stunden pro Woche",
+		"onboarding": "Einführung durch",
+		"contacts-title": "Mit wem du arbeitest",
+		"direct-colleague": "Engste Zusammenarbeit",
+		"contact-person": "Kontaktperson"
 	},
 	"selection-funnel": {
 		"previous": "Vorheriger Schritt",
@@ -585,5 +616,13 @@
 		"pool": "Pool für die Verlosung",
 		"candidates": "Kandidat:innen",
 		"recipients": "Empfänger:innen"
+	},
+	"photo-gallery": {
+		"close": "Schließen",
+		"previous": "Vorheriges Foto",
+		"next": "Nächstes Foto",
+		"open": "Foto {index} von {total} öffnen: {alt}",
+		"open-without-alt": "Foto {index} von {total} öffnen",
+		"photo": "Foto {index} von {total}"
 	}
 }

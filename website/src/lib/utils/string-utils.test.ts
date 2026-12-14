@@ -8,6 +8,7 @@ import {
 	formatUtcDate,
 	humanize,
 	humanizeIdentifier,
+	parseCommaSeparatedList,
 	slugify,
 	titleCase,
 } from './string-utils';
@@ -39,6 +40,19 @@ describe('string-utils', () => {
 			test(`"${input}"`, () => {
 				expect(chicagoTitleCase(input)).toBe(expected);
 			});
+		});
+	});
+
+	describe('parseCommaSeparatedList', () => {
+		test('trims entries and drops empty and repeated ones', () => {
+			expect(parseCommaSeparatedList(' a@example.org, ,b@example.org,a@example.org ')).toEqual([
+				'a@example.org',
+				'b@example.org',
+			]);
+		});
+
+		test('returns an empty list for a missing setting', () => {
+			expect(parseCommaSeparatedList(undefined)).toEqual([]);
 		});
 	});
 

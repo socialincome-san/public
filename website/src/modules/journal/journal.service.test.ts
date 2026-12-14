@@ -1,9 +1,9 @@
 import { defaultLanguage } from '@/lib/i18n/utils';
 
-const mockGetOverviewAuthors = jest.fn();
 const mockGetOverviewArticleTypes = jest.fn();
 const mockGetPrimaryRoleLabels = jest.fn();
 const mockGetCircleLabels = jest.fn();
+const mockGetProjectLabels = jest.fn();
 const mockGetWorkStyleLabels = jest.fn();
 const mockGetTag = jest.fn();
 const mockGetArticleType = jest.fn();
@@ -11,6 +11,7 @@ const mockGetArticlesByTag = jest.fn();
 const mockGetArticlesByArticleType = jest.fn();
 const mockGetLatestArticlesByTag = jest.fn();
 const mockGetLatestArticlesByArticleType = jest.fn();
+const mockGetLatestArticlesByAuthor = jest.fn();
 const mockGetArticlesByAuthor = jest.fn();
 const mockGetOverviewArticles = jest.fn();
 const mockGetArticleCountByTagForDefaultLang = jest.fn();
@@ -29,10 +30,10 @@ const mockGetPullRequestContributions = jest.fn();
 const mockGetPersonDocuments = jest.fn();
 
 jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({
-	getOverviewAuthors: mockGetOverviewAuthors,
 	getOverviewArticleTypes: mockGetOverviewArticleTypes,
 	getPrimaryRoleLabels: mockGetPrimaryRoleLabels,
 	getCircleLabels: mockGetCircleLabels,
+	getProjectLabels: mockGetProjectLabels,
 	getWorkStyleLabels: mockGetWorkStyleLabels,
 	getTag: mockGetTag,
 	getArticleType: mockGetArticleType,
@@ -40,6 +41,7 @@ jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({
 	getArticlesByArticleType: mockGetArticlesByArticleType,
 	getLatestArticlesByTag: mockGetLatestArticlesByTag,
 	getLatestArticlesByArticleType: mockGetLatestArticlesByArticleType,
+	getLatestArticlesByAuthor: mockGetLatestArticlesByAuthor,
 	getArticlesByAuthor: mockGetArticlesByAuthor,
 	getOverviewArticles: mockGetOverviewArticles,
 	getArticleCountByTagForDefaultLang: mockGetArticleCountByTagForDefaultLang,
@@ -67,6 +69,7 @@ jest.mock('@/modules/github/github.cache', () => ({
 import {
 	getJournalArticlePageData,
 	getJournalArticlesByArticleType,
+	getJournalArticlesByAuthor,
 	getJournalArticlesByTag,
 	getJournalAuthorArticleCounts,
 	getJournalOverviewPageData,
@@ -115,15 +118,16 @@ const article = {
 
 beforeEach(() => {
 	jest.clearAllMocks();
-	mockGetOverviewAuthors.mockResolvedValue({ success: true, data: [author] });
 	mockGetOverviewArticleTypes.mockResolvedValue({ success: true, data: [articleType] });
 	mockGetPrimaryRoleLabels.mockResolvedValue({ success: true, data: { editor: 'Editor' } });
 	mockGetCircleLabels.mockResolvedValue({ success: true, data: { 'tech-circle': 'tech-circle' } });
+	mockGetProjectLabels.mockResolvedValue({ success: true, data: { legal: 'Legal' } });
 	mockGetWorkStyleLabels.mockResolvedValue({ success: true, data: { 'Ad Hoc': 'Spontan' } });
 	mockGetArticlesByTag.mockResolvedValue({ success: true, data: [article] });
 	mockGetArticlesByArticleType.mockResolvedValue({ success: true, data: [article] });
 	mockGetLatestArticlesByTag.mockResolvedValue({ success: true, data: [article] });
 	mockGetLatestArticlesByArticleType.mockResolvedValue({ success: true, data: [article] });
+	mockGetLatestArticlesByAuthor.mockResolvedValue({ success: true, data: [article] });
 	mockGetArticlesByAuthor.mockResolvedValue({ success: true, data: [article] });
 	mockGetOverviewArticles.mockResolvedValue({ success: true, data: [article] });
 	mockGetArticleCountByTagForDefaultLang.mockResolvedValue({ success: true, data: 2 });
@@ -213,7 +217,7 @@ describe('getJournalOverviewPageData', () => {
 
 	test('returns a stable error when loading throws', async () => {
 		const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
-		mockGetOverviewAuthors.mockRejectedValue(new Error('provider details'));
+		mockGetOverviewArticleTypes.mockRejectedValue(new Error('provider details'));
 
 		await expect(getJournalOverviewPageData({ lang: 'de', currency: 'CHF', labels })).resolves.toEqual({
 			success: false,
@@ -292,6 +296,22 @@ describe('getJournalPersonPageData', () => {
 		expect(result.success && result.data.otherPersons.map((person) => person.uuid)).toEqual(['same-circle', 'other-circle']);
 	});
 
+	test('counts the active and former volunteers linked to a university', async () => {
+		mockGetAllPersons.mockResolvedValue({
+			success: true,
+			data: [
+				volunteer('author-1', [], { universities: ['eth', 'hsg'] }),
+				volunteer('former', [], { volunteerStatus: 'inactive', universities: ['eth'] }),
+				volunteer('guest-author', [], { volunteerStatus: '', universities: ['eth'] }),
+				volunteer('none', []),
+			],
+		});
+
+		const result = await getJournalPersonPageData({ lang: 'en', currency: 'CHF', slug: 'ada' });
+
+		expect(result.success && result.data.universityVolunteerCounts).toEqual({ eth: 2, hsg: 1 });
+	});
+
 	test('resolves articles, option labels and pagination', async () => {
 		const result = await getJournalPersonPageData({
 			lang: 'de',
@@ -308,6 +328,7 @@ describe('getJournalPersonPageData', () => {
 			articles: [article],
 			roleLabels: { editor: 'Editor' },
 			circleLabels: { 'tech-circle': 'tech-circle' },
+			projectLabels: { legal: 'Legal' },
 			workStyleLabels: { 'Ad Hoc': 'Spontan' },
 			showMoreArticlesLink: true,
 			pathname: '/de/chf/person/ada',
@@ -425,6 +446,22 @@ describe('getJournalArticlesByArticleType', () => {
 		mockGetLatestArticlesByArticleType.mockResolvedValueOnce({ success: false, error: 'Storyblok error', status: 500 });
 
 		expect(await getJournalArticlesByArticleType('de', 'type-1')).toMatchObject({
+			success: false,
+			error: 'Could not load journal articles',
+		});
+	});
+});
+
+describe('getJournalArticlesByAuthor', () => {
+	test('loads the articles of the author', async () => {
+		expect(await getJournalArticlesByAuthor('de', 'person-1')).toEqual({ success: true, data: [article] });
+		expect(mockGetLatestArticlesByAuthor).toHaveBeenCalledWith('person-1', 'de');
+	});
+
+	test('fails when the articles cannot be loaded', async () => {
+		mockGetLatestArticlesByAuthor.mockResolvedValueOnce({ success: false, error: 'Storyblok error', status: 500 });
+
+		expect(await getJournalArticlesByAuthor('de', 'person-1')).toMatchObject({
 			success: false,
 			error: 'Could not load journal articles',
 		});

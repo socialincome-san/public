@@ -9,6 +9,7 @@ import { HeroHeader } from '@/components/storyblok/shared/hero-header';
 import { buildRecipientStatusBreakdown } from '@/components/storyblok/shared/recipient-status-breakdown';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import type { CommunityPanelData } from '@/modules/community/community.types';
+import { type CountryPageStats } from '@/modules/countries/country.types';
 import { getRecipientStatusBreakdownAction } from '@/modules/recipients/recipient.actions';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
 import { getTranslations } from 'next-intl/server';
@@ -25,21 +26,12 @@ type Props = {
 	country: CountryStory;
 	lang: WebsiteLanguage;
 	currency: WebsiteCurrency;
-	activeProgramsCount: number;
-	recipientsCount: number;
-	candidatesCount: number;
+	/** `null` when the counts could not be loaded */
+	pageStats: CountryPageStats | null;
 	community: CommunityPanelData | null;
 };
 
-export const CountryDetail = async ({
-	country,
-	lang,
-	currency,
-	activeProgramsCount,
-	recipientsCount,
-	candidatesCount,
-	community,
-}: Props) => {
+export const CountryDetail = async ({ country, lang, currency, pageStats, community }: Props) => {
 	const isoCode = getCountryIsoCode(country.content);
 	const countryTitle = getCountryTitle(country.content);
 	const localPartners = getCountryLocalPartners(country.content);
@@ -55,7 +47,7 @@ export const CountryDetail = async ({
 		getRecipientStatusBreakdownAction({ countryIsoCode: isoCode }),
 	]);
 	const statusBreakdown = buildRecipientStatusBreakdown(statusBreakdownResult, t);
-	const recipientsTotal = statusBreakdown.recipientsCount ?? recipientsCount;
+	const recipientsTotal = statusBreakdown.recipientsCount ?? pageStats?.recipientsCount;
 
 	return (
 		<>
@@ -65,23 +57,40 @@ export const CountryDetail = async ({
 				showDonationsFormMobile={false}
 				titleIcon={isoCode === '-' ? undefined : `/assets/flags/${isoCode.toLowerCase()}.svg`}
 				titleIconAlt={isoCode === '-' ? undefined : `${isoCode} flag`}
+				// A count that failed to load is left out: a zero would read as a country without programs or people
 				stats={[
-					{
-						value: activeProgramsCount,
-						label:
-							activeProgramsCount === 1
-								? t('countries-page.active-program-singular')
-								: t('countries-page.active-program-plural'),
-					},
-					{
-						value: recipientsTotal,
-						label: recipientsTotal === 1 ? t('countries-page.recipient-singular') : t('countries-page.recipient-plural'),
-						breakdown: statusBreakdown.breakdown,
-					},
-					{
-						value: candidatesCount,
-						label: candidatesCount === 1 ? t('countries-page.candidate-singular') : t('countries-page.candidate-plural'),
-					},
+					...(pageStats
+						? [
+								{
+									value: pageStats.activeProgramsCount,
+									label:
+										pageStats.activeProgramsCount === 1
+											? t('countries-page.active-program-singular')
+											: t('countries-page.active-program-plural'),
+								},
+							]
+						: []),
+					...(recipientsTotal !== undefined
+						? [
+								{
+									value: recipientsTotal,
+									label:
+										recipientsTotal === 1 ? t('countries-page.recipient-singular') : t('countries-page.recipient-plural'),
+									breakdown: statusBreakdown.breakdown,
+								},
+							]
+						: []),
+					...(pageStats
+						? [
+								{
+									value: pageStats.candidatesCount,
+									label:
+										pageStats.candidatesCount === 1
+											? t('countries-page.candidate-singular')
+											: t('countries-page.candidate-plural'),
+								},
+							]
+						: []),
 				]}
 			/>
 

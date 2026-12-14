@@ -6,10 +6,12 @@ import type { ComponentProps } from 'react';
 
 type Props = {
 	label: string;
-} & Pick<ComponentProps<typeof Button>, 'variant' | 'size' | 'fullWidth'>;
+} & Pick<ComponentProps<typeof CreateProgramModal>, 'initialCountryCode'> &
+	Pick<ComponentProps<typeof Button>, 'variant' | 'size' | 'fullWidth'>;
 
-export const CreateProgramButton = ({ label, variant, size, fullWidth }: Props) => (
+export const CreateProgramButton = ({ label, initialCountryCode, variant, size, fullWidth }: Props) => (
 	<CreateProgramModal
+		initialCountryCode={initialCountryCode}
 		trigger={({ open }) => (
 			<Button type="button" variant={variant} size={size} fullWidth={fullWidth} onClick={open}>
 				{label}

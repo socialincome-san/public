@@ -1,6 +1,7 @@
 {
 	"modal": {
 		"title": "Faire un don",
+		"title-for-name": "Faire un don, {name}",
 		"campaign-for": "Pour {title}",
 		"currency": "Devise"
 	},
@@ -35,6 +36,8 @@
 		"per-year": "{amount} par an",
 		"helps-more": "nous aident encore plus",
 		"double-impact-badge": "Doublez l'impact",
+		"payback-extra": "Ajouter 20 %",
+		"payback-extra-badge": "20 % d'impact en plus",
 		"back": "Retour",
 		"choose-payment": "Choisir le mode de paiement",
 		"impact-short": "<b>{directCount}</b> {directCount, plural, one {direct} other {directs}} · <b>{indirectCount}</b> {indirectCount, plural, one {indirect} other {indirects}}",
@@ -58,7 +61,20 @@
 		"noBackAfterGenerateHint": "Après la génération du code QR, tu ne pourras plus modifier le montant, le mode de paiement ni les coordonnées dans ce parcours.",
 		"generateCta": "Générer le code QR",
 		"generating": "Génération…",
-		"generateError": "Impossible de générer la facture QR. Réessaie."
+		"generateError": "Impossible de générer la facture QR. Réessaie.",
+		"existingAccount": {
+			"title": "Bon retour !",
+			"description": "Un compte existe déjà pour <strong>{email}</strong>. Connecte-toi pour donner avec ce compte : nous t'envoyons un lien de connexion et te ramenons ensuite directement ici.",
+			"sendLink": "Envoyer le lien de connexion",
+			"sending": "Envoi…",
+			"useOtherEmail": "Utiliser un autre e-mail",
+			"sentTitle": "Consulte ta boîte mail",
+			"sentDescription": "Nous avons envoyé un lien de connexion à <strong>{email}</strong>. Ouvre-le pour revenir directement sur cette page.",
+			"sentHint": "Rien reçu ? Vérifie ton dossier spam.",
+			"sendError": "Impossible d'envoyer le lien de connexion. Réessaie.",
+			"otherAccountTitle": "Cet e-mail appartient à un autre compte",
+			"otherAccountDescription": "Tu es connecté·e avec un autre compte que <strong>{email}</strong>. Utilise l'e-mail de ton compte pour donner."
+		}
 	},
 	"stepQrBill": {
 		"title": "Paiement QR",

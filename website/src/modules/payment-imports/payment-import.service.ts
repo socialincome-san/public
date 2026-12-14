@@ -12,7 +12,10 @@ import {
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { sendSlackAlert } from '@/lib/utils/slack-alert';
 import { getFallbackCampaign } from '@/modules/campaigns/campaign.service';
-import { upsertFromBankTransfer } from '@/modules/contributions/contribution.service';
+import {
+	getContributionCampaignIdByTransactionId,
+	upsertFromBankTransfer,
+} from '@/modules/contributions/contribution.service';
 import type { BankTransferUpsertInput, PaymentEventRecord } from '@/modules/contributions/contribution.types';
 import { findContributorsByPaymentReferenceIds } from '@/modules/contributors/contributor.service';
 import { convertAmount } from '@/modules/currency-display/currency-display.service';
@@ -20,6 +23,7 @@ import { getLatestRates } from '@/modules/exchange-rates/exchange-rate.service';
 import type { ExchangeRates } from '@/modules/exchange-rates/exchange-rate.types';
 import { parseQrBillReference } from '@/modules/qr-bills/qr-bill-reference.service';
 import type { QrBillReferenceParts } from '@/modules/qr-bills/qr-bill.types';
+import { getBankStandingOrderCampaignId } from '@/modules/subscriptions/subscription.service';
 import { DOMParser, XMLSerializer, type Element, type Node as XmlNode } from '@xmldom/xmldom';
 import { DateTime } from 'luxon';
 import { paymentImportBucketSchema } from './payment-import.schemas';
@@ -315,6 +319,10 @@ const createOrUpdateContributions = async (bankContributions: BankContribution[]
 				continue;
 			}
 
+			const campaignId = contributionReferenceId
+				? await resolveCampaignId(contributionReferenceId, contributor.id)
+				: undefined;
+
 			const paymentEvent: BankTransferUpsertInput = {
 				type: PaymentEventType.bank_transfer,
 				transactionId:
@@ -330,7 +338,7 @@ const createOrUpdateContributions = async (bankContributions: BankContribution[]
 					currency: contribution.currency,
 					feesChf: 0,
 					status: ContributionStatus.succeeded,
-					campaignId: fallbackCampaignResult.data.id,
+					campaignId: campaignId ?? fallbackCampaignResult.data.id,
 					contributorId: contributor.id,
 				},
 			};
@@ -373,6 +381,26 @@ const createOrUpdateContributions = async (bankContributions: BankContribution[]
 
 		return resultFail('Error creating contributions from payment file');
 	}
+};
+
+// Keeps the campaign the donor picked in the donation wizard: the contribution booked under this reference covers
+// the first payment and a reused one-time bill, the standing order the monthly payments.
+// A failed lookup falls back instead of failing the file: a failed file is imported again and books its other
+// payments twice.
+const resolveCampaignId = async (contributionReferenceId: string, contributorId: string): Promise<string | undefined> => {
+	const contributionResult = await getContributionCampaignIdByTransactionId(contributionReferenceId, contributorId);
+	if (contributionResult.success && contributionResult.data) {
+		return contributionResult.data;
+	}
+
+	const standingOrderResult = await getBankStandingOrderCampaignId(contributionReferenceId, contributorId);
+	if (!contributionResult.success || !standingOrderResult.success) {
+		console.error('Could not resolve the campaign of an imported payment, using the fallback campaign', {
+			contributionReferenceId,
+		});
+	}
+
+	return standingOrderResult.success ? standingOrderResult.data : undefined;
 };
 
 const resolveImportExchangeRates = async (

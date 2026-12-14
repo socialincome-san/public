@@ -53,6 +53,24 @@
 	--color-cream: hsl(var(--cream));
 	--color-gold: hsl(var(--gold));
 	--color-sand: hsl(var(--sand));
+	--color-sdg-1: var(--sdg-1);
+	--color-sdg-2: var(--sdg-2);
+	--color-sdg-3: var(--sdg-3);
+	--color-sdg-4: var(--sdg-4);
+	--color-sdg-5: var(--sdg-5);
+	--color-sdg-6: var(--sdg-6);
+	--color-sdg-7: var(--sdg-7);
+	--color-sdg-8: var(--sdg-8);
+	--color-sdg-9: var(--sdg-9);
+	--color-sdg-10: var(--sdg-10);
+	--color-sdg-11: var(--sdg-11);
+	--color-sdg-12: var(--sdg-12);
+	--color-sdg-13: var(--sdg-13);
+	--color-sdg-14: var(--sdg-14);
+	--color-sdg-15: var(--sdg-15);
+	--color-sdg-16: var(--sdg-16);
+	--color-sdg-17: var(--sdg-17);
+	--color-sdg-ink: hsl(var(--sdg-ink));
 
 	--text-2xs: 0.625rem;
 	--text-2xs--line-height: 0.875rem;
@@ -66,6 +84,8 @@
 	--shadow-overlay: 0 24px 80px 0 rgb(31 65 101 / 0.12);
 	--shadow-dock: 0 -3px 14px 0 rgb(0 0 0 / 0.05);
 	--shadow-backstage: 0 0 28px 0 rgb(0 0 0 / 0.25);
+	--shadow-photo: var(--photo-shadow);
+	--shadow-photo-badge: var(--photo-badge-shadow);
 	--drop-shadow-card: 0 4px 20px rgb(0 0 0 / 0.09);
 	--drop-shadow-on-media: 0 2px 4px rgb(0 0 0 / 0.8);
 
@@ -74,6 +94,8 @@
 	--radius-sm: calc(var(--radius) - 4px);
 	--radius-5xl: 3.5rem;
 	--radius-control: 0.25rem;
+	--radius-photo: var(--photo-radius);
+	--radius-tile: var(--tile-radius);
 
 	--spacing-content: 1400px;
 	--spacing-site-width: var(--site-width);
@@ -82,6 +104,7 @@
 	--breakpoint-2xl: 87.5rem;
 
 	--ease-glide: cubic-bezier(0.32, 0.72, 0, 1);
+	--ease-settle: var(--settle-ease);
 	/* The curve the dot of AnimatedCircleIcon orbits with */
 	--ease-orbit: cubic-bezier(0.6, 0, 0.3, 1);
 

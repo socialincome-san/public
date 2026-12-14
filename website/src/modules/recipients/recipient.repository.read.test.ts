@@ -12,7 +12,12 @@ jest.mock('@/lib/database/prisma', () => ({
 	},
 }));
 
-import { findRecipientTableSource, findSurveyRecipients } from './recipient.repository.read';
+import {
+	findLocalPartnerRecipientTableSource,
+	findRecipientTableSource,
+	findSurveyRecipients,
+	findUpcomingOnboardingRecipientTableSource,
+} from './recipient.repository.read';
 
 const expectedWhere = (search: string, phoneSearch?: string): Prisma.RecipientWhereInput => ({
 	AND: [
@@ -94,5 +99,56 @@ describe('recipient table phone search', () => {
 		await findSurveyRecipients(['program-1'], new Date('2025-06-15T12:00:00.000Z'));
 
 		expect(mockFindMany.mock.calls[0]?.[0].where).toHaveProperty('interruptedAt', null);
+	});
+
+	test('normalizes formatted phone numbers in local partner recipient search', async () => {
+		await findLocalPartnerRecipientTableSource({
+			localPartnerId: 'partner-1',
+			query: { page: 1, pageSize: 10, search: '+232 798 184 28' },
+			paginate: true,
+		});
+
+		expect(mockFindMany.mock.calls[0]?.[0].where).toEqual({
+			AND: [
+				{ localPartnerId: 'partner-1', programId: { not: null } },
+				{
+					OR: [
+						{ id: { contains: '+232 798 184 28', mode: 'insensitive' } },
+						{ contact: { is: { firstName: { contains: '+232 798 184 28', mode: 'insensitive' } } } },
+						{ contact: { is: { lastName: { contains: '+232 798 184 28', mode: 'insensitive' } } } },
+						{ paymentInformation: { is: { code: { contains: '+232 798 184 28', mode: 'insensitive' } } } },
+						{ program: { is: { name: { contains: '+232 798 184 28', mode: 'insensitive' } } } },
+						{ contact: { is: { phone: { is: { number: { contains: '23279818428' } } } } } },
+						{ paymentInformation: { is: { phone: { is: { number: { contains: '23279818428' } } } } } },
+					],
+				},
+			],
+		});
+	});
+
+	test('normalizes formatted phone numbers in upcoming onboarding search', async () => {
+		const startOfToday = new Date('2026-01-01T00:00:00.000Z');
+		await findUpcomingOnboardingRecipientTableSource({
+			programIds: ['program-1'],
+			query: { page: 1, pageSize: 10, search: '232 798 184 28' },
+			startOfToday,
+		});
+
+		expect(mockFindMany.mock.calls[0]?.[0].where).toEqual({
+			AND: [
+				{ programId: { in: ['program-1'] }, startDate: { not: null, gte: startOfToday } },
+				{
+					OR: [
+						{ id: { contains: '232 798 184 28', mode: 'insensitive' } },
+						{ contact: { is: { firstName: { contains: '232 798 184 28', mode: 'insensitive' } } } },
+						{ contact: { is: { lastName: { contains: '232 798 184 28', mode: 'insensitive' } } } },
+						{ program: { is: { name: { contains: '232 798 184 28', mode: 'insensitive' } } } },
+						{ localPartner: { is: { name: { contains: '232 798 184 28', mode: 'insensitive' } } } },
+						{ contact: { is: { phone: { is: { number: { contains: '23279818428' } } } } } },
+						{ paymentInformation: { is: { phone: { is: { number: { contains: '23279818428' } } } } } },
+					],
+				},
+			],
+		});
 	});
 });

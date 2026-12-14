@@ -115,7 +115,8 @@ export const ProgramGridView = async ({ programs, statsByPortalSlug, allPrograms
 	const t = await getTranslations('website-common');
 	const button = blok.button?.[0];
 	const buttonHref = button?.link ? resolveStoryblokLink(button.link, lang, currency) : null;
-	const buttonLabel = t('programs-page.view-all', { count: allProgramsCount });
+	const buttonLabel =
+		allProgramsCount > 0 ? t('programs-page.view-all', { count: allProgramsCount }) : t('programs-page.view-all-programs');
 
 	return (
 		<>
