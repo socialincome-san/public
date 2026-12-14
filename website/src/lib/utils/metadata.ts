@@ -159,6 +159,7 @@ export type WebsitePageMetadata = {
 	article?: { publishedTime?: string; modifiedTime?: string; authors: string[]; section: string; tags: string[] };
 	authors?: Metadata['authors'];
 	keywords?: Metadata['keywords'];
+	robots?: Metadata['robots'];
 };
 
 /**

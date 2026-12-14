@@ -19,6 +19,8 @@ const named = [
 	{ name: 'shadow-overlay', value: 'Flyouts' },
 	{ name: 'shadow-dock', value: 'Bars pinned to the bottom' },
 	{ name: 'shadow-backstage', value: 'Page slid aside over a Backstage panel' },
+	{ name: 'shadow-photo', value: 'Loose photos' },
+	{ name: 'shadow-photo-badge', value: 'Small badges on photos' },
 ];
 
 const dropShadows = [

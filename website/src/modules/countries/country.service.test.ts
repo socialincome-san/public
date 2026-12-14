@@ -164,7 +164,16 @@ describe('country service', () => {
 		expect(mockCountCandidatesForLocalPartnerCountry).toHaveBeenCalledWith('SL');
 	});
 
-	test('keeps the other country page stats when the candidate count fails', async () => {
+	test('counts a country without a record as having no programs', async () => {
+		mockFindPublicCountryStats.mockResolvedValue([]);
+		mockCountCandidatesForLocalPartnerCountry.mockResolvedValue({ success: true, data: 0 });
+
+		const data = expectSuccess(await getCountryPageStats('SL'));
+
+		expect(data).toEqual({ activeProgramsCount: 0, recipientsCount: 0, candidatesCount: 0 });
+	});
+
+	test('fails the country page stats when a count fails, instead of reporting zero', async () => {
 		mockFindPublicCountryStats.mockResolvedValue([
 			{ ...createCountry('country-sl', 'SL'), programs: [{ _count: { recipients: 4 } }], _count: { programs: 1 } },
 		]);
@@ -173,9 +182,12 @@ describe('country service', () => {
 			error: 'Could not count candidates',
 		});
 
-		const data = expectSuccess(await getCountryPageStats('SL'));
+		expect(await getCountryPageStats('SL')).toEqual({ success: false, error: 'Could not count candidates' });
 
-		expect(data).toEqual({ activeProgramsCount: 1, recipientsCount: 4, candidatesCount: 0 });
+		mockFindPublicCountryStats.mockRejectedValue(new Error('connection lost'));
+		mockCountCandidatesForLocalPartnerCountry.mockResolvedValue({ success: true, data: 3 });
+
+		expect(await getCountryPageStats('SL')).toMatchObject({ success: false });
 	});
 });
 

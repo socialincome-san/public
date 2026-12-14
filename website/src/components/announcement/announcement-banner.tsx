@@ -13,6 +13,8 @@ import { dismissAnnouncement, isAnnouncementDismissed, subscribeToAnnouncementDi
 
 type Props = {
 	announcement: Announcement;
+	// Those that can take its place, which it leaves room for
+	alternatives?: Announcement[];
 	labels: { region: string; dismiss: string };
 };
 
@@ -64,10 +66,17 @@ const useIsHydrating = () =>
 const linkTarget = ({ newTab }: { newTab: boolean }) =>
 	newTab ? { target: '_blank', rel: 'noopener noreferrer' } : undefined;
 
+// Without links: for a bar that only takes up room
+const renderPlainText = (segments: Announcement['text']) =>
+	segments.map((segment, index) =>
+		segment.bold ? <strong key={index}>{segment.text}</strong> : <span key={index}>{segment.text}</span>,
+	);
+
 // Not in a Suspense boundary of its own, as other readers of the pathname are: React adds the content of a boundary
-// to the page after the rest, and an announcement that arrives late pushes the whole page down.
-export const AnnouncementBanner = ({ announcement, labels }: Props) => {
-	const { id, style, text, action, endsAt, dismissible } = announcement;
+// to the page after the rest, and an announcement that arrives late pushes the whole page down. `SiteAnnouncement`
+// puts it in one only where the country of the visitor decides which announcement it is.
+export const AnnouncementBanner = ({ announcement, alternatives = [], labels }: Props) => {
+	const { id, style, text, mobileText, action, hideActionOnMobile, endsAt, dismissible } = announcement;
 	// URL structure: /[lang]/[currency]/[page]
 	const isExcludedPage = EXCLUDED_PATH_SEGMENTS.has(usePathname().split('/')[3] ?? '');
 	// The server does not know what the visitor closed, so it renders the announcement
@@ -88,6 +97,26 @@ export const AnnouncementBanner = ({ announcement, labels }: Props) => {
 	const track = (event: 'announcement_click' | 'announcement_dismiss', target: string) =>
 		trackEvent(event, { banner_id: id, banner_style: style, link_target: target });
 
+	const renderText = (segments: Announcement['text']) =>
+		segments.map((segment, index) => {
+			const content = segment.bold ? <strong>{segment.text}</strong> : segment.text;
+			const { link } = segment;
+
+			return link ? (
+				<NextLink
+					// The segments of a message never change order
+					key={index}
+					href={link.href}
+					{...linkTarget(link)}
+					onClick={() => track('announcement_click', link.href)}
+				>
+					{content}
+				</NextLink>
+			) : (
+				<span key={index}>{content}</span>
+			);
+		});
+
 	return (
 		// Hidden by the script of `SiteAnnouncement` until React knows what the visitor closed. Only until then: the
 		// script judged the announcement the page was loaded with, and its mark on <html> stays when another one follows.
@@ -95,6 +124,29 @@ export const AnnouncementBanner = ({ announcement, labels }: Props) => {
 			<AnnouncementBar
 				label={labels.region}
 				variant={style}
+				alternatives={
+					alternatives.length > 0
+						? alternatives.map((alternative, index) => (
+								// Only what gives the bar its height: the text, a button of the same size and the close button
+								<AnnouncementBar
+									key={index}
+									label={labels.region}
+									action={
+										alternative.action ? (
+											<Button variant="outline" size="sm">
+												{alternative.action.label}
+											</Button>
+										) : undefined
+									}
+									actionOnMobile={alternative.hideActionOnMobile ? 'hidden' : 'shown'}
+									dismiss={alternative.dismissible ? { label: labels.dismiss, onClick: () => undefined } : undefined}
+									mobileMessage={alternative.mobileText ? renderPlainText(alternative.mobileText) : undefined}
+								>
+									{renderPlainText(alternative.text)}
+								</AnnouncementBar>
+							))
+						: undefined
+				}
 				action={
 					action?.type === 'donate' ? (
 						<OpenDonationWizardButton
@@ -111,6 +163,8 @@ export const AnnouncementBanner = ({ announcement, labels }: Props) => {
 						</Button>
 					) : undefined
 				}
+				actionOnMobile={hideActionOnMobile ? 'hidden' : 'shown'}
+				mobileMessage={mobileText ? renderText(mobileText) : undefined}
 				dismiss={
 					dismissible
 						? {
@@ -123,24 +177,7 @@ export const AnnouncementBanner = ({ announcement, labels }: Props) => {
 						: undefined
 				}
 			>
-				{text.map((segment, index) => {
-					const content = segment.bold ? <strong>{segment.text}</strong> : segment.text;
-					const { link } = segment;
-
-					return link ? (
-						<NextLink
-							// The segments of a message never change order
-							key={index}
-							href={link.href}
-							{...linkTarget(link)}
-							onClick={() => track('announcement_click', link.href)}
-						>
-							{content}
-						</NextLink>
-					) : (
-						<span key={index}>{content}</span>
-					);
-				})}
+				{renderText(text)}
 			</AnnouncementBar>
 		</div>
 	);
