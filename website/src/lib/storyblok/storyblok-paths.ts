@@ -86,6 +86,8 @@ export const getCampaignStoryPath = (campaignSlug: string) => `${STORYBLOK_CAMPA
 const STORYBLOK_CIRCLES_FOLDER = `${STORYBLOK_PAGES_FOLDER}/circle`;
 
 export const WEBSITE_CIRCLE_PATH_SEGMENT = 'circle';
+// Where the project grid sits on the circles overview
+export const WEBSITE_PROJECTS_ANCHOR = 'projects';
 
 export const getCirclesOverviewStoryPath = () => `${STORYBLOK_CIRCLES_FOLDER}/${WEBSITE_CIRCLE_PATH_SEGMENT}`;
 

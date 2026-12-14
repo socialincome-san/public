@@ -39,6 +39,7 @@ type Props = Pick<
 	| 'showMoreArticlesLink'
 	| 'roleLabels'
 	| 'circleLabels'
+	| 'projectLabels'
 	| 'workStyleLabels'
 	| 'universityVolunteerCounts'
 > & {
@@ -72,6 +73,7 @@ export const PersonProfile = ({
 	showMoreArticlesLink,
 	roleLabels,
 	circleLabels,
+	projectLabels,
 	workStyleLabels,
 	universityVolunteerCounts,
 	todayMs,
@@ -106,6 +108,7 @@ export const PersonProfile = ({
 				activePeopleCount={activePeopleCount}
 				roleLabels={roleLabels}
 				circleLabels={circleLabels}
+				projectLabels={projectLabels}
 				workStyleLabels={workStyleLabels}
 				lang={lang}
 				currency={currency}
