@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import NextLink from 'next/link';
+import { type ReactNode } from 'react';
 import { cn } from '../../../cn';
 import { Avatar, AvatarFallback, AvatarImage } from '../../data-display/avatar/avatar';
 import { getInitials } from '../../data-display/avatar/get-initials';
@@ -13,6 +14,8 @@ type PersonNavNeighbor = {
 	shortName: string;
 	href: string;
 	imageSrc?: string | null;
+	// Shown instead of the portrait, for items that are no people, e.g. an SdgBadge of size `md`
+	visual?: ReactNode;
 };
 
 type PersonNavProps = {
@@ -44,10 +47,12 @@ const Neighbor = ({ neighbor, direction }: { neighbor: PersonNavNeighbor; direct
 				<Arrow className="size-4" />
 			</span>
 			<span aria-hidden="true" className="text-foreground shrink-0 scheme-light">
-				<Avatar size="lg">
-					{neighbor.imageSrc ? <AvatarImage src={neighbor.imageSrc} alt="" /> : null}
-					<AvatarFallback>{getInitials(neighbor.name)}</AvatarFallback>
-				</Avatar>
+				{neighbor.visual ?? (
+					<Avatar size="lg">
+						{neighbor.imageSrc ? <AvatarImage src={neighbor.imageSrc} alt="" /> : null}
+						<AvatarFallback>{getInitials(neighbor.name)}</AvatarFallback>
+					</Avatar>
+				)}
 			</span>
 			<span className="flex min-w-0 flex-col">
 				<span className="text-primary-foreground/70 text-xs">{neighbor.label}</span>
@@ -60,7 +65,7 @@ const Neighbor = ({ neighbor, direction }: { neighbor: PersonNavNeighbor; direct
 	);
 };
 
-/** Steps through a list of people from a dark surface: the previous one, all of them, the next one. */
+/** Steps through a list of people, or of other items with a visual of their own, from a dark surface: the previous one, all of them, the next one. */
 export const PersonNav = ({ label, previous, next, all }: PersonNavProps) => (
 	<nav
 		aria-label={label}

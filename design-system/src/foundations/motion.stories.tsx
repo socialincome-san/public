@@ -127,6 +127,10 @@ const MotionOverview = () => (
 				<Code>ease-orbit</Code> (<Code>cubic-bezier(0.6, 0, 0.3, 1)</Code>) for slow, looping decorative motion: the orbit of{' '}
 				<Code>AnimatedCircleIcon</Code> and the drifting discs of <Code>PersonCircles</Code>.
 			</p>
+			<p className="text-muted-foreground text-sm">
+				<Code>ease-settle</Code> (<Code>cubic-bezier(0.2, 0.8, 0.2, 1)</Code>) for objects that move fast and land softly:
+				the photos of <Code>PhotoGallery</Code>.
+			</p>
 		</FoundationSection>
 
 		<FoundationSection title="Accordion">

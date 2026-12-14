@@ -1,0 +1,171 @@
+{
+	"label": "SDG {goal}: {title}",
+	"short": "SDG {goal}",
+	"opens-in-new-tab": "(opens in a new tab)",
+	"nav": {
+		"label": "Sustainable Development Goals",
+		"previous": "Previous",
+		"next": "Next",
+		"all": "All goals"
+	},
+	"stats": {
+		"goals": "of 17 goals",
+		"focuses": "{count, plural, one {focus area} other {focus areas}}",
+		"focuses-description": "The people and causes our programs are built around, such as widows, mothers in need or survivors of gender-based violence",
+		"programs": "{count, plural, one {program} other {programs}}",
+		"recipients": "{count, plural, one {recipient} other {recipients}}"
+	},
+	"overview": {
+		"title": "Sustainable Development Goals",
+		"meta-description": "The 17 Sustainable Development Goals of the United Nations, and which of them our focus areas and programs contribute to.",
+		"eyebrow": "The 2030 Agenda",
+		"description": "In 2015, every member state of the United Nations agreed on 17 goals for 2030. Here is where our work contributes.",
+		"action": "See all goals",
+		"un-link": "The goals at the United Nations",
+		"lead-label": "Many goals at once",
+		"lead": "Poverty has many sides, and so does an income.",
+		"lead-rest": "People spend it on what they need most: food, school fees, medicine, seeds or a small business. That is why each of our focus areas is linked to several goals at once.",
+		"goals-title": "All 17 goals",
+		"card-meta": "{focuses, plural, one {# focus area} other {# focus areas}}{programs, plural, =0 {} one { · # program} other { · # programs}}",
+		"card-meta-none": "Not linked to a focus area yet",
+		"goal-inactive": "{label}, not linked to our focus areas yet"
+	},
+	"detail": {
+		"eyebrow": "Sustainable Development Goal {goal}",
+		"recipients-description": "Everyone enrolled in these programs, past and present",
+		"action-programs": "See the programs",
+		"action-focuses": "See the focus areas",
+		"action-all-focuses": "Explore our focus areas",
+		"un-link": "Goal {goal} at the United Nations",
+		"lead-label": "Why it matters",
+		"focuses-title": "Focus areas linked to this goal",
+		"focuses-empty": "None of our focus areas is linked to this goal yet.",
+		"programs-title": "Programs in these focus areas",
+		"programs-empty": "No program runs in these focus areas yet.",
+		"target-title": "Target {target}",
+		"target-quote": "“{target}”",
+		"target-source": "One of the targets of Goal {goal}, as worded by the <link>United Nations</link>.",
+		"all-goals-title": "All 17 goals"
+	},
+	"goals": {
+		"1": {
+			"title": "No Poverty",
+			"statement": "End poverty in all its forms everywhere",
+			"target": "Implement nationally appropriate social protection systems and measures for all, including floors, and by 2030 achieve substantial coverage of the poor and the vulnerable",
+			"why": "Poverty is a lack of money, so we start with money.",
+			"why-rest": "Recipients get an income every month, paid straight to their mobile phone, with no conditions attached."
+		},
+		"2": {
+			"title": "Zero Hunger",
+			"statement": "End hunger, achieve food security and improved nutrition and promote sustainable agriculture",
+			"target": "By 2030, end hunger and ensure access by all people, in particular the poor and people in vulnerable situations, including infants, to safe, nutritious and sufficient food all year round",
+			"why": "When money is short, meals are the first thing people cut.",
+			"why-rest": "A steady income lets families eat enough all year round, also in the lean months before the harvest, and lets farmers buy seeds and tools."
+		},
+		"3": {
+			"title": "Good Health and Well-being",
+			"statement": "Ensure healthy lives and promote well-being for all at all ages",
+			"target": "Achieve universal health coverage, including financial risk protection, access to quality essential health-care services and access to safe, effective, quality and affordable essential medicines and vaccines for all",
+			"why": "Illness costs twice: the treatment, and the days without work.",
+			"why-rest": "With a monthly income, people can see a doctor or buy medicine when they need it, not only when they can no longer wait."
+		},
+		"4": {
+			"title": "Quality Education",
+			"statement": "Ensure inclusive and equitable quality education and promote lifelong learning opportunities for all",
+			"target": "By 2030, substantially increase the number of youth and adults who have relevant skills, including technical and vocational skills, for employment, decent jobs and entrepreneurship",
+			"why": "School fees, uniforms and books are due long before learning pays off.",
+			"why-rest": "A steady income keeps children in school and lets adults learn a trade, without having to choose between learning and eating."
+		},
+		"5": {
+			"title": "Gender Equality",
+			"statement": "Achieve gender equality and empower all women and girls",
+			"target": "Undertake reforms to give women equal rights to economic resources, as well as access to ownership and control over land and other forms of property, financial services, inheritance and natural resources, in accordance with national laws",
+			"why": "Money of her own gives a woman a say.",
+			"why-rest": "An income in her own name, paid to her own phone, strengthens her position at home and makes it easier to leave a situation she would otherwise have to endure."
+		},
+		"6": {
+			"title": "Clean Water and Sanitation",
+			"statement": "Ensure availability and sustainable management of water and sanitation for all",
+			"target": "By 2030, achieve universal and equitable access to safe and affordable drinking water for all",
+			"why": "Safe water costs money, often most for those who have least.",
+			"why-rest": "A regular income helps households pay for clean drinking water and a decent toilet."
+		},
+		"7": {
+			"title": "Affordable and Clean Energy",
+			"statement": "Ensure access to affordable, reliable, sustainable and modern energy for all",
+			"target": "By 2030, ensure universal access to affordable, reliable and modern energy services",
+			"why": "Light after dark, a charged phone, a stove that does not smoke.",
+			"why-rest": "Small purchases such as a solar lamp make a big difference, and with a steady income people can afford them."
+		},
+		"8": {
+			"title": "Decent Work and Economic Growth",
+			"statement": "Promote sustained, inclusive and sustainable economic growth, full and productive employment and decent work for all",
+			"target": "Promote development-oriented policies that support productive activities, decent job creation, entrepreneurship, creativity and innovation, and encourage the formalization and growth of micro-, small- and medium-sized enterprises, including through access to financial services",
+			"why": "Money that arrives every month is money people can plan with.",
+			"why-rest": "Recipients use it to start or grow a small business and to buy stock or tools, and they no longer have to take any work at any price."
+		},
+		"9": {
+			"title": "Industry, Innovation and Infrastructure",
+			"statement": "Build resilient infrastructure, promote inclusive and sustainable industrialization and foster innovation",
+			"target": "Increase the access of small-scale industrial and other enterprises, in particular in developing countries, to financial services, including affordable credit, and their integration into value chains and markets",
+			"why": "Small businesses rarely get a loan.",
+			"why-rest": "A monthly income gives them capital without debt: enough to buy a tool, rent a stall or reach a new market."
+		},
+		"10": {
+			"title": "Reduced Inequalities",
+			"statement": "Reduce inequality within and among countries",
+			"target": "By 2030, empower and promote the social, economic and political inclusion of all, irrespective of age, sex, disability, race, ethnicity, origin, religion or economic or other status",
+			"why": "In a program, every recipient gets the same amount, whoever they are.",
+			"why-rest": "Our focus areas reach people who are often left out, such as people with disabilities or epilepsy, survivors of polio or Ebola, and widows."
+		},
+		"11": {
+			"title": "Sustainable Cities and Communities",
+			"statement": "Make cities and human settlements inclusive, safe, resilient and sustainable",
+			"target": "By 2030, significantly reduce the number of deaths and the number of people affected and substantially decrease the direct economic losses relative to global gross domestic product caused by disasters, including water-related disasters, with a focus on protecting the poor and people in vulnerable situations",
+			"why": "Money spent locally stays local.",
+			"why-rest": "Recipients buy at the market and the shop next door, so an income for some becomes business for many, and savings help households recover after a flood or a fire."
+		},
+		"12": {
+			"title": "Responsible Consumption and Production",
+			"statement": "Ensure sustainable consumption and production patterns",
+			"target": "By 2030, halve per capita global food waste at the retail and consumer levels and reduce food losses along production and supply chains, including post-harvest losses",
+			"why": "A harvest that rots before it is sold is income lost.",
+			"why-rest": "With steady money, farmers and traders can store and process their harvest instead of selling all of it at once and below its price."
+		},
+		"13": {
+			"title": "Climate Action",
+			"statement": "Take urgent action to combat climate change and its impacts",
+			"target": "Strengthen resilience and adaptive capacity to climate-related hazards and natural disasters in all countries",
+			"why": "Those who did least to cause climate change are hit first.",
+			"why-rest": "A monthly income helps people prepare for floods and droughts, and recover faster when they come."
+		},
+		"14": {
+			"title": "Life Below Water",
+			"statement": "Conserve and sustainably use the oceans, seas and marine resources for sustainable development",
+			"target": "Provide access for small-scale artisanal fishers to marine resources and markets",
+			"why": "Along the coast, many families live from fishing.",
+			"why-rest": "A steady income lets fishers repair boats and nets, and eases the pressure to catch more than the sea can give."
+		},
+		"15": {
+			"title": "Life on Land",
+			"statement": "Protect, restore and promote sustainable use of terrestrial ecosystems, sustainably manage forests, combat desertification, and halt and reverse land degradation and halt biodiversity loss",
+			"target": "By 2030, combat desertification, restore degraded land and soil, including land affected by desertification, drought and floods, and strive to achieve a land degradation-neutral world",
+			"why": "When there is no money, the forest pays.",
+			"why-rest": "Charcoal and timber are often the last source of cash. A steady income makes it easier to leave the trees standing."
+		},
+		"16": {
+			"title": "Peace, Justice and Strong Institutions",
+			"statement": "Promote peaceful and inclusive societies for sustainable development, provide access to justice for all and build effective, accountable and inclusive institutions at all levels",
+			"target": "Significantly reduce all forms of violence and related death rates everywhere",
+			"why": "Violence thrives where people depend on others.",
+			"why-rest": "Money of their own helps survivors of violence rebuild their lives, and payments straight to people’s phones leave little room for corruption."
+		},
+		"17": {
+			"title": "Partnerships for the Goals",
+			"statement": "Strengthen the means of implementation and revitalize the Global Partnership for Sustainable Development",
+			"target": "Mobilize additional financial resources for developing countries from multiple sources",
+			"why": "One percent of a salary, passed on directly.",
+			"why-rest": "Social Income connects people who give with people who receive, and works with local partners in each country. This is what a partnership for the goals can look like."
+		}
+	}
+}
