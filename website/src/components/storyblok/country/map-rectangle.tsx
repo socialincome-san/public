@@ -16,7 +16,7 @@ export const MapRectangle = ({ isoCode, countryName }: MapRectangleProps) => {
 				<MapImage
 					src={mainMapUrl}
 					alt={`Map of ${countryName}`}
-					sizes="(max-width: 1024px) calc(100vw - 3rem), 274px"
+					sizes="(max-width: 1024px) calc(100vw - 3rem), (max-width: 1279px) 50vw, 25vw"
 					shape="rectangle"
 				/>
 			</div>
@@ -24,7 +24,7 @@ export const MapRectangle = ({ isoCode, countryName }: MapRectangleProps) => {
 				<MapImage
 					src={insetMapUrl}
 					alt={`Map showing where ${countryName} is located on the continent`}
-					sizes="(max-width: 1024px) 30vw, 80px"
+					sizes="(max-width: 1024px) 30vw, (max-width: 1279px) 14vw, 7vw"
 					shape="circle"
 				/>
 			</div>
