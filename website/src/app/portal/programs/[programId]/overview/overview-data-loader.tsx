@@ -3,12 +3,12 @@ import { getProgramDashboardStats, isReadyForFirstPayoutInterval } from '@/modul
 import { getProgramSlugById } from '@/modules/programs/program.service';
 import { ExternalLink } from 'lucide-react';
 import Link from 'next/link';
-import { FinanceStatPanels } from './components/finance-stat-panels';
+import { FinanceStatPanels } from '../components/finance-stat-panels';
+import { SectionTitle } from '../components/section-title';
+import { StatsSection } from '../components/stats-section';
 import { FirstIntervalFundingSection } from './components/first-interval-funding-section';
 import { OperationalStatPanels } from './components/operational-stat-panels';
 import { ProgramSetupSection } from './components/program-setup-section';
-import { SectionTitle } from './components/section-title';
-import { StatsSection } from './components/stats-section';
 
 type Props = {
 	params: Promise<{ programId: string }>;

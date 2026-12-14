@@ -4,7 +4,7 @@ import { StatHeadline } from '@socialincome/design-system/data-display/stat-head
 import { StatPanel } from '@socialincome/design-system/data-display/stat-panel/stat-panel';
 import { StatProgress } from '@socialincome/design-system/data-display/stat-progress/stat-progress';
 import { Stat } from '@socialincome/design-system/data-display/stat/stat';
-import { formatStatNumber } from './stat-formatters';
+import { formatStatNumber } from '../../components/stat-formatters';
 
 type OperationalStatPanelsProps = {
 	programId: string;

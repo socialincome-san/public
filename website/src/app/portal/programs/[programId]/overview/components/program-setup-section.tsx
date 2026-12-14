@@ -1,5 +1,5 @@
+import { SectionTitle } from '../../components/section-title';
 import { ProgramSetupSuccess } from './program-setup-success';
-import { SectionTitle } from './section-title';
 
 type ProgramSetupSectionProps = {
 	programId: string;
