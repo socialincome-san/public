@@ -548,6 +548,7 @@ We receive in-kind donations from
 [Codemagic](https://codemagic.io/start/),
 [Cloudflare](https://www.cloudflare.com),
 [Linktree](https://linktr.ee),
+[Flakiness.io](https://flakiness.io),
 [Twilio](https://twilio.org),
 [Algolia](https://www.algolia.com),
 [JetBrains](https://www.jetbrains.com),
