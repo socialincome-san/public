@@ -1,6 +1,7 @@
 import { CountryCode, Currency, NetworkTechnology, SanctionRegime } from '@/generated/prisma/enums';
 import { tableQueryFilterSchema, tableQuerySchema } from '@/lib/table-query-schema';
 import { z } from 'zod';
+import { AVERAGE_MONTHLY_INCOME_MAX, AVERAGE_MONTHLY_INCOME_MIN, AVERAGE_MONTHLY_INCOME_STEP } from './country.types';
 
 const sourceLinkSchema = z.object({
 	text: z.string().trim().min(1),
@@ -14,9 +15,9 @@ export const countryCreateInputSchema = z.object({
 	defaultPayoutAmount: z.coerce.number().positive('Default payout amount must be greater than 0.'),
 	averageMonthlyIncome: z.coerce
 		.number()
-		.min(1000, 'Average monthly income must be at least 1000.')
-		.max(15000, 'Average monthly income must be at most 15000.')
-		.multipleOf(100, 'Average monthly income must be a multiple of 100.')
+		.min(AVERAGE_MONTHLY_INCOME_MIN, `Average monthly income must be at least ${AVERAGE_MONTHLY_INCOME_MIN}.`)
+		.max(AVERAGE_MONTHLY_INCOME_MAX, `Average monthly income must be at most ${AVERAGE_MONTHLY_INCOME_MAX}.`)
+		.multipleOf(AVERAGE_MONTHLY_INCOME_STEP, `Average monthly income must be a multiple of ${AVERAGE_MONTHLY_INCOME_STEP}.`)
 		.nullable()
 		.optional()
 		.default(null),

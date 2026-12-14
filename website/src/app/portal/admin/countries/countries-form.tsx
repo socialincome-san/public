@@ -12,7 +12,13 @@ import {
 	getCountryAction,
 	updateCountryAction,
 } from '@/modules/countries/country.actions';
-import { type CountryPayload, NETWORK_TECH_LABELS } from '@/modules/countries/country.types';
+import {
+	AVERAGE_MONTHLY_INCOME_MAX,
+	AVERAGE_MONTHLY_INCOME_MIN,
+	AVERAGE_MONTHLY_INCOME_STEP,
+	type CountryPayload,
+	NETWORK_TECH_LABELS,
+} from '@/modules/countries/country.types';
 import { getRootMobileMoneyProviderOptionsAction } from '@/modules/mobile-money-providers/mobile-money-provider.actions';
 import { useEffect, useState, useTransition } from 'react';
 import z from 'zod';
@@ -115,8 +121,13 @@ const initialFormSchema: CountryFormSchema = {
 				},
 				averageMonthlyIncome: {
 					placeholder: '5000',
-					label: 'Average monthly income',
-					zodSchema: z.coerce.number().min(1000).max(15000).multipleOf(100).optional(),
+					label: 'Average monthly income (donation calculator start, used as CHF, EUR or USD)',
+					zodSchema: z.coerce
+						.number()
+						.min(AVERAGE_MONTHLY_INCOME_MIN)
+						.max(AVERAGE_MONTHLY_INCOME_MAX)
+						.multipleOf(AVERAGE_MONTHLY_INCOME_STEP)
+						.optional(),
 				},
 			},
 		},

@@ -1,5 +1,10 @@
 import { getIndirectBeneficiaryCount } from '@/components/program/indirect-beneficiaries';
 import type { WebsiteCurrency } from '@/lib/i18n/utils';
+import {
+	AVERAGE_MONTHLY_INCOME_MAX,
+	AVERAGE_MONTHLY_INCOME_MIN,
+	AVERAGE_MONTHLY_INCOME_STEP,
+} from '@/modules/countries/country.types';
 import { ONLINE_TRANSACTION_FEE_RATE } from '@/modules/subscriptions/subscription.types';
 
 export type PresetAmount = 25 | 50 | 100;
@@ -10,9 +15,6 @@ export type OneTimePlanChoice = 'one-time' | 'monthly-half';
 
 export const DONATION_MONTHLY_INCOME_MIN = 50;
 export const DONATION_MONTHLY_INCOME_MAX = 1000_000;
-const DONATION_DEFAULT_MONTHLY_INCOME_MIN = 1000;
-const DONATION_DEFAULT_MONTHLY_INCOME_MAX = 15_000;
-const DONATION_DEFAULT_MONTHLY_INCOME_STEP = 100;
 export const DONATION_CUSTOM_AMOUNT_MIN = 1;
 export const DONATION_CUSTOM_AMOUNT_MAX = 1000_000;
 export const CUSTOM_AMOUNT_QUICK_PICKS = [40, 60, 100];
@@ -58,12 +60,9 @@ const normalizeInitialMonthlyIncome = (monthlyIncome: number | null | undefined)
 		return 5000;
 	}
 
-	const clamped = Math.min(
-		DONATION_DEFAULT_MONTHLY_INCOME_MAX,
-		Math.max(DONATION_DEFAULT_MONTHLY_INCOME_MIN, monthlyIncome),
-	);
+	const clamped = Math.min(AVERAGE_MONTHLY_INCOME_MAX, Math.max(AVERAGE_MONTHLY_INCOME_MIN, monthlyIncome));
 
-	return Math.round(clamped / DONATION_DEFAULT_MONTHLY_INCOME_STEP) * DONATION_DEFAULT_MONTHLY_INCOME_STEP;
+	return Math.round(clamped / AVERAGE_MONTHLY_INCOME_STEP) * AVERAGE_MONTHLY_INCOME_STEP;
 };
 
 export const getInitialDonationContext = (
