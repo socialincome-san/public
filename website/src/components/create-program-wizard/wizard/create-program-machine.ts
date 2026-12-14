@@ -508,11 +508,14 @@ export const createProgramWizardMachine = setup({
 							isAuthenticated: ({ event }) => event.output.isAuthenticated,
 							error: () => undefined,
 						}),
-						// A choice the visitor made before closing the wizard stays
+						// A choice the visitor made before closing the wizard stays. Step 1 lists active countries only, so an
+						// inactive one is not chosen: the visitor could not see or change it
 						assign(({ context }) => {
 							const initialCountry = context.selectedCountryId
 								? undefined
-								: context.countries.find((row) => row.country.isoCode === context.initialCountryCode);
+								: context.countries.find(
+										(row) => row.country.isActive && row.country.isoCode === context.initialCountryCode,
+									);
 
 							return initialCountry ? selectCountry(context, initialCountry.id) : {};
 						}),

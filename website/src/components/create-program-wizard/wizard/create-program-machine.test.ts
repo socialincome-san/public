@@ -71,6 +71,7 @@ const otherCountryRow: ProgramCountryFeasibilityRow = {
 type CreateWizardActorOptions = {
 	isAuthenticated: boolean;
 	initialCountryCode?: CountryCode;
+	countries?: ProgramCountryFeasibilityRow[];
 	resolvedIsAuthenticated?: boolean;
 	onSave?: (input: SaveProgramInput) => void;
 };
@@ -78,6 +79,7 @@ type CreateWizardActorOptions = {
 const createWizardActor = ({
 	isAuthenticated,
 	initialCountryCode,
+	countries = [countryRow, otherCountryRow],
 	resolvedIsAuthenticated = isAuthenticated,
 	onSave,
 }: CreateWizardActorOptions) => {
@@ -85,7 +87,7 @@ const createWizardActor = ({
 		actors: {
 			loadCountries: fromPromise((): Promise<LoadCountriesOutput> =>
 				Promise.resolve({
-					countries: [countryRow, otherCountryRow],
+					countries,
 					focusOptions: [],
 					focusOptionsError: undefined,
 					localPartnerOptions: [{ id: 'partner-1', name: 'Partner One' }],
@@ -215,6 +217,22 @@ describe('createProgramWizardMachine', () => {
 		await waitFor(actor, (state) => state.matches('countrySelection'));
 
 		expect(actor.getSnapshot().context.selectedCountryId).toBe('country-sl');
+
+		actor.stop();
+	});
+
+	test('opens without a choice when the given country is not active', async () => {
+		const inactiveRow = { ...otherCountryRow, country: { ...otherCountryRow.country, isActive: false } };
+		const actor = createWizardActor({
+			isAuthenticated: true,
+			initialCountryCode: CountryCode.GH,
+			countries: [countryRow, inactiveRow],
+		});
+
+		actor.send({ type: 'OPEN' });
+		await waitFor(actor, (state) => state.matches('countrySelection'));
+
+		expect(actor.getSnapshot().context.selectedCountryId).toBeNull();
 
 		actor.stop();
 	});
