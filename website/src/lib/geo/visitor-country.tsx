@@ -27,8 +27,6 @@ export const VisitorCountryProvider = ({
 
 export const useIsSwissVisitor = () => useResolvedVisitorCountry(use(VisitorCountryContext))?.value === 'CH';
 
-export const useDonationInitialMonthlyIncome = () => use(use(DonationInitialMonthlyIncomeContext));
-
-// For event handlers: null until the income has streamed in, so they never wait for it.
-export const useResolvedDonationInitialMonthlyIncome = () =>
+// Null until the income has streamed in, so donation forms render in the static shell without waiting for it.
+export const useDonationInitialMonthlyIncome = () =>
 	useResolvedMonthlyIncome(use(DonationInitialMonthlyIncomeContext))?.value ?? null;

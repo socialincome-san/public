@@ -17,7 +17,9 @@ export const useDonationFormState = (
 	const currency = useWebsiteCurrency();
 	const initialMonthlyIncome = useDonationInitialMonthlyIncome();
 	const defaults = getInitialDonationContext(currency, initialMonthlyIncome);
-	const [monthlyIncome, setMonthlyIncome] = useState(initial?.monthlyIncome ?? defaults.monthlyIncome);
+	// Undefined until the donor edits it, so the country income still applies when it streams in after the first render
+	const [editedMonthlyIncome, setMonthlyIncome] = useState(initial?.monthlyIncome);
+	const monthlyIncome = editedMonthlyIncome === undefined ? defaults.monthlyIncome : editedMonthlyIncome;
 	const [selectedAmount, setSelectedAmount] = useState<DonationAmountContext['selectedAmount']>(
 		initial?.selectedAmount ?? defaults.selectedAmount,
 	);
