@@ -26,6 +26,10 @@ const DRIFTS = [
 // The brand gradient of the donate button
 const activeTone =
 	'bg-linear-135 from-[hsl(var(--gradient-button-from))] to-[hsl(var(--gradient-button-to))] text-primary-foreground';
+// Stays in the blues of the brand gradient, so a project reads as related to the circles but not as one of them.
+// Starts halfway between the two blues: the card blue alone gives light text only 3.2:1, this keeps it above 4.5:1
+const projectTone =
+	'bg-linear-135 from-[color-mix(in_oklab,hsl(var(--gradient-card-from)),hsl(var(--gradient-button-from)))] to-[hsl(var(--gradient-button-from))] text-primary-foreground';
 
 const toPercent = (units: number) => `${(units / width) * 100}%`;
 const toPosition = ({ left, top }: { left: number; top: number }): CSSProperties => ({
@@ -49,6 +53,8 @@ type PersonCirclesProps = {
 	initials: string;
 	activeCircles?: PersonCirclesItem[];
 	interestedCircles?: PersonCirclesItem[];
+	// Work outside the circles, on discs of their own after the active circles; `label` names them, e.g. "Project"
+	projects?: { items: PersonCirclesItem[]; label: string };
 	// Names the two kinds of discs below the composition, e.g. "Active member" and "Follower"
 	legend: { active: string; interested: string };
 	// Where the "+N" discs lead, and what they are called for screen readers
@@ -130,8 +136,9 @@ const DiscLabel = ({ label }: { label: string }) => {
 	);
 };
 
+// No wrapping: Chrome measures a label with a gap a pixel or two short and breaks its last word
 const LegendItem = ({ tone, label }: { tone: string; label: string }) => (
-	<li className="inline-flex items-center gap-1.5">
+	<li className="inline-flex items-center gap-1.5 whitespace-nowrap">
 		<span aria-hidden="true" className={cn('size-3 shrink-0 rounded-full', tone)} />
 		{label}
 	</li>
@@ -146,10 +153,20 @@ export const PersonCircles = ({
 	initials,
 	activeCircles = [],
 	interestedCircles = [],
+	projects,
 	legend,
 	more,
 }: PersonCirclesProps) => {
-	const activeDiscs = limitActiveDiscs(activeCircles);
+	const projectItems = projects?.items ?? [];
+	// Projects are limited first, so the "+N" disc only ever counts circles and can lead to the circles overview
+	const limitedDiscs = limitActiveDiscs([
+		...projectItems.map((project) => ({ ...project, isProject: true })),
+		...activeCircles.map((circle) => ({ ...circle, isProject: false })),
+	]);
+	const activeDiscs = {
+		shown: [...limitedDiscs.shown.filter((disc) => !disc.isProject), ...limitedDiscs.shown.filter((disc) => disc.isProject)],
+		moreCount: limitedDiscs.moreCount,
+	};
 	const interestedDiscs = limitInterestedDiscs(interestedCircles);
 	const activeCount = activeDiscs.shown.length + (activeDiscs.moreCount > 0 ? 1 : 0);
 	const activeAngles = getActiveDiscAngles(activeCount);
@@ -199,18 +216,22 @@ export const PersonCircles = ({
 				{/* All discs circle the portrait slowly and stop while the pointer or focus is on the composition */}
 				{/* A new set of discs (another person, same page component) starts a new orbit, so each label's turn
 				    back starts with the turn of the orbit and the labels stay upright */}
-				<PersonCirclesOrbit key={[...activeCircles, ...interestedCircles].map((circle) => circle.href).join(' ')}>
+				<PersonCirclesOrbit
+					key={[...activeCircles, ...projectItems, ...interestedCircles].map((circle) => circle.label).join(' ')}
+				>
 					{activeDiscs.shown.map((circle, index) => (
 						<Disc
-							key={circle.href}
+							// Projects can share a link, e.g. to the list of all projects
+							key={circle.label}
 							href={circle.href}
 							index={index}
 							angle={activeAngles[index]}
-							tone={activeTone}
+							tone={circle.isProject ? projectTone : activeTone}
 							textSize={activeText}
 							{...activeDisc}
 						>
 							<DiscLabel label={circle.label} />
+							{circle.isProject ? <span className="mt-[0.3em] text-[0.8em] font-normal">{projects?.label}</span> : null}
 						</Disc>
 					))}
 					{activeDiscs.moreCount > 0 ? (
@@ -259,7 +280,8 @@ export const PersonCircles = ({
 			{/* Only the dashed follower discs need explaining; the legend names the kinds that are shown */}
 			{interestedDiscs.shown.length > 0 ? (
 				<ul className="text-primary-foreground/75 mt-4 flex flex-wrap justify-center gap-x-4.5 gap-y-1 text-sm">
-					{activeCount > 0 ? <LegendItem tone={activeTone} label={legend.active} /> : null}
+					{/* Project discs name themselves */}
+					{activeCircles.length > 0 ? <LegendItem tone={activeTone} label={legend.active} /> : null}
 					<LegendItem tone={interestedTone} label={legend.interested} />
 				</ul>
 			) : null}

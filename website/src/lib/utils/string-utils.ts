@@ -37,6 +37,14 @@ export const parseCommaSeparatedList = (value: string | undefined): string[] => 
 	),
 ];
 
+// Lower case, without accents and with plain apostrophes, so "senegal" finds "Sénégal" and "they're" finds "they’re"
+export const normalizeSearchText = (value: string): string =>
+	value
+		.normalize('NFD')
+		.replace(/\p{Diacritic}/gu, '')
+		.replace(/[\u2018\u2019\u02BC]/g, "'")
+		.toLowerCase();
+
 export const slugify = (value: string): string => {
 	return value.toLowerCase().trim().replace(NON_ALPHANUMERIC_DASH_REGEX, '-').replace(LEADING_TRAILING_DASHES_REGEX, '');
 };

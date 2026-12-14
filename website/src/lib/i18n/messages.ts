@@ -5,6 +5,7 @@ import countries from './locales/en/countries.json';
 import createProgramWizard from './locales/en/create-program-wizard.json';
 import donationCertificate from './locales/en/donation-certificate.json';
 import donationWizard from './locales/en/donation-wizard.json';
+import emails from './locales/en/emails.json';
 import websiteCampaign from './locales/en/website-campaign.json';
 import websiteCommon from './locales/en/website-common.json';
 import websiteCommunity from './locales/en/website-community.json';
@@ -17,6 +18,7 @@ import websiteLogin from './locales/en/website-login.json';
 import websiteMe from './locales/en/website-me.json';
 import websiteNewsletter from './locales/en/website-newsletter.json';
 import websiteOpenSource from './locales/en/website-open-source.json';
+import websiteSdg from './locales/en/website-sdg.json';
 import websiteSurvey from './locales/en/website-survey.json';
 
 const englishMessages = {
@@ -26,6 +28,7 @@ const englishMessages = {
 	'create-program-wizard': createProgramWizard,
 	'donation-certificate': donationCertificate,
 	'donation-wizard': donationWizard,
+	emails,
 	'website-campaign': websiteCampaign,
 	'website-common': websiteCommon,
 	'website-community': websiteCommunity,
@@ -38,6 +41,7 @@ const englishMessages = {
 	'website-me': websiteMe,
 	'website-newsletter': websiteNewsletter,
 	'website-open-source': websiteOpenSource,
+	'website-sdg': websiteSdg,
 	'website-survey': websiteSurvey,
 };
 

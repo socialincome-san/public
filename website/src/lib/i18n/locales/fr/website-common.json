@@ -114,6 +114,19 @@
 		"assessment": "Évaluation de l’ONG menée par <leadLink>{lead}</leadLink>",
 		"assessment-with-reviewer": "Évaluation de l’ONG menée par <leadLink>{lead}</leadLink>, relue par <reviewerLink>{reviewer}</reviewerLink>"
 	},
+	"universities-page": {
+		"empty": "Pas encore d’universités avec des bénévoles.",
+		"no-results": "Aucune université ne correspond aux filtres sélectionnés.",
+		"loading": "Chargement des universités…",
+		"load-error": "Impossible de charger les universités.",
+		"search-label": "Rechercher des universités",
+		"search-placeholder": "Rechercher",
+		"search-placeholder-count": "Rechercher parmi {count, plural, one {# université} other {# universités}}",
+		"university-count": "{count, plural, one {# université} other {# universités}}",
+		"all-countries": "Tous les pays ({count})",
+		"sort-name": "Nom A–Z",
+		"sort-volunteers": "Le plus de bénévoles"
+	},
 	"downloads": {
 		"all-years": "Toutes les années ({count})",
 		"all-documents": "Tous les documents ({count})",
@@ -500,6 +513,7 @@
 	"circles": {
 		"title": "Cercles",
 		"empty": "Pas encore de cercles.",
+		"projects-empty": "Pas encore de projets.",
 		"active-count": "{count, plural, one {# Membre} other {# Membres}}",
 		"interested-count": "{count, plural, one {# Abonné} other {# Abonnés}}",
 		"legend-active": "Membres du cercle",
@@ -575,7 +589,8 @@
 	},
 	"people-pill": {
 		"volunteer-since": "Bénévole depuis {date}",
-		"circle-more": "{circle} et {count, plural, one {# autre cercle} other {# autres cercles}}"
+		"circle-more": "{circle} et {count, plural, one {# autre cercle} other {# autres cercles}}",
+		"project-more": "{project} et {count, plural, one {# autre projet} other {# autres projets}}"
 	},
 	"volunteering": {
 		"eyebrow": "Mission bénévole",

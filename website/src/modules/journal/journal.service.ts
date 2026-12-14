@@ -15,6 +15,7 @@ import {
 	getArticleTypeLabel,
 	getPersonAvatarSrc,
 	getPersonDisplayName,
+	groupVolunteersByUniversity,
 	toStringArray,
 } from '@/lib/storyblok/storyblok-utils';
 import * as community from '@/modules/community/community.cache';
@@ -277,6 +278,7 @@ export const getJournalPersonPageData = async (
 			articlesResult,
 			roleLabelsResult,
 			circleLabelsResult,
+			projectLabelsResult,
 			workStyleLabelsResult,
 			personsResult,
 			contributionsResult,
@@ -287,6 +289,7 @@ export const getJournalPersonPageData = async (
 			storyblokContent.getArticlesByAuthor(person.uuid, lang),
 			storyblokContent.getPrimaryRoleLabels(lang),
 			storyblokContent.getCircleLabels(lang),
+			storyblokContent.getProjectLabels(lang),
 			storyblokContent.getWorkStyleLabels(lang),
 			storyblokContent.getAllPersons(lang),
 			community.getPersonContributions(person.uuid, lang, currency),
@@ -315,12 +318,16 @@ export const getJournalPersonPageData = async (
 			activePeopleCount: persons.filter((other) => other.content.volunteerStatus === 'active').length,
 			roleLabels,
 			circleLabels,
+			projectLabels: projectLabelsResult.success ? projectLabelsResult.data : {},
 			workStyleLabels: workStyleLabelsResult.success ? workStyleLabelsResult.data : {},
 			contributions: contributionsResult.success ? contributionsResult.data : [],
 			assessments: assessmentsResult.success ? assessmentsResult.data : [],
 			codeContributions: codeContributionsResult?.success ? codeContributionsResult.data : { total: 0, items: [] },
 			documents: documentsResult.success ? documentsResult.data : [],
 			otherPersons: pickOtherPersons(person, persons),
+			universityVolunteerCounts: Object.fromEntries(
+				Object.entries(groupVolunteersByUniversity(persons)).map(([uuid, volunteers]) => [uuid, volunteers.length]),
+			),
 		});
 	} catch (error) {
 		console.error('Could not load journal person', { error });
@@ -417,6 +424,21 @@ export const getJournalArticlesByArticleType = async (
 		return result.success ? result : resultFail('Could not load journal articles', result.status);
 	} catch (error) {
 		console.error('Could not load journal articles by article type', { error });
+
+		return resultFail('Could not load journal articles');
+	}
+};
+
+export const getJournalArticlesByAuthor = async (
+	language: string,
+	authorUuid: string,
+): Promise<Result<ISbStoryData<JournalArticle>[]>> => {
+	try {
+		const result = await storyblokContent.getLatestArticlesByAuthor(authorUuid, language);
+
+		return result.success ? result : resultFail('Could not load journal articles', result.status);
+	} catch (error) {
+		console.error('Could not load journal articles by author', { error });
 
 		return resultFail('Could not load journal articles');
 	}

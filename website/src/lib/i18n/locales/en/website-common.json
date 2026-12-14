@@ -114,6 +114,19 @@
 		"assessment": "NGO assessment led by <leadLink>{lead}</leadLink>",
 		"assessment-with-reviewer": "NGO assessment led by <leadLink>{lead}</leadLink>, reviewed by <reviewerLink>{reviewer}</reviewerLink>"
 	},
+	"universities-page": {
+		"empty": "No universities with volunteers yet.",
+		"no-results": "No universities match the selected filters.",
+		"loading": "Loading universities…",
+		"load-error": "Could not load the universities.",
+		"search-label": "Search universities",
+		"search-placeholder": "Search",
+		"search-placeholder-count": "Search {count, plural, one {# university} other {# universities}}",
+		"university-count": "{count, plural, one {# university} other {# universities}}",
+		"all-countries": "All countries ({count})",
+		"sort-name": "Name A–Z",
+		"sort-volunteers": "Most volunteers"
+	},
 	"downloads": {
 		"all-years": "All years ({count})",
 		"all-documents": "All documents ({count})",
@@ -500,6 +513,7 @@
 	"circles": {
 		"title": "Circles",
 		"empty": "No circles yet.",
+		"projects-empty": "No projects yet.",
 		"active-count": "{count, plural, one {# Member} other {# Members}}",
 		"interested-count": "{count, plural, one {# Follower} other {# Followers}}",
 		"legend-active": "Circle Members",
@@ -575,7 +589,8 @@
 	},
 	"people-pill": {
 		"volunteer-since": "Volunteer since {date}",
-		"circle-more": "{circle} and {count, plural, one {# more circle} other {# more circles}}"
+		"circle-more": "{circle} and {count, plural, one {# more circle} other {# more circles}}",
+		"project-more": "{project} and {count, plural, one {# more project} other {# more projects}}"
 	},
 	"volunteering": {
 		"eyebrow": "Volunteer opening",

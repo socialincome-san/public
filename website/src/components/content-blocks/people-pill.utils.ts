@@ -1,6 +1,11 @@
 import type { Person } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
-import { createWebsitePersonLink, getPersonAvatarSrc, type PersonCircle } from '@/lib/storyblok/storyblok-utils';
+import {
+	createWebsitePersonLink,
+	getPersonAvatarSrc,
+	type PersonCircle,
+	type PersonProject,
+} from '@/lib/storyblok/storyblok-utils';
 import { slugify } from '@/lib/utils/string-utils';
 import type { ISbStoryData } from '@storyblok/js';
 
@@ -17,11 +22,14 @@ export const getPersonPillProps = (person: ISbStoryData<Person>, lang: WebsiteLa
 	};
 };
 
-// The circle a pill names, and in how many more the person is active
-export const pickPillCircle = (circles: PersonCircle[], pageCircleSlug?: string) => {
+// The circle a pill names, and in how many more the person is active; someone in no circle shows their project
+export const pickPillCircle = (circles: PersonCircle[], pageCircleSlug?: string, projects: PersonProject[] = []) => {
 	const activeCircles = circles.filter((circle) => circle.status === 'active');
 	// Memberships have no start date, so the first joined circle is the first one listed on the person
 	const circle = activeCircles.find(({ code }) => slugify(code) === pageCircleSlug) ?? activeCircles[0];
+	if (circle) {
+		return { kind: 'circle' as const, label: circle.label, moreCount: activeCircles.length - 1 };
+	}
 
-	return circle ? { label: circle.label, moreCount: activeCircles.length - 1 } : null;
+	return projects[0] ? { kind: 'project' as const, label: projects[0].label, moreCount: projects.length - 1 } : null;
 };

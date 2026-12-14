@@ -2,6 +2,7 @@ const mockSendSendgridEmail = jest.fn();
 const mockVerifySendgridEventWebhook = jest.fn();
 const mockIsAdmin = jest.fn();
 const mockFindContactIdByEmail = jest.fn();
+const mockFindContactEmailAndLanguage = jest.fn();
 const mockFindPaginatedSentEmails = jest.fn();
 const mockFindSentEmailByIdempotencyKey = jest.fn();
 const mockCreateSentEmail = jest.fn();
@@ -9,6 +10,11 @@ const mockUpdateSentEmailIfRetryable = jest.fn();
 const mockUpdateSentEmail = jest.fn();
 const mockUpdateSentEmailStatusIfIn = jest.fn();
 const mockRenderNotification = jest.fn();
+const mockSendSlackAlert = jest.fn();
+
+jest.mock('@/lib/utils/slack-alert', () => ({
+	sendSlackAlert: mockSendSlackAlert,
+}));
 
 jest.mock('@/integrations/sendgrid/sendgrid-mail.integration', () => ({
 	sendSendgridEmail: mockSendSendgridEmail,
@@ -28,6 +34,7 @@ jest.mock('@/modules/users/user.service', () => ({
 
 jest.mock('./mail.repository', () => ({
 	findContactIdByEmail: mockFindContactIdByEmail,
+	findContactEmailAndLanguage: mockFindContactEmailAndLanguage,
 	findPaginatedSentEmails: mockFindPaginatedSentEmails,
 	findSentEmailByIdempotencyKey: mockFindSentEmailByIdempotencyKey,
 	createSentEmail: mockCreateSentEmail,
@@ -65,7 +72,7 @@ describe('mail service', () => {
 		mockUpdateSentEmailIfRetryable.mockResolvedValue({ count: 0 });
 		mockUpdateSentEmail.mockResolvedValue({ id: 'email-1' });
 		mockUpdateSentEmailStatusIfIn.mockResolvedValue({ count: 1 });
-		mockRenderNotification.mockReturnValue({ success: true, data: { subject: 'Subject', text: 'Body' } });
+		mockRenderNotification.mockResolvedValue({ success: true, data: { subject: 'Subject', text: 'Body' } });
 	});
 
 	afterEach(() => {
@@ -131,6 +138,8 @@ describe('mail service', () => {
 				fromEmail: 'sender@example.com',
 				subject: 'Subject',
 				body: 'Body',
+				bodyHtml: null,
+				language: 'en',
 				contactId: 'contact-1',
 				type: 'campaign-edited',
 				status: 'queued',
@@ -142,6 +151,7 @@ describe('mail service', () => {
 				from: 'sender@example.com',
 				subject: 'Subject',
 				text: 'Body',
+				html: undefined,
 				template: undefined,
 				categories: ['internal', 'campaign-edited'],
 				customArgs: { sent_email_id: 'email-1' },
@@ -191,6 +201,8 @@ describe('mail service', () => {
 				fromEmail: 'sender@example.com',
 				subject: 'Subject',
 				body: 'Body',
+				bodyHtml: null,
+				language: 'en',
 			});
 			expect(mockUpdateSentEmailStatusIfIn).toHaveBeenCalledWith(
 				'email-7',
@@ -200,13 +212,13 @@ describe('mail service', () => {
 		});
 
 		test('returns the render error without sending', async () => {
-			mockRenderNotification.mockReturnValue({ success: false, error: 'Missing monthly summary SendGrid template' });
+			mockRenderNotification.mockResolvedValue({ success: false, error: 'Missing monthly summary SendGrid template' });
 
 			await expect(sendNotification(input)).resolves.toEqual({
 				success: false,
 				error: 'Missing monthly summary SendGrid template',
 			});
-			expect(mockRenderNotification).toHaveBeenCalledWith(input, 'send');
+			expect(mockRenderNotification).toHaveBeenCalledWith(input, 'en', 'send');
 			expect(mockCreateSentEmail).not.toHaveBeenCalled();
 		});
 
@@ -250,6 +262,115 @@ describe('mail service', () => {
 				'email-1',
 				expect.objectContaining({ status: 'failed', errorMessage: 'Could not send email' }),
 			);
+		});
+
+		describe('to one person', () => {
+			const welcome = { type: 'newsletter-welcome-1', data: { firstName: 'Lea' } } as const;
+
+			beforeEach(() => {
+				process.env.SENDGRID_WELCOME_GROUP_ID = '45640';
+				mockRenderNotification.mockResolvedValue({
+					success: true,
+					data: { subject: 'Bienvenue Lea', text: 'Bonjour Lea', html: '<html lang="fr"></html>' },
+				});
+			});
+
+			test('sends marketing emails from their own sender through their unsubscribe group', async () => {
+				await sendNotification({ ...welcome, to: { email: 'new@example.com', language: 'en' } });
+
+				expect(mockCreateSentEmail).toHaveBeenCalledWith(expect.objectContaining({ fromEmail: 'aurelie@socialincome.org' }));
+				expect(mockSendSendgridEmail).toHaveBeenCalledWith(
+					expect.objectContaining({
+						from: 'aurelie@socialincome.org',
+						fromName: 'Aurélie Schmiedlin (Social Income)',
+						unsubscribeGroupId: 45640,
+					}),
+				);
+			});
+
+			test.each([undefined, '', 'welcome', '-1', '45640.5'])(
+				'refuses to send a marketing email with the unsubscribe group %p',
+				async (groupId) => {
+					if (groupId === undefined) {
+						delete process.env.SENDGRID_WELCOME_GROUP_ID;
+					} else {
+						process.env.SENDGRID_WELCOME_GROUP_ID = groupId;
+					}
+
+					await expect(sendNotification({ ...welcome, to: { email: 'new@example.com', language: 'en' } })).resolves.toEqual({
+						success: false,
+						error: 'Unsubscribe group not set',
+					});
+					expect(mockSendSendgridEmail).not.toHaveBeenCalled();
+					expect(mockSendSlackAlert).toHaveBeenCalledWith(
+						'Did not send newsletter-welcome-1: SENDGRID_WELCOME_GROUP_ID is not a SendGrid unsubscribe group id',
+					);
+				},
+			);
+
+			test('sends other emails without the unsubscribe group of the marketing emails', async () => {
+				delete process.env.SENDGRID_WELCOME_GROUP_ID;
+
+				await expect(sendNotification(input)).resolves.toEqual(expect.objectContaining({ success: true }));
+				expect(mockSendSlackAlert).not.toHaveBeenCalled();
+			});
+
+			test('sends to a contact in their language and logs the HTML', async () => {
+				mockFindContactEmailAndLanguage.mockResolvedValue({ email: 'lea@example.com', language: 'fr' });
+
+				await expect(sendNotification({ ...welcome, to: { contactId: 'contact-1' } })).resolves.toEqual({
+					success: true,
+					data: { sent: 1, skipped: 0 },
+				});
+
+				expect(mockRenderNotification).toHaveBeenCalledWith(expect.objectContaining(welcome), 'fr', 'send');
+				expect(mockFindContactIdByEmail).not.toHaveBeenCalled();
+				expect(mockCreateSentEmail).toHaveBeenCalledWith(
+					expect.objectContaining({
+						toEmail: 'lea@example.com',
+						contactId: 'contact-1',
+						language: 'fr',
+						body: 'Bonjour Lea',
+						bodyHtml: '<html lang="fr"></html>',
+					}),
+				);
+				expect(mockSendSendgridEmail).toHaveBeenCalledWith(
+					expect.objectContaining({ to: 'lea@example.com', html: '<html lang="fr"></html>' }),
+				);
+			});
+
+			test.each([null, 'kri'])('falls back to English for a contact with the language %s', async (language) => {
+				mockFindContactEmailAndLanguage.mockResolvedValue({ email: 'lea@example.com', language });
+
+				await sendNotification({ ...welcome, to: { contactId: 'contact-1' } });
+
+				expect(mockRenderNotification).toHaveBeenCalledWith(expect.anything(), 'en', 'send');
+			});
+
+			test('returns an error for a contact without an email address', async () => {
+				jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+				mockFindContactEmailAndLanguage.mockResolvedValue({ email: null, language: 'de' });
+
+				await expect(sendNotification({ ...welcome, to: { contactId: 'contact-1' } })).resolves.toEqual({
+					success: false,
+					error: 'Contact has no email address',
+				});
+				expect(mockSendSendgridEmail).not.toHaveBeenCalled();
+			});
+
+			test('sends to a bare address in the given language and links a matching contact', async () => {
+				mockFindContactIdByEmail.mockResolvedValue({ id: 'contact-2' });
+
+				await expect(sendNotification({ ...welcome, to: { email: 'new@example.com', language: 'it' } })).resolves.toEqual({
+					success: true,
+					data: { sent: 1, skipped: 0 },
+				});
+
+				expect(mockRenderNotification).toHaveBeenCalledWith(expect.anything(), 'it', 'send');
+				expect(mockCreateSentEmail).toHaveBeenCalledWith(
+					expect.objectContaining({ toEmail: 'new@example.com', contactId: 'contact-2', language: 'it' }),
+				);
+			});
 		});
 	});
 
@@ -367,6 +488,7 @@ describe('mail service', () => {
 						subject: 'Monthly summary',
 						body: 'Summary body',
 						type: null,
+						language: null,
 						status: 'bounced',
 						errorMessage: 'Mailbox does not exist',
 						contact: { firstName: 'Ada', lastName: 'Lovelace', email: 'recipient@example.com' },
@@ -387,6 +509,7 @@ describe('mail service', () => {
 							subject: 'Monthly summary',
 							body: 'Summary body',
 							type: '',
+							language: '',
 							status: 'bounced',
 							errorMessage: 'Mailbox does not exist',
 							contact: 'Ada Lovelace recipient@example.com',
