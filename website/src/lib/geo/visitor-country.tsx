@@ -5,28 +5,16 @@ import { createResolvedPromiseHook } from '@/lib/hooks/use-resolved-promise';
 import { createContext, use, type ReactNode } from 'react';
 
 const VisitorCountryContext = createContext<Promise<CountryCode | null>>(Promise.resolve(null));
-const DonationInitialMonthlyIncomeContext = createContext<Promise<number | null>>(Promise.resolve(null));
 
 const useResolvedVisitorCountry = createResolvedPromiseHook<CountryCode | null>();
-const useResolvedMonthlyIncome = createResolvedPromiseHook<number | null>();
 
 // The layout passes the country unresolved, so the static shell needs no request data.
 export const VisitorCountryProvider = ({
 	country,
-	initialMonthlyIncome,
 	children,
 }: {
 	country: Promise<CountryCode | null>;
-	initialMonthlyIncome: Promise<number | null>;
 	children: ReactNode;
-}) => (
-	<VisitorCountryContext value={country}>
-		<DonationInitialMonthlyIncomeContext value={initialMonthlyIncome}>{children}</DonationInitialMonthlyIncomeContext>
-	</VisitorCountryContext>
-);
+}) => <VisitorCountryContext value={country}>{children}</VisitorCountryContext>;
 
 export const useIsSwissVisitor = () => useResolvedVisitorCountry(use(VisitorCountryContext))?.value === 'CH';
-
-// Null until the income has streamed in, so donation forms render in the static shell without waiting for it.
-export const useDonationInitialMonthlyIncome = () =>
-	useResolvedMonthlyIncome(use(DonationInitialMonthlyIncomeContext))?.value ?? null;

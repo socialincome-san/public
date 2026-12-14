@@ -3,6 +3,7 @@ import { RootDocument, rootViewport } from '@/app/root-document';
 import { SiteAnnouncement } from '@/components/announcement/site-announcement';
 import { WebsiteAppShell } from '@/components/app-shells/website/app-shell';
 import { CommunityBackstageProvider } from '@/components/community/community-backstage';
+import { InitialMonthlyIncomeProvider } from '@/components/donation-wizard/hooks/use-initial-monthly-income';
 import { VisitorCountryProvider } from '@/lib/geo/visitor-country';
 import { getVisitorCountry } from '@/lib/geo/visitor-geo';
 import {
@@ -58,8 +59,8 @@ const WebsiteShell = ({
 	currency,
 	children,
 }: PropsWithChildren<{ lang: WebsiteLanguage; currency: WebsiteCurrency }>) => {
-	// Not awaited: only the navbar's session slots and the ZEWO badges wait for these, so the rest of the shell needs no
-	// request data.
+	// Not awaited: only the navbar's session slots, the ZEWO badges and the donation forms' start income wait for these,
+	// so the rest of the shell needs no request data.
 	const sessions = getCurrentSessions().then((result) => (result.success ? result.data : []));
 	const visitorCountry = Promise.all([headers(), cookies()]).then(([requestHeaders, requestCookies]) =>
 		getVisitorCountry({ headers: requestHeaders, cookies: requestCookies }),
@@ -75,18 +76,20 @@ const WebsiteShell = ({
 
 	return (
 		<WebsiteCurrencyProvider currency={currency}>
-			<VisitorCountryProvider country={visitorCountry} initialMonthlyIncome={initialMonthlyIncome}>
-				<CommunityBackstageProvider>
-					<WebsiteAppShell
-						sessions={sessions}
-						lang={lang}
-						currency={currency}
-						scope="website"
-						announcement={<SiteAnnouncement lang={lang} currency={currency} />}
-					>
-						{children}
-					</WebsiteAppShell>
-				</CommunityBackstageProvider>
+			<VisitorCountryProvider country={visitorCountry}>
+				<InitialMonthlyIncomeProvider monthlyIncome={initialMonthlyIncome}>
+					<CommunityBackstageProvider>
+						<WebsiteAppShell
+							sessions={sessions}
+							lang={lang}
+							currency={currency}
+							scope="website"
+							announcement={<SiteAnnouncement lang={lang} currency={currency} />}
+						>
+							{children}
+						</WebsiteAppShell>
+					</CommunityBackstageProvider>
+				</InitialMonthlyIncomeProvider>
 			</VisitorCountryProvider>
 		</WebsiteCurrencyProvider>
 	);

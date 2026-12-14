@@ -1,7 +1,6 @@
 'use client';
 
 import { trackEvent } from '@/lib/analytics/analytics';
-import { useDonationInitialMonthlyIncome } from '@/lib/geo/visitor-country';
 import { useWebsiteCurrency } from '@/lib/i18n/website-currency';
 import { getPaidStripeCheckoutDonationAction } from '@/modules/stripe-payments/stripe-payment.actions';
 import { SegmentedToggle } from '@socialincome/design-system/actions/segmented-toggle/segmented-toggle';
@@ -12,6 +11,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, type ReactNode } from 'react';
 import { useDonationCampaignTitle } from '../hooks/use-donation-campaign-title';
 import { DonationModalContext } from '../hooks/use-donation-modal';
+import { useInitialMonthlyIncome } from '../hooks/use-initial-monthly-income';
 import { isPaybackSettledStep, parsePaybackRequest, removePaybackParams } from '../payback/payback-link';
 import { DonationResumeBar } from '../resume-bar/donation-resume-bar';
 import {
@@ -50,7 +50,7 @@ const completionEvents = new Set<Parameters<DonationWizardSend>[0]['type']>([
 export const DonationModalProvider = ({ children }: Props) => {
 	const [state, , actorRef] = useMachine(donationWizardMachine);
 	const websiteCurrency = useWebsiteCurrency();
-	const initialMonthlyIncome = useDonationInitialMonthlyIncome();
+	const initialMonthlyIncome = useInitialMonthlyIncome();
 
 	// Every step sends through here, so the funnel is tracked in one place with the context after the transition.
 	const send = useCallback<DonationWizardSend>(
