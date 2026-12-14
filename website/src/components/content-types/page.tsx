@@ -199,7 +199,8 @@ const renderPageBlock = (
 
 			return (
 				<BlockWrapper {...blockMargins(block)} {...storyblokEditable(block)}>
-					<TableBlock {...block} />
+					{/* The wide layout breaks out of the article's narrow text column; on pages it would shrink the table */}
+					<TableBlock {...block} layout="" />
 				</BlockWrapper>
 			);
 		case 'tabNavigation':
@@ -223,14 +224,11 @@ const renderPageBlock = (
 		case 'transparencySummary':
 			return <TransparencySummaryBlock blok={block} lang={lang} currency={currency} />;
 		case 'twoColumn': {
-			// The wide layout breaks out to the page width, which would overflow a column
-			const keepInColumn = (columnBlock: NestedPageBlock): NestedPageBlock =>
-				columnBlock.component === 'table' ? { ...columnBlock, layout: '' } : columnBlock;
 			const renderColumn = (column: typeof block.leftColumn) =>
 				column.length > 0
 					? column.map((columnBlock) => (
 							<Fragment key={columnBlock._uid}>
-								{renderPageBlock(keepInColumn(columnBlock), lang, currency, { storyUuid, circleSlug }, searchParams)}
+								{renderPageBlock(columnBlock, lang, currency, { storyUuid, circleSlug }, searchParams)}
 							</Fragment>
 						))
 					: undefined;
