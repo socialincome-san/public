@@ -16,13 +16,18 @@ const SECTIONS_WITHOUT_DONATION_FORM = new Set(['dashboard', 'login', 'auth', 's
 const showsDonationForm = (pathTail: string, pathsWithoutDonationForm: string[]) => {
 	const [section, page] = pathTail.split('/');
 	// A campaign page has its own form, which credits the donation to the campaign
-	const isCampaignPage = section === 'campaigns' && page !== undefined && page !== 'preview';
+	const isCampaignPage = section === 'campaigns' && page !== undefined;
 
 	return !SECTIONS_WITHOUT_DONATION_FORM.has(section) && !isCampaignPage && !pathsWithoutDonationForm.includes(pathTail);
 };
 
 const FooterForPathname = ({ donationForm, pathsWithoutDonationForm, ...footerProps }: Props) => {
-	const pathTail = usePathname().split('/').slice(3).join('/');
+	// The Storyblok editor previews a page at `{page}/preview`, which must follow the page's own setting
+	const pathTail = usePathname()
+		.split('/')
+		.slice(3)
+		.filter((segment, index, segments) => !(segment === 'preview' && index === segments.length - 1))
+		.join('/');
 
 	return (
 		<SiteFooter {...footerProps} aside={showsDonationForm(pathTail, pathsWithoutDonationForm) ? donationForm : undefined} />

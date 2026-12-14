@@ -2,7 +2,6 @@ import { StatusCard } from '@socialincome/design-system/data-display/status-card
 import { type CardAlertFooterVariant } from '@socialincome/design-system/feedback/card-alert-footer/card-alert-footer';
 import NextLink from 'next/link';
 import { FocusSdgs } from './focus-sdgs';
-import type { SdgValue } from './sdgs';
 
 type FocusDetailCardLabels = {
 	recipients: string;
@@ -16,7 +15,7 @@ type FocusDetailCardProps = {
 	focusTitle: string;
 	recipientsCount: number;
 	programsCount: number;
-	sdgValues?: SdgValue[];
+	sdgValues?: (number | string)[];
 	alertVariant?: CardAlertFooterVariant;
 	labels: FocusDetailCardLabels;
 };

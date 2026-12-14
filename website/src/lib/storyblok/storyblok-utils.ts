@@ -98,6 +98,24 @@ export const getPersonLinkedInUrl = (handle: string) => `https://www.linkedin.co
 
 export const getPersonGitHubUrl = (username: string) => `https://github.com/${encodeURIComponent(username)}`;
 
+/**
+ * By university uuid: the active and former volunteers linked to it. People without a volunteer status, such as
+ * guest authors, are left out.
+ */
+export const groupVolunteersByUniversity = (persons: ISbStoryData<Person>[]): Record<string, ISbStoryData<Person>[]> =>
+	persons
+		.filter((person) => person.content.volunteerStatus)
+		.flatMap((person) =>
+			(person.content.universities ?? []).map((university) => ({
+				uuid: typeof university === 'string' ? university : university.uuid,
+				person,
+			})),
+		)
+		.reduce<Record<string, ISbStoryData<Person>[]>>(
+			(groups, { uuid, person }) => ({ ...groups, [uuid]: [...(groups[uuid] ?? []), person] }),
+			{},
+		);
+
 // Storyblok option fields can hold a numeric datasource id as well as a string value
 export const getOptionCode = (value: string | number | undefined | null): string =>
 	value === undefined || value === null ? '' : String(value).trim();
@@ -143,6 +161,17 @@ export const getPersonCircles = (
 		...interestedCodes.map((code) => ({ code, label: getCircleLabel(code, circleLabels), status: 'interested' as const })),
 	];
 };
+
+export type PersonProject = {
+	code: string;
+	label: string;
+};
+
+export const getPersonProjects = (
+	{ projects }: Pick<Person, 'projects'>,
+	projectLabels?: Record<string, string>,
+): PersonProject[] =>
+	toStringArray(projects).map((code) => ({ code, label: projectLabels?.[code] ?? humanizeIdentifier(code) }));
 
 export const getDimensionsFromStoryblokImageUrl = (url: string): { width?: number; height?: number } => {
 	const match = /\/f\/\d+\/(\d+)x(\d+)\//.exec(url);
@@ -234,7 +263,7 @@ export const formatStoryblokDate = (date: string | null | undefined, language: s
 	}
 	const dateObject = toDateObject(date, language);
 
-	return dateObject.isValid ? dateObject.toFormat('MMMM dd, yyyy') : '';
+	return dateObject.isValid ? dateObject.toLocaleString(DateTime.DATE_FULL) : '';
 };
 
 export const formatStoryblokDateMedium = (date: string | null | undefined, language: string) => {

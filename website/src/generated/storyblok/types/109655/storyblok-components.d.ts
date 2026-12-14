@@ -520,6 +520,15 @@ export interface ImageWithCaption {
 }
 
 export interface ImpactMeasurement {
+  filterCountries?: (ISbStoryData<Country> | string)[];
+  filterPrograms?: (ISbStoryData<Program> | string)[];
+  filterFocuses?: (ISbStoryData<Focus> | string)[];
+  filterSurveys?: ("" | "onboarding" | "checkin" | "offboarding" | "offboarded_checkin")[];
+  filterGenders?: ("" | "male" | "female")[];
+  filterAgeGroups?: ("" | "youth" | "youngAdults" | "middleAged" | "olderAdults")[];
+  hideFilters?: boolean;
+  marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
   component: "impactMeasurement";
   _uid: string;
   _editable?: string | undefined;
@@ -537,10 +546,13 @@ export interface Inflows {
 
 export interface JournalTeasers {
   heading?: string;
-  articlesDisplayMode: "latest" | "selected" | "tag" | "articleType";
+  articlesDisplayMode: "latest" | "selected" | "tag" | "articleType" | "author";
   selectedArticles?: (ISbStoryData<Article> | string)[];
   selectedTag?: ISbStoryData<Tag> | string;
   selectedArticleType?: ISbStoryData<ArticleType> | ISbStoryData<ArticleType> | string;
+  selectedAuthor?: ISbStoryData<Person> | string;
+  cardSize?: "" | "featured" | "small" | "medium";
+  hideJournalButton?: boolean;
   disableMarginTop?: boolean;
   disableMarginBottom?: boolean;
   marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
@@ -820,6 +832,7 @@ export interface Page {
     | TestimonialCarousel
     | Text
     | TwoColumnText
+    | ThreeColumnText
     | VideoText
     | OpenSource
     | OpenSourceStats
@@ -840,6 +853,7 @@ export interface Page {
     | Inflows
     | Outflows
     | CircleGrid
+    | ProjectGrid
     | TaskCards
     | IframeEmbed
     | CountryOffice
@@ -856,6 +870,7 @@ export interface Page {
     | LocalPartnerGrid
     | PeoplePill
     | SelectionFunnel
+    | UniversityGrid
   )[];
   communityEnabled?: boolean;
   communityContributors?: CommunityContributorGroup[];
@@ -948,10 +963,12 @@ export interface Person {
     [k: string]: unknown;
   }[];
   country?: number | string;
+  universities?: (ISbStoryData<University> | string)[];
   primaryRole?: number | string;
   countryOffice?: (number | string)[];
   interestedCircleMember?: (number | string)[];
   activeCircleMember?: (number | string)[];
+  projects?: (number | string)[];
   displayInOverviewPage?: boolean;
   workStyle?: number | string;
   likesDeadline?: boolean;
@@ -1091,6 +1108,17 @@ export interface ProgramOverview {
   metaDescription?: string;
   metaImage?: StoryblokAsset;
   component: "programOverview";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
+export interface ProjectGrid {
+  title?: string;
+  lead?: string;
+  marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  component: "projectGrid";
   _uid: string;
   _editable?: string | undefined;
   [k: string]: unknown;
@@ -1316,11 +1344,28 @@ export interface Text {
   content?: StoryblokRichTextDoc;
   widthRatio?: "" | "full" | "fourFifths" | "twoThirds" | "half" | "third";
   align?: "" | "left" | "center";
+  background?: "" | "transparent" | "white" | "darkBlue";
   disableMarginTop?: boolean;
   disableMarginBottom?: boolean;
   marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
   marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
   component: "text";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
+export interface ThreeColumnText {
+  leftText: StoryblokRichTextDoc;
+  middleText: StoryblokRichTextDoc;
+  rightText: StoryblokRichTextDoc;
+  leftBackground?: "" | "transparent" | "white" | "darkBlue";
+  middleBackground?: "" | "transparent" | "white" | "darkBlue";
+  rightBackground?: "" | "transparent" | "white" | "darkBlue";
+  wide?: boolean;
+  marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  component: "threeColumnText";
   _uid: string;
   _editable?: string | undefined;
   [k: string]: unknown;
@@ -1454,11 +1499,39 @@ export interface TwoColumnText {
   leftText: StoryblokRichTextDoc;
   rightText: StoryblokRichTextDoc;
   columnRatio?: "" | "oneThirdTwoThirds" | "halfHalf" | "twoThirdsOneThird";
+  leftBackground?: "" | "transparent" | "white" | "darkBlue";
+  rightBackground?: "" | "transparent" | "white" | "darkBlue";
+  wide?: boolean;
   disableMarginTop?: boolean;
   disableMarginBottom?: boolean;
   marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
   marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
   component: "twoColumnText";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
+export interface University {
+  name: string;
+  shortName?: string;
+  logo?: StoryblokAsset;
+  logoIcon?: StoryblokAsset;
+  country?: number | string;
+  city?: string;
+  latitude?: string;
+  longitude?: string;
+  url?: Exclude<StoryblokMultilink, {linktype?: "email"} | {linktype?: "asset"}>;
+  component: "university";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
+export interface UniversityGrid {
+  marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  component: "universityGrid";
   _uid: string;
   _editable?: string | undefined;
   [k: string]: unknown;
@@ -1510,4 +1583,5 @@ export type ContentType =
   | ProgramOverview
   | ReferenceArticle
   | Study
-  | Tag;
+  | Tag
+  | University;

@@ -199,6 +199,23 @@ export const CircleCard = ({ title, href, activeCount, interestedCount, activeLa
 	</NextLink>
 );
 
+type ProjectCardProps = {
+	title: string;
+	memberCount: number;
+	// e.g. "1 Member"
+	memberLabel: string;
+};
+
+/** A plain card for a group that is no circle, such as a project: no link and no visual, only who works on it. */
+export const ProjectCard = ({ title, memberCount, memberLabel }: ProjectCardProps) => (
+	<div className="bg-background shadow-card flex h-full flex-col justify-center gap-1 rounded-3xl px-5 py-4 md:gap-2 md:rounded-4xl md:px-7 md:py-6">
+		<h3 className="text-primary text-lg font-semibold md:text-2xl">{title}</h3>
+		<p className="text-muted-foreground text-sm">
+			<MemberCount kind={memberCount > 0 ? 'active' : 'none'} label={memberLabel} />
+		</p>
+	</div>
+);
+
 const LegendItem = ({ kind, label, description }: { kind: MemberKind; label: string; description: string }) => (
 	<li className="inline-flex items-center gap-1.5">
 		<MemberDot kind={kind} />
