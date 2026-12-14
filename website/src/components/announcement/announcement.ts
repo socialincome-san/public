@@ -122,7 +122,9 @@ const toAnnouncement = (
 	const toMobileText = (mobile: AnnouncementBlok['textMobile']) => (mobile ? toTextSegments(mobile, websiteBasePath) : []);
 	const mobileText = toMobileText(blok.textMobile);
 	// Storyblok fills an untranslated text for phones with the English one. Next to a translated text it would put
-	// English on the phones of a language that has its own text, so the translated text is shown there too.
+	// English on the phones of a language that has its own text, so the translated text is shown there too. The
+	// delivery does not say whether a field was translated, so a phone text written the same in both languages (a name,
+	// an emoji) counts as untranslated as well.
 	const isMobileTextUntranslated =
 		plainText !== defaultText && isDeepStrictEqual(mobileText, toMobileText(defaultBlok.textMobile));
 

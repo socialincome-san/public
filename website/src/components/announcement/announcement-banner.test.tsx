@@ -35,6 +35,7 @@ delete process.env.NEXT_PUBLIC_FIXED_TIME;
 const STORAGE_KEY = 'announcement-dismissed';
 const DISMISS_BUTTON = 'button[aria-label="Close announcement"]';
 const TEXT_LINK = '/en/chf/tax-deduction?utm_source=banner&gclid=abc';
+const MOBILE_TEXT_LINK = '/en/chf/christmas';
 
 const announcement: Announcement = {
 	id: 'a1b2c3d4e5f6',
@@ -122,7 +123,7 @@ describe('AnnouncementBanner', () => {
 
 	it('has the text for phones next to the text, and reports a click on its link', () => {
 		const page = loadPage({
-			mobileText: [{ text: 'Give by 31 December. ' }, { text: 'How', link: { href: TEXT_LINK, newTab: false } }],
+			mobileText: [{ text: 'Give by 31 December. ' }, { text: 'How', link: { href: MOBILE_TEXT_LINK, newTab: false } }],
 		});
 		const [forPhones, forLargerScreens] = [...(page.bar()?.querySelectorAll('p') ?? [])];
 
@@ -135,7 +136,7 @@ describe('AnnouncementBanner', () => {
 		expect(mockTrackEvent).toHaveBeenCalledWith('announcement_click', {
 			banner_id: 'a1b2c3d4e5f6',
 			banner_style: 'urgent',
-			link_target: TEXT_LINK,
+			link_target: MOBILE_TEXT_LINK,
 		});
 	});
 

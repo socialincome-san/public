@@ -78,20 +78,30 @@ const useHiddenWhileScrollingDown = () => {
 
 	useEffect(() => {
 		let lastY = window.scrollY;
+		// Never hide while the header still covers its own place in the page: that place would show as a gap.
+		// Content above the header, such as an announcement, moves it down the page. An observer, so scrolling never
+		// waits for a layout read.
+		let placeInView = true;
+		const observer = new IntersectionObserver(([entry]) => {
+			placeInView = entry.isIntersecting;
+		});
+		if (placeRef.current) {
+			observer.observe(placeRef.current);
+		}
 		const handleScroll = () => {
 			const y = window.scrollY;
 			if (Math.abs(y - lastY) < SCROLL_THRESHOLD) {
 				return;
 			}
-			// Never hide while the header still covers its own place in the page: that place would show as a gap.
-			// Content above the header, such as an announcement, moves it down the page.
-			const placeInView = (placeRef.current?.getBoundingClientRect().bottom ?? 0) > 0;
 			setHidden(y > lastY && !placeInView);
 			lastY = y;
 		};
 		window.addEventListener('scroll', handleScroll, { passive: true });
 
-		return () => window.removeEventListener('scroll', handleScroll);
+		return () => {
+			window.removeEventListener('scroll', handleScroll);
+			observer.disconnect();
+		};
 	}, []);
 
 	return { hidden, placeRef };

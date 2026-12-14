@@ -59,9 +59,17 @@ export const AnnouncementBar = ({
 		{alternatives ? <div className="invisible grid *:col-start-1 *:row-start-1">{alternatives}</div> : null}
 		<div className="w-site-width max-w-content mx-auto flex items-center gap-2 py-2">
 			<div className="flex min-w-0 flex-1 flex-col items-start gap-x-4 gap-y-2 sm:flex-row sm:items-center sm:justify-center">
-				{/* Phones show two lines at most, so the bar never pushes the page far down */}
-				{mobileMessage ? <p className={cn(messageStyles, 'line-clamp-2 sm:hidden')}>{mobileMessage}</p> : null}
-				<p className={cn(messageStyles, mobileMessage ? 'hidden sm:block' : 'line-clamp-2 sm:line-clamp-none')}>
+				{/* Phones show two lines at most, so the bar never pushes the page far down. Not without the button: a link
+				    at the end of the message is then the only way on and must not be cut off. */}
+				{mobileMessage ? (
+					<p className={cn(messageStyles, actionOnMobile === 'shown' && 'line-clamp-2', 'sm:hidden')}>{mobileMessage}</p>
+				) : null}
+				<p
+					className={cn(
+						messageStyles,
+						mobileMessage ? 'hidden sm:block' : actionOnMobile === 'shown' && 'line-clamp-2 sm:line-clamp-none',
+					)}
+				>
 					{children}
 				</p>
 				{action ? <div className={actionVariants({ actionOnMobile })}>{action}</div> : null}
