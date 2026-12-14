@@ -113,12 +113,12 @@ describe('createMonthlySummaryEmail', () => {
 		});
 	});
 
-	test('returns an error when the template ID is missing', () => {
+	test('falls back to the text when the template ID is missing', () => {
 		delete process.env.SENDGRID_MONTHLY_SUMMARY_TEMPLATE_ID;
 
-		expect(createMonthlySummaryEmail(summary)).toEqual({
-			success: false,
-			error: 'Missing monthly summary SendGrid template',
-		});
+		const result = createMonthlySummaryEmail(summary);
+
+		expect(result.success && result.data.template).toBeUndefined();
+		expect(result.success && result.data.text).toContain('Money');
 	});
 });

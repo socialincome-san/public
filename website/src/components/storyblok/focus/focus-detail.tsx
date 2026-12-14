@@ -2,6 +2,7 @@ import type { AnySearchParams } from '@/app/page-props';
 import { Breadcrumb } from '@/components/breadcrumb/breadcrumb';
 import { buildBreadcrumbLinks } from '@/components/breadcrumb/build-breadcrumb-links';
 import { Community } from '@/components/community/community';
+import { getSdgPath, toSdgGoals } from '@/components/sdg/sdg.utils';
 import { StoryblokMarkdown } from '@/components/storyblok-markdown';
 import { ProgramsOverviewSection } from '@/components/storyblok/program/programs-overview-section';
 import type { Study } from '@/generated/storyblok/types/109655/storyblok-components';
@@ -12,7 +13,9 @@ import { AppLoadingSkeleton } from '@socialincome/design-system/feedback/app-loa
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
 import { PageIntro } from '@socialincome/design-system/layout/page-intro/page-intro';
 import type { ISbStoryData } from '@storyblok/js';
+import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
+import { FocusSdgs } from './focus-sdgs';
 import type { FocusStory } from './focus.types';
 import { getFocusSlug, getFocusText, getFocusTitle } from './focus.utils';
 import { ImpactMeasurementPreviewWrapper } from './impact-measurement-preview-wrapper';
@@ -65,7 +68,8 @@ export const FocusDetail = async ({ focus, lang, currency, searchParams, communi
 	const hasStudiesSection = Boolean(studiesTitle) || studyStories.length > 0;
 	const hasImpactMeasurementSection = Boolean(impactMeasurementTitle);
 	const hasSecondarySections = hasStudiesSection || hasImpactMeasurementSection;
-	const [breadcrumbLinks, impactMeasurementFocusId] = await Promise.all([
+	const [t, breadcrumbLinks, impactMeasurementFocusId] = await Promise.all([
+		getTranslations('website-common'),
 		buildBreadcrumbLinks({
 			fullSlug: focus.full_slug,
 			currentLabel: title,
@@ -80,7 +84,20 @@ export const FocusDetail = async ({ focus, lang, currency, searchParams, communi
 			<Breadcrumb links={breadcrumbLinks} layout="section" aside={community ? <Community data={community} /> : null} />
 			<BlockWrapper marginTop="none" marginBottom="none">
 				<div className="pt-8">
-					<PageIntro title={title} description={text} />
+					<PageIntro
+						title={title}
+						description={text}
+						actions={
+							toSdgGoals(focus.content.sdgs).length > 0 ? (
+								<FocusSdgs
+									values={focus.content.sdgs}
+									label={t('focuses-page.sdgs')}
+									layout="row"
+									getHref={(goal) => getSdgPath(lang, currency, goal)}
+								/>
+							) : undefined
+						}
+					/>
 
 					<section className="mt-8 flex flex-col gap-6">
 						<Suspense fallback={<AppLoadingSkeleton />}>

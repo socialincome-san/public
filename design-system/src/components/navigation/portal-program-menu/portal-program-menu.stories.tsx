@@ -16,7 +16,7 @@ const meta = {
 		],
 		emptyLabel: 'No programs',
 		createProgramLabel: 'Create new program',
-		renderCreateProgram: (trigger) => <div>{trigger}</div>,
+		onCreateProgram: () => undefined,
 	},
 } satisfies Meta<typeof PortalProgramMenu>;
 

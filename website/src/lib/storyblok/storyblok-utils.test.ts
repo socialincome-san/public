@@ -1,6 +1,7 @@
 import type { StoryblokMultilink } from '@/generated/storyblok/types/storyblok';
 import {
 	formatArticleAuthorNames,
+	formatStoryblokDate,
 	formatStoryblokDateMedium,
 	formatStoryblokMonthYear,
 	formatStoryblokResizeUrl,
@@ -10,6 +11,7 @@ import {
 	getScaledAssetDimensions,
 	getStoryblokImageObjectPosition,
 	getStoryblokMetadataImage,
+	getStoryblokPeriodStatus,
 	getStoryblokYear,
 	getTranslatedStoryName,
 	getVolunteerDurationParts,
@@ -171,6 +173,30 @@ describe('Storyblok date utilities', () => {
 	});
 });
 
+describe('getStoryblokPeriodStatus', () => {
+	const status = (start: string | undefined, end: string | undefined, today: string) =>
+		getStoryblokPeriodStatus(start, end, Date.parse(today));
+
+	it.each([
+		['2026-12-01 00:00', '2027-02-28 00:00', '2026-11-30T12:00:00+01:00', 'upcoming'],
+		['2026-12-01 00:00', '2027-02-28 00:00', '2026-12-01T00:30:00+01:00', 'current'],
+		['2026-12-01 00:00', '2027-02-28 00:00', '2027-02-28T23:30:00+01:00', 'current'],
+		['2026-12-01 00:00', '2027-02-28 00:00', '2027-03-01T00:30:00+01:00', 'past'],
+		['2026-12-01 00:00', undefined, '2030-01-01T12:00:00+01:00', 'current'],
+		[undefined, '2026-11-30 00:00', '2026-12-01T12:00:00+01:00', 'past'],
+		[undefined, undefined, '2026-12-01T12:00:00+01:00', 'current'],
+		['not-a-date', '', '2026-12-01T12:00:00+01:00', 'current'],
+	])('places today in the period %s to %s at %s', (start, end, today, expected) => {
+		expect(status(start, end, today)).toBe(expected);
+	});
+
+	it('reads a date with a time, which is stored in UTC, as a day in the Storyblok timezone', () => {
+		// 1 December 00:00 in Zurich
+		expect(status('2026-11-30 23:00', undefined, '2026-11-30T23:30:00+01:00')).toBe('upcoming');
+		expect(status('2026-11-30 23:00', undefined, '2026-12-01T00:30:00+01:00')).toBe('current');
+	});
+});
+
 describe('getVolunteeringStat', () => {
 	it('counts full years, and months during the first year', () => {
 		expect(getVolunteeringStat({ unit: 'years', years: 6, isAnniversary: false })).toEqual({ unit: 'years', count: 6 });
@@ -183,6 +209,28 @@ describe('getVolunteeringStat', () => {
 	it('has nothing before a full month or without a start date', () => {
 		expect(getVolunteeringStat({ unit: 'days', days: 12 })).toBeNull();
 		expect(getVolunteeringStat(null)).toBeNull();
+	});
+});
+
+describe('formatStoryblokDate', () => {
+	it.each([
+		['en', 'April 21, 2025'],
+		['de', '21. April 2025'],
+		['fr', '21 avril 2025'],
+		['it', '21 aprile 2025'],
+	])('uses the date format of %s', (language, expected) => {
+		expect(formatStoryblokDate('2025-04-21T09:30:00.000Z', language)).toBe(expected);
+	});
+
+	it('keeps the day of the Storyblok timezone at the edges of the UTC day', () => {
+		expect(formatStoryblokDate('2025-04-21T00:30:00.000Z', 'en')).toBe('April 21, 2025');
+		expect(formatStoryblokDate('2025-04-21T21:30:00.000Z', 'en')).toBe('April 21, 2025');
+		expect(formatStoryblokDate('2025-04-21T22:30:00.000Z', 'en')).toBe('April 22, 2025');
+	});
+
+	it('returns an empty string without a readable date', () => {
+		expect(formatStoryblokDate(null, 'de')).toBe('');
+		expect(formatStoryblokDate('not-a-date', 'de')).toBe('');
 	});
 });
 

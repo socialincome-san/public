@@ -15,6 +15,7 @@ import {
 	WEBSITE_CIRCLE_PATH_SEGMENT,
 	WEBSITE_PEOPLE_PATH_SEGMENT,
 	WEBSITE_PERSON_PATH_SEGMENT,
+	WEBSITE_VOLUNTEER_OPENINGS_PATH,
 } from './storyblok-paths';
 
 export const toStringArray = (value: string | number | (string | number)[] | undefined): string[] => {
@@ -23,7 +24,7 @@ export const toStringArray = (value: string | number | (string | number)[] | und
 	return list.map((entry) => (typeof entry === 'string' ? entry.trim() : String(entry))).filter(Boolean);
 };
 
-const isResolvedRelation = (value: unknown): value is ISbStoryData =>
+export const isResolvedRelation = (value: unknown): value is ISbStoryData =>
 	typeof value === 'object' &&
 	value !== null &&
 	'content' in value &&
@@ -98,6 +99,24 @@ export const getPersonLinkedInUrl = (handle: string) => `https://www.linkedin.co
 
 export const getPersonGitHubUrl = (username: string) => `https://github.com/${encodeURIComponent(username)}`;
 
+/**
+ * By university uuid: the active and former volunteers linked to it. People without a volunteer status, such as
+ * guest authors, are left out.
+ */
+export const groupVolunteersByUniversity = (persons: ISbStoryData<Person>[]): Record<string, ISbStoryData<Person>[]> =>
+	persons
+		.filter((person) => person.content.volunteerStatus)
+		.flatMap((person) =>
+			(person.content.universities ?? []).map((university) => ({
+				uuid: typeof university === 'string' ? university : university.uuid,
+				person,
+			})),
+		)
+		.reduce<Record<string, ISbStoryData<Person>[]>>(
+			(groups, { uuid, person }) => ({ ...groups, [uuid]: [...(groups[uuid] ?? []), person] }),
+			{},
+		);
+
 // Storyblok option fields can hold a numeric datasource id as well as a string value
 export const getOptionCode = (value: string | number | undefined | null): string =>
 	value === undefined || value === null ? '' : String(value).trim();
@@ -123,7 +142,7 @@ export type PersonCircle = {
 };
 
 // Untranslated `circles` datasource entries are labelled with the circle slug (e.g. "partnership-circle")
-const getCircleLabel = (code: string, circleLabels?: Record<string, string>): string => {
+export const getCircleLabel = (code: string, circleLabels?: Record<string, string>): string => {
 	const label = circleLabels?.[code] ?? code;
 
 	return label === code ? humanizeIdentifier(code) : label;
@@ -143,6 +162,17 @@ export const getPersonCircles = (
 		...interestedCodes.map((code) => ({ code, label: getCircleLabel(code, circleLabels), status: 'interested' as const })),
 	];
 };
+
+export type PersonProject = {
+	code: string;
+	label: string;
+};
+
+export const getPersonProjects = (
+	{ projects }: Pick<Person, 'projects'>,
+	projectLabels?: Record<string, string>,
+): PersonProject[] =>
+	toStringArray(projects).map((code) => ({ code, label: projectLabels?.[code] ?? humanizeIdentifier(code) }));
 
 export const getDimensionsFromStoryblokImageUrl = (url: string): { width?: number; height?: number } => {
 	const match = /\/f\/\d+\/(\d+)x(\d+)\//.exec(url);
@@ -215,7 +245,7 @@ export const formatStoryblokResizeUrl = (url: string, width: number, height: num
 const formatStoryblokUrlDirect = (url: string, width: number, height: number, focus?: string | null) =>
 	`${url}/m/${width}x${height}${focus ? `/filters:focal(${normalizeStoryblokFocusForImageService(focus)})` : '/smart'}`;
 
-const STORYBLOK_SPACE_TIMEZONE = 'Europe/Zurich';
+export const STORYBLOK_SPACE_TIMEZONE = 'Europe/Zurich';
 
 const DATE_TIME_WITHOUT_OFFSET = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/;
 
@@ -234,7 +264,7 @@ export const formatStoryblokDate = (date: string | null | undefined, language: s
 	}
 	const dateObject = toDateObject(date, language);
 
-	return dateObject.isValid ? dateObject.toFormat('MMMM dd, yyyy') : '';
+	return dateObject.isValid ? dateObject.toLocaleString(DateTime.DATE_FULL) : '';
 };
 
 export const formatStoryblokDateMedium = (date: string | null | undefined, language: string) => {
@@ -300,6 +330,32 @@ export const getVolunteerDurationParts = (
 	return { unit: 'years', years: wholeYears, isAnniversary: wholeMonths === 0 && remainderDays === 0 };
 };
 
+export type StoryblokPeriodStatus = 'upcoming' | 'current' | 'past';
+
+/**
+ * Where today lies in a period of whole days in the time zone of the space; the last day still counts.
+ * An empty or unreadable date leaves that side of the period open.
+ */
+export const getStoryblokPeriodStatus = (
+	start: string | null | undefined,
+	end: string | null | undefined,
+	todayMs: number,
+): StoryblokPeriodStatus => {
+	const toDay = (date: string | null | undefined) => {
+		const dateObject = date ? toDateObject(date, defaultLanguage) : undefined;
+
+		return dateObject?.isValid ? dateObject.startOf('day') : undefined;
+	};
+	const today = DateTime.fromMillis(todayMs, { zone: STORYBLOK_SPACE_TIMEZONE }).startOf('day');
+	const startDay = toDay(start);
+	const endDay = toDay(end);
+	if (startDay && today < startDay) {
+		return 'upcoming';
+	}
+
+	return endDay && today > endDay ? 'past' : 'current';
+};
+
 /** How long someone has volunteered, in full years, or in months during the first year. Nothing before a full month. */
 export const getVolunteeringStat = (
 	parts: VolunteerDurationParts | null,
@@ -347,6 +403,9 @@ export const createWebsiteCirclePath = (circleCode: string, language: string, cu
 
 export const createWebsitePeoplePath = (language: string, currency: WebsiteCurrency) =>
 	createWebsitePath(language, currency, WEBSITE_PEOPLE_PATH_SEGMENT);
+
+export const createWebsiteVolunteerOpeningLink = (slug: string, language: string, currency: WebsiteCurrency) =>
+	createWebsitePath(language, currency, WEBSITE_VOLUNTEER_OPENINGS_PATH, slug);
 
 export const resolveStoryblokLink = (
 	link: StoryblokMultilink | undefined,

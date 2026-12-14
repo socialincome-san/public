@@ -1,6 +1,6 @@
 import type { Person } from '@/generated/storyblok/types/109655/storyblok-components';
 import { getWebsiteBasePath, type WebsiteCurrency } from '@/lib/i18n/utils';
-import { WEBSITE_CIRCLE_PATH_SEGMENT } from '@/lib/storyblok/storyblok-paths';
+import { WEBSITE_CIRCLE_PATH_SEGMENT, WEBSITE_PROJECTS_ANCHOR } from '@/lib/storyblok/storyblok-paths';
 import {
 	createWebsiteCirclePath,
 	createWebsitePeoplePath,
@@ -14,6 +14,7 @@ import {
 	getPersonFirstName,
 	getPersonGitHubUrl,
 	getPersonLinkedInUrl,
+	getPersonProjects,
 	getRoleLabel,
 	getVolunteerDurationParts,
 	getVolunteeringStat,
@@ -33,7 +34,7 @@ const GET_INVOLVED_PATH = 'get-involved';
 
 type Props = Pick<
 	JournalPersonPageData,
-	'person' | 'neighbors' | 'activePeopleCount' | 'roleLabels' | 'circleLabels' | 'workStyleLabels'
+	'person' | 'neighbors' | 'activePeopleCount' | 'roleLabels' | 'circleLabels' | 'projectLabels' | 'workStyleLabels'
 > & {
 	lang: string;
 	currency: WebsiteCurrency;
@@ -46,6 +47,7 @@ export const PersonHero = ({
 	activePeopleCount,
 	roleLabels,
 	circleLabels,
+	projectLabels,
 	workStyleLabels,
 	lang,
 	currency,
@@ -68,6 +70,11 @@ export const PersonHero = ({
 	}));
 	const activeCircles = circles.filter((circle) => circle.status === 'active');
 	const interestedCount = circles.length - activeCircles.length;
+	const circlesOverviewPath = `${basePath}/${WEBSITE_CIRCLE_PATH_SEGMENT}`;
+	const projects = getPersonProjects(person.content, projectLabels).map((project) => ({
+		label: project.label,
+		href: `${circlesOverviewPath}#${WEBSITE_PROJECTS_ANCHOR}`,
+	}));
 
 	// Someone who stopped volunteering keeps their start date, but no longer counts the years
 	const volunteering =
@@ -162,9 +169,10 @@ export const PersonHero = ({
 					initials={`${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase()}
 					activeCircles={activeCircles}
 					interestedCircles={circles.filter((circle) => circle.status === 'interested')}
+					projects={{ items: projects, label: t('person.project') }}
 					legend={{ active: t('person.legend-active'), interested: t('person.legend-interested') }}
 					more={{
-						href: `${basePath}/${WEBSITE_CIRCLE_PATH_SEGMENT}`,
+						href: circlesOverviewPath,
 						getLabel: (count) => t('person.circles-more', { count }),
 					}}
 				/>
