@@ -6,6 +6,7 @@ import {
 	type CSSProperties,
 	type MouseEvent,
 	type PointerEvent,
+	type RefObject,
 	type TransitionEvent,
 	useEffect,
 	useReducer,
@@ -115,6 +116,18 @@ type CardStyle = CSSProperties & { '--gallery-z': number };
 
 const matches = (query: string) => window.matchMedia(query).matches;
 
+// `animating` ends with the transition of the photos. None runs when nothing moved, e.g. for a pointer that
+// enters and leaves within one frame, so a timer ends it as well
+const startSettling = (timerRef: RefObject<number>, onSettled: () => void) => {
+	if (matches('(prefers-reduced-motion: reduce)')) {
+		return false;
+	}
+	window.clearTimeout(timerRef.current);
+	timerRef.current = window.setTimeout(onSettled, SETTLE_AFTER_MS);
+
+	return true;
+};
+
 /**
  * Photos lying in a pile. Hovering the pile, or tapping it on a touch screen, scatters them; a click on a photo
  * opens it in a full-screen detail view.
@@ -138,7 +151,7 @@ export const PhotoGallery = ({ seed, title, photos, labels, pile = 'spread', hid
 		const width = window.innerWidth;
 		const collapse = () => {
 			if (window.innerWidth !== width) {
-				dispatch({ type: 'collapse', animate: !matches('(prefers-reduced-motion: reduce)') });
+				dispatch({ type: 'collapse', animate: startSettling(settleTimerRef, () => dispatch({ type: 'settled' })) });
 			}
 		};
 		window.addEventListener('resize', collapse);
@@ -182,17 +195,7 @@ export const PhotoGallery = ({ seed, title, photos, labels, pile = 'spread', hid
 		'--gallery-stage-md': `${desktop.center + (hideTitle ? desktop.center : desktop.titleOffset)}px`,
 	};
 
-	// `animating` ends with the transition of the photos. None runs when nothing moved, e.g. for a pointer that
-	// enters and leaves within one frame, so a timer ends it as well
-	const animates = () => {
-		if (matches('(prefers-reduced-motion: reduce)')) {
-			return false;
-		}
-		window.clearTimeout(settleTimerRef.current);
-		settleTimerRef.current = window.setTimeout(() => dispatch({ type: 'settled' }), SETTLE_AFTER_MS);
-
-		return true;
-	};
+	const animates = () => startSettling(settleTimerRef, () => dispatch({ type: 'settled' }));
 	// The photos may reach into the gutters of the page, but not past the viewport
 	const availableWidth = () => {
 		const root = rootRef.current;

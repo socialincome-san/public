@@ -21,7 +21,11 @@ type Props = {
 const CARD_WIDTH = 300;
 const CARD_HEIGHT = 206;
 
-const hasFile = (asset: StoryblokAsset): asset is StoryblokAsset & { filename: string } => Boolean(asset.filename);
+const IMAGE_FILE = /\.(avif|gif|jpe?g|png|svg|webp)$/i;
+
+// The field also takes other files, which would show as broken photos
+const isImage = (asset: StoryblokAsset): asset is StoryblokAsset & { filename: string } =>
+	Boolean(asset.filename && IMAGE_FILE.test(asset.filename));
 
 // Pages resolve the relation; a block inside rich text only carries the uuid of its gallery
 const loadGallery = async (gallery: GalleryBlok['gallery'], lang: WebsiteLanguage) => {
@@ -35,7 +39,7 @@ const loadGallery = async (gallery: GalleryBlok['gallery'], lang: WebsiteLanguag
 
 export const GalleryBlock = async ({ blok, lang, placement = 'page' }: Props) => {
 	const [gallery, t] = await Promise.all([loadGallery(blok.gallery, lang), getTranslations('website-common')]);
-	const assets = (gallery?.content.photos ?? []).filter(hasFile).slice(0, MAX_GALLERY_PHOTOS);
+	const assets = (gallery?.content.photos ?? []).filter(isImage).slice(0, MAX_GALLERY_PHOTOS);
 	if (!gallery || assets.length === 0) {
 		return null;
 	}

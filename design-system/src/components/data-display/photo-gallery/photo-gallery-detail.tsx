@@ -144,7 +144,7 @@ const DetailTrack = ({ title, photos, initialIndex, labels, onClose, onCloseAuto
 			onKeyDown={handleKeyDown}
 			onClick={closeOnBackdrop}
 			onCloseAutoFocus={onCloseAutoFocus}
-			className="data-[state=open]:animate-in data-[state=open]:fade-in-0 fixed inset-0 z-[110] overflow-hidden text-base text-white outline-hidden duration-200 motion-reduce:animate-none"
+			className="data-[state=open]:animate-in data-[state=open]:fade-in-0 fixed inset-0 z-[110] overflow-hidden text-base text-white scheme-dark outline-hidden duration-200 motion-reduce:animate-none"
 		>
 			<DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
 			{/* First in the DOM, so it receives the focus when the dialog opens */}
@@ -232,8 +232,9 @@ const DetailSheet = ({ title, hideTitle, photos, initialIndex }: SheetProps) => 
 	const [index, setIndex] = useState(initialIndex);
 	const columnRef = useRef<HTMLDivElement>(null);
 	const frameRef = useRef(0);
-	// A scroll started by a bar already knows its photo; until this time the scroll position does not set it
-	const ignoreScrollUntilRef = useRef(0);
+	// A scroll started by a bar already knows its photo; until it arrives there, or the visitor takes over, the
+	// scroll position does not set it. A smooth scroll through many photos can take well over a second
+	const scrollingToRef = useRef<number | null>(null);
 	// Where opening or a bar put the column. Resting there, the photo that was asked for stays the current one,
 	// also where several photos share a scroll position
 	const placedAtRef = useRef(-1);
@@ -264,10 +265,15 @@ const DetailSheet = ({ title, hideTitle, photos, initialIndex }: SheetProps) => 
 		frameRef.current = requestAnimationFrame(() => {
 			frameRef.current = 0;
 			const measured = measure();
+			if (measured && scrollingToRef.current !== null) {
+				if (Math.abs(measured.scroller.scrollTop - scrollingToRef.current) >= 1) {
+					return;
+				}
+				scrollingToRef.current = null;
+			}
 			// When all photos fit there is nothing to follow, and the bars stay on the photo that was opened
 			if (
 				!measured ||
-				performance.now() < ignoreScrollUntilRef.current ||
 				Math.abs(measured.scroller.scrollTop - placedAtRef.current) < 1 ||
 				measured.scroller.scrollHeight <= measured.scroller.clientHeight + 2
 			) {
@@ -280,7 +286,7 @@ const DetailSheet = ({ title, hideTitle, photos, initialIndex }: SheetProps) => 
 		});
 	};
 	const takeOver = () => {
-		ignoreScrollUntilRef.current = 0;
+		scrollingToRef.current = null;
 	};
 	const show = (target: number) => {
 		setIndex(target);
@@ -291,7 +297,7 @@ const DetailSheet = ({ title, hideTitle, photos, initialIndex }: SheetProps) => 
 		}
 		const { scroller } = measured;
 		const top = centeredScrollTop(photo, scroller.clientHeight, scroller.scrollHeight);
-		ignoreScrollUntilRef.current = performance.now() + 800;
+		scrollingToRef.current = top;
 		placedAtRef.current = top;
 		scroller.scrollTo({
 			top,
