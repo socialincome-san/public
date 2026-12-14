@@ -131,7 +131,8 @@ export const ProgramDetail = async ({ programDetailData, lang, currency, communi
 					</div>
 				) : null}
 				<BlockWrapper marginTop="none" marginBottom="none">
-					{/* Each card sits in a `grid` wrapper so it stretches to line up with its neighbours */}
+					{/* Each card sits in a `grid` wrapper so it stretches to line up with its neighbours. Below lg the key
+					    figures follow «About» directly; the country card moves above them only from lg. */}
 					<div className="grid grid-cols-1 gap-7 lg:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr]">
 						<div className="contents lg:flex lg:flex-col lg:gap-7 xl:contents">
 							{showFinances ? (
@@ -160,7 +161,7 @@ export const ProgramDetail = async ({ programDetailData, lang, currency, communi
 							</div>
 						</div>
 						<div className="contents lg:flex lg:flex-col lg:gap-7 xl:contents">
-							<div className="grid grid-cols-1 gap-7 sm:grid-cols-2 xl:contents">
+							<div className={cn('grid grid-cols-1 gap-7 sm:grid-cols-2 xl:contents', !resolvedCountry && 'lg:flex-1')}>
 								<div
 									className={cn(
 										'grid xl:row-start-1',

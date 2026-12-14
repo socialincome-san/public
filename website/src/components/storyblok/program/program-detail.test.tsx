@@ -307,10 +307,27 @@ describe('ProgramDetail', () => {
 		}
 	});
 
-	test.each([
-		{ name: 'below the finances', data: { ...programDetailData, dashboardStats }, rowClass: 'xl:row-start-2' },
-		{ name: 'in the first row when there are no finances', data: programDetailData, rowClass: 'xl:row-[1/3]' },
-	])('places the about card $name', async ({ data, rowClass }) => {
+	test.each<{ name: string; data: ProgramDetailData; country: ResolvedProgramCountry | undefined; rowClass: string }>([
+		{
+			name: 'below the finances',
+			data: { ...programDetailData, dashboardStats },
+			country: resolvedCountry,
+			rowClass: 'xl:row-start-2',
+		},
+		{
+			name: 'beside the key figures and the country when there are no finances',
+			data: programDetailData,
+			country: resolvedCountry,
+			rowClass: 'xl:row-[1/3]',
+		},
+		{
+			name: 'beside the key figures when there are no finances and no country',
+			data: programDetailData,
+			country: undefined,
+			rowClass: 'xl:row-start-1',
+		},
+	])('places the about card $name', async ({ data, country, rowClass }) => {
+		jest.mocked(resolveProgramCountry).mockResolvedValue(country);
 		const { container, root } = await renderProgramDetail(data);
 
 		try {
