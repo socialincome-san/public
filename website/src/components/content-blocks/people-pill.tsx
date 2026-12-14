@@ -1,13 +1,12 @@
 import { blockMargins } from '@/components/content-blocks/block-margins';
 import { getStoryUuids } from '@/components/content-blocks/overview-grid.utils';
-import { pickPillCircle } from '@/components/content-blocks/people-pill.utils';
+import { getPersonPillProps, pickPillCircle } from '@/components/content-blocks/people-pill.utils';
 import type { PeoplePill, Person } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import {
-	createWebsitePersonLink,
 	formatStoryblokMonthYear,
-	getPersonAvatarSrc,
 	getPersonCircles,
+	getPersonProjects,
 	getRoleLabel,
 } from '@/lib/storyblok/storyblok-utils';
 import { toCountryCode } from '@/lib/types/country';
@@ -15,6 +14,7 @@ import {
 	getCircleLabelsAction,
 	getPersonsByUuidsAction,
 	getPrimaryRoleLabelsAction,
+	getProjectLabelsAction,
 } from '@/modules/storyblok-content/storyblok-content.actions';
 import { cn } from '@socialincome/design-system/cn';
 import { PersonPill } from '@socialincome/design-system/data-display/person-pill/person-pill';
@@ -48,10 +48,11 @@ export const PeoplePillBlock = async ({ blok, lang, currency, circleSlug, placem
 	}
 	// Storyblok stores an unselected option as ''
 	const sublineType = blok.subline === undefined || blok.subline === '' ? 'role' : blok.subline;
-	const [personsResult, roleLabelsResult, circleLabelsResult, t, tCountries] = await Promise.all([
+	const [personsResult, roleLabelsResult, circleLabelsResult, projectLabelsResult, t, tCountries] = await Promise.all([
 		getPersonsByUuidsAction({ language: lang, values: uuids }),
 		sublineType === 'role' ? getPrimaryRoleLabelsAction(lang) : null,
 		sublineType === 'circle' ? getCircleLabelsAction(lang) : null,
+		sublineType === 'circle' ? getProjectLabelsAction(lang) : null,
 		getTranslations('website-common'),
 		getTranslations('countries'),
 	]);
@@ -61,6 +62,7 @@ export const PeoplePillBlock = async ({ blok, lang, currency, circleSlug, placem
 	}
 	const roleLabels = roleLabelsResult?.success ? roleLabelsResult.data : undefined;
 	const circleLabels = circleLabelsResult?.success ? circleLabelsResult.data : undefined;
+	const projectLabels = projectLabelsResult?.success ? projectLabelsResult.data : undefined;
 
 	// A person without a value for the chosen subline shows the name only
 	const getSubline = ({ content }: ISbStoryData<Person>): Subline => {
@@ -78,7 +80,11 @@ export const PeoplePillBlock = async ({ blok, lang, currency, circleSlug, placem
 				return { subline: date ? t('people-pill.volunteer-since', { date }) : undefined };
 			}
 			case 'circle': {
-				const circle = pickPillCircle(getPersonCircles(content, circleLabels), circleSlug);
+				const circle = pickPillCircle(
+					getPersonCircles(content, circleLabels),
+					circleSlug,
+					getPersonProjects(content, projectLabels),
+				);
 				if (!circle) {
 					return {};
 				}
@@ -87,7 +93,10 @@ export const PeoplePillBlock = async ({ blok, lang, currency, circleSlug, placem
 					? {
 							subline: circle.label,
 							sublineSuffix: `+${circle.moreCount}`,
-							sublineLabel: t('people-pill.circle-more', { circle: circle.label, count: circle.moreCount }),
+							sublineLabel:
+								circle.kind === 'project'
+									? t('people-pill.project-more', { project: circle.label, count: circle.moreCount })
+									: t('people-pill.circle-more', { circle: circle.label, count: circle.moreCount }),
 						}
 					: { subline: circle.label };
 			}
@@ -102,23 +111,11 @@ export const PeoplePillBlock = async ({ blok, lang, currency, circleSlug, placem
 				isCentered ? 'items-center sm:justify-center' : 'items-start sm:justify-start',
 			)}
 		>
-			{persons.map((person) => {
-				const avatarSrc = getPersonAvatarSrc(person);
-				const { firstName, lastName, fullName } = person.content;
-
-				return (
-					<li key={person.uuid} className="flex max-w-full">
-						<PersonPill
-							firstName={firstName || fullName}
-							// The full name already ends with the last name
-							lastName={firstName ? lastName : undefined}
-							image={avatarSrc ? { src: avatarSrc, alt: '' } : null}
-							href={createWebsitePersonLink(person.slug, lang, currency)}
-							{...getSubline(person)}
-						/>
-					</li>
-				);
-			})}
+			{persons.map((person) => (
+				<li key={person.uuid} className="flex max-w-full">
+					<PersonPill {...getPersonPillProps(person, lang, currency)} {...getSubline(person)} />
+				</li>
+			))}
 		</ul>
 	);
 

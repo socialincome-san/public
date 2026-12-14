@@ -1,9 +1,10 @@
+import { SDG_PATH_SEGMENT, SDG_SLUG_REGEX } from '@/components/sdg/sdg-slug';
 import { getPublishedWebsitePathTails } from '@/lib/storyblok/storyblok-paths';
 import { getLatestPublishedPageLinks } from '@/modules/storyblok-content/storyblok-content.service';
 
 // Known pages refresh the list in the background. A path that is not on the list waits for a newer one, so a
-// page published a moment ago is not answered with 404, and unknown URLs cost at most one Storyblok request
-// per interval.
+// page published a moment ago is not answered with 404, and unknown URLs cost at most one refresh per interval
+// (one links request per folder with pages).
 const REFRESH_INTERVAL_MS = 60_000;
 const MISSING_RECHECK_INTERVAL_MS = 10_000;
 
@@ -23,7 +24,7 @@ const STATIC_PATH_TAILS = new Set([
 	'open-research/country-eligibility',
 	'programs',
 ]);
-const STATIC_FIRST_SEGMENTS = new Set(['auth', 'dashboard', 'survey']);
+const STATIC_FIRST_SEGMENTS = new Set(['auth', 'dashboard', SDG_PATH_SEGMENT, 'survey']);
 
 let publishedPathTails: Set<string> | undefined;
 let refreshedAt = 0;
@@ -40,6 +41,14 @@ export const isStoryblokPagePath = (pathTail: string) => {
 		!STATIC_PATH_TAILS.has(pathTail) &&
 		!STATIC_FIRST_SEGMENTS.has(segments[0] ?? '')
 	);
+};
+
+// Below sdg/ only the pages of the 17 goals exist. A deeper path would fall through to the Storyblok catch-all,
+// which can only stream a 200.
+const isUnknownGoalPath = (pathTail: string) => {
+	const [firstSegment, goalSlug, ...rest] = pathTail.split('/');
+
+	return firstSegment === SDG_PATH_SEGMENT && goalSlug !== undefined && (rest.length > 0 || !SDG_SLUG_REGEX.test(goalSlug));
 };
 
 const refreshPublishedPathTails = async () => {
@@ -65,7 +74,13 @@ const refreshOnce = () => {
  */
 export const isMissingWebsitePage = async (pathTail: string, waitUntil: (promise: Promise<unknown>) => void) => {
 	// Outside production, unpublished pages render from their draft
-	if (process.env.NODE_ENV !== 'production' || !isStoryblokPagePath(pathTail)) {
+	if (process.env.NODE_ENV !== 'production') {
+		return false;
+	}
+	if (isUnknownGoalPath(pathTail)) {
+		return true;
+	}
+	if (!isStoryblokPagePath(pathTail)) {
 		return false;
 	}
 

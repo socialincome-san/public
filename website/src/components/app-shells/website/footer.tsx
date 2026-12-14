@@ -76,7 +76,7 @@ export const Footer = async ({ lang, currency, showDonationForm }: Props) => {
 		copyright: layoutContent?.copyrightNotice?.replace('%YEAR%', currentYear.toString()),
 		supportedBy,
 		legal: <CookieSettingsButton />,
-		logoAnimationSrc: 'https://a.storyblok.com/f/109655/x/880b0018b3/social_income_logo_animation_white.json',
+		logoAnimationSrc: '/assets/logos_si/logo-animation-white.json',
 	};
 
 	if (!showDonationForm) {

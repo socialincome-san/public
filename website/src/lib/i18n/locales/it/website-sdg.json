@@ -1,0 +1,171 @@
+{
+	"label": "SDG {goal}: {title}",
+	"short": "SDG {goal}",
+	"opens-in-new-tab": "(si apre in una nuova scheda)",
+	"nav": {
+		"label": "Obiettivi di sviluppo sostenibile",
+		"previous": "Precedente",
+		"next": "Successivo",
+		"all": "Tutti gli obiettivi"
+	},
+	"stats": {
+		"goals": "su 17 obiettivi",
+		"focuses": "{count, plural, one {area di intervento} other {aree di intervento}}",
+		"focuses-description": "Le persone e le cause attorno a cui sono costruiti i nostri programmi, come vedove, madri in difficoltà o sopravvissute alla violenza di genere",
+		"programs": "{count, plural, one {programma} other {programmi}}",
+		"recipients": "{count, plural, one {beneficiario} other {beneficiari}}"
+	},
+	"overview": {
+		"title": "Obiettivi di sviluppo sostenibile",
+		"meta-description": "I 17 Obiettivi di sviluppo sostenibile delle Nazioni Unite e quelli a cui contribuiscono le nostre aree di intervento e i nostri programmi.",
+		"eyebrow": "L’Agenda 2030",
+		"description": "Nel 2015 tutti gli Stati membri delle Nazioni Unite hanno concordato 17 obiettivi da raggiungere entro il 2030. Ecco dove contribuisce il nostro lavoro.",
+		"action": "Vedi tutti gli obiettivi",
+		"un-link": "Gli obiettivi presso le Nazioni Unite (in inglese)",
+		"lead-label": "Più obiettivi insieme",
+		"lead": "La povertà ha molte facce, e così anche un reddito.",
+		"lead-rest": "Le persone lo spendono per ciò di cui hanno più bisogno: cibo, tasse scolastiche, medicine, sementi o una piccola attività. Per questo ognuna delle nostre aree di intervento è legata a più obiettivi insieme.",
+		"goals-title": "Tutti i 17 obiettivi",
+		"card-meta": "{focuses, plural, one {# area di intervento} other {# aree di intervento}}{programs, plural, =0 {} one { · # programma} other { · # programmi}}",
+		"card-meta-none": "Non ancora legato a un’area di intervento",
+		"goal-inactive": "{label}, non ancora legato alle nostre aree di intervento"
+	},
+	"detail": {
+		"eyebrow": "Obiettivo di sviluppo sostenibile {goal}",
+		"recipients-description": "Tutte le persone iscritte a questi programmi, attuali e passate",
+		"action-programs": "Vedi i programmi",
+		"action-focuses": "Vedi le aree di intervento",
+		"action-all-focuses": "Scopri le nostre aree di intervento",
+		"un-link": "L’obiettivo {goal} presso le Nazioni Unite (in inglese)",
+		"lead-label": "Perché conta",
+		"focuses-title": "Aree di intervento legate a questo obiettivo",
+		"focuses-empty": "Nessuna delle nostre aree di intervento è ancora legata a questo obiettivo.",
+		"programs-title": "Programmi in queste aree di intervento",
+		"programs-empty": "In queste aree di intervento non è ancora attivo alcun programma.",
+		"target-title": "Traguardo {target}",
+		"target-quote": "«{target}»",
+		"target-source": "Uno dei traguardi dell’obiettivo {goal}, nella formulazione delle <link>Nazioni Unite</link>.",
+		"all-goals-title": "Tutti i 17 obiettivi"
+	},
+	"goals": {
+		"1": {
+			"title": "Sconfiggere la povertà",
+			"statement": "Porre fine ad ogni forma di povertà nel mondo",
+			"target": "Implementare a livello nazionale adeguati sistemi di protezione sociale e misure di sicurezza per tutti, compresi i livelli più bassi, ed entro il 2030 raggiungere una notevole copertura delle persone povere e vulnerabili",
+			"why": "La povertà è mancanza di denaro, quindi partiamo dal denaro.",
+			"why-rest": "I beneficiari ricevono un reddito ogni mese, versato direttamente sul cellulare, senza condizioni."
+		},
+		"2": {
+			"title": "Sconfiggere la fame",
+			"statement": "Porre fine alla fame, raggiungere la sicurezza alimentare, migliorare la nutrizione e promuovere un’agricoltura sostenibile",
+			"target": "Entro il 2030, porre fine alla fame e garantire a tutte le persone, in particolare ai poveri e le persone più vulnerabili, tra cui neonati, un accesso sicuro a cibo nutriente e sufficiente per tutto l’anno",
+			"why": "Quando i soldi scarseggiano, la prima cosa a cui si rinuncia sono i pasti.",
+			"why-rest": "Un reddito regolare permette alle famiglie di mangiare a sufficienza tutto l’anno, anche nei mesi magri prima del raccolto, e agli agricoltori di comprare sementi e attrezzi."
+		},
+		"3": {
+			"title": "Salute e benessere",
+			"statement": "Assicurare la salute e il benessere per tutti e per tutte le età",
+			"target": "Conseguire una copertura sanitaria universale, compresa la protezione da rischi finanziari, l’accesso ai servizi essenziali di assistenza sanitaria di qualità e l’accesso sicuro, efficace, di qualità e a prezzi accessibili a medicinali di base e vaccini per tutti",
+			"why": "La malattia costa due volte: le cure e i giorni senza lavoro.",
+			"why-rest": "Con un reddito mensile si può andare dal medico o comprare medicine quando serve, non solo quando non si può più aspettare."
+		},
+		"4": {
+			"title": "Istruzione di qualità",
+			"statement": "Fornire un’educazione di qualità, equa ed inclusiva, e opportunità di apprendimento per tutti",
+			"target": "Aumentare considerevolmente entro il 2030 il numero di giovani e adulti con competenze specifiche – anche tecniche e professionali – per l’occupazione, posti di lavoro dignitosi e per l’imprenditoria",
+			"why": "Tasse scolastiche, uniformi e libri si pagano molto prima che lo studio dia i suoi frutti.",
+			"why-rest": "Un reddito regolare tiene i bambini a scuola e permette agli adulti di imparare un mestiere, senza dover scegliere tra studiare e mangiare."
+		},
+		"5": {
+			"title": "Parità di genere",
+			"statement": "Raggiungere l’uguaglianza di genere ed emancipare tutte le donne e le ragazze",
+			"target": "Avviare riforme per dare alle donne uguali diritti di accesso alle risorse economiche così come alla titolarità e al controllo della terra e altre forme di proprietà, ai servizi finanziari, eredità e risorse naturali, in conformità con le leggi nazionali",
+			"why": "Avere soldi propri dà voce a una donna.",
+			"why-rest": "Un reddito a suo nome, versato sul suo telefono, rafforza la sua posizione in casa e rende più facile lasciare una situazione che altrimenti dovrebbe sopportare."
+		},
+		"6": {
+			"title": "Acqua pulita e servizi igienico-sanitari",
+			"statement": "Garantire a tutti la disponibilità e la gestione sostenibile dell’acqua e delle strutture igienico-sanitarie",
+			"target": "Ottenere entro il 2030 l’accesso universale ed equo all’acqua potabile che sia sicura ed economica per tutti",
+			"why": "L’acqua pulita costa, spesso di più a chi ha di meno.",
+			"why-rest": "Un reddito regolare aiuta le famiglie a pagare acqua potabile sicura e servizi igienici dignitosi."
+		},
+		"7": {
+			"title": "Energia pulita e accessibile",
+			"statement": "Assicurare a tutti l’accesso a sistemi di energia economici, affidabili, sostenibili e moderni",
+			"target": "Garantire entro il 2030 accesso a servizi energetici che siano convenienti, affidabili e moderni",
+			"why": "Luce dopo il tramonto, un telefono carico, un fornello che non fa fumo.",
+			"why-rest": "Piccoli acquisti come una lampada solare fanno una grande differenza, e con un reddito regolare diventano accessibili."
+		},
+		"8": {
+			"title": "Lavoro dignitoso e crescita economica",
+			"statement": "Incentivare una crescita economica duratura, inclusiva e sostenibile, un’occupazione piena e produttiva ed un lavoro dignitoso per tutti",
+			"target": "Promuovere politiche orientate allo sviluppo, che supportino le attività produttive, la creazione di posti di lavoro dignitosi, l’imprenditoria, la creatività e l’innovazione, e che incoraggino la formalizzazione e la crescita delle piccole-medie imprese, anche attraverso l’accesso a servizi finanziari",
+			"why": "Soldi che arrivano ogni mese sono soldi su cui si può contare.",
+			"why-rest": "I beneficiari li usano per avviare o far crescere una piccola attività e per comprare merce o attrezzi, e non devono più accettare qualsiasi lavoro a qualsiasi prezzo."
+		},
+		"9": {
+			"title": "Imprese, innovazione e infrastrutture",
+			"statement": "Costruire infrastrutture resilienti e promuovere l’innovazione ed una industrializzazione equa, responsabile e sostenibile",
+			"target": "Incrementare l’accesso delle piccole imprese industriali e non, in particolare nei paesi in via di sviluppo, ai servizi finanziari, compresi i prestiti a prezzi convenienti, e la loro integrazione nell’indotto e nei mercati",
+			"why": "Le piccole imprese ottengono raramente un prestito.",
+			"why-rest": "Un reddito mensile dà loro capitale senza debiti: abbastanza per comprare un attrezzo, affittare un banco o raggiungere un nuovo mercato."
+		},
+		"10": {
+			"title": "Ridurre le disuguaglianze",
+			"statement": "Ridurre l’ineguaglianza all’interno di e fra le nazioni",
+			"target": "Entro il 2030, potenziare e promuovere l’inclusione sociale, economica e politica di tutti, a prescindere da età, sesso, disabilità, razza, etnia, origine, religione, stato economico o altro",
+			"why": "In un programma tutti i beneficiari ricevono la stessa somma, chiunque siano.",
+			"why-rest": "Le nostre aree di intervento raggiungono persone spesso escluse, come persone con disabilità o epilessia, sopravvissuti alla polio o all’Ebola, e vedove."
+		},
+		"11": {
+			"title": "Città e comunità sostenibili",
+			"statement": "Rendere le città e gli insediamenti umani inclusivi, sicuri, duraturi e sostenibili",
+			"target": "Entro il 2030, ridurre in modo significativo il numero di decessi e il numero di persone colpite e diminuire in modo sostanziale le perdite economiche dirette rispetto al prodotto interno lordo globale causate da calamità, comprese quelle legate all’acqua, con particolare riguardo alla protezione dei poveri e delle persone più vulnerabili",
+			"why": "Il denaro speso sul posto resta sul posto.",
+			"why-rest": "I beneficiari comprano al mercato e nel negozio accanto: il reddito di alcuni diventa lavoro per molti, e i risparmi aiutano le famiglie a riprendersi dopo un’alluvione o un incendio."
+		},
+		"12": {
+			"title": "Consumo e produzione responsabili",
+			"statement": "Garantire modelli sostenibili di produzione e di consumo",
+			"target": "Entro il 2030, dimezzare lo spreco alimentare globale pro-capite a livello di vendita al dettaglio e dei consumatori e ridurre le perdite di cibo durante le catene di produzione e di fornitura, comprese le perdite del post-raccolto",
+			"why": "Un raccolto che marcisce prima di essere venduto è reddito perso.",
+			"why-rest": "Con un reddito regolare, agricoltori e commercianti possono conservare e trasformare il raccolto invece di venderlo tutto subito e sottocosto."
+		},
+		"13": {
+			"title": "Lotta contro il cambiamento climatico",
+			"statement": "Promuovere azioni, a tutti i livelli, per combattere il cambiamento climatico",
+			"target": "Rafforzare in tutti i paesi la capacità di ripresa e di adattamento ai rischi legati al clima e ai disastri naturali",
+			"why": "Chi ha contribuito meno al cambiamento climatico ne è colpito per primo.",
+			"why-rest": "Un reddito mensile aiuta a prepararsi a inondazioni e siccità, e a riprendersi più in fretta."
+		},
+		"14": {
+			"title": "Vita sott’acqua",
+			"statement": "Conservare e utilizzare in modo sostenibile gli oceani, i mari e le risorse marine per uno sviluppo sostenibile",
+			"target": "Fornire l’accesso ai piccoli pescatori artigianali alle risorse e ai mercati marini",
+			"why": "Sulla costa, molte famiglie vivono di pesca.",
+			"why-rest": "Un reddito regolare permette ai pescatori di riparare barche e reti, e allenta la pressione a pescare più di quanto il mare possa dare."
+		},
+		"15": {
+			"title": "Vita sulla Terra",
+			"statement": "Proteggere, ripristinare e favorire un uso sostenibile dell’ecosistema terrestre, gestire sostenibilmente le foreste, contrastare la desertificazione, arrestare e far retrocedere il degrado del terreno e fermare la perdita di diversità biologica",
+			"target": "Entro il 2030, combattere la desertificazione, ripristinare le terre degradate, comprese quelle colpite da desertificazione, siccità e inondazioni, e battersi per ottenere un mondo privo di degrado del suolo",
+			"why": "Quando mancano i soldi, paga la foresta.",
+			"why-rest": "Carbone e legname sono spesso l’ultima fonte di denaro. Un reddito regolare rende più facile lasciare gli alberi in piedi."
+		},
+		"16": {
+			"title": "Pace, giustizia e istituzioni solide",
+			"statement": "Promuovere società pacifiche e inclusive per uno sviluppo sostenibile, garantire a tutti l’accesso alla giustizia, e creare istituzioni efficaci, responsabili ed inclusive a tutti i livelli",
+			"target": "Ridurre ovunque e in maniera significativa tutte le forme di violenza e il tasso di mortalità ad esse correlato",
+			"why": "La violenza prospera dove le persone dipendono da altri.",
+			"why-rest": "Avere soldi propri aiuta chi è sopravvissuto alla violenza a ricostruirsi una vita, e i pagamenti diretti sul telefono lasciano poco spazio alla corruzione."
+		},
+		"17": {
+			"title": "Partnership per gli obiettivi",
+			"statement": "Rafforzare gli strumenti di attuazione e rinnovare il partenariato mondiale per lo sviluppo sostenibile",
+			"target": "Mobilitare ulteriori risorse economiche per i paesi in via di sviluppo da più fonti",
+			"why": "L’uno per cento dello stipendio, trasmesso direttamente.",
+			"why-rest": "Social Income mette in contatto chi dona con chi riceve e lavora con partner locali in ogni paese. Ecco come può essere un partenariato per gli obiettivi."
+		}
+	}
+}

@@ -22,6 +22,7 @@ import {
 } from './donation-machine-logic';
 import {
 	type DonationWizardContext,
+	type QrBillError,
 	type QrDonorContext,
 	type ResumableWizardStep,
 	getInitialWizardContext,
@@ -68,7 +69,8 @@ type DonationMachineTypes = {
 				contributionReferenceId: string;
 				display: QrBillDisplay;
 		  }
-		| { type: 'QR_BILL_ERROR'; message: string }
+		| { type: 'QR_BILL_ERROR'; error: QrBillError }
+		| { type: 'QR_CONTACT_EDIT' }
 		| { type: 'QR_PAYMENT_CONFIRMED' }
 		| { type: 'START_STRIPE_CHECKOUT' }
 		| { type: 'STRIPE_CHECKOUT_REQUESTED'; requestId: string }
@@ -428,7 +430,13 @@ export const donationWizardMachine = setup({
 				QR_BILL_ERROR: {
 					actions: assign({
 						qrBillStatus: () => 'error' as const,
-						qrBillError: ({ event }) => event.message,
+						qrBillError: ({ event }) => event.error,
+					}),
+				},
+				QR_CONTACT_EDIT: {
+					actions: assign({
+						qrBillStatus: () => 'idle' as const,
+						qrBillError: () => null,
 					}),
 				},
 				BACK: {

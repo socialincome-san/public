@@ -159,31 +159,33 @@ const transferRows = [
 ];
 
 const ContentTable = ({ surface, textSize }: { surface: 'none' | 'card'; textSize?: 'default' | 'lg' }) => (
-	<Table surface={surface} caption="Amounts per person and month.">
-		<TableHeader variant="content" textSize={textSize}>
-			<TableRow>
-				{transferColumns.map((column) => (
-					<TableHead key={column} variant="content" verticalAlign="top">
-						{column}
-					</TableHead>
-				))}
-			</TableRow>
-		</TableHeader>
-		<TableBody textSize={textSize}>
-			{transferRows.map(([country, ...values]) => (
-				<TableRow key={country}>
-					<TableHead variant="contentRow" scope="row" verticalAlign="top">
-						{country}
-					</TableHead>
-					{values.map((value, index) => (
-						<TableCell key={transferColumns[index + 1]} verticalAlign="top">
-							{value}
-						</TableCell>
+	<div className="text-foreground">
+		<Table surface={surface} caption="Amounts per person and month.">
+			<TableHeader variant="content" textSize={textSize}>
+				<TableRow>
+					{transferColumns.map((column) => (
+						<TableHead key={column} variant="content" verticalAlign="top">
+							{column}
+						</TableHead>
 					))}
 				</TableRow>
-			))}
-		</TableBody>
-	</Table>
+			</TableHeader>
+			<TableBody textSize={textSize}>
+				{transferRows.map(([country, ...values]) => (
+					<TableRow key={country}>
+						<TableHead variant="contentRow" scope="row" verticalAlign="top">
+							{country}
+						</TableHead>
+						{values.map((value, index) => (
+							<TableCell key={transferColumns[index + 1]} verticalAlign="top">
+								{value}
+							</TableCell>
+						))}
+					</TableRow>
+				))}
+			</TableBody>
+		</Table>
+	</div>
 );
 
 export const Content: Story = {

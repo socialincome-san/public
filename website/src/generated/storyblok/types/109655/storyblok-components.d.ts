@@ -29,6 +29,26 @@ export interface AfricaMap {
   [k: string]: unknown;
 }
 
+export interface Announcement {
+  enabled?: boolean;
+  text?: StoryblokRichTextDoc;
+  textMobile?: StoryblokRichTextDoc;
+  buttonLabel?: string;
+  buttonAction?: "" | "donate";
+  link?: Exclude<StoryblokMultilink, {linktype?: "email"} | {linktype?: "asset"}>;
+  hideButtonMobile?: boolean;
+  style?: "" | "info" | "highlight" | "urgent";
+  start?: string;
+  end?: string;
+  countries?: (number | string)[];
+  currencies?: ("" | "CHF" | "EUR" | "USD")[];
+  dismissible?: boolean;
+  component: "announcement";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
 export interface Article {
   image: StoryblokAsset;
   useImageOnlyForPreview?: boolean;
@@ -444,6 +464,27 @@ export interface FocusOverview {
   [k: string]: unknown;
 }
 
+export interface Gallery {
+  title: string;
+  photos: StoryblokMultiasset;
+  component: "gallery";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
+export interface GalleryBlock {
+  gallery: ISbStoryData<Gallery> | string;
+  pile?: "" | "spread" | "stacked";
+  hideTitle?: boolean;
+  marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  component: "galleryBlock";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
 export interface HeroVideo {
   heading?: string;
   description?: string;
@@ -500,6 +541,15 @@ export interface ImageWithCaption {
 }
 
 export interface ImpactMeasurement {
+  filterCountries?: (ISbStoryData<Country> | string)[];
+  filterPrograms?: (ISbStoryData<Program> | string)[];
+  filterFocuses?: (ISbStoryData<Focus> | string)[];
+  filterSurveys?: ("" | "onboarding" | "checkin" | "offboarding" | "offboarded_checkin")[];
+  filterGenders?: ("" | "male" | "female")[];
+  filterAgeGroups?: ("" | "youth" | "youngAdults" | "middleAged" | "olderAdults")[];
+  hideFilters?: boolean;
+  marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
   component: "impactMeasurement";
   _uid: string;
   _editable?: string | undefined;
@@ -517,10 +567,13 @@ export interface Inflows {
 
 export interface JournalTeasers {
   heading?: string;
-  articlesDisplayMode: "latest" | "selected" | "tag" | "articleType";
+  articlesDisplayMode: "latest" | "selected" | "tag" | "articleType" | "author";
   selectedArticles?: (ISbStoryData<Article> | string)[];
   selectedTag?: ISbStoryData<Tag> | string;
   selectedArticleType?: ISbStoryData<ArticleType> | ISbStoryData<ArticleType> | string;
+  selectedAuthor?: ISbStoryData<Person> | string;
+  cardSize?: "" | "featured" | "small" | "medium";
+  hideJournalButton?: boolean;
   disableMarginTop?: boolean;
   disableMarginBottom?: boolean;
   marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
@@ -539,6 +592,7 @@ export interface Layout {
   supportedByUrl?: Exclude<StoryblokMultilink, {linktype?: "email"} | {linktype?: "asset"}>;
   mainMenu?: (MenuItem | DropdownItem)[];
   donateLink?: Exclude<StoryblokMultilink, {linktype?: "email"} | {linktype?: "asset"}>;
+  announcements?: Announcement[];
   announcementEnabled?: boolean;
   announcementText?: StoryblokRichTextDoc;
   announcementButtonLabel?: string;
@@ -799,6 +853,7 @@ export interface Page {
     | TestimonialCarousel
     | Text
     | TwoColumnText
+    | ThreeColumnText
     | VideoText
     | OpenSource
     | OpenSourceStats
@@ -819,6 +874,7 @@ export interface Page {
     | Inflows
     | Outflows
     | CircleGrid
+    | ProjectGrid
     | TaskCards
     | IframeEmbed
     | CountryOffice
@@ -836,6 +892,9 @@ export interface Page {
     | PeoplePill
     | SelectionFunnel
     | Table
+    | GalleryBlock
+    | UniversityGrid
+    | VolunteerOpportunityGrid
   )[];
   communityEnabled?: boolean;
   communityContributors?: CommunityContributorGroup[];
@@ -928,10 +987,12 @@ export interface Person {
     [k: string]: unknown;
   }[];
   country?: number | string;
+  universities?: (ISbStoryData<University> | string)[];
   primaryRole?: number | string;
   countryOffice?: (number | string)[];
   interestedCircleMember?: (number | string)[];
   activeCircleMember?: (number | string)[];
+  projects?: (number | string)[];
   displayInOverviewPage?: boolean;
   workStyle?: number | string;
   likesDeadline?: boolean;
@@ -1062,6 +1123,7 @@ export interface ProgramOverview {
     | Timeline
     | VideoCarousel
     | SelectionFunnel
+    | GalleryBlock
   )[];
   programDefaultImage: StoryblokAsset;
   title?: string;
@@ -1071,6 +1133,17 @@ export interface ProgramOverview {
   metaDescription?: string;
   metaImage?: StoryblokAsset;
   component: "programOverview";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
+export interface ProjectGrid {
+  title?: string;
+  lead?: string;
+  marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  component: "projectGrid";
   _uid: string;
   _editable?: string | undefined;
   [k: string]: unknown;
@@ -1298,11 +1371,28 @@ export interface Text {
   content?: StoryblokRichTextDoc;
   widthRatio?: "" | "full" | "fourFifths" | "twoThirds" | "half" | "third";
   align?: "" | "left" | "center";
+  background?: "" | "transparent" | "white" | "darkBlue";
   disableMarginTop?: boolean;
   disableMarginBottom?: boolean;
   marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
   marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
   component: "text";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
+export interface ThreeColumnText {
+  leftText: StoryblokRichTextDoc;
+  middleText: StoryblokRichTextDoc;
+  rightText: StoryblokRichTextDoc;
+  leftBackground?: "" | "transparent" | "white" | "darkBlue";
+  middleBackground?: "" | "transparent" | "white" | "darkBlue";
+  rightBackground?: "" | "transparent" | "white" | "darkBlue";
+  wide?: boolean;
+  marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  component: "threeColumnText";
   _uid: string;
   _editable?: string | undefined;
   [k: string]: unknown;
@@ -1438,11 +1528,39 @@ export interface TwoColumnText {
   leftText: StoryblokRichTextDoc;
   rightText: StoryblokRichTextDoc;
   columnRatio?: "" | "oneThirdTwoThirds" | "halfHalf" | "twoThirdsOneThird";
+  leftBackground?: "" | "transparent" | "white" | "darkBlue";
+  rightBackground?: "" | "transparent" | "white" | "darkBlue";
+  wide?: boolean;
   disableMarginTop?: boolean;
   disableMarginBottom?: boolean;
   marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
   marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
   component: "twoColumnText";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
+export interface University {
+  name: string;
+  shortName?: string;
+  logo?: StoryblokAsset;
+  logoIcon?: StoryblokAsset;
+  country?: number | string;
+  city?: string;
+  latitude?: string;
+  longitude?: string;
+  url?: Exclude<StoryblokMultilink, {linktype?: "email"} | {linktype?: "asset"}>;
+  component: "university";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
+export interface UniversityGrid {
+  marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  component: "universityGrid";
   _uid: string;
   _editable?: string | undefined;
   [k: string]: unknown;
@@ -1470,6 +1588,34 @@ export interface VideoText {
   [k: string]: unknown;
 }
 
+export interface VolunteerOpportunity {
+  title: string;
+  text?: StoryblokRichTextDoc;
+  circle?: number | string;
+  directColleague?: ISbStoryData<Person> | string;
+  onboardingCircle?: number | string;
+  contactPerson?: ISbStoryData<Person> | string;
+  timeCommitment?: number | string;
+  postingStart?: string;
+  postingEnd?: string;
+  faq?: (ISbStoryData<Faq> | string)[];
+  component: "volunteerOpportunity";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
+export interface VolunteerOpportunityGrid {
+  title?: string;
+  smallCards?: boolean;
+  marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  component: "volunteerOpportunityGrid";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
 export type ContentType =
   | ActionButton
   | Article
@@ -1484,6 +1630,7 @@ export type ContentType =
   | Faq
   | Focus
   | FocusOverview
+  | Gallery
   | Layout
   | LocalPartner
   | LocalPartnersOverview
@@ -1494,4 +1641,6 @@ export type ContentType =
   | ProgramOverview
   | ReferenceArticle
   | Study
-  | Tag;
+  | Tag
+  | University
+  | VolunteerOpportunity;

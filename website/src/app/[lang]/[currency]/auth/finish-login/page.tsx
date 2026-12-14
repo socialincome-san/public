@@ -2,6 +2,7 @@
 
 import { claimPendingCampaignsFromLogin } from '@/components/login/claim-pending-campaigns-from-login';
 import { LoginPanel } from '@/components/login/login-panel';
+import { getReturnPathFromLoginUrl } from '@/components/login/login-return-path';
 import { parseCampaignsQueryParam } from '@/components/login/parse-campaigns-query-param';
 import { finishSignInWithEmailLink, isSignInLink, signOut } from '@/lib/firebase/client-auth';
 import { useAuth } from '@/lib/firebase/hooks/use-auth';
@@ -86,6 +87,13 @@ export default function FinishLoginPage() {
 
 				if (claimResult.campaignSlug && lang) {
 					router.replace(`${getWebsiteBasePath(lang, currency)}/campaigns/${claimResult.campaignSlug}`);
+
+					return;
+				}
+
+				const returnPath = getReturnPathFromLoginUrl(url);
+				if (returnPath) {
+					router.replace(returnPath);
 
 					return;
 				}

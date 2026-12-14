@@ -58,7 +58,20 @@
 		"noBackAfterGenerateHint": "Nach dem Generieren des QR-Codes kannst du Betrag, Zahlungsart und Kontaktdaten in diesem Ablauf nicht mehr ändern.",
 		"generateCta": "QR-Code generieren",
 		"generating": "Wird generiert…",
-		"generateError": "QR-Rechnung konnte nicht erstellt werden. Bitte erneut versuchen."
+		"generateError": "QR-Rechnung konnte nicht erstellt werden. Bitte erneut versuchen.",
+		"existingAccount": {
+			"title": "Willkommen zurück!",
+			"description": "Für <strong>{email}</strong> gibt es schon ein Konto. Logge dich ein, um damit zu spenden: Wir schicken dir einen Login-Link und bringen dich danach direkt hierher zurück.",
+			"sendLink": "Login-Link senden",
+			"sending": "Wird gesendet…",
+			"useOtherEmail": "Andere E-Mail verwenden",
+			"sentTitle": "Schau in dein Postfach",
+			"sentDescription": "Wir haben dir einen Login-Link an <strong>{email}</strong> geschickt. Öffne ihn, um direkt auf diese Seite zurückzukommen.",
+			"sentHint": "Nichts angekommen? Schau im Spam-Ordner nach.",
+			"sendError": "Der Login-Link konnte nicht gesendet werden. Bitte versuche es erneut.",
+			"otherAccountTitle": "Diese E-Mail gehört zu einem anderen Konto",
+			"otherAccountDescription": "Du bist mit einem anderen Konto als <strong>{email}</strong> eingeloggt. Verwende die E-Mail deines Kontos, um zu spenden."
+		}
 	},
 	"stepQrBill": {
 		"title": "QR-Zahlung",

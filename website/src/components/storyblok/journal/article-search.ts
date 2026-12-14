@@ -4,20 +4,13 @@ import {
 	getArticleTypeLabel,
 	getPersonDisplayName,
 } from '@/lib/storyblok/storyblok-utils';
+import { normalizeSearchText } from '@/lib/utils/string-utils';
 import type { JournalArticle } from '@/modules/journal/journal.types';
 import type { ISbStoryData } from '@storyblok/js';
 
-// Lower case, without accents and with plain apostrophes, so "senegal" finds "Sénégal" and "they're" finds "they’re"
-const normalize = (value: string) =>
-	value
-		.normalize('NFD')
-		.replace(/\p{Diacritic}/gu, '')
-		.replace(/[\u2018\u2019\u02BC]/g, "'")
-		.toLowerCase();
-
 /** Everything a visitor can search an article by: title, lead text, authors, tags and article type. */
 export const getArticleSearchText = (article: ISbStoryData<JournalArticle>) =>
-	normalize(
+	normalizeSearchText(
 		[
 			getArticleTitle(article),
 			article.content.leadText,
@@ -31,7 +24,7 @@ export const getArticleSearchText = (article: ISbStoryData<JournalArticle>) =>
 
 /** Every word of the query has to occur in the text; an empty query matches everything. */
 export const matchesArticleSearch = (searchText: string, query: string) =>
-	normalize(query)
+	normalizeSearchText(query)
 		.split(/\s+/)
 		.filter(Boolean)
 		.every((word) => searchText.includes(word));
