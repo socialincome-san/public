@@ -7,16 +7,22 @@ describe('createStoryblokFixtureClient', () => {
 	it('returns fixture stories for e2e-critical paths', async () => {
 		const layout = await client.get('cdn/stories/globals/layout');
 		const home = await client.get('cdn/stories/pages/home');
+		const journalOverview = await client.get('cdn/stories/pages/journal/journal');
 		const coreProgram = await client.get('cdn/stories/pages/programs/sierra-leone-core-program');
 		const skillsProgram = await client.get('cdn/stories/pages/programs/skills-program');
 
 		const layoutStory = getStory(layout);
 		const homeStory = getStory(home);
+		const journalOverviewStory = getStory(journalOverview);
 		const coreProgramStory = getStory(coreProgram);
 		const skillsProgramStory = getStory(skillsProgram);
 
 		expect(getContentField(layoutStory, 'component')).toBe('layout');
 		expect(getContentField(homeStory, 'component')).toBe('page');
+		expect(getContentField(journalOverviewStory, 'component')).toBe('journalOverview');
+		expect(getContentField(journalOverviewStory, 'content')).toEqual(
+			expect.arrayContaining([expect.objectContaining({ component: 'journalArticleList' })]),
+		);
 		expect(getContentField(coreProgramStory, 'portalSlug')).toBe('sierra-leone-core-program');
 		expect(getContentField(skillsProgramStory, 'portalSlug')).toBe('skills-program');
 	});
@@ -65,6 +71,9 @@ const getContentField = (story: ISbStoryData, field: string): unknown => {
 	}
 	if (field === 'portalSlug' && 'portalSlug' in content) {
 		return content.portalSlug;
+	}
+	if (field === 'content' && 'content' in content) {
+		return content.content;
 	}
 
 	return undefined;

@@ -70,8 +70,8 @@ export const FilterPanel = ({ filters, defaultOpen }: FilterPanelProps) => {
 	const selectedOptionsByKey = new Map(
 		filters.map((filter) => [filter.key, filter.options.filter((option) => selected[filter.key]?.includes(option.value))]),
 	);
-	// Counts raw values, so a filter whose value matches no option (e.g. a program that no longer exists) can still be reset
-	const activeFilterCount = filters.filter((filter) => selected[filter.key]?.length).length;
+	// A value that matches no option (e.g. a program that no longer exists) is ignored by the server too
+	const activeFilterCount = filters.filter((filter) => selectedOptionsByKey.get(filter.key)?.length).length;
 
 	const filterGrid = (
 		<div className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2 lg:grid-cols-3">

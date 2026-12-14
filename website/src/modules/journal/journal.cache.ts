@@ -105,3 +105,13 @@ export const getJournalArticlesByArticleType = async (
 
 	return cacheResult(service.getJournalArticlesByArticleType(language, articleTypeUuid));
 };
+
+export const getJournalArticlesByAuthor = async (
+	language: string,
+	authorUuid: string,
+): Promise<Result<ISbStoryData<JournalArticle>[]>> => {
+	'use cache';
+	cacheTag(JOURNAL_CACHE_TAG);
+
+	return cacheResult(service.getJournalArticlesByAuthor(language, authorUuid));
+};
