@@ -39,9 +39,9 @@ const FundraisingProgramScopedDataLoader = async ({ params, searchParams }: Prop
 		getPrograms(defaultLanguage),
 	]);
 
-	if (campaignsResult.success && !campaignsResult.data.canListCampaigns) {
-		const t = await getTranslations('website-common');
+	const t = await getTranslations('website-common');
 
+	if (campaignsResult.success && !campaignsResult.data.canListCampaigns) {
 		return (
 			<Alert>
 				<AlertDescription>{t('program-detail-page.fundraising-operators-only')}</AlertDescription>
@@ -61,6 +61,8 @@ const FundraisingProgramScopedDataLoader = async ({ params, searchParams }: Prop
 			rows={campaignTableView.tableRows}
 			error={error}
 			query={{ ...tableQuery, totalRows: campaignTableView.totalCount }}
+			titleInfoTooltip={t('program-detail-page.fundraising-info')}
+			hideProgramName
 		/>
 	);
 };

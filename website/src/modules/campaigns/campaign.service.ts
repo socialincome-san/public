@@ -283,7 +283,6 @@ export const getCampaignTableEntries = async (userId: string): Promise<Result<Ca
 	}
 };
 
-// Owners see the program but not its campaigns, like on the management campaigns page
 export const getProgramCampaignTableEntries = async (
 	userId: string,
 	programId: string,
@@ -293,8 +292,7 @@ export const getProgramCampaignTableEntries = async (
 		if (!accessibleProgramsResult.success) {
 			return resultFail(accessibleProgramsResult.error);
 		}
-		const programAccess = accessibleProgramsResult.data.find((access) => access.programId === programId);
-		if (!programAccess) {
+		if (!accessibleProgramsResult.data.some((access) => access.programId === programId)) {
 			return resultFail('Access denied for this program');
 		}
 		if (!canListProgramCampaigns(accessibleProgramsResult.data, programId)) {

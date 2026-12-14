@@ -299,6 +299,7 @@
 		"login-to-manage": "Se connecter pour gérer",
 		"manage": "Gérer",
 		"payout-forecast-info": "La prévision est calculée à partir des bénéficiaires actuellement éligibles, de la durée de versement restante et des derniers taux de change.",
+		"fundraising-info": "Affiche les campagnes de collecte de fonds de ce programme.",
 		"fundraising-operators-only": "Seuls les opérateurs du programme peuvent voir les campagnes de collecte de fonds de ce programme.",
 		"sent-to-recipients": "Versé aux bénéficiaires à ce jour",
 		"payouts-total-title": "Versé aux bénéficiaires dans le cadre de ce programme",

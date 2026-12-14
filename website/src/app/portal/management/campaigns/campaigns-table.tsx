@@ -11,10 +11,14 @@ export default function CampaignsTable({
 	rows,
 	error,
 	query,
+	titleInfoTooltip = 'Shows campaigns belonging to your active organization.',
+	hideProgramName = false,
 }: {
 	rows: CampaignTableViewRow[];
 	error: string | null;
 	query?: TableQueryState & { totalRows: number };
+	titleInfoTooltip?: string;
+	hideProgramName?: boolean;
 }) {
 	const [selectedCampaign, setSelectedCampaign] = useState<CampaignTableViewRow>();
 	const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -28,11 +32,12 @@ export default function CampaignsTable({
 		<>
 			<ConfiguredDataTableClient
 				config={campaignsTableConfig}
-				titleInfoTooltip="Shows campaigns belonging to your active organization."
+				titleInfoTooltip={titleInfoTooltip}
 				rows={rows}
 				error={error}
 				query={query}
 				onRowClick={openCampaign}
+				hideProgramName={hideProgramName}
 			/>
 
 			{selectedCampaign && <CampaignDialog open={isDialogOpen} onOpenChange={setIsDialogOpen} campaign={selectedCampaign} />}
