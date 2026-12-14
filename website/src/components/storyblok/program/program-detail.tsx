@@ -94,6 +94,8 @@ export const ProgramDetail = async ({ programDetailData, lang, currency, communi
 			: undefined;
 
 	const showFinances = financesDisplayAmounts !== undefined && !!programId;
+	// At xl, without a country card below them, the key figures also fill the row of «About»
+	const keyFiguresRow = showFinances && !resolvedCountry ? 'xl:row-[1/3]' : 'xl:row-start-1';
 	const showDonationForm = !programDetailData.programDetails?.hideDonationForm;
 
 	return (
@@ -164,14 +166,15 @@ export const ProgramDetail = async ({ programDetailData, lang, currency, communi
 							<div className={cn('grid grid-cols-1 gap-7 sm:grid-cols-2 xl:contents', !resolvedCountry && 'lg:flex-1')}>
 								<div
 									className={cn(
-										'grid xl:row-start-1',
+										'grid',
+										keyFiguresRow,
 										completedSurveysCount > 0 ? 'xl:col-start-2' : 'sm:col-span-2 xl:col-[2/4]',
 									)}
 								>
 									<ProgramRecipients count={recipientsCount} programId={programDetailData.programId} lang={lang} />
 								</div>
 								{completedSurveysCount > 0 ? (
-									<div className="grid xl:col-start-3 xl:row-start-1">
+									<div className={cn('grid xl:col-start-3', keyFiguresRow)}>
 										<ProgramSurveys
 											completedCount={completedSurveysCount}
 											lang={lang}

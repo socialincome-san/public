@@ -338,6 +338,27 @@ describe('ProgramDetail', () => {
 		}
 	});
 
+	test.each<{ name: string; country: ResolvedProgramCountry | undefined; rowClass: string }>([
+		{ name: 'in the first row above the country', country: resolvedCountry, rowClass: 'xl:row-start-1' },
+		{ name: 'beside the finances and «About» without a country', country: undefined, rowClass: 'xl:row-[1/3]' },
+	])('places the key figures $name', async ({ country, rowClass }) => {
+		jest.mocked(resolveProgramCountry).mockResolvedValue(country);
+		const { container, root } = await renderProgramDetail({
+			...programDetailData,
+			programDetails: { ...programDetails, completedSurveysCount: 3 },
+			dashboardStats: { ...dashboardStats, completedSurveysCount: 3 },
+		});
+
+		try {
+			for (const testId of ['program-recipients', 'program-surveys']) {
+				const card = container.querySelector(`[data-testid="${testId}"]`);
+				expect(card?.parentElement?.classList.contains(rowClass)).toBe(true);
+			}
+		} finally {
+			act(() => root.unmount());
+		}
+	});
+
 	test('hides the donation form in hero header and mobile slot when hideDonationForm is true', async () => {
 		const container = document.createElement('div');
 		const root = createRoot(container);
