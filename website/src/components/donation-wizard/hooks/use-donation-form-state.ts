@@ -18,7 +18,7 @@ export const useDonationFormState = (
 	const initialMonthlyIncome = useInitialMonthlyIncome();
 	const defaults = getInitialDonationContext(currency, initialMonthlyIncome);
 	// Undefined until the donor uses the form, so the country income still applies when it streams in after the first
-	// render, but never changes an amount the donor already chose
+	// render, but never changes what the donor already sees
 	const [editedMonthlyIncome, setEditedMonthlyIncome] = useState<number | null | undefined>(
 		initial?.monthlyIncome ?? undefined,
 	);
@@ -45,8 +45,10 @@ export const useDonationFormState = (
 
 	const view = selectStep1FormView(context);
 
+	const keepMonthlyIncome = () => setEditedMonthlyIncome(monthlyIncome);
+
 	const selectOnePercent = () => {
-		setEditedMonthlyIncome(monthlyIncome);
+		keepMonthlyIncome();
 		setSelectedAmount(null);
 		setCustomAmount(null);
 	};
@@ -58,11 +60,13 @@ export const useDonationFormState = (
 	};
 
 	const setPresetAmount = (value: PresetAmount | 'other') => {
+		keepMonthlyIncome();
 		setSelectedAmount(value);
 		setCustomAmount(null);
 	};
 
 	const setCustomAmountValue = (value: number | null) => {
+		keepMonthlyIncome();
 		setCustomAmount(value);
 		if (value !== null) {
 			setSelectedAmount('other');
@@ -83,6 +87,9 @@ export const useDonationFormState = (
 		setMonthlyIncome: setMonthlyIncomeValue,
 		setPresetAmount,
 		setCustomAmount: setCustomAmountValue,
-		setCadence,
+		setCadence: (value: Cadence) => {
+			keepMonthlyIncome();
+			setCadence(value);
+		},
 	};
 };
