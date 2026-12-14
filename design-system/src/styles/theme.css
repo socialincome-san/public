@@ -53,6 +53,24 @@
 	--color-cream: hsl(var(--cream));
 	--color-gold: hsl(var(--gold));
 	--color-sand: hsl(var(--sand));
+	--color-sdg-1: var(--sdg-1);
+	--color-sdg-2: var(--sdg-2);
+	--color-sdg-3: var(--sdg-3);
+	--color-sdg-4: var(--sdg-4);
+	--color-sdg-5: var(--sdg-5);
+	--color-sdg-6: var(--sdg-6);
+	--color-sdg-7: var(--sdg-7);
+	--color-sdg-8: var(--sdg-8);
+	--color-sdg-9: var(--sdg-9);
+	--color-sdg-10: var(--sdg-10);
+	--color-sdg-11: var(--sdg-11);
+	--color-sdg-12: var(--sdg-12);
+	--color-sdg-13: var(--sdg-13);
+	--color-sdg-14: var(--sdg-14);
+	--color-sdg-15: var(--sdg-15);
+	--color-sdg-16: var(--sdg-16);
+	--color-sdg-17: var(--sdg-17);
+	--color-sdg-ink: hsl(var(--sdg-ink));
 
 	--text-2xs: 0.625rem;
 	--text-2xs--line-height: 0.875rem;
@@ -77,6 +95,7 @@
 	--radius-5xl: 3.5rem;
 	--radius-control: 0.25rem;
 	--radius-photo: 1.25rem;
+	--radius-tile: var(--tile-radius);
 
 	--spacing-content: 1400px;
 	--spacing-site-width: var(--site-width);

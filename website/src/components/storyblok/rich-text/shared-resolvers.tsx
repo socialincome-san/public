@@ -52,6 +52,7 @@ export const storyblokRichTextMarkResolvers = {
 	),
 };
 
+// Text takes the color of the surface around it, so it also reads on a dark card
 const storyblokRichTextBasicNodeResolvers = {
 	[NODE_HEADING]: (children: ReactNode, props: RichTextHeadingProps) =>
 		createElement(
@@ -59,11 +60,11 @@ const storyblokRichTextBasicNodeResolvers = {
 			{ className: cn(headingStyles[props.level], 'my-4', getRichTextAlignmentClassName(props)) },
 			children,
 		),
-	[NODE_UL]: (children: ReactNode) => <ul className="text-foreground my-4 list-disc space-y-1 pl-6">{children}</ul>,
-	[NODE_OL]: (children: ReactNode) => <ol className="text-foreground my-4 list-decimal space-y-1 pl-6">{children}</ol>,
-	[NODE_LI]: (children: ReactNode) => <li className="[&::marker]:text-foreground my-1 *:m-0 *:p-0">{children}</li>,
+	[NODE_UL]: (children: ReactNode) => <ul className="my-4 list-disc space-y-1 pl-6">{children}</ul>,
+	[NODE_OL]: (children: ReactNode) => <ol className="my-4 list-decimal space-y-1 pl-6">{children}</ol>,
+	[NODE_LI]: (children: ReactNode) => <li className="my-1 *:m-0 *:p-0 [&::marker]:text-current">{children}</li>,
 	[NODE_PARAGRAPH]: (children: ReactNode, props?: RichTextAlignmentProps) => (
-		<p className={cn('text-foreground my-4', getRichTextAlignmentClassName(props))}>{children}</p>
+		<p className={cn('my-4', getRichTextAlignmentClassName(props))}>{children}</p>
 	),
 };
 
@@ -76,7 +77,7 @@ const getRichTextTableCellSpanProps = ({ colspan, rowspan }: RichTextTableCellPr
 
 const storyblokRichTextTableNodeResolvers = {
 	[NODE_TABLE]: (children: ReactNode) => (
-		<div className="text-foreground my-6">
+		<div className="my-6">
 			<Table>
 				<TableBody>{children}</TableBody>
 			</Table>

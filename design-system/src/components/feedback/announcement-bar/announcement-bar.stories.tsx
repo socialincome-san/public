@@ -70,6 +70,24 @@ export const WithLink: Story = {
 	},
 };
 
+export const WithAlternatives: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story:
+					'A bar that another one can replace, such as the one for a certain country, is as tall as the taller of the two. Here it leaves room for the button of the other.',
+			},
+		},
+	},
+	args: {
+		alternatives: (
+			<AnnouncementBar label="Announcement" action={action} dismiss={{ label: 'Close announcement', onClick: fn() }}>
+				Donations made by 31 December count for this tax year in Switzerland.
+			</AnnouncementBar>
+		),
+	},
+};
+
 export const Mobile: Story = {
 	parameters: {
 		viewport: { defaultViewport: 'mobile1' },

@@ -40,6 +40,7 @@ import { PartnershipsCarouselBlock } from '@/components/content-blocks/partnersh
 import { PeoplePillBlock } from '@/components/content-blocks/people-pill';
 import { PersonGridBlock } from '@/components/content-blocks/person-grid';
 import { ProgramGridBlock } from '@/components/content-blocks/program-grid';
+import { ProjectGridBlock } from '@/components/content-blocks/project-grid';
 import { ReservesBlock } from '@/components/content-blocks/reserves-block';
 import { RichtextButtonHeaderBlock } from '@/components/content-blocks/richtext-button-header';
 import { RunwayMonthGridBlock } from '@/components/content-blocks/runway-month-grid-block';
@@ -51,11 +52,13 @@ import { TeamGridBlock } from '@/components/content-blocks/team-grid';
 import { TestimonialCarouselBlock } from '@/components/content-blocks/testimonial-carousel';
 import { TestimonialBlock } from '@/components/content-blocks/testimonial-entry';
 import { TextBlock } from '@/components/content-blocks/text';
+import { ThreeColumnTextBlock } from '@/components/content-blocks/three-column-text';
 import { TimelineBlock } from '@/components/content-blocks/timeline';
 import { TransparencyCountriesBlock } from '@/components/content-blocks/transparency-countries-block';
 import { TransparencySummaryBlock } from '@/components/content-blocks/transparency-summary-block';
 import { TwoColumnBlock } from '@/components/content-blocks/two-column';
 import { TwoColumnTextBlock } from '@/components/content-blocks/two-column-text';
+import { UniversityGridBlock } from '@/components/content-blocks/university-grid';
 import { VideoCarouselBlock } from '@/components/content-blocks/video-carousel';
 import { VideoTextBlock } from '@/components/content-blocks/video-text';
 import { NewsletterSignup } from '@/components/newsletter/newsletter-signup';
@@ -104,6 +107,8 @@ const renderPageBlock = (
 			return <CampaignGridBlock blok={block} lang={lang} currency={currency} />;
 		case 'circleGrid':
 			return <CircleGridBlock blok={block} lang={lang} currency={currency} />;
+		case 'projectGrid':
+			return <ProjectGridBlock blok={block} lang={lang} />;
 		case 'countryEligibility':
 			return <CountryEligibilityBlock blok={block} lang={lang} currency={currency} />;
 		case 'countryOffice':
@@ -196,6 +201,8 @@ const renderPageBlock = (
 			return <TestimonialCarouselBlock blok={block} />;
 		case 'text':
 			return <TextBlock blok={block} />;
+		case 'threeColumnText':
+			return <ThreeColumnTextBlock blok={block} />;
 		case 'timeline':
 			return <TimelineBlock blok={block} lang={lang} currency={currency} />;
 		case 'transparencyCountries':
@@ -222,6 +229,8 @@ const renderPageBlock = (
 		}
 		case 'twoColumnText':
 			return <TwoColumnTextBlock blok={block} />;
+		case 'universityGrid':
+			return <UniversityGridBlock blok={block} lang={lang} currency={currency} searchParams={searchParams} />;
 		case 'videoCarousel':
 			return <VideoCarouselBlock blok={block} />;
 		case 'videoText':

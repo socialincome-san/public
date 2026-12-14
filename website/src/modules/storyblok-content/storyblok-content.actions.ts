@@ -8,6 +8,7 @@ import type {
 	LocalPartner,
 	Person,
 	Program,
+	University,
 } from '@/generated/storyblok/types/109655/storyblok-components';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { buildPreviewCacheKey, setPreviewCache } from '@/lib/storyblok/preview/preview-cache';
@@ -33,8 +34,10 @@ import {
 	getPrimaryRoleLabels,
 	getProgramBySlug,
 	getPrograms,
+	getProjectLabels,
 	getStoryTitle,
 	getStoryWithFallback,
+	getUniversities,
 } from './storyblok-content.cache';
 import {
 	storyblokLanguageSchema,
@@ -174,6 +177,12 @@ export const getAllPersonsAction = async (input: unknown): Promise<Result<ISbSto
 	return parsed.success ? getAllPersons(parsed.data) : resultFail('Invalid Storyblok language');
 };
 
+export const getUniversitiesAction = async (input: unknown): Promise<Result<ISbStoryData<University>[]>> => {
+	const parsed = storyblokLanguageSchema.safeParse(input);
+
+	return parsed.success ? getUniversities(parsed.data) : resultFail('Invalid Storyblok language');
+};
+
 export const getPrimaryRoleLabelsAction = async (input: unknown): Promise<Result<Record<string, string>>> => {
 	const parsed = storyblokLanguageSchema.safeParse(input);
 
@@ -184,6 +193,12 @@ export const getCircleLabelsAction = async (input: unknown): Promise<Result<Reco
 	const parsed = storyblokLanguageSchema.safeParse(input);
 
 	return parsed.success ? getCircleLabels(parsed.data) : resultFail('Invalid Storyblok language');
+};
+
+export const getProjectLabelsAction = async (input: unknown): Promise<Result<Record<string, string>>> => {
+	const parsed = storyblokLanguageSchema.safeParse(input);
+
+	return parsed.success ? getProjectLabels(parsed.data) : resultFail('Invalid Storyblok language');
 };
 
 export const updateStoryblokPreviewAction = async (input: unknown): Promise<Result<void>> => {

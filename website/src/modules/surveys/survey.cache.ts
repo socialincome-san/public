@@ -10,25 +10,31 @@ import {
 	type SurveyImpactStudyDetails,
 } from './survey.types';
 
-export const getSurveyImpactMeasurements = async (filters?: SurveyImpactFilters): Promise<Result<SurveyImpactData>> => {
+export const getSurveyImpactMeasurements = async (
+	filters?: SurveyImpactFilters,
+	scope?: SurveyImpactFilters,
+): Promise<Result<SurveyImpactData>> => {
 	'use cache';
 	cacheTag(SURVEY_CACHE_TAG);
 
-	return cacheResult(service.getSurveyImpactMeasurements(filters));
+	return cacheResult(service.getSurveyImpactMeasurements(filters, scope));
 };
 
-export const getSurveyImpactFilterOptions = async (): Promise<Result<SurveyImpactFilterOptions>> => {
+export const getSurveyImpactFilterOptions = async (
+	scope?: SurveyImpactFilters,
+): Promise<Result<SurveyImpactFilterOptions>> => {
 	'use cache';
 	cacheTag(SURVEY_CACHE_TAG);
 
-	return cacheResult(service.getSurveyImpactFilterOptions());
+	return cacheResult(service.getSurveyImpactFilterOptions(scope));
 };
 
 export const getSurveyImpactStudyDetails = async (
 	filters?: SurveyImpactFilters,
+	scope?: SurveyImpactFilters,
 ): Promise<Result<SurveyImpactStudyDetails>> => {
 	'use cache';
 	cacheTag(SURVEY_CACHE_TAG);
 
-	return cacheResult(service.getSurveyImpactStudyDetails(filters));
+	return cacheResult(service.getSurveyImpactStudyDetails(filters, scope));
 };

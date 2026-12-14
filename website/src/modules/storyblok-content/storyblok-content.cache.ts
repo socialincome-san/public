@@ -13,6 +13,7 @@ import type {
 	Person,
 	Program,
 	Tag,
+	University,
 } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { Result } from '@/lib/result';
 import { cacheResult } from '@/lib/result-cache';
@@ -115,6 +116,12 @@ export const getCircleLabels = async (language: string): Promise<Result<Record<s
 	return withStoryblokCache(service.getCircleLabels(language));
 };
 
+export const getProjectLabels = async (language: string): Promise<Result<Record<string, string>>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getProjectLabels(language));
+};
+
 export const getWorkStyleLabels = async (language: string): Promise<Result<Record<string, string>>> => {
 	'use cache';
 
@@ -131,6 +138,12 @@ export const getAllPersons = async (language: string): Promise<Result<ISbStoryDa
 	'use cache';
 
 	return withStoryblokCache(service.getAllPersons(language));
+};
+
+export const getUniversities = async (language: string): Promise<Result<ISbStoryData<University>[]>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getUniversities(language));
 };
 
 export const getDocuments = async (language: string): Promise<Result<ISbStoryData<Document>[]>> => {
@@ -335,6 +348,15 @@ export const getLatestArticlesByArticleType = async (
 	'use cache';
 
 	return withStoryblokCache(service.getLatestArticlesByArticleType(articleTypeId, language));
+};
+
+export const getLatestArticlesByAuthor = async (
+	authorId: string,
+	language: string,
+): Promise<Result<ISbStoryData<ResolvedArticle>[]>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getLatestArticlesByAuthor(authorId, language));
 };
 
 export const getArticlesByUuids = async (

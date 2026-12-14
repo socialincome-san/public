@@ -1,12 +1,14 @@
 import { cva } from 'class-variance-authority';
 import { Children, type ReactNode } from 'react';
 
-const gridVariants = cva('grid grid-cols-1 gap-6', {
+const gridVariants = cva('grid grid-cols-1', {
 	variants: {
 		columns: {
-			auto: 'sm:grid-cols-2 lg:grid-cols-3',
+			auto: 'gap-6 sm:grid-cols-2 lg:grid-cols-3',
 			// A fixed set of three, e.g. choices side by side, that only stacks on phones
-			three: 'sm:grid-cols-3',
+			three: 'gap-6 sm:grid-cols-3',
+			// Many small cards, e.g. organizations, closer together
+			four: 'gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
 		},
 	},
 });
@@ -15,7 +17,7 @@ type CardGridProps = {
 	children: ReactNode;
 	// Shown instead of the grid when there are no cards
 	emptyMessage: string;
-	columns?: 'auto' | 'three';
+	columns?: 'auto' | 'three' | 'four';
 };
 
 export const CardGrid = ({ children, emptyMessage, columns = 'auto' }: CardGridProps) =>
