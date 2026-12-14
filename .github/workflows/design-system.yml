@@ -189,7 +189,7 @@ jobs:
           merge-multiple: true
 
       - name: Merge reports
-        run: npx -y playwright@1.65.1 merge-reports --reporter html ./blob-reports
+        run: npx -y playwright@1.66.0 merge-reports --reporter html ./blob-reports
 
       - name: Upload Test Report (only if failure)
         if: needs.story-tests-shard.result != 'success'

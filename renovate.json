@@ -14,6 +14,12 @@
 	"updateNotScheduled": false,
 	"packageRules": [
 		{
+			"description": "The flakiness.io reporters and action run in CI jobs that hold the E2E secrets, so their updates get reviewed by hand",
+			"matchPackageNames": ["/^@flakiness\\//", "flakiness/authenticate-fork-prs"],
+			"groupName": "flakiness.io",
+			"automerge": false
+		},
+		{
 			"description": "Overrides that keep CommonJS dependencies of externalized server packages: Vercel runs functions with --no-experimental-require-module, so their ESM-only majors break at runtime (#3073, #3077)",
 			"matchDepTypes": ["overrides"],
 			"matchPackageNames": ["jwks-rsa"],

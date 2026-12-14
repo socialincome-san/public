@@ -45,7 +45,15 @@ export default defineConfig({
 
 	reporter: [
 		...baseReporters,
-		['@flakiness/playwright', { flakinessProject: 'Social-Income/public', outputFolder: 'flakiness-report/playwright' }],
+		// Only CI uploads to flakiness.io; local runs keep their reporters
+		...(ci
+			? [
+					[
+						'@flakiness/playwright',
+						{ flakinessProject: 'Social-Income/public', outputFolder: 'flakiness-report/playwright' },
+					] satisfies ReporterDescription,
+				]
+			: []),
 	],
 	reportSlowTests: { max: 10, threshold: 15_000 },
 
