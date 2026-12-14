@@ -45,11 +45,7 @@ const FinancesProgramScopedDataLoader = async ({ params, searchParams }: Props) 
 	return (
 		<div className="space-y-6">
 			<StatsSection>
-				{statsResult.success ? (
-					<FinanceStatPanels stats={statsResult.data} />
-				) : (
-					<p>{t('program-detail-page.finance-stats-error')}</p>
-				)}
+				{statsResult.success ? <FinanceStatPanels stats={statsResult.data} /> : <p>{t('program-stats.load-error')}</p>}
 			</StatsSection>
 			<Card>
 				<ConfiguredDataTableClient

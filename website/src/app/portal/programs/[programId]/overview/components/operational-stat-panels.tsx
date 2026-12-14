@@ -4,6 +4,7 @@ import { StatHeadline } from '@socialincome/design-system/data-display/stat-head
 import { StatPanel } from '@socialincome/design-system/data-display/stat-panel/stat-panel';
 import { StatProgress } from '@socialincome/design-system/data-display/stat-progress/stat-progress';
 import { Stat } from '@socialincome/design-system/data-display/stat/stat';
+import { getTranslations } from 'next-intl/server';
 import { formatStatNumber } from '../../components/stat-formatters';
 
 type OperationalStatPanelsProps = {
@@ -11,59 +12,61 @@ type OperationalStatPanelsProps = {
 	stats: ProgramDashboardStats;
 };
 
-export const OperationalStatPanels = ({ programId, stats }: OperationalStatPanelsProps) => {
-	const recipientsTotalExplanation = 'Recipients is the total number of recipients linked to this program.';
-	const futureRecipientsExplanation = 'Future recipients have a start date in the future and are not yet payout eligible.';
-	const activeRecipientsExplanation = 'Active recipients are started, not suspended, and not completed.';
-	const suspendedRecipientsExplanation =
-		'Suspended recipients have a suspension date at or before now and are not counted as active.';
-	const interruptedRecipientsExplanation = 'Interrupted recipients (e.g. deceased) receive no further payouts or surveys.';
-	const completedRecipientsExplanation =
-		'Completed recipients have paid or confirmed payout count at least equal to expected intervals for the current program setup.';
-	const completedSurveysExplanation = 'Completed surveys counts surveys with completed status.';
-	const totalSurveysExplanation = 'Total surveys counts all surveys linked to recipients in this program.';
+export const OperationalStatPanels = async ({ programId, stats }: OperationalStatPanelsProps) => {
+	const t = await getTranslations('website-common.program-stats');
 
 	return (
 		<div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
 			<StatPanel href={`/portal/programs/${programId}/recipients`}>
 				<StatHeadline
-					title="Recipient Status"
-					value={`${formatStatNumber(stats.recipientsCount)} recipients`}
-					info={{ label: 'Show recipients total explanation', content: recipientsTotalExplanation }}
+					title={t('recipients.title')}
+					value={t('recipients.total-value', {
+						count: stats.recipientsCount,
+						value: formatStatNumber(stats.recipientsCount),
+					})}
+					info={{ label: t('recipients.total-info-label'), content: t('recipients.total-info') }}
 				/>
 				<StatGrid>
-					<Stat label="Future" value={formatStatNumber(stats.futureRecipientsCount)} info={futureRecipientsExplanation} />
-					<Stat label="Active" value={formatStatNumber(stats.activeRecipientsCount)} info={activeRecipientsExplanation} />
 					<Stat
-						label="Suspended"
+						label={t('recipients.future')}
+						value={formatStatNumber(stats.futureRecipientsCount)}
+						info={t('recipients.future-info')}
+					/>
+					<Stat
+						label={t('recipients.active')}
+						value={formatStatNumber(stats.activeRecipientsCount)}
+						info={t('recipients.active-info')}
+					/>
+					<Stat
+						label={t('recipients.suspended')}
 						value={formatStatNumber(stats.suspendedRecipientsCount)}
-						info={suspendedRecipientsExplanation}
+						info={t('recipients.suspended-info')}
 					/>
 					<Stat
-						label="Interrupted"
+						label={t('recipients.interrupted')}
 						value={formatStatNumber(stats.interruptedRecipientsCount)}
-						info={interruptedRecipientsExplanation}
+						info={t('recipients.interrupted-info')}
 					/>
 					<Stat
-						label="Completed"
+						label={t('recipients.completed')}
 						value={formatStatNumber(stats.completedRecipientsCount)}
-						info={completedRecipientsExplanation}
+						info={t('recipients.completed-info')}
 					/>
 				</StatGrid>
 			</StatPanel>
 
 			<StatPanel href={`/portal/programs/${programId}/surveys`}>
 				<StatProgress
-					title="Survey Progress"
+					title={t('surveys.title')}
 					start={{
-						label: 'Completed Surveys',
+						label: t('surveys.completed'),
 						value: formatStatNumber(stats.completedSurveysCount),
-						info: completedSurveysExplanation,
+						info: t('surveys.completed-info'),
 					}}
 					end={{
-						label: 'Total Surveys',
+						label: t('surveys.total'),
 						value: formatStatNumber(stats.totalSurveysCount),
-						info: totalSurveysExplanation,
+						info: t('surveys.total-info'),
 					}}
 					percent={stats.surveyCompletionPercent}
 				/>

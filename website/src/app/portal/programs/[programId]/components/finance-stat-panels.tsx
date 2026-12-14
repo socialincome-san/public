@@ -1,12 +1,12 @@
 import { type ProgramDashboardStats } from '@/modules/programs/program.types';
-import { cn } from '@socialincome/design-system/cn';
 import { StatGrid } from '@socialincome/design-system/data-display/stat-grid/stat-grid';
 import { StatHeadline } from '@socialincome/design-system/data-display/stat-headline/stat-headline';
 import { StatPanel } from '@socialincome/design-system/data-display/stat-panel/stat-panel';
 import { StatProgress } from '@socialincome/design-system/data-display/stat-progress/stat-progress';
 import { Stat } from '@socialincome/design-system/data-display/stat/stat';
+import { StatusIndicator } from '@socialincome/design-system/feedback/status-indicator/status-indicator';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@socialincome/design-system/overlays/tool-tip/tool-tip';
-import { AlertCircle, CheckCircle, TriangleAlert } from 'lucide-react';
+import { getTranslations } from 'next-intl/server';
 import { formatStatMoney, formatStatNumber } from './stat-formatters';
 
 type FinanceStatPanelsProps = {
@@ -14,223 +14,159 @@ type FinanceStatPanelsProps = {
 	creditsHref?: string;
 };
 
-export const FinanceStatPanels = ({ stats, creditsHref }: FinanceStatPanelsProps) => {
-	const getCreditStatusLabel = (creditsInIntervals: number, totalExpected: number) => {
-		if (creditsInIntervals < 1) {
-			return 'Not secured';
-		}
-		if (creditsInIntervals >= totalExpected) {
-			return 'Fully funded';
-		}
-		if (creditsInIntervals > 3) {
-			return 'Healthy credits';
-		}
-		if (creditsInIntervals >= 1) {
-			return 'Low credits';
-		}
+const getCreditState = (creditsInIntervals: number, totalExpected: number) => {
+	if (creditsInIntervals < 1) {
+		return { key: 'not-secured', status: 'critical' } as const;
+	}
+	if (creditsInIntervals >= totalExpected) {
+		return { key: 'fully-funded', status: 'positive' } as const;
+	}
+	if (creditsInIntervals > 3) {
+		return { key: 'healthy', status: 'positive' } as const;
+	}
+	if (creditsInIntervals >= 1) {
+		return { key: 'low', status: 'warning' } as const;
+	}
 
-		return '';
-	};
+	return { key: 'unknown', status: 'neutral' } as const;
+};
 
-	const getCreditStatusExplanation = (creditsInIntervals: number, totalExpected: number) => {
-		if (creditsInIntervals < 1) {
-			return 'Available credits are below one interval. Add funding to cover the first interval and start payouts.';
-		}
-		if (creditsInIntervals >= totalExpected) {
-			return 'Credits cover all expected intervals for the program.';
-		}
-		if (creditsInIntervals > 3) {
-			return 'Credits cover more than a few intervals, providing a healthy buffer.';
-		}
-		if (creditsInIntervals >= 1) {
-			return 'Credits cover only a small number of intervals. Consider adding funding to improve the buffer.';
-		}
-
-		return '';
-	};
-
-	const getCreditIcon = (creditsInIntervals: number, totalExpected: number) => {
-		if (creditsInIntervals < 1) {
-			return <TriangleAlert className={cn('text-destructive', 'h-4 w-4')} aria-hidden />;
-		}
-		if (creditsInIntervals >= totalExpected) {
-			return <CheckCircle className={cn('text-confirm', 'h-4 w-4')} aria-hidden />;
-		}
-		if (creditsInIntervals > 3) {
-			return <CheckCircle className={cn('text-confirm', 'h-4 w-4')} aria-hidden />;
-		}
-		if (creditsInIntervals >= 1) {
-			return <AlertCircle className={cn('text-warning', 'h-4 w-4')} aria-hidden />;
-		}
-
-		return <AlertCircle className={cn('text-muted-foreground', 'h-4 w-4')} aria-hidden />;
-	};
-
-	const creditIcon = getCreditIcon(stats.availableCreditsInIntervals, stats.totalExpectedIntervals);
-	const creditStatus = getCreditStatusLabel(stats.availableCreditsInIntervals, stats.totalExpectedIntervals);
-	const creditExplanation = getCreditStatusExplanation(stats.availableCreditsInIntervals, stats.totalExpectedIntervals);
+export const FinanceStatPanels = async ({ stats, creditsHref }: FinanceStatPanelsProps) => {
+	const t = await getTranslations('website-common.program-stats');
+	const creditState = getCreditState(stats.availableCreditsInIntervals, stats.totalExpectedIntervals);
 	const projectedRemainingProgramCurrency = stats.totalProgramCostsProgramCurrency - stats.paidOutSoFarProgramCurrency;
-	const intervalsExplanation =
-		'Available credits in CHF are succeeded contributions minus paid and confirmed payouts. ' +
-		'Available intervals are available credits divided by cost per interval.';
-	const totalContributionsExplanation =
-		'Total contributions are the sum of contribution amounts in CHF where status is succeeded.';
-	const totalProgramCostChfExplanation =
-		'Total program cost in CHF is paid out so far plus projected remaining payouts. ' +
-		'Projected remaining uses active and future recipients and current program settings for duration, interval, and payout amount.';
-	const paidOutSoFarExplanation = 'Paid out so far is the sum of payout amounts where status is paid or confirmed.';
-	const totalProgramCostProgramCurrencyExplanation =
-		'Total program cost in program currency is paid out so far plus projected remaining payouts. ' +
-		'Projected remaining uses current payout amount, interval, and expected intervals.';
-	const contributorsExplanation =
-		'Contributors is the distinct count of contributor identifiers across succeeded contributions.';
-	const contributionsExplanation = 'Contributions is the count of contribution records with succeeded status.';
-	const averageContributionExplanation =
-		'Average contribution is total succeeded contributions in CHF divided by succeeded contributions count.';
-	const contributedViaStripeExplanation =
-		'Via Stripe is the CHF sum of succeeded contributions with payment event type stripe.';
-	const contributedViaWireTransferExplanation =
-		'Via wire transfer is the CHF sum of succeeded contributions with payment event type bank transfer.';
-	const contributedViaOthersExplanation =
-		'Others is the CHF sum of succeeded contributions with payment event types other than stripe or bank transfer, including entries without a payment event.';
-	const payoutPerIntervalExplanation = 'Payout per interval is the current payout amount configured for the program.';
-	const payoutIntervalExplanation = 'Interval is the current payout cadence configured for the program.';
-	const programDurationExplanation = 'Program duration is the currently configured runtime in months.';
-	const costPerIntervalProgramExplanation =
-		'Cost per interval is active recipients multiplied by payout per interval, shown in the program currency.';
-	const projectedRemainingExplanation =
-		'For each active or future recipient, remaining payouts are expected payouts minus already paid or confirmed payouts, with a minimum of zero. ' +
-		'Projected remaining amount is remaining payouts multiplied by payout per interval, then summed.';
-	const payoutsDoneExplanation = 'Payouts done counts all payout records, independent of payout status.';
-	const remainingPayoutsExplanation =
-		'Remaining payouts is the total number of payouts still expected for active and future recipients until completion.';
-	const availableCreditsExplanation =
-		'Available credits in program currency are derived from available credits in CHF and converted with latest exchange rates.';
-	const creditStatusLabelExplanation =
-		'Credit status is based on available intervals compared with status thresholds and expected intervals.';
-	const remainingIntervalsExplanation =
-		'Remaining intervals is the highest remaining interval count across active and future recipients.';
 
 	return (
 		<div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-3">
 			<StatPanel href="/portal/management/contributions">
 				<StatProgress
-					title="Contributions Progress"
+					title={t('contributions.title')}
 					start={{
-						label: 'Total Contributions',
+						label: t('contributions.total'),
 						value: formatStatMoney(stats.contributedToProgramSoFarChf, 'CHF'),
-						info: totalContributionsExplanation,
+						info: t('contributions.total-info'),
 					}}
 					end={{
-						label: 'Total Program Cost',
+						label: t('contributions.program-cost'),
 						value: formatStatMoney(stats.totalProgramCostsChf, 'CHF'),
-						info: totalProgramCostChfExplanation,
+						info: t('contributions.program-cost-info'),
 					}}
 					percent={stats.fundingProgressPercent}
 				/>
 				<StatGrid>
-					<Stat label="Contributors" value={formatStatNumber(stats.contributorsCount)} info={contributorsExplanation} />
-					<Stat label="Contributions" value={formatStatNumber(stats.contributionsCount)} info={contributionsExplanation} />
 					<Stat
-						label="Avg Contribution"
+						label={t('contributions.contributors')}
+						value={formatStatNumber(stats.contributorsCount)}
+						info={t('contributions.contributors-info')}
+					/>
+					<Stat
+						label={t('contributions.count')}
+						value={formatStatNumber(stats.contributionsCount)}
+						info={t('contributions.count-info')}
+					/>
+					<Stat
+						label={t('contributions.average')}
 						value={formatStatMoney(stats.averageContributionChf, 'CHF')}
-						info={averageContributionExplanation}
+						info={t('contributions.average-info')}
 					/>
 					<Stat
-						label="Via Stripe"
+						label={t('contributions.via-stripe')}
 						value={formatStatMoney(stats.contributedViaStripeChf, 'CHF')}
-						info={contributedViaStripeExplanation}
+						info={t('contributions.via-stripe-info')}
 					/>
 					<Stat
-						label="Via Wire Transfer"
+						label={t('contributions.via-wire-transfer')}
 						value={formatStatMoney(stats.contributedViaWireTransferChf, 'CHF')}
-						info={contributedViaWireTransferExplanation}
+						info={t('contributions.via-wire-transfer-info')}
 					/>
 					<Stat
-						label="Others"
+						label={t('contributions.others')}
 						value={formatStatMoney(stats.contributedViaOthersChf, 'CHF')}
-						info={contributedViaOthersExplanation}
+						info={t('contributions.others-info')}
 					/>
 				</StatGrid>
 			</StatPanel>
 
 			<StatPanel href="/portal/delivery/payouts">
 				<StatProgress
-					title="Payout Progress"
+					title={t('payouts.title')}
 					start={{
-						label: 'Paid out so far',
+						label: t('payouts.paid-out'),
 						value: formatStatMoney(stats.paidOutSoFarProgramCurrency, stats.payoutCurrency),
-						info: paidOutSoFarExplanation,
+						info: t('payouts.paid-out-info'),
 					}}
 					end={{
-						label: 'Total Program Cost',
+						label: t('payouts.program-cost'),
 						value: formatStatMoney(stats.totalProgramCostsProgramCurrency, stats.payoutCurrency),
-						info: totalProgramCostProgramCurrencyExplanation,
+						info: t('payouts.program-cost-info'),
 					}}
 					percent={stats.payoutProgressPercent}
 				/>
 				<StatGrid>
 					<Stat
-						label="Payout / Interval"
+						label={t('payouts.per-interval')}
 						value={formatStatMoney(stats.payoutPerInterval, stats.payoutCurrency)}
-						info={payoutPerIntervalExplanation}
+						info={t('payouts.per-interval-info')}
 					/>
-					<Stat label="Interval" value={stats.payoutInterval} info={payoutIntervalExplanation} />
+					<Stat label={t('payouts.interval')} value={stats.payoutInterval} info={t('payouts.interval-info')} />
 					<Stat
-						label="Program Duration"
-						value={`${formatStatNumber(stats.programDurationInMonths)} months`}
-						info={programDurationExplanation}
+						label={t('payouts.duration')}
+						value={t('payouts.duration-value', {
+							count: stats.programDurationInMonths,
+							value: formatStatNumber(stats.programDurationInMonths),
+						})}
+						info={t('payouts.duration-info')}
 					/>
 					<Stat
-						label="Projected Remaining"
+						label={t('payouts.projected-remaining')}
 						value={formatStatMoney(projectedRemainingProgramCurrency, stats.payoutCurrency)}
-						info={projectedRemainingExplanation}
+						info={t('payouts.projected-remaining-info')}
 					/>
-					<Stat label="Payouts Done" value={formatStatNumber(stats.payoutsDoneCount)} info={payoutsDoneExplanation} />
+					<Stat label={t('payouts.done')} value={formatStatNumber(stats.payoutsDoneCount)} info={t('payouts.done-info')} />
 					<Stat
-						label="Remaining Payouts"
+						label={t('payouts.remaining')}
 						value={formatStatNumber(stats.remainingPayoutsCount)}
-						info={remainingPayoutsExplanation}
+						info={t('payouts.remaining-info')}
 					/>
 				</StatGrid>
 			</StatPanel>
 
 			<StatPanel href={creditsHref}>
 				<StatHeadline
-					title="Available Credits"
-					value={`${formatStatNumber(stats.availableCreditsInIntervals, 1)} intervals`}
-					info={{ label: 'Show available intervals calculation', content: intervalsExplanation }}
+					title={t('credits.title')}
+					value={t('credits.intervals-value', {
+						count: stats.availableCreditsInIntervals,
+						value: formatStatNumber(stats.availableCreditsInIntervals, 1),
+					})}
+					info={{ label: t('credits.intervals-info-label'), content: t('credits.intervals-info') }}
 				/>
 				<StatGrid>
 					<Stat
-						label="Available Credits"
+						label={t('credits.available')}
 						value={formatStatMoney(stats.availableCreditsProgramCurrency, stats.payoutCurrency)}
-						info={availableCreditsExplanation}
+						info={t('credits.available-info')}
 					/>
 					<Stat
-						label="Cost / Interval"
+						label={t('credits.cost-per-interval')}
 						value={formatStatMoney(stats.costPerIntervalProgramCurrency, stats.payoutCurrency)}
-						info={costPerIntervalProgramExplanation}
+						info={t('credits.cost-per-interval-info')}
 					/>
 					<Stat
-						label="Credit Status"
-						info={creditStatusLabelExplanation}
+						label={t('credits.status')}
+						info={t('credits.status-info')}
 						value={
 							<Tooltip>
 								<TooltipTrigger asChild>
-									<span className="flex items-center gap-2">
-										{creditIcon}
-										<span>{creditStatus}</span>
-									</span>
+									<StatusIndicator status={creditState.status} label={t(`credits.status-${creditState.key}`)} />
 								</TooltipTrigger>
-								<TooltipContent sideOffset={8}>{creditExplanation}</TooltipContent>
+								<TooltipContent sideOffset={8}>{t(`credits.status-${creditState.key}-info`)}</TooltipContent>
 							</Tooltip>
 						}
 					/>
 					<Stat
-						label="Remaining Intervals"
+						label={t('credits.remaining-intervals')}
 						value={formatStatNumber(stats.remainingIntervalsCount)}
-						info={remainingIntervalsExplanation}
+						info={t('credits.remaining-intervals-info')}
 					/>
 				</StatGrid>
 			</StatPanel>
