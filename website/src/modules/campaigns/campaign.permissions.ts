@@ -6,3 +6,6 @@ export const canListCampaigns = (accessiblePrograms: ProgramAccesses): boolean =
 
 export const canReadEditableCampaigns = (accessiblePrograms: ProgramAccesses): boolean =>
 	canListCampaigns(accessiblePrograms);
+
+export const canListProgramCampaigns = (accessiblePrograms: ProgramAccesses, programId: string): boolean =>
+	accessiblePrograms.some((program) => program.programId === programId && program.permission === ProgramPermission.operator);

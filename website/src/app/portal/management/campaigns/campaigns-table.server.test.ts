@@ -117,4 +117,16 @@ describe('campaign table server helpers', () => {
 		expect(result.totalCount).toBe(1);
 		expect(result.tableRows.map(({ id }) => id)).toEqual(['one']);
 	});
+
+	it('searches only the given fields', () => {
+		const result = getCampaignTableView(
+			entries,
+			campaigns,
+			[createProgram('health', 'CMS health')],
+			{ page: 1, pageSize: 10, search: 'cms health' },
+			['id', 'slug', 'title', 'link'],
+		);
+
+		expect(result.totalCount).toBe(0);
+	});
 });
