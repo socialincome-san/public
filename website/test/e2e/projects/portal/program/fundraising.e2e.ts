@@ -13,9 +13,7 @@ test('program fundraising: operators see the campaigns of the program', async ({
 });
 
 test('program fundraising: owners are told that only operators see campaigns', async ({ page }) => {
-	const title = await titleOf('campaign-si-health-lr-default');
-
 	await page.goto('/portal/programs/program-si-health-lr/fundraising');
 	await expect(page.getByText('Only program operators can see the fundraising campaigns of this program.')).toBeVisible();
-	await expect(page.getByText(title, { exact: true })).toBeHidden();
+	await expect(page.getByTestId('data-table')).toBeHidden();
 });
