@@ -24,6 +24,11 @@
 		--radius: 0.625rem;
 		/* In proportion to the element, so square tiles such as the goal icons keep their look at every size */
 		--tile-radius: 12%;
+		--photo-radius: 1.25rem;
+		--photo-shadow: 0 6px 18px rgb(0 30 101 / 0.1), 0 1px 3px rgb(0 30 101 / 0.08);
+		--photo-badge-shadow: 0 2px 10px rgb(0 30 101 / 0.25);
+		/* Fast start, long soft landing: photos sliding into place */
+		--settle-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 		--chart-1: 189 94% 43%;
 		--chart-2: 193 86% 30%;
 		--chart-3: 193 36% 47%;

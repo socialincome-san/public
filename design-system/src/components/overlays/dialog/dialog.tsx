@@ -350,6 +350,7 @@ DialogFooter.displayName = 'DialogFooter';
 const dialogTitleVariants = cva('text-primary leading-snug font-medium tracking-tight text-balance focus:outline-none', {
 	variants: {
 		size: {
+			sm: 'text-base',
 			default: 'text-xl',
 			lg: 'text-xl sm:text-2xl',
 			xl: 'text-2xl',

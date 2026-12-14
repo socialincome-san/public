@@ -105,6 +105,7 @@ export const ArticleRichText = ({ document, lang, donationForm, serverBloks = {}
 					return <div className="my-10">{donationForm}</div>;
 				case 'africaMap':
 				case 'countryReadiness':
+				case 'galleryBlock':
 				case 'peoplePill':
 				case 'selectionFunnel':
 				case 'journalTeasers':

@@ -7,6 +7,7 @@
 		"./styles.css": "./src/styles.css",
 		"./cn": "./src/cn.ts",
 		"./layout/section-heading/heading-styles": "./src/components/layout/section-heading/heading-styles.ts",
+		"./data-display/photo-gallery/gallery-layout": "./src/components/data-display/photo-gallery/gallery-layout.ts",
 		"./eslint-rules/no-class-name-prop": "./eslint-rules/no-class-name-prop.mjs",
 		"./eslint-rules/no-arbitrary-design-values": "./eslint-rules/no-arbitrary-design-values.mjs",
 		"./*": "./src/components/*.tsx"
