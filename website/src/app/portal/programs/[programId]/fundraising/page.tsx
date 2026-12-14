@@ -53,7 +53,12 @@ const FundraisingProgramScopedDataLoader = async ({ params, searchParams }: Prop
 	const campaignStories = campaignStoriesResult.success ? campaignStoriesResult.data : [];
 	const programStories = programsResult.success ? programsResult.data : [];
 	const campaignTableView = campaignsResult.success
-		? getCampaignTableView(campaignsResult.data.entries, campaignStories, programStories, tableQuery)
+		? getCampaignTableView(campaignsResult.data.entries, campaignStories, programStories, tableQuery, [
+				'id',
+				'slug',
+				'title',
+				'link',
+			])
 		: { tableRows: [], totalCount: 0 };
 	const error = campaignsResult.success ? null : campaignsResult.error;
 
