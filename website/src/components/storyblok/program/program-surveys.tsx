@@ -19,8 +19,10 @@ export const ProgramSurveys = async ({ completedCount, lang, currency, programId
 		: undefined;
 
 	return (
-		<DetailPanel title={t('program-detail-page.completed-surveys')} value={formatNumberLocale(completedCount, locale)}>
-			{impactHref ? <LinkPill href={impactHref} label={t('program-detail-page.view-impact-data')} /> : null}
-		</DetailPanel>
+		<DetailPanel
+			title={t('program-detail-page.completed-surveys')}
+			value={formatNumberLocale(completedCount, locale)}
+			action={impactHref ? <LinkPill href={impactHref} label={t('program-detail-page.view-impact-data')} /> : null}
+		/>
 	);
 };
