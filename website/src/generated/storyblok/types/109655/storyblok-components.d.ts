@@ -1016,7 +1016,8 @@ export interface PersonGrid {
   linkToPersonPage?: boolean;
   smallCards?: boolean;
   displayAsCarousel?: boolean;
-  sortBy?: "" | "default" | "startDate";
+  sortBy?: "" | "default" | "startDate" | "random";
+  maxPersons?: "" | "3" | "6" | "9";
   showFilterPills?: boolean;
   showSort?: boolean;
   showSearch?: boolean;
