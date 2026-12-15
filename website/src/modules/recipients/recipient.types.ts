@@ -5,6 +5,7 @@ import type {
 	PayoutInterval,
 	PayoutStatus,
 	ProgramPermission,
+	RecipientReviewAction,
 } from '@/generated/prisma/enums';
 export const OBFUSCATED_SENTINEL = 'OBFUSCATED';
 
@@ -192,6 +193,7 @@ export type RecipientTableQuery = {
 	sortDirection?: 'asc' | 'desc';
 	programId?: string;
 	recipientStatus?: string;
+	reviewStatus?: string;
 	localPartnerId?: string;
 };
 
@@ -355,4 +357,70 @@ type RecipientLocalPartnerRecord = {
 	createdAt: Date;
 	updatedAt: Date | null;
 	contact: RecipientContactRecord;
+};
+
+export const RECIPIENT_REVIEW_NOTE_MIN_LENGTH = 20;
+
+export type RecipientReviewReason =
+	| { type: 'too-many-payouts'; payoutCount: number; expectedPayoutCount: number; since: Date }
+	| { type: 'manual-flag'; note: string | null; authorName: string | null; since: Date | null };
+
+type RecipientReviewNoteView = {
+	id: string;
+	action: RecipientReviewAction;
+	text: string;
+	authorName: string;
+	createdAt: Date;
+};
+
+export type NeedsAttentionSource = 'automatic' | 'manual' | 'automatic-and-manual';
+
+/** `resolved`: was on the list and has been unflagged since. */
+export type NeedsAttentionStatus = 'open' | 'resolved';
+
+/** One stretch on the needs attention list, from being flagged until the unflag that resolved it. */
+type RecipientReviewCase = {
+	id: string;
+	status: NeedsAttentionStatus;
+	reasons: RecipientReviewReason[];
+	/** Null for a manual flag that has no note, e.g. from before notes existed */
+	openedAt: Date | null;
+	/** Notes written while the case was open, newest first; the flag note is in `reasons` */
+	notes: RecipientReviewNoteView[];
+	resolution: RecipientReviewNoteView | null;
+};
+
+export type RecipientReviewHistoryEntry =
+	{ type: 'case'; reviewCase: RecipientReviewCase } | { type: 'note'; note: RecipientReviewNoteView };
+
+/** Empty `reasons` means the recipient is not on the needs attention list. */
+export type RecipientReview = {
+	reasons: RecipientReviewReason[];
+	/** Newest first */
+	history: RecipientReviewHistoryEntry[];
+};
+
+export type NeedsAttentionTableViewRow = {
+	id: string;
+	recipientName: string;
+	programId: string;
+	programName: string;
+	localPartnerId: string;
+	localPartnerName: string;
+	status: NeedsAttentionStatus;
+	source: NeedsAttentionSource;
+	/** For resolved rows, the reasons that were resolved. */
+	reasons: RecipientReviewReason[];
+	payoutsReceived: number;
+	payoutsTotal: number;
+	since: Date | null;
+	resolvedAt: Date | null;
+	resolvedByName: string | null;
+};
+
+export type NeedsAttentionTableView = {
+	tableRows: NeedsAttentionTableViewRow[];
+	totalCount: number;
+	programFilterOptions: RecipientProgramFilterOption[];
+	localPartnerFilterOptions: { id: string; name: string }[];
 };

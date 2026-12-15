@@ -1,0 +1,466 @@
+import { ProgramPermission, type PayoutInterval } from '@/generated/prisma/enums';
+import { getSessionAuditContext } from '@/lib/audit/audit-context';
+import { resultFail, resultOk, type Result } from '@/lib/result';
+import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
+import type { UserSession } from '@/modules/users/user.types';
+import { canReviewRecipient } from './recipient.permissions';
+import type { RecipientReviewSource } from './recipient.repository.read';
+import * as recipientRepository from './recipient.repository.read';
+import * as recipientWriteRepository from './recipient.repository.write';
+import { recipientReviewNoteSchema, type RecipientReviewNoteInput } from './recipient.schemas';
+import { recipientStatusService } from './recipient.service';
+import type {
+	NeedsAttentionTableView,
+	NeedsAttentionTableViewRow,
+	RecipientReview,
+	RecipientReviewHistoryEntry,
+	RecipientReviewReason,
+	RecipientTableQuery,
+} from './recipient.types';
+
+export const getRecipientReview = async (session: UserSession, recipientId: string): Promise<Result<RecipientReview>> => {
+	try {
+		const sourceResult = await findReviewableSource(session, recipientId);
+		if (!sourceResult.success) {
+			return sourceResult;
+		}
+
+		return resultOk({ reasons: getReviewReasons(sourceResult.data), history: toReviewHistory(sourceResult.data) });
+	} catch (error) {
+		console.error('Could not load recipient review', { recipientId, error });
+
+		return resultFail('Could not load the review.');
+	}
+};
+
+export const addRecipientReviewNote = async (
+	session: UserSession,
+	input: RecipientReviewNoteInput,
+): Promise<Result<RecipientReview>> => {
+	const inputResult = recipientReviewNoteSchema.safeParse(input);
+	if (!inputResult.success) {
+		return resultFail('Invalid input.');
+	}
+	const note = inputResult.data;
+
+	try {
+		const sourceResult = await findReviewableSource(session, note.recipientId);
+		if (!sourceResult.success) {
+			return sourceResult;
+		}
+
+		const source = sourceResult.data;
+		const timeline = buildReviewTimeline(source);
+		const openCase = getOpenCase(timeline);
+		if (note.action === 'flag' && source.flaggedForReview) {
+			return resultFail('The recipient is already flagged for review.');
+		}
+		if (note.action === 'unflag' && !openCase) {
+			return resultFail('The recipient is not flagged for review.');
+		}
+		if (note.caseId && !timeline.cases.some(({ id }) => id === note.caseId)) {
+			return resultFail('The flag this note is about was not found.');
+		}
+
+		const audit = getSessionAuditContext(session);
+		await recipientWriteRepository.createRecipientReviewNote(audit, {
+			...note,
+			// A flag starts its own case and an unflag always resolves the open one
+			caseId: note.action === 'flag' ? undefined : note.action === 'unflag' ? openCase?.id : (note.caseId ?? openCase?.id),
+			authorUserId: session.id,
+			authorName: audit.actor.name ?? session.email ?? 'Unknown user',
+		});
+
+		return getRecipientReview(session, note.recipientId);
+	} catch (error) {
+		console.error('Could not save recipient review note', { recipientId: note.recipientId, error });
+
+		return resultFail('Could not save the note. Please try again later.');
+	}
+};
+
+export const getPaginatedNeedsAttentionTableView = async (
+	userId: string,
+	query: RecipientTableQuery,
+): Promise<Result<NeedsAttentionTableView>> => {
+	try {
+		const accessResult = await getAccessiblePrograms(userId);
+		if (!accessResult.success) {
+			return resultFail(accessResult.error);
+		}
+
+		const programs = accessResult.data.filter(({ permission }) => permission === ProgramPermission.operator);
+		const programFilterOptions = programs
+			.map(({ programId, programName }) => ({ id: programId, name: programName }))
+			.sort((left, right) => left.name.localeCompare(right.name));
+		const selectedProgramId = query.programId?.trim();
+		const programIds = programs
+			.map(({ programId }) => programId)
+			.filter((programId) => !selectedProgramId || programId === selectedProgramId);
+		if (programIds.length === 0) {
+			return resultOk({ tableRows: [], totalCount: 0, programFilterOptions, localPartnerFilterOptions: [] });
+		}
+
+		const statusFilter = query.reviewStatus === 'resolved' || query.reviewStatus === 'all' ? query.reviewStatus : 'open';
+		const overpaidRecipientIds = await findOverpaidRecipientIds(programIds);
+		const sources = await recipientRepository.findRecipientReviewSources(
+			programIds,
+			overpaidRecipientIds,
+			statusFilter !== 'open',
+		);
+		const rows = sources
+			.flatMap(toNeedsAttentionRow)
+			.filter(({ status }) => statusFilter === 'all' || status === statusFilter);
+		const localPartnerFilterOptions = [
+			...new Map(rows.map((row) => [row.localPartnerId, { id: row.localPartnerId, name: row.localPartnerName }])).values(),
+		].sort((left, right) => left.name.localeCompare(right.name));
+		const selectedLocalPartnerId = query.localPartnerId?.trim();
+		const partnerRows = selectedLocalPartnerId
+			? rows.filter(({ localPartnerId }) => localPartnerId === selectedLocalPartnerId)
+			: rows;
+		const searchedRows = filterRows(partnerRows, query.search);
+		const sortedRows = sortRows(searchedRows, query);
+		const skip = (query.page - 1) * query.pageSize;
+
+		return resultOk({
+			tableRows: sortedRows.slice(skip, skip + query.pageSize),
+			totalCount: sortedRows.length,
+			programFilterOptions,
+			localPartnerFilterOptions,
+		});
+	} catch (error) {
+		console.error('Could not load recipients that need attention', { error });
+
+		return resultFail('Could not load recipients that need attention.');
+	}
+};
+
+const findReviewableSource = async (session: UserSession, recipientId: string): Promise<Result<RecipientReviewSource>> => {
+	const source = await recipientRepository.findRecipientReviewSource(recipientId);
+	if (!source) {
+		return resultFail('Recipient not found');
+	}
+
+	const accessResult = await getAccessiblePrograms(session.id);
+	if (!accessResult.success) {
+		return resultFail(accessResult.error);
+	}
+	if (!canReviewRecipient(source.programId, accessResult.data)) {
+		return resultFail('Permission denied');
+	}
+
+	return resultOk(source);
+};
+
+const findOverpaidRecipientIds = async (programIds: string[]): Promise<string[]> => {
+	const plans = await recipientRepository.findProgramPayoutPlans(programIds);
+	const groups = await Promise.all(
+		plans.flatMap((plan) => {
+			const expected = getExpectedPayoutCount(plan);
+
+			return expected === null ? [] : [recipientRepository.groupRecipientIdsWithPayoutsAbove(plan.id, expected)];
+		}),
+	);
+
+	return groups.flat().map(({ recipientId }) => recipientId);
+};
+
+const getExpectedPayoutCount = (
+	program: { programDurationInMonths: number; payoutInterval: PayoutInterval } | null,
+): number | null => {
+	if (!program) {
+		return null;
+	}
+	const result = recipientStatusService.getExpectedIntervals(program.programDurationInMonths, program.payoutInterval);
+
+	return result.success ? result.data : null;
+};
+
+type ReviewNote = RecipientReviewSource['reviewNotes'][number];
+
+type ReviewCase = {
+	/** The flag note's id, or `automatic-<ms>` for a case the automatic check opened; stored on the case's notes */
+	id: string;
+	openedAt: Date | null;
+	/** When the automatic rule added the case, null if only flagged manually */
+	automaticStartedAt: number | null;
+	manual: boolean;
+	flagNote: ReviewNote | null;
+	notes: ReviewNote[];
+	resolution: ReviewNote | null;
+};
+
+type ReviewTimeline = { cases: ReviewCase[]; looseNotes: ReviewNote[] };
+
+const automaticCaseId = (startedAt: number) => `automatic-${startedAt}`;
+
+const parseAutomaticCaseId = (caseId: string | null): number | null => {
+	const match = caseId?.match(/^automatic-(\d+)$/);
+
+	return match ? Number(match[1]) : null;
+};
+
+/**
+ * When the automatic rule put the recipient on the list: once the recorded payouts exceed the plan, and again
+ * with each such payout recorded after an unflag. Starts that notes were saved against are kept even when the
+ * payouts changed since, e.g. one marked failed, so those notes stay with their case.
+ */
+const getAutomaticStarts = (source: RecipientReviewSource, notes: ReviewNote[]): number[] => {
+	const expectedPayoutCount = getExpectedPayoutCount(source.program);
+	const recordedTimes = source.payouts.map(({ createdAt }) => createdAt.getTime()).sort((left, right) => left - right);
+	const exceedsPlanAt = (time: number) =>
+		expectedPayoutCount !== null && recordedTimes.filter((recordedAt) => recordedAt <= time).length > expectedPayoutCount;
+	const referencedStarts = notes.flatMap(({ caseId }) => parseAutomaticCaseId(caseId) ?? []);
+	const unflagTimes = notes.filter(({ action }) => action === 'unflag').map(({ createdAt }) => createdAt.getTime());
+	const nextStartAfter = (time: number) => {
+		const candidates = [
+			...referencedStarts.filter((startedAt) => startedAt > time),
+			...recordedTimes.filter((recordedAt) => recordedAt > time && exceedsPlanAt(recordedAt)),
+		];
+
+		return candidates.length > 0 ? Math.min(...candidates) : undefined;
+	};
+
+	const starts: number[] = [];
+	let start = nextStartAfter(Number.NEGATIVE_INFINITY);
+	while (start !== undefined) {
+		starts.push(start);
+		const startedAt = start;
+		const resolvedAt = unflagTimes.find((time) => time >= startedAt);
+		start = resolvedAt === undefined ? undefined : nextStartAfter(resolvedAt);
+	}
+
+	return starts;
+};
+
+/**
+ * Groups the notes into the stretches the recipient spent on the list, oldest first. A note that names its case
+ * goes there; others, such as notes from before cases had ids, go to the case open when they were written.
+ */
+const buildReviewTimeline = (source: RecipientReviewSource): ReviewTimeline => {
+	const notes = [...source.reviewNotes].sort((left, right) => left.createdAt.getTime() - right.createdAt.getTime());
+	const linkedNotes = notes.filter(({ action, caseId }) => action === 'note' && caseId);
+	const automaticStarts = getAutomaticStarts(source, notes);
+	// At the same moment, the automatic start comes first, so an unflag recorded with it resolves it
+	const events = [
+		...automaticStarts.map((at) => ({ at, note: null })),
+		...notes.filter((note) => !linkedNotes.includes(note)).map((note) => ({ at: note.createdAt.getTime(), note })),
+	].sort((left, right) => left.at - right.at || (left.note ? 1 : 0) - (right.note ? 1 : 0));
+
+	const cases: ReviewCase[] = [];
+	const looseNotes: ReviewNote[] = [];
+	let openCase: ReviewCase | null = null;
+	const open = (id: string, openedAt: Date | null): ReviewCase => {
+		const reviewCase: ReviewCase = {
+			id,
+			openedAt,
+			automaticStartedAt: null,
+			manual: false,
+			flagNote: null,
+			notes: [],
+			resolution: null,
+		};
+		cases.push(reviewCase);
+
+		return reviewCase;
+	};
+
+	for (const { at, note } of events) {
+		if (!note) {
+			openCase ??= open(automaticCaseId(at), new Date(at));
+			openCase.automaticStartedAt = at;
+		} else if (note.action === 'flag' && !openCase?.manual) {
+			openCase ??= open(note.id, note.createdAt);
+			openCase.manual = true;
+			openCase.flagNote = note;
+		} else if (!openCase) {
+			looseNotes.push(note);
+		} else if (note.action === 'unflag') {
+			openCase.resolution = note;
+			openCase = null;
+		} else {
+			openCase.notes.push(note);
+		}
+	}
+
+	// A flag set without a note, e.g. before notes existed
+	if (source.flaggedForReview && !openCase?.manual) {
+		openCase ??= open('manual-flag', null);
+		openCase.manual = true;
+	}
+
+	for (const note of linkedNotes) {
+		const writtenAt = note.createdAt.getTime();
+		const reviewCase =
+			cases.find(({ id }) => id === note.caseId) ??
+			cases.find(
+				({ openedAt, resolution }) =>
+					openedAt && openedAt.getTime() <= writtenAt && (!resolution || resolution.createdAt.getTime() >= writtenAt),
+			);
+		if (reviewCase) {
+			reviewCase.notes.push(note);
+		} else {
+			looseNotes.push(note);
+		}
+	}
+	for (const reviewCase of cases) {
+		reviewCase.notes.sort((left, right) => left.createdAt.getTime() - right.createdAt.getTime());
+	}
+	looseNotes.sort((left, right) => left.createdAt.getTime() - right.createdAt.getTime());
+
+	return { cases, looseNotes };
+};
+
+const getCaseReasons = (source: RecipientReviewSource, reviewCase: ReviewCase): RecipientReviewReason[] => {
+	const resolvedAt = reviewCase.resolution?.createdAt;
+	const payouts = resolvedAt ? source.payouts.filter(({ createdAt }) => createdAt <= resolvedAt) : source.payouts;
+	const expectedPayoutCount = getExpectedPayoutCount(source.program);
+	// The payout that added this case: past the plan and past those recorded before, so for a case added again after
+	// an unflag it is the newly recorded one, not the first extra payout
+	const startedAt = reviewCase.automaticStartedAt ?? 0;
+	const recordedByStart = source.payouts.filter(({ createdAt }) => createdAt.getTime() <= startedAt);
+	const recordedBefore = source.payouts.filter(({ createdAt }) => createdAt.getTime() < startedAt).length;
+	const addedBy = recordedByStart[Math.min(Math.max(expectedPayoutCount ?? 0, recordedBefore), recordedByStart.length - 1)];
+	const tooManyPayouts: RecipientReviewReason | null =
+		reviewCase.automaticStartedAt !== null && expectedPayoutCount !== null
+			? {
+					type: 'too-many-payouts',
+					payoutCount: payouts.length,
+					expectedPayoutCount,
+					since: addedBy?.paymentAt ?? new Date(reviewCase.automaticStartedAt),
+				}
+			: null;
+	const flagNote = reviewCase.flagNote;
+	const manualFlag: RecipientReviewReason | null = reviewCase.manual
+		? {
+				type: 'manual-flag',
+				note: flagNote?.text ?? null,
+				authorName: flagNote?.authorName ?? null,
+				since: flagNote?.createdAt ?? null,
+			}
+		: null;
+
+	return [tooManyPayouts, manualFlag].filter((reason) => reason !== null);
+};
+
+const getOpenCase = ({ cases }: ReviewTimeline): ReviewCase | undefined => cases.find(({ resolution }) => !resolution);
+
+const getReviewReasons = (source: RecipientReviewSource): RecipientReviewReason[] => {
+	const openCase = getOpenCase(buildReviewTimeline(source));
+
+	return openCase ? getCaseReasons(source, openCase) : [];
+};
+
+const toReviewNoteView = ({ id, action, text, authorName, createdAt }: ReviewNote) => ({
+	id,
+	action,
+	text,
+	authorName,
+	createdAt,
+});
+
+const toReviewHistory = (source: RecipientReviewSource): RecipientReviewHistoryEntry[] => {
+	const { cases, looseNotes } = buildReviewTimeline(source);
+	const entries: { at: number; entry: RecipientReviewHistoryEntry }[] = [
+		...cases.map((reviewCase) => ({
+			// A case without a start time is the open one, so it belongs on top
+			at: reviewCase.openedAt?.getTime() ?? Number.POSITIVE_INFINITY,
+			entry: {
+				type: 'case' as const,
+				reviewCase: {
+					id: reviewCase.id,
+					status: reviewCase.resolution ? ('resolved' as const) : ('open' as const),
+					reasons: getCaseReasons(source, reviewCase),
+					openedAt: reviewCase.openedAt,
+					notes: reviewCase.notes.map(toReviewNoteView).reverse(),
+					resolution: reviewCase.resolution ? toReviewNoteView(reviewCase.resolution) : null,
+				},
+			},
+		})),
+		...looseNotes.map((note) => ({
+			at: note.createdAt.getTime(),
+			entry: { type: 'note' as const, note: toReviewNoteView(note) },
+		})),
+	];
+
+	return entries.sort((left, right) => right.at - left.at).map(({ entry }) => entry);
+};
+
+const toNeedsAttentionRow = (source: RecipientReviewSource): NeedsAttentionTableViewRow[] => {
+	const timeline = buildReviewTimeline(source);
+	const reviewCase = getOpenCase(timeline) ?? timeline.cases.at(-1);
+	if (!source.program || !reviewCase) {
+		return [];
+	}
+
+	const resolution = reviewCase.resolution;
+	const reasons = getCaseReasons(source, reviewCase);
+	const isAutomatic = reasons.some(({ type }) => type !== 'manual-flag');
+	const isManual = reasons.some(({ type }) => type === 'manual-flag');
+	const sinceTimes = reasons.flatMap(({ since }) => (since ? [since.getTime()] : []));
+
+	return [
+		{
+			id: source.id,
+			recipientName: `${source.contact.firstName} ${source.contact.lastName}`.trim(),
+			programId: source.program.id,
+			programName: source.program.name,
+			localPartnerId: source.localPartnerId,
+			localPartnerName: source.localPartner.name,
+			status: resolution ? 'resolved' : 'open',
+			source: isAutomatic && isManual ? 'automatic-and-manual' : isAutomatic ? 'automatic' : 'manual',
+			reasons,
+			payoutsReceived: source.payouts.length,
+			payoutsTotal: getExpectedPayoutCount(source.program) ?? 0,
+			since: sinceTimes.length > 0 ? new Date(Math.min(...sinceTimes)) : null,
+			resolvedAt: resolution?.createdAt ?? null,
+			resolvedByName: resolution?.authorName ?? null,
+		},
+	];
+};
+
+const filterRows = (rows: NeedsAttentionTableViewRow[], search: string): NeedsAttentionTableViewRow[] => {
+	const term = search.trim().toLowerCase();
+	if (!term) {
+		return rows;
+	}
+
+	return rows.filter((row) =>
+		[row.id, row.recipientName, row.programName, row.localPartnerName].some((value) => value.toLowerCase().includes(term)),
+	);
+};
+
+const sortRows = (rows: NeedsAttentionTableViewRow[], query: RecipientTableQuery): NeedsAttentionTableViewRow[] => {
+	const direction = query.sortDirection === 'asc' ? 1 : -1;
+	const sortValue = (row: NeedsAttentionTableViewRow): string | number => {
+		switch (query.sortBy) {
+			case 'recipientName':
+				return row.recipientName;
+			case 'programName':
+				return row.programName;
+			case 'localPartnerName':
+				return row.localPartnerName;
+			case 'source':
+				return row.source;
+			case 'status':
+				return row.status;
+			case 'resolvedAt':
+				return row.resolvedAt?.getTime() ?? 0;
+			case 'payoutsReceived':
+				return row.payoutsReceived - row.payoutsTotal;
+			default:
+				return row.since?.getTime() ?? 0;
+		}
+	};
+
+	return [...rows].sort((left, right) => {
+		const leftValue = sortValue(left);
+		const rightValue = sortValue(right);
+		const difference =
+			typeof leftValue === 'number' && typeof rightValue === 'number'
+				? leftValue - rightValue
+				: String(leftValue).localeCompare(String(rightValue));
+
+		return difference * direction;
+	});
+};

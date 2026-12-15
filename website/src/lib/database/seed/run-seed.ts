@@ -42,6 +42,7 @@ const RESET: Record<Exclude<Prisma.ModelName, 'AuditEvent' | 'ExchangeRate'>, (t
 	Survey: (tx) => tx.survey.deleteMany(),
 	SurveySchedule: (tx) => tx.surveySchedule.deleteMany(),
 	Payout: (tx) => tx.payout.deleteMany(),
+	RecipientReviewNote: (tx) => tx.recipientReviewNote.deleteMany(),
 	Recipient: (tx) => tx.recipient.deleteMany(),
 	PaymentEvent: (tx) => tx.paymentEvent.deleteMany(),
 	Contribution: (tx) => tx.contribution.deleteMany(),
