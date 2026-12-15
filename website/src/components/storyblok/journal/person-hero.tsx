@@ -30,7 +30,7 @@ import { useTranslations } from 'next-intl';
 
 // Twice the largest size the round portrait is shown at
 const PORTRAIT_SIZE = 560;
-const GET_INVOLVED_PATH = 'get-involved';
+const VOLUNTEERING_PATH = 'volunteering';
 
 type Props = Pick<
 	JournalPersonPageData,
@@ -149,7 +149,7 @@ export const PersonHero = ({
 			action={
 				volunteerStatus === 'inactive'
 					? undefined
-					: { label: t('person.hero-volunteer', { name: firstName }), href: `${basePath}/${GET_INVOLVED_PATH}` }
+					: { label: t('person.hero-volunteer', { name: firstName }), href: `${basePath}/${VOLUNTEERING_PATH}` }
 			}
 			links={[
 				...(linkedinName ? [{ label: 'LinkedIn', href: getPersonLinkedInUrl(linkedinName) }] : []),

@@ -59,7 +59,7 @@ export const PersonCarousel = ({
 			)}
 			<div className={cn('min-w-0', hasSidebar ? 'lg:col-span-2' : 'w-full')}>
 				<Carousel opts={{ align: 'start', loop: persons.length > 1 }} gap="lg">
-					<CarouselContent>
+					<CarouselContent scrollFade>
 						{persons.map((person) => (
 							<CarouselItem key={person.uuid} size={isSmall ? 'card-sm' : 'card'}>
 								<PersonCard
