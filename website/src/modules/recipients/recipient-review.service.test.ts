@@ -156,6 +156,31 @@ describe('getRecipientReview', () => {
 		]);
 	});
 
+	test('dates a flag added again by the payout recorded last, even if its payment date is earlier', async () => {
+		const unflag = {
+			id: 'note-1',
+			action: 'unflag' as const,
+			text: 'Duplicate import, refunded by the partner.',
+			authorName: 'Aminata Kamara',
+			caseId: 'automatic-1767225600000',
+			createdAt: new Date('2026-02-01T00:00:00.000Z'),
+		};
+		const backdatedPayout = {
+			paymentAt: new Date('2022-12-15T00:00:00.000Z'),
+			createdAt: new Date('2026-11-16T00:00:00.000Z'),
+		};
+		// Ordered by payment date, as the repository returns them
+		mockFindRecipientReviewSource.mockResolvedValue(
+			makeSource({ payouts: [backdatedPayout, ...payoutsOn(37)], reviewNotes: [unflag] }),
+		);
+
+		const review = expectSuccess(await getRecipientReview(userSession, 'recipient-1'));
+
+		expect(review.reasons).toEqual([
+			{ type: 'too-many-payouts', payoutCount: 38, expectedPayoutCount: 36, since: backdatedPayout.paymentAt },
+		]);
+	});
+
 	test('keeps notes and the unflag with an automatic flag after its extra payout was marked failed', async () => {
 		const caseId = 'automatic-1767225600000';
 		const note = (id: string, action: 'note' | 'unflag', createdAt: string) => ({
@@ -352,6 +377,28 @@ describe('addRecipientReviewNote', () => {
 		});
 
 		expect(result).toMatchObject({ success: false, error: 'The recipient is not flagged for review.' });
+		expect(mockCreateRecipientReviewNote).not.toHaveBeenCalled();
+	});
+
+	test('rejects an unflag of a flag that is no longer the open one', async () => {
+		const flag = {
+			id: 'flag-2',
+			action: 'flag' as const,
+			text: 'Second phone number reported.',
+			authorName: 'Jonas Meier',
+			caseId: null,
+			createdAt: new Date('2026-12-01T00:00:00.000Z'),
+		};
+		mockFindRecipientReviewSource.mockResolvedValue(makeSource({ flaggedForReview: true, reviewNotes: [flag] }));
+
+		const result = await addRecipientReviewNote(userSession, {
+			recipientId: 'recipient-1',
+			action: 'unflag',
+			text: 'Checked with the partner, all fine.',
+			caseId: 'flag-1',
+		});
+
+		expect(result).toMatchObject({ success: false, error: 'The flag changed in the meantime. Please reopen the review.' });
 		expect(mockCreateRecipientReviewNote).not.toHaveBeenCalled();
 	});
 

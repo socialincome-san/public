@@ -58,6 +58,10 @@ export const addRecipientReviewNote = async (
 		if (note.action === 'unflag' && !openCase) {
 			return resultFail('The recipient is not flagged for review.');
 		}
+		// Someone else may have resolved the flag on screen, and a new one opened since
+		if (note.action === 'unflag' && note.caseId && note.caseId !== openCase?.id) {
+			return resultFail('The flag changed in the meantime. Please reopen the review.');
+		}
 		if (note.caseId && !timeline.cases.some(({ id }) => id === note.caseId)) {
 			return resultFail('The flag this note is about was not found.');
 		}
@@ -71,7 +75,12 @@ export const addRecipientReviewNote = async (
 			authorName: audit.actor.name ?? session.email ?? 'Unknown user',
 		});
 
-		return getRecipientReview(session, note.recipientId);
+		const review = await getRecipientReview(session, note.recipientId);
+
+		// The note is stored, so saving it again would add it twice
+		return review.success
+			? review
+			: resultFail('The note was saved, but the review could not be reloaded. Please reopen it.');
 	} catch (error) {
 		console.error('Could not save recipient review note', { recipientId: note.recipientId, error });
 
@@ -316,9 +325,12 @@ const getCaseReasons = (source: RecipientReviewSource, reviewCase: ReviewCase): 
 	const payouts = resolvedAt ? source.payouts.filter(({ createdAt }) => createdAt <= resolvedAt) : source.payouts;
 	const expectedPayoutCount = getExpectedPayoutCount(source.program);
 	// The payout that added this case: past the plan and past those recorded before, so for a case added again after
-	// an unflag it is the newly recorded one, not the first extra payout
+	// an unflag it is the newly recorded one, not the first extra payout. Counted in the order they were recorded, as a
+	// late recorded payout can have an earlier payment date
 	const startedAt = reviewCase.automaticStartedAt ?? 0;
-	const recordedByStart = source.payouts.filter(({ createdAt }) => createdAt.getTime() <= startedAt);
+	const recordedByStart = source.payouts
+		.filter(({ createdAt }) => createdAt.getTime() <= startedAt)
+		.sort((left, right) => left.createdAt.getTime() - right.createdAt.getTime());
 	const recordedBefore = source.payouts.filter(({ createdAt }) => createdAt.getTime() < startedAt).length;
 	const addedBy = recordedByStart[Math.min(Math.max(expectedPayoutCount ?? 0, recordedBefore), recordedByStart.length - 1)];
 	const tooManyPayouts: RecipientReviewReason | null =

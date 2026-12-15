@@ -1057,6 +1057,8 @@ export const findRecipientReviewSources = async (programIds: string[], recipient
 			OR: [
 				{ flaggedForReview: true },
 				{ id: { in: recipientIds } },
+				// Notes keep an automatic flag open even after its extra payout was marked failed
+				{ reviewNotes: { some: { caseId: { startsWith: 'automatic-' } } } },
 				...(includeUnflagged ? [{ reviewNotes: { some: { action: RecipientReviewAction.unflag } } }] : []),
 			],
 		},

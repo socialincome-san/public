@@ -1,6 +1,7 @@
 'use client';
 
 import { formatRecentReviewDate, formatReviewDate, summarizeReviewReason } from '@/components/recipient/review-reason';
+import { resultFail } from '@/lib/result';
 import { handleResult } from '@/lib/result-client';
 import { addRecipientReviewNoteAction, getRecipientReviewAction } from '@/modules/recipients/recipient-review.actions';
 import {
@@ -50,11 +51,13 @@ export const RecipientReviewTab = ({ recipientId }: { recipientId: string }) => 
 
 	useEffect(() => {
 		let ignore = false;
-		void getRecipientReviewAction(recipientId).then((result) => {
-			if (!ignore) {
-				setLoaded(result.success ? { review: result.data, error: null } : { review: null, error: result.error });
-			}
-		});
+		void getRecipientReviewAction(recipientId)
+			.catch(() => resultFail('Could not load the review.'))
+			.then((result) => {
+				if (!ignore) {
+					setLoaded(result.success ? { review: result.data, error: null } : { review: null, error: result.error });
+				}
+			});
 
 		return () => {
 			ignore = true;
@@ -82,6 +85,10 @@ export const RecipientReviewTab = ({ recipientId }: { recipientId: string }) => 
 	const cannotSave = isPending || missingCharacters > 0;
 
 	const select = (next: ComposerTarget) => {
+		// Switching would clear the draft that is being saved, which is needed again if the save fails
+		if (isPending) {
+			return;
+		}
 		setSelected(next);
 		setText('');
 		setSaveError(undefined);
@@ -89,7 +96,9 @@ export const RecipientReviewTab = ({ recipientId }: { recipientId: string }) => 
 
 	const save = (action: ReviewAction, caseId?: string) =>
 		startTransition(async () => {
-			const result = await addRecipientReviewNoteAction({ recipientId, action, text, caseId });
+			const result = await addRecipientReviewNoteAction({ recipientId, action, text, caseId }).catch(() =>
+				resultFail('Could not save the note. Please try again.'),
+			);
 			handleResult(result, {
 				onSuccess: (review) => {
 					setLoaded({ review, error: null });
@@ -128,7 +137,7 @@ export const RecipientReviewTab = ({ recipientId }: { recipientId: string }) => 
 						<Button variant="outline" size="sm" disabled={cannotSave} onClick={() => save('note', reviewCase.id)}>
 							Save note but keep flag
 						</Button>
-						<Button size="sm" disabled={cannotSave} onClick={() => save('unflag')}>
+						<Button size="sm" disabled={cannotSave} onClick={() => save('unflag', reviewCase.id)}>
 							Unflag
 						</Button>
 					</>,

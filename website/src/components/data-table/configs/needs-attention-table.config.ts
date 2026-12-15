@@ -51,7 +51,7 @@ export const getNeedsAttentionTableFilters = ({
 			queryKey: 'reviewStatus',
 			label: 'Status',
 			placeholder: 'Flagged',
-			value: query.reviewStatus ?? 'open',
+			value: query.reviewStatus === 'resolved' || query.reviewStatus === 'all' ? query.reviewStatus : 'open',
 			options: reviewStatusOptions,
 		},
 		{

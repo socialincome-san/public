@@ -1,6 +1,7 @@
 import { Currency, PayoutInterval, PayoutStatus, ProgramPermission } from '@/generated/prisma/enums';
 import { prisma } from '@/lib/database/prisma';
 import { type Page } from '@playwright/test';
+import { expectNoA11yViolations } from '../../../a11y';
 import { expect, test } from '../../../test';
 import { expectToHaveScreenshot } from '../../../utils';
 
@@ -92,6 +93,7 @@ test('monitoring needs attention: a manual flag lists the recipient until a note
 	await reviewHistory(page).getByRole('button', { name: 'Add note' }).click();
 	await writeNote(page, 'Save note', 'The partner confirmed the new phone number.');
 	await expect(reviewHistory(page).getByRole('listitem').first()).toContainText('The partner confirmed');
+	await expectNoA11yViolations(page);
 	await expectToHaveScreenshot(page);
 
 	const notes = await prisma.recipientReviewNote.findMany({
@@ -142,6 +144,19 @@ test('monitoring needs attention: more payouts than planned list the recipient a
 
 	await row.click();
 	await writeNote(page, 'Unflag', 'The extra payout was a duplicate import and is refunded.');
+	expect(
+		await prisma.recipientReviewNote.findMany({
+			where: { recipientId: recipient.id },
+			select: { action: true, caseId: true, text: true, authorName: true },
+		}),
+	).toEqual([
+		{
+			action: 'unflag',
+			caseId: expect.stringMatching(/^automatic-\d+$/),
+			text: 'The extra payout was a duplicate import and is refunded.',
+			authorName: 'si_power_user global_owner',
+		},
+	]);
 	await page.keyboard.press('Escape');
 	await expect(row).toHaveCount(0);
 

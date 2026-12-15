@@ -112,7 +112,10 @@ const NoteCard = ({ item }: { item: NoteListItem }) => {
 				<EntryLabel label={label} labelVariant={labelVariant} />
 				{collapsible ? (
 					<ChevronDownIcon
-						className={cn('text-muted-foreground size-4 transition-transform', isOpen && 'rotate-180')}
+						className={cn(
+							'text-muted-foreground size-4 transition-transform motion-reduce:transition-none',
+							isOpen && 'rotate-180',
+						)}
 						aria-hidden
 					/>
 				) : null}
