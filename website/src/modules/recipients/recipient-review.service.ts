@@ -340,11 +340,12 @@ const getCaseReasons = (source: RecipientReviewSource, reviewCase: ReviewCase): 
 			.filter(({ createdAt }) => createdAt.getTime() <= startedAt)
 			.sort((left, right) => left.createdAt.getTime() - right.createdAt.getTime());
 	const reachedByStart = recordedBy(reachedPayouts);
-	// A case kept by its notes may have lost its payout to a failed status since: then it is among the failed ones
-	const startStillReached =
+	// A case kept by its notes may no longer exceed the plan, e.g. after a payout was marked failed. Then the payout
+	// that added it is found among all recorded payouts, whether it is the failed one or still paid
+	const reachedExplainStart =
 		reachedByStart.length > (expectedPayoutCount ?? 0) &&
 		reachedByStart.some(({ createdAt }) => createdAt.getTime() === startedAt);
-	const recordedByStart = startStillReached ? reachedByStart : recordedBy(source.payouts);
+	const recordedByStart = reachedExplainStart ? reachedByStart : recordedBy(source.payouts);
 	const recordedBefore = recordedByStart.filter(({ createdAt }) => createdAt.getTime() < startedAt).length;
 	const addedBy = recordedByStart[Math.min(Math.max(expectedPayoutCount ?? 0, recordedBefore), recordedByStart.length - 1)];
 	const tooManyPayouts: RecipientReviewReason | null =
