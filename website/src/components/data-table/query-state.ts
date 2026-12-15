@@ -27,6 +27,7 @@ export type TableQueryState = {
 	paymentEventType?: string;
 	payoutStatus?: string;
 	recipientStatus?: string;
+	reviewStatus?: string;
 	mobileMoneyProviderId?: string;
 	subscriptionStatus?: string;
 	subscriptionPaymentMethod?: string;
@@ -60,6 +61,7 @@ type TableQueryInput = {
 	paymentEventType?: QueryValue;
 	payoutStatus?: QueryValue;
 	recipientStatus?: QueryValue;
+	reviewStatus?: QueryValue;
 	mobileMoneyProviderId?: QueryValue;
 	subscriptionStatus?: QueryValue;
 	subscriptionPaymentMethod?: QueryValue;
@@ -133,6 +135,7 @@ const normalizeTableQuery = (input: TableQueryInput): TableQueryState => {
 	const paymentEventType = normalizeToken(input.paymentEventType, MAX_QUERY_TOKEN_LENGTH);
 	const payoutStatus = normalizeToken(input.payoutStatus, MAX_QUERY_TOKEN_LENGTH);
 	const recipientStatus = normalizeToken(input.recipientStatus, MAX_QUERY_TOKEN_LENGTH);
+	const reviewStatus = normalizeToken(input.reviewStatus, MAX_QUERY_TOKEN_LENGTH);
 	const mobileMoneyProviderId = normalizeToken(input.mobileMoneyProviderId, MAX_QUERY_TOKEN_LENGTH);
 	const subscriptionStatus = normalizeToken(input.subscriptionStatus, MAX_QUERY_TOKEN_LENGTH);
 	const subscriptionPaymentMethod = normalizeToken(input.subscriptionPaymentMethod, MAX_QUERY_TOKEN_LENGTH);
@@ -163,6 +166,7 @@ const normalizeTableQuery = (input: TableQueryInput): TableQueryState => {
 		paymentEventType: paymentEventType || undefined,
 		payoutStatus: payoutStatus || undefined,
 		recipientStatus: recipientStatus || undefined,
+		reviewStatus: reviewStatus || undefined,
 		mobileMoneyProviderId: mobileMoneyProviderId || undefined,
 		subscriptionStatus: subscriptionStatus || undefined,
 		subscriptionPaymentMethod: subscriptionPaymentMethod || undefined,
@@ -196,6 +200,7 @@ export const tableQueryFromSearchParams = (searchParams: Record<string, string |
 		paymentEventType: searchParams.paymentEventType,
 		payoutStatus: searchParams.payoutStatus,
 		recipientStatus: searchParams.recipientStatus,
+		reviewStatus: searchParams.reviewStatus,
 		mobileMoneyProviderId: searchParams.mobileMoneyProviderId,
 		subscriptionStatus: searchParams.subscriptionStatus,
 		subscriptionPaymentMethod: searchParams.subscriptionPaymentMethod,
@@ -234,6 +239,7 @@ export const applyTableQueryPatch = (
 		paymentEventType: hasPatchKey('paymentEventType') ? patch.paymentEventType : currentSearchParams.get('paymentEventType'),
 		payoutStatus: hasPatchKey('payoutStatus') ? patch.payoutStatus : currentSearchParams.get('payoutStatus'),
 		recipientStatus: hasPatchKey('recipientStatus') ? patch.recipientStatus : currentSearchParams.get('recipientStatus'),
+		reviewStatus: hasPatchKey('reviewStatus') ? patch.reviewStatus : currentSearchParams.get('reviewStatus'),
 		mobileMoneyProviderId: hasPatchKey('mobileMoneyProviderId')
 			? patch.mobileMoneyProviderId
 			: currentSearchParams.get('mobileMoneyProviderId'),
@@ -332,6 +338,11 @@ export const applyTableQueryPatch = (
 		nextParams.set('recipientStatus', nextQuery.recipientStatus);
 	} else {
 		nextParams.delete('recipientStatus');
+	}
+	if (nextQuery.reviewStatus) {
+		nextParams.set('reviewStatus', nextQuery.reviewStatus);
+	} else {
+		nextParams.delete('reviewStatus');
 	}
 	if (nextQuery.mobileMoneyProviderId) {
 		nextParams.set('mobileMoneyProviderId', nextQuery.mobileMoneyProviderId);

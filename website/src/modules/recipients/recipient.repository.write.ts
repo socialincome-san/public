@@ -2,7 +2,12 @@ import type { Prisma } from '@/generated/prisma/client';
 import type { AuditContext } from '@/lib/audit/audit-types';
 import { auditedWrite, defineAuditedEntity } from '@/lib/audit/audited-write';
 import { recipientWithPaymentInformationSelect } from './recipient.repository.read';
-import type { CreateRecipientInput, UpdateRecipientInput, UpdateRecipientSelfInput } from './recipient.schemas';
+import type {
+	CreateRecipientInput,
+	RecipientReviewNoteInput,
+	UpdateRecipientInput,
+	UpdateRecipientSelfInput,
+} from './recipient.schemas';
 
 // Every write here stores a recipient audit event in the same transaction.
 // Reads live in recipient.repository.read.ts.
@@ -104,6 +109,7 @@ const recipientAuditSnapshotSelect = {
 	interruptionComment: true,
 	successorName: true,
 	termsAccepted: true,
+	flaggedForReview: true,
 	contact: {
 		select: {
 			firstName: true,
@@ -466,3 +472,31 @@ const buildRecipientSelfUpdateData = (
 				}
 			: undefined,
 });
+
+/** Flags or unflags the recipient for review with the note's action and stores the note in the same transaction. */
+export const createRecipientReviewNote = async (audit: AuditContext, input: RecipientReviewNoteCreateInput) =>
+	auditedWrite(
+		{ entity: recipientEntity, context: audit, action: 'update', entityId: input.recipientId },
+		async (transaction) => {
+			if (input.action !== 'note') {
+				await transaction.recipient.update({
+					where: { id: input.recipientId },
+					data: { flaggedForReview: input.action === 'flag' },
+				});
+			}
+
+			return transaction.recipientReviewNote.create({
+				data: {
+					recipientId: input.recipientId,
+					action: input.action,
+					text: input.text,
+					authorUserId: input.authorUserId,
+					authorName: input.authorName,
+					caseId: input.caseId ?? null,
+				},
+				select: { id: true },
+			});
+		},
+	);
+
+type RecipientReviewNoteCreateInput = RecipientReviewNoteInput & { authorUserId: string; authorName: string };
