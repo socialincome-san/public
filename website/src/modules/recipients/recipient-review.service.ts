@@ -1,4 +1,4 @@
-import { ProgramPermission, type PayoutInterval } from '@/generated/prisma/enums';
+import { PayoutStatus, ProgramPermission, type PayoutInterval } from '@/generated/prisma/enums';
 import { getSessionAuditContext } from '@/lib/audit/audit-context';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
@@ -187,6 +187,10 @@ const getExpectedPayoutCount = (
 
 type ReviewNote = RecipientReviewSource['reviewNotes'][number];
 
+// Failed payouts never reached the recipient, so they do not count towards the expected payouts
+const getReachedPayouts = (source: RecipientReviewSource) =>
+	source.payouts.filter(({ status }) => status !== PayoutStatus.failed);
+
 type ReviewCase = {
 	/** The flag note's id, or `automatic-<ms>` for a case the automatic check opened; stored on the case's notes */
 	id: string;
@@ -216,7 +220,9 @@ const parseAutomaticCaseId = (caseId: string | null): number | null => {
  */
 const getAutomaticStarts = (source: RecipientReviewSource, notes: ReviewNote[]): number[] => {
 	const expectedPayoutCount = getExpectedPayoutCount(source.program);
-	const recordedTimes = source.payouts.map(({ createdAt }) => createdAt.getTime()).sort((left, right) => left - right);
+	const recordedTimes = getReachedPayouts(source)
+		.map(({ createdAt }) => createdAt.getTime())
+		.sort((left, right) => left - right);
 	const exceedsPlanAt = (time: number) =>
 		expectedPayoutCount !== null && recordedTimes.filter((recordedAt) => recordedAt <= time).length > expectedPayoutCount;
 	const referencedStarts = notes.flatMap(({ caseId }) => parseAutomaticCaseId(caseId) ?? []);
@@ -322,16 +328,24 @@ const buildReviewTimeline = (source: RecipientReviewSource): ReviewTimeline => {
 
 const getCaseReasons = (source: RecipientReviewSource, reviewCase: ReviewCase): RecipientReviewReason[] => {
 	const resolvedAt = reviewCase.resolution?.createdAt;
-	const payouts = resolvedAt ? source.payouts.filter(({ createdAt }) => createdAt <= resolvedAt) : source.payouts;
+	const reachedPayouts = getReachedPayouts(source);
+	const payouts = resolvedAt ? reachedPayouts.filter(({ createdAt }) => createdAt <= resolvedAt) : reachedPayouts;
 	const expectedPayoutCount = getExpectedPayoutCount(source.program);
 	// The payout that added this case: past the plan and past those recorded before, so for a case added again after
 	// an unflag it is the newly recorded one, not the first extra payout. Counted in the order they were recorded, as a
 	// late recorded payout can have an earlier payment date
 	const startedAt = reviewCase.automaticStartedAt ?? 0;
-	const recordedByStart = source.payouts
-		.filter(({ createdAt }) => createdAt.getTime() <= startedAt)
-		.sort((left, right) => left.createdAt.getTime() - right.createdAt.getTime());
-	const recordedBefore = source.payouts.filter(({ createdAt }) => createdAt.getTime() < startedAt).length;
+	const recordedBy = (candidates: RecipientReviewSource['payouts']) =>
+		candidates
+			.filter(({ createdAt }) => createdAt.getTime() <= startedAt)
+			.sort((left, right) => left.createdAt.getTime() - right.createdAt.getTime());
+	const reachedByStart = recordedBy(reachedPayouts);
+	// A case kept by its notes may have lost its payout to a failed status since: then it is among the failed ones
+	const startStillReached =
+		reachedByStart.length > (expectedPayoutCount ?? 0) &&
+		reachedByStart.some(({ createdAt }) => createdAt.getTime() === startedAt);
+	const recordedByStart = startStillReached ? reachedByStart : recordedBy(source.payouts);
+	const recordedBefore = recordedByStart.filter(({ createdAt }) => createdAt.getTime() < startedAt).length;
 	const addedBy = recordedByStart[Math.min(Math.max(expectedPayoutCount ?? 0, recordedBefore), recordedByStart.length - 1)];
 	const tooManyPayouts: RecipientReviewReason | null =
 		reviewCase.automaticStartedAt !== null && expectedPayoutCount !== null
@@ -422,7 +436,7 @@ const toNeedsAttentionRow = (source: RecipientReviewSource): NeedsAttentionTable
 			status: resolution ? 'resolved' : 'open',
 			source: isAutomatic && isManual ? 'automatic-and-manual' : isAutomatic ? 'automatic' : 'manual',
 			reasons,
-			payoutsReceived: source.payouts.length,
+			payoutsReceived: getReachedPayouts(source).length,
 			payoutsTotal: getExpectedPayoutCount(source.program) ?? 0,
 			since: sinceTimes.length > 0 ? new Date(Math.min(...sinceTimes)) : null,
 			resolvedAt: resolution?.createdAt ?? null,

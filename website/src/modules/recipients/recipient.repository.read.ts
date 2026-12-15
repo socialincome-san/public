@@ -1033,11 +1033,9 @@ const recipientReviewSourceSelect = {
 	contact: { select: { firstName: true, lastName: true } },
 	program: { select: { id: true, name: true, programDurationInMonths: true, payoutInterval: true } },
 	localPartner: { select: { name: true } },
-	// Failed payouts never reached the recipient, so they do not count towards the expected payouts
 	payouts: {
-		where: { status: { not: PayoutStatus.failed } },
 		orderBy: [{ paymentAt: 'asc' }, { createdAt: 'asc' }],
-		select: { paymentAt: true, createdAt: true },
+		select: { paymentAt: true, createdAt: true, status: true },
 	},
 	reviewNotes: {
 		orderBy: { createdAt: 'desc' },

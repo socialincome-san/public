@@ -1,4 +1,4 @@
-import { PayoutInterval, ProgramPermission, UserRole } from '@/generated/prisma/enums';
+import { PayoutInterval, PayoutStatus, ProgramPermission, UserRole } from '@/generated/prisma/enums';
 import type { Result } from '@/lib/result';
 import type { UserSession } from '@/modules/users/user.types';
 import type { RecipientReviewSource } from './recipient.repository.read';
@@ -54,6 +54,7 @@ const payoutsOn = (count: number, createdAt = new Date('2026-01-01T00:00:00.000Z
 	Array.from({ length: count }, (_, index) => ({
 		paymentAt: new Date(Date.UTC(2023, index, 15)),
 		createdAt,
+		status: PayoutStatus.paid,
 	}));
 
 const makeSource = (overrides: Partial<RecipientReviewSource> = {}): RecipientReviewSource => ({
@@ -124,7 +125,10 @@ describe('getRecipientReview', () => {
 		mockFindRecipientReviewSource.mockResolvedValueOnce(makeSource({ payouts: payoutsOn(40), reviewNotes: [unflag] }));
 		mockFindRecipientReviewSource.mockResolvedValueOnce(
 			makeSource({
-				payouts: [...payoutsOn(40), { paymentAt: new Date(), createdAt: new Date('2026-03-01T00:00:00.000Z') }],
+				payouts: [
+					...payoutsOn(40),
+					{ paymentAt: new Date(), createdAt: new Date('2026-03-01T00:00:00.000Z'), status: PayoutStatus.paid },
+				],
 				reviewNotes: [unflag],
 			}),
 		);
@@ -144,7 +148,11 @@ describe('getRecipientReview', () => {
 			caseId: 'automatic-1767225600000',
 			createdAt: new Date('2026-02-01T00:00:00.000Z'),
 		};
-		const laterPayout = { paymentAt: new Date('2026-11-15T00:00:00.000Z'), createdAt: new Date('2026-11-16T00:00:00.000Z') };
+		const laterPayout = {
+			paymentAt: new Date('2026-11-15T00:00:00.000Z'),
+			createdAt: new Date('2026-11-16T00:00:00.000Z'),
+			status: PayoutStatus.paid,
+		};
 		mockFindRecipientReviewSource.mockResolvedValue(
 			makeSource({ payouts: [...payoutsOn(37), laterPayout], reviewNotes: [unflag] }),
 		);
@@ -168,6 +176,7 @@ describe('getRecipientReview', () => {
 		const backdatedPayout = {
 			paymentAt: new Date('2022-12-15T00:00:00.000Z'),
 			createdAt: new Date('2026-11-16T00:00:00.000Z'),
+			status: PayoutStatus.paid,
 		};
 		// Ordered by payment date, as the repository returns them
 		mockFindRecipientReviewSource.mockResolvedValue(
@@ -183,6 +192,11 @@ describe('getRecipientReview', () => {
 
 	test('keeps notes and the unflag with an automatic flag after its extra payout was marked failed', async () => {
 		const caseId = 'automatic-1767225600000';
+		const failedPayout = {
+			paymentAt: new Date('2026-01-15T00:00:00.000Z'),
+			createdAt: new Date('2026-01-01T00:00:00.000Z'),
+			status: PayoutStatus.failed,
+		};
 		const note = (id: string, action: 'note' | 'unflag', createdAt: string) => ({
 			id,
 			action,
@@ -193,7 +207,7 @@ describe('getRecipientReview', () => {
 		});
 		mockFindRecipientReviewSource.mockResolvedValue(
 			makeSource({
-				payouts: payoutsOn(36),
+				payouts: [...payoutsOn(36), failedPayout],
 				reviewNotes: [
 					note('note-2', 'unflag', '2026-02-02T00:00:00.000Z'),
 					note('note-1', 'note', '2026-02-01T00:00:00.000Z'),
@@ -207,7 +221,14 @@ describe('getRecipientReview', () => {
 		expect(review.history).toMatchObject([
 			{
 				type: 'case',
-				reviewCase: { id: caseId, status: 'resolved', notes: [{ id: 'note-1' }], resolution: { id: 'note-2' } },
+				reviewCase: {
+					id: caseId,
+					status: 'resolved',
+					// Dated by the payout that added the flag, although it failed since
+					reasons: [{ type: 'too-many-payouts', payoutCount: 36, expectedPayoutCount: 36, since: failedPayout.paymentAt }],
+					notes: [{ id: 'note-1' }],
+					resolution: { id: 'note-2' },
+				},
 			},
 		]);
 	});
@@ -252,7 +273,10 @@ describe('getRecipientReview', () => {
 		});
 		mockFindRecipientReviewSource.mockResolvedValue(
 			makeSource({
-				payouts: [...payoutsOn(36), { paymentAt: new Date(), createdAt: new Date(Date.UTC(2026, 11, 10)) }],
+				payouts: [
+					...payoutsOn(36),
+					{ paymentAt: new Date(), createdAt: new Date(Date.UTC(2026, 11, 10)), status: PayoutStatus.paid },
+				],
 				reviewNotes: [
 					note('6', 'note', 12, '2'),
 					note('5', 'note', 11, 'automatic-1796860800000'),
