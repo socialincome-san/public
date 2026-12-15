@@ -1,4 +1,4 @@
-import { UserRole } from '@/generated/prisma/enums';
+import { PayoutInterval, UserRole } from '@/generated/prisma/enums';
 import type { Result } from '@/lib/result';
 import type { UserSession } from '@/modules/users/user.types';
 
@@ -9,7 +9,7 @@ const mockFindLocalPartnersBySlugs = jest.fn();
 const mockFindLocalPartnerOptions = jest.fn();
 const mockFindLocalPartnerIds = jest.fn();
 const mockGroupRecipientCountsByLocalPartner = jest.fn();
-const mockFindLocalPartnerIdsInRunningPrograms = jest.fn();
+const mockFindAssignedRecipientsByLocalPartner = jest.fn();
 const mockFindLocalPartnerForUpdate = jest.fn();
 const mockFindNoConflict = jest.fn().mockResolvedValue(null);
 const mockFindFirebaseUserByEmail = jest.fn();
@@ -41,7 +41,7 @@ jest.mock('./local-partner.repository.read', () => ({
 	findLocalPartnerOptions: mockFindLocalPartnerOptions,
 	findLocalPartnerIds: mockFindLocalPartnerIds,
 	groupRecipientCountsByLocalPartner: mockGroupRecipientCountsByLocalPartner,
-	findLocalPartnerIdsInRunningPrograms: mockFindLocalPartnerIdsInRunningPrograms,
+	findAssignedRecipientsByLocalPartner: mockFindAssignedRecipientsByLocalPartner,
 	findLocalPartnerForUpdate: mockFindLocalPartnerForUpdate,
 	findLocalPartnerByName: mockFindNoConflict,
 	findLocalPartnerBySlug: mockFindNoConflict,
@@ -57,6 +57,7 @@ import {
 	createLocalPartner,
 	getCandidatesByLocalPartnerSlug,
 	getPaginatedLocalPartnerTableView,
+	getPublicLocalPartnerOverviewStatsBySlugs,
 	getPublicLocalPartnersByProgramId,
 	updateLocalPartner,
 } from './local-partner.service';
@@ -75,6 +76,48 @@ describe('local partner service', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		mockIsAdmin.mockResolvedValue({ success: true, data: true });
+	});
+
+	test('concludes partners with only finished recipients even in a running program', async () => {
+		const partners = ['completed', 'paused', 'active', 'future', 'waiting'].map((slug) => ({ id: slug, slug }));
+		const past = new Date('2020-01-01');
+		const completed = {
+			localPartnerId: 'completed',
+			startDate: past,
+			suspendedAt: null,
+			interruptedAt: null,
+			program: { isConcluded: false, programDurationInMonths: 12, payoutInterval: PayoutInterval.monthly },
+			_count: { payouts: 12 },
+		};
+		const active = { ...completed, localPartnerId: 'active', _count: { payouts: 1 } };
+		mockFindLocalPartnersBySlugs.mockResolvedValue(partners);
+		mockFindLocalPartnerIds.mockResolvedValue(partners);
+		mockFindAssignedRecipientsByLocalPartner.mockResolvedValue([
+			completed,
+			{ ...active, localPartnerId: 'paused', suspendedAt: past },
+			{ ...active, localPartnerId: 'paused', interruptedAt: past },
+			{ ...completed, localPartnerId: 'active' },
+			active,
+			{ ...active, localPartnerId: 'future', startDate: new Date('2100-01-01'), _count: { payouts: 0 } },
+		]);
+		mockGroupRecipientCountsByLocalPartner
+			.mockResolvedValueOnce([
+				{ localPartnerId: 'completed', _count: { _all: 1 } },
+				{ localPartnerId: 'paused', _count: { _all: 2 } },
+				{ localPartnerId: 'active', _count: { _all: 2 } },
+				{ localPartnerId: 'future', _count: { _all: 1 } },
+			])
+			.mockResolvedValueOnce([{ localPartnerId: 'waiting', _count: { _all: 1 } }]);
+
+		const stats = expectSuccess(await getPublicLocalPartnerOverviewStatsBySlugs(partners.map(({ slug }) => slug)));
+
+		expect(stats).toEqual({
+			completed: { recipientsCount: 1, candidatesCount: 0, isConcluded: true },
+			paused: { recipientsCount: 2, candidatesCount: 0, isConcluded: true },
+			active: { recipientsCount: 2, candidatesCount: 0, isConcluded: false },
+			future: { recipientsCount: 1, candidatesCount: 0, isConcluded: false },
+			waiting: { recipientsCount: 0, candidatesCount: 1, isConcluded: false },
+		});
 	});
 
 	test('passes the focus filter to the local partner repository', async () => {
@@ -110,8 +153,8 @@ describe('local partner service', () => {
 		const mockPartnerCandidates = (partners: { id: string; slug: string; candidates: number }[]) => {
 			mockFindLocalPartnersBySlugs.mockResolvedValue(partners.map(({ id, slug }) => ({ id, slug })));
 			mockFindLocalPartnerOptions.mockResolvedValue(partners.map(({ id }) => ({ id, name: id })));
+			mockFindAssignedRecipientsByLocalPartner.mockResolvedValue([]);
 			mockFindLocalPartnerIds.mockResolvedValue(partners.map(({ id }) => ({ id })));
-			mockFindLocalPartnerIdsInRunningPrograms.mockResolvedValue([]);
 			mockGroupRecipientCountsByLocalPartner.mockImplementation((_ids: string[], assigned: boolean) =>
 				Promise.resolve(
 					assigned
