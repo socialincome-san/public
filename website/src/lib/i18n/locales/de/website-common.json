@@ -127,6 +127,42 @@
 		"sort-name": "Name A–Z",
 		"sort-volunteers": "Meiste Freiwillige"
 	},
+	"university-page": {
+		"eyebrow": "Hier haben unsere Freiwilligen studiert oder gearbeitet",
+		"action": "Mach mit",
+		"website": "Website: {name}",
+		"opens-in-new-tab": "(öffnet in neuem Tab)",
+		"map-label": "Karte mit dem Standort: {name}, {location}",
+		"about": "Über die Hochschule",
+		"people-title": "{name}: <strong>Menschen, die Social Income vorangebracht haben</strong>",
+		"stats": {
+			"volunteers": "{count, plural, one {Freiwillige:r} other {Freiwillige}}",
+			"volunteers-description": "Aktive und ehemalige Freiwillige von Social Income, die hier studiert oder gearbeitet haben ({name})",
+			"founded": "Gegründet",
+			"nobel": "{count, plural, one {Nobelpreis} other {Nobelpreise}}",
+			"nobel-description": "Verbunden mit {name}"
+		},
+		"ambition": {
+			"label": "Moralische Ambition",
+			"description": "Inspiriert von der School for Moral Ambition und dem Buch von Rutger Bregman",
+			"lead": "Jedes Jahr verschwinden viele der besten Absolventinnen und Absolventen in Jobs, die gut bezahlt sind und wenig verändern. Stell dir vor, dieses Talent würde sich stattdessen den schwierigsten Problemen widmen. Armut ist eines davon, und sie ist lösbar.",
+			"body": "Bei Social Income arbeiten Menschen von dieser und vielen anderen Hochschulen ein paar Stunden pro Woche daran: Sie entwickeln Software, werten Daten aus, erzählen Geschichten und sammeln Spenden, damit Menschen in Armut ein bedingungsloses Einkommen direkt auf ihr Handy erhalten."
+		},
+		"comparison-title": "{name} und Sierra Leone: Leben im Vergleich",
+		"cta": {
+			"title": "Setz dein Wissen gegen Armut ein",
+			"description": "Social Income wird von Freiwilligen getragen. Bring deine Fähigkeiten ein paar Stunden pro Woche ein und arbeite mit Menschen aus aller Welt an einem der schwierigsten Probleme überhaupt.",
+			"action": "Freiwillig mitarbeiten"
+		},
+		"openings-title": "Offene Einsätze",
+		"nav": {
+			"label": "Weitere Hochschulen",
+			"previous": "Vorherige",
+			"next": "Nächste",
+			"all": "Alle Hochschulen"
+		},
+		"faq-title": "Fragen zum Engagement"
+	},
 	"downloads": {
 		"all-years": "Alle Jahre ({count})",
 		"all-documents": "Alle Dokumente ({count})",

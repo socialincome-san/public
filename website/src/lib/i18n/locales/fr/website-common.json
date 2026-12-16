@@ -127,6 +127,42 @@
 		"sort-name": "Nom A–Z",
 		"sort-volunteers": "Le plus de bénévoles"
 	},
+	"university-page": {
+		"eyebrow": "Là où nos bénévoles ont étudié ou travaillé",
+		"action": "Devenir bénévole",
+		"website": "Site web : {name}",
+		"opens-in-new-tab": "(s’ouvre dans un nouvel onglet)",
+		"map-label": "Carte de l’emplacement : {name}, {location}",
+		"about": "À propos de l’université",
+		"people-title": "{name} : <strong>des personnes qui ont fait avancer Social Income</strong>",
+		"stats": {
+			"volunteers": "{count, plural, one {Bénévole} other {Bénévoles}}",
+			"volunteers-description": "Bénévoles actuels et anciens de Social Income qui ont étudié ou travaillé ici ({name})",
+			"founded": "Fondée en",
+			"nobel": "{count, plural, one {Prix Nobel} other {Prix Nobel}}",
+			"nobel-description": "Associés à {name}"
+		},
+		"ambition": {
+			"label": "Ambition morale",
+			"description": "Inspiré par la School for Moral Ambition et le livre de Rutger Bregman",
+			"lead": "Chaque année, nombre des diplômés les plus brillants disparaissent dans des emplois bien payés qui ne changent pas grand-chose. Imaginez ce talent mis au service des problèmes les plus difficiles. La pauvreté en fait partie, et elle peut être vaincue.",
+			"body": "Chez Social Income, des personnes de cette université et de bien d’autres s’y consacrent quelques heures par semaine : elles développent des logiciels, analysent des données, racontent des histoires et collectent des fonds, pour que des personnes vivant dans la pauvreté reçoivent un revenu inconditionnel directement sur leur téléphone."
+		},
+		"comparison-title": "{name} et la Sierra Leone : la vie comparée",
+		"cta": {
+			"title": "Mettez vos connaissances au service de la lutte contre la pauvreté",
+			"description": "Social Income repose sur des bénévoles. Apportez vos compétences quelques heures par semaine et travaillez avec des personnes du monde entier sur l’un des problèmes les plus difficiles qui soient.",
+			"action": "Devenir bénévole"
+		},
+		"openings-title": "Postes ouverts",
+		"nav": {
+			"label": "Autres universités",
+			"previous": "Précédente",
+			"next": "Suivante",
+			"all": "Toutes les universités"
+		},
+		"faq-title": "Questions sur le bénévolat"
+	},
 	"downloads": {
 		"all-years": "Toutes les années ({count})",
 		"all-documents": "Tous les documents ({count})",

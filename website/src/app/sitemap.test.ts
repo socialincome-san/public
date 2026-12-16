@@ -1,11 +1,12 @@
 import { getPageMetadata } from '@/app/[lang]/[currency]/page-metadata';
-import type { Campaign, VolunteerOpportunity } from '@/generated/storyblok/types/109655/storyblok-components';
+import type { Campaign, University, VolunteerOpportunity } from '@/generated/storyblok/types/109655/storyblok-components';
 import { mainWebsiteLanguages, type WebsiteLanguage } from '@/lib/i18n/utils';
 import { assetFixture, createStoryFixture } from '@/lib/storyblok/story-fixture';
 import { WEBSITE_ORIGIN } from '@/lib/utils/metadata-image';
 import {
 	getCampaigns,
 	getPublishedPageLinks,
+	getUniversities,
 	getVolunteerOpportunities,
 } from '@/modules/storyblok-content/storyblok-content.cache';
 import type { StoryblokPublishedLink } from '@/modules/storyblok-content/storyblok-content.types';
@@ -15,6 +16,7 @@ import sitemap, * as sitemapModule from './sitemap';
 jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({
 	getPublishedPageLinks: jest.fn(),
 	getCampaigns: jest.fn(),
+	getUniversities: jest.fn(),
 	getVolunteerOpportunities: jest.fn(),
 }));
 jest.mock('@/lib/utils/today', () => ({ getTodayMs: () => Promise.resolve(Date.parse('2026-12-10T12:00:00+01:00')) }));
@@ -66,7 +68,17 @@ const links: StoryblokPublishedLink[] = [
 	...['open-role', 'closed-role', 'upcoming-role'].map((slug) =>
 		page(`globals/volunteer-opportunities/${slug}`, { de: false, fr: false, it: false }),
 	),
+	...['described', 'undescribed'].map((slug) => page(`globals/universities/${slug}`, { de: false, fr: false, it: false })),
 ];
+
+const university = (slug: string, description?: string) =>
+	createStoryFixture<University>({
+		slug,
+		full_slug: `globals/universities/${slug}`,
+		content: { name: slug, description, component: 'university', _uid: slug },
+	});
+
+const universities = [university('described', 'About it'), university('undescribed')];
 
 const opening = (slug: string, content: Pick<VolunteerOpportunity, 'postingStart' | 'postingEnd'>) =>
 	createStoryFixture<VolunteerOpportunity>({
@@ -126,6 +138,7 @@ const getSitemap = async () => {
 		data: campaigns,
 	});
 	jest.mocked(getVolunteerOpportunities).mockResolvedValue({ success: true, data: openings });
+	jest.mocked(getUniversities).mockResolvedValue({ success: true, data: universities });
 
 	return sitemap();
 };
@@ -173,6 +186,8 @@ describe('sitemap', () => {
 				...['sdg', ...SDG_GOALS.map((goal) => `sdg/sdg${goal}`)]
 					.sort((left, right) => left.localeCompare(right))
 					.flatMap((pathTail) => ['en', 'de', 'fr', 'it'].map((lang) => `/${lang}/usd/${pathTail}`)),
+				// Only a university with a description has a page
+				'/en/usd/universities/described',
 				'/en/usd/volunteering/openings/open-role',
 			].map(url),
 		);

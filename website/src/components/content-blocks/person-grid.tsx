@@ -19,11 +19,14 @@ import { SectionHeading } from '@socialincome/design-system/layout/section-headi
 import type { ISbStoryData } from '@storyblok/js';
 import { storyblokEditable } from '@storyblok/react';
 import NextLink from 'next/link';
+import { type ReactNode } from 'react';
 
 type Props = {
 	blok: PersonGrid;
 	lang: WebsiteLanguage;
 	currency: WebsiteCurrency;
+	// Replaces the title of the blok, e.g. a heading with a <strong> part; set in regular weight so that part stands out
+	heading?: ReactNode;
 };
 
 const matchesStatusFilter = (person: ISbStoryData<Person>, statusFilter: string) =>
@@ -48,6 +51,9 @@ const matchesCircleFilter = (
 		(circle) => circleCodes.includes(circle.code) && (!membership || membership === 'all' || circle.status === membership),
 	);
 
+const matchesUniversityFilter = (person: ISbStoryData<Person>, universityUuids: string[]) =>
+	universityUuids.length === 0 || getStoryUuids(person.content.universities).some((uuid) => universityUuids.includes(uuid));
+
 // People without a start date go last
 const getVolunteerStartMs = (person: ISbStoryData<Person>) => {
 	const startMs = person.content.volunteerSince ? Date.parse(person.content.volunteerSince) : NaN;
@@ -55,12 +61,13 @@ const getVolunteerStartMs = (person: ISbStoryData<Person>) => {
 	return Number.isNaN(startMs) ? Infinity : startMs;
 };
 
-export const PersonGridBlock = async ({ blok, lang, currency }: Props) => {
+export const PersonGridBlock = async ({ blok, lang, currency, heading }: Props) => {
 	const manualUuids = getStoryUuids(blok.persons);
 	const countryOfficeCodes = toStringArray(blok.countryOffice);
 	const roleFilterCodes = toStringArray(blok.roleFilter);
 	const roleExcludeCodes = toStringArray(blok.roleExcludeFilter);
 	const circleCodes = toStringArray(blok.circleFilter);
+	const universityUuids = getStoryUuids(blok.universityFilter);
 	const excludeCountryOfficeMembers = blok.excludeCountryOfficeMembers ?? false;
 
 	const statusFilter = blok.statusFilter ?? 'all';
@@ -95,7 +102,8 @@ export const PersonGridBlock = async ({ blok, lang, currency }: Props) => {
 				(person) =>
 					matchesRoleFilter(person, roleFilterCodes) &&
 					matchesStatusFilter(person, statusFilter) &&
-					matchesCircleFilter(person, circleCodes, blok.circleMembership),
+					matchesCircleFilter(person, circleCodes, blok.circleMembership) &&
+					matchesUniversityFilter(person, universityUuids),
 			);
 	const persons =
 		blok.sortBy === 'startDate'
@@ -145,10 +153,10 @@ export const PersonGridBlock = async ({ blok, lang, currency }: Props) => {
 
 	return (
 		<BlockWrapper {...storyblokEditable(blok)} {...blockMargins(blok)}>
-			{blok.title ? (
+			{(heading ?? blok.title) ? (
 				<div className="mb-8">
-					<SectionHeading align="left" size={4} bold>
-						{blok.title}
+					<SectionHeading align="left" size={4} bold={!heading}>
+						{heading ?? blok.title}
 					</SectionHeading>
 				</div>
 			) : null}

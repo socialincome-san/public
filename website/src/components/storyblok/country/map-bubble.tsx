@@ -1,14 +1,15 @@
 'use client';
 
-import { MapImage, buildMapUrls } from '@/components/storyblok/country/map-image';
+import { MapImage, buildMapUrls, type MapMarker } from '@/components/storyblok/country/map-image';
 
 type MapBubbleProps = {
 	isoCode: string;
 	countryName: string;
+	marker?: MapMarker & { label: string };
 };
 
-export const MapBubble = ({ isoCode, countryName }: MapBubbleProps) => {
-	const { main: mainMapUrl, inset: insetMapUrl } = buildMapUrls(isoCode);
+export const MapBubble = ({ isoCode, countryName, marker }: MapBubbleProps) => {
+	const { main: mainMapUrl, inset: insetMapUrl } = buildMapUrls(isoCode, marker);
 
 	return (
 		<div className="relative aspect-square w-full max-w-104">
@@ -16,7 +17,7 @@ export const MapBubble = ({ isoCode, countryName }: MapBubbleProps) => {
 				<div className="relative aspect-square w-[88%] max-w-full">
 					<MapImage
 						src={mainMapUrl}
-						alt={`Map of ${countryName}`}
+						alt={marker ? marker.label : `Map of ${countryName}`}
 						sizes="(max-width: 1024px) calc(100vw - 3rem), 416px"
 						shape="circle"
 					/>

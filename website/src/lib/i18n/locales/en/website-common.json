@@ -127,6 +127,42 @@
 		"sort-name": "Name A–Z",
 		"sort-volunteers": "Most volunteers"
 	},
+	"university-page": {
+		"eyebrow": "Where our volunteers studied or worked",
+		"action": "Volunteer with us",
+		"website": "Website of {name}",
+		"opens-in-new-tab": "(opens in a new tab)",
+		"map-label": "Map showing where {name} is: {location}",
+		"about": "About the university",
+		"people-title": "People from {name} <strong>who carried Social Income forward</strong>",
+		"stats": {
+			"volunteers": "{count, plural, one {Volunteer} other {Volunteers}}",
+			"volunteers-description": "Active and former Social Income volunteers who studied or worked at {name}",
+			"founded": "Founded",
+			"nobel": "{count, plural, one {Nobel Prize} other {Nobel Prizes}}",
+			"nobel-description": "Associated with {name}"
+		},
+		"ambition": {
+			"label": "Moral ambition",
+			"description": "Inspired by the School for Moral Ambition and the book by Rutger Bregman",
+			"lead": "Every year, many of the brightest graduates disappear into jobs that pay well and change little. Imagine that talent aimed at the hardest problems instead. Poverty is one of them, and it can be solved.",
+			"body": "At Social Income, people from {name} and many other universities work on it a few hours a week: they build software, analyse data, tell stories and raise funds, so that people living in poverty receive an unconditional income straight to their phones."
+		},
+		"comparison-title": "Life at {name} compared to living in Sierra Leone",
+		"cta": {
+			"title": "Put what you learned to work against poverty",
+			"description": "Social Income is run by volunteers. Bring your skills for a few hours a week and work with people from around the world on one of the toughest problems there is.",
+			"action": "Become a volunteer"
+		},
+		"openings-title": "Open roles",
+		"nav": {
+			"label": "More universities",
+			"previous": "Previous",
+			"next": "Next",
+			"all": "All universities"
+		},
+		"faq-title": "Questions about volunteering"
+	},
 	"downloads": {
 		"all-years": "All years ({count})",
 		"all-documents": "All documents ({count})",

@@ -24,7 +24,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'A small card for an organization such as a university: its mark, its name, its country and the faces of the people who belong to it. The card is not a link; the faces are a list of named people, can link to profiles, take keyboard focus and show the names on hover and focus. Made for a `CardGrid` with four columns.',
+					'A small card for an organization such as a university: its mark, its name, its country and the faces of the people who belong to it. With `href` the whole card links to the page of the organization; the faces are a list of named people, can link to profiles, take keyboard focus and show the names on hover and focus. Made for a `CardGrid` with four columns.',
 			},
 		},
 	},
@@ -44,6 +44,11 @@ const singleCard: Story['decorators'] = [
 ];
 
 export const Default: Story = { decorators: singleCard };
+
+export const Linked: Story = {
+	decorators: singleCard,
+	args: { href: '#' },
+};
 
 export const WithoutLogo: Story = {
 	decorators: singleCard,

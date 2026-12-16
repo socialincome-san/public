@@ -1026,6 +1026,7 @@ export interface PersonGrid {
   disableMarginTop?: boolean;
   marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
   marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  universityFilter?: (ISbStoryData<University> | string)[];
   component: "personGrid";
   _uid: string;
   _editable?: string | undefined;
@@ -1551,6 +1552,9 @@ export interface University {
   latitude?: string;
   longitude?: string;
   url?: Exclude<StoryblokMultilink, {linktype?: "email"} | {linktype?: "asset"}>;
+  description?: string;
+  foundedYear?: string;
+  nobelPrizes?: string;
   component: "university";
   _uid: string;
   _editable?: string | undefined;

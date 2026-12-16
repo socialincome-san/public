@@ -21,10 +21,17 @@ type VariantConfig = {
 	surroundingCountriesStyle?: BoundaryStyle;
 };
 
+export type MapboxMarker = {
+	longitude: number;
+	latitude: number;
+};
+
 type CountryStaticMapUrlOptions = {
 	accessToken: string;
 	isoCode: string;
 	variant?: MapboxMapVariant;
+	// A pin on the main map, e.g. where a university is
+	marker?: MapboxMarker;
 };
 
 type GeocodingCountryContext = {
@@ -71,6 +78,7 @@ const MAPBOX_DATA_REVALIDATE_SECONDS = 60 * 60 * 24; // 24 hours
 const MAPBOX_COUNTRY_BOUNDARIES_SOURCE_URL = 'mapbox://mapbox.country-boundaries-v1';
 const MAPBOX_COUNTRY_BOUNDARIES_SOURCE_LAYER = 'country_boundaries';
 const MAPBOX_BOUNDARY_INSERT_BEFORE_LAYER = 'country-label';
+const MARKER_COLOR = 'd25b4d';
 const MAIN_MAP_CUSTOM_STYLE_URL = 'mapbox://styles/socialincome/cmov6zy8j006u01sb4px41uld';
 const INSET_MAP_CUSTOM_STYLE_URL = 'mapbox://styles/socialincome/cmp5dzq70000701qr07nh9ck9';
 
@@ -292,6 +300,7 @@ export const getCountryStaticMapUrl = async ({
 	accessToken,
 	isoCode,
 	variant = 'main',
+	marker,
 }: CountryStaticMapUrlOptions): Promise<Result<string | null>> => {
 	const normalizedIsoCode = normalizeIsoCode(isoCode);
 
@@ -311,6 +320,7 @@ export const getCountryStaticMapUrl = async ({
 			boundingBox: getViewportBoundingBox(countryMapData, variant),
 			isoCode: countryMapData.isoCode,
 			variant,
+			marker: variant === 'main' ? marker : undefined,
 		}),
 	);
 };
@@ -368,11 +378,13 @@ const buildMapboxStaticImageUrl = ({
 	boundingBox,
 	isoCode,
 	variant,
+	marker,
 }: {
 	accessToken: string;
 	boundingBox: CountryBoundingBox;
 	isoCode: string;
 	variant: MapboxMapVariant;
+	marker?: MapboxMarker;
 }): string => {
 	const variantConfig = MAP_VARIANT_CONFIG[variant];
 	const styleReference = getRequiredMapboxStyleReference(variantConfig.customStyleUrl);
@@ -382,8 +394,9 @@ const buildMapboxStaticImageUrl = ({
 	// logical pixels here to end up at imageSize in the rendered image.
 	const logicalSize = variantConfig.imageSize / renderScale;
 	const scaleSuffix = renderScale === 2 ? '@2x' : '';
+	const overlay = marker ? `pin-l+${MARKER_COLOR}(${marker.longitude.toFixed(4)},${marker.latitude.toFixed(4)})/` : '';
 	const url = new URL(
-		`https://api.mapbox.com/styles/v1/${styleReference.username}/${styleReference.styleId}/static/${viewport}/${logicalSize}x${logicalSize}${scaleSuffix}`,
+		`https://api.mapbox.com/styles/v1/${styleReference.username}/${styleReference.styleId}/static/${overlay}${viewport}/${logicalSize}x${logicalSize}${scaleSuffix}`,
 	);
 
 	url.searchParams.set('addlayer', JSON.stringify(buildCountryFillLayer(isoCode, variant, variantConfig)));

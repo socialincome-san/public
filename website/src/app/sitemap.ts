@@ -1,10 +1,12 @@
 import { findPathTails, getLinkPathTails } from '@/app/[lang]/[currency]/page-metadata';
 import { getSdgPathTail } from '@/components/sdg/sdg.utils';
 import { getCampaignPortalSlug, getCampaignStoryblokSlug } from '@/components/storyblok/campaign/campaign.utils';
+import { hasUniversityPage } from '@/components/storyblok/university/university.utils';
 import { isVolunteerOpportunityOpen } from '@/components/storyblok/volunteering/volunteer-opportunity.utils';
 import { type Campaign } from '@/generated/storyblok/types/109655/storyblok-components';
 import { defaultLanguage, mainWebsiteLanguages } from '@/lib/i18n/utils';
 import {
+	getUniversitySlugFromStoryblokSlug,
 	getVolunteerOpportunitySlugFromStoryblokSlug,
 	getWebsitePathTailFromStoryblokSlug,
 	WEBSITE_JOURNAL_PATH_SEGMENT,
@@ -16,6 +18,7 @@ import { getTodayMs } from '@/lib/utils/today';
 import {
 	getCampaigns,
 	getPublishedPageLinks,
+	getUniversities,
 	getVolunteerOpportunities,
 } from '@/modules/storyblok-content/storyblok-content.cache';
 import type { StoryblokPublishedLink } from '@/modules/storyblok-content/storyblok-content.types';
@@ -40,7 +43,23 @@ const collectListedOpeningSlugs = async () => {
 	return new Set(result.data.filter(({ content }) => isVolunteerOpportunityOpen(content, todayMs)).map(({ slug }) => slug));
 };
 
-const collectStoryblokPathTails = (links: StoryblokPublishedLink[], listedOpeningSlugs: Set<string>) =>
+// A university without a page answers 404. When the universities cannot be loaded, none is listed.
+const collectListedUniversitySlugs = async () => {
+	const result = await getUniversities(defaultLanguage);
+	if (!result.success) {
+		console.error('Failed to load universities for the sitemap', result.error);
+
+		return new Set<string>();
+	}
+
+	return new Set(result.data.filter(hasUniversityPage).map(({ slug }) => slug));
+};
+
+const collectStoryblokPathTails = (
+	links: StoryblokPublishedLink[],
+	listedOpeningSlugs: Set<string>,
+	listedUniversitySlugs: Set<string>,
+) =>
 	links.flatMap((link) => {
 		// Campaigns are listed from their own stories below.
 		if (link.is_folder || !link.published || getWebsitePathTailFromStoryblokSlug(link.slug).startsWith('campaigns/')) {
@@ -48,6 +67,10 @@ const collectStoryblokPathTails = (links: StoryblokPublishedLink[], listedOpenin
 		}
 		const openingSlug = getVolunteerOpportunitySlugFromStoryblokSlug(link.slug);
 		if (openingSlug !== undefined && !listedOpeningSlugs.has(openingSlug)) {
+			return [];
+		}
+		const universitySlug = getUniversitySlugFromStoryblokSlug(link.slug);
+		if (universitySlug !== undefined && !listedUniversitySlugs.has(universitySlug)) {
 			return [];
 		}
 
@@ -118,7 +141,11 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
 		}
 
 		const pathTails = new Set([
-			...collectStoryblokPathTails(linksResult.data, await collectListedOpeningSlugs()),
+			...collectStoryblokPathTails(
+				linksResult.data,
+				await collectListedOpeningSlugs(),
+				await collectListedUniversitySlugs(),
+			),
 			...(await collectCampaignPathTails()),
 			...STATIC_PATH_TAILS,
 		]);

@@ -15,6 +15,9 @@ type Props = {
 	countryIsoCode: string;
 	countryName: string;
 	lang: WebsiteLanguage;
+	// Compared instead of the visitor's country
+	comparisonCountryCode?: CountryCode;
+	title?: string;
 };
 
 const formatStatisticValue = (value: number, format: CountryStatisticFormat, locale: string, yearsLabel: string): string => {
@@ -75,13 +78,13 @@ const MobileStatisticRow = ({ label, value, showLabel = true }: { label: string;
 	);
 };
 
-export const CountryStatistics = async ({ countryIsoCode, countryName, lang }: Props) => {
+export const CountryStatistics = async ({ countryIsoCode, countryName, lang, comparisonCountryCode, title }: Props) => {
 	const normalizedCountryIsoCode = toCountryCode(countryIsoCode);
 	if (!normalizedCountryIsoCode) {
 		return null;
 	}
 
-	const visitorCountryCode = await resolveVisitorCountryCode();
+	const visitorCountryCode = comparisonCountryCode ?? (await resolveVisitorCountryCode());
 	const rowsResult = await getCountryStatisticsComparisonAction({
 		countryCode: normalizedCountryIsoCode,
 		visitorCountryCode,
@@ -108,7 +111,7 @@ export const CountryStatistics = async ({ countryIsoCode, countryName, lang }: P
 			<section className="mx-auto max-w-4xl">
 				<div className="flex flex-col items-center gap-6">
 					<h2 className="text-primary text-center text-4xl leading-tight font-bold">
-						{t('countries-page.statistics.title')}
+						{title ?? t('countries-page.statistics.title')}
 					</h2>
 					<div className="border-border bg-background shadow-card w-full overflow-hidden rounded-xl border">
 						<div className="lg:hidden">

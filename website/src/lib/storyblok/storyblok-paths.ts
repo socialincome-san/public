@@ -101,8 +101,8 @@ export const STORYBLOK_VOLUNTEER_OPPORTUNITIES_FOLDER = `${STORYBLOK_GLOBALS_FOL
 // Every path one level below belongs to an opening, so a page saved in pages/volunteering/openings is never shown
 export const WEBSITE_VOLUNTEER_OPENINGS_PATH = 'volunteering/openings';
 
-// The preview route of the openings overview has this path, so an opening with this slug could not be reached
-const VOLUNTEER_OPENINGS_PREVIEW_SEGMENT = 'preview';
+// The preview route of an overview has this path, so a story with this slug could not be reached
+const PREVIEW_ROUTE_SEGMENT = 'preview';
 
 const volunteerOpportunitiesPrefix = `${STORYBLOK_VOLUNTEER_OPPORTUNITIES_FOLDER}/`;
 
@@ -111,19 +111,30 @@ export const getVolunteerOpportunityStoryPath = (opportunitySlug: string) =>
 
 // Only stories directly in the folder have a page: one in a subfolder, e.g. an archive, has none. The start page of
 // a subfolder ends with a slash, which normalizing would drop.
-export const getVolunteerOpportunitySlugFromStoryblokSlug = (storyblokSlug: string): string | undefined => {
+const getFolderChildSlug = (folderPrefix: string, storyblokSlug: string): string | undefined => {
 	if (storyblokSlug.endsWith('/')) {
 		return undefined;
 	}
 	const slug = normalizeStoryblokSlug(storyblokSlug);
-	const opportunitySlug = slug.startsWith(volunteerOpportunitiesPrefix)
-		? slug.slice(volunteerOpportunitiesPrefix.length)
-		: '';
+	const childSlug = slug.startsWith(folderPrefix) ? slug.slice(folderPrefix.length) : '';
 
-	return opportunitySlug && !opportunitySlug.includes('/') && opportunitySlug !== VOLUNTEER_OPENINGS_PREVIEW_SEGMENT
-		? opportunitySlug
-		: undefined;
+	return childSlug && !childSlug.includes('/') && childSlug !== PREVIEW_ROUTE_SEGMENT ? childSlug : undefined;
 };
+
+export const getVolunteerOpportunitySlugFromStoryblokSlug = (storyblokSlug: string): string | undefined =>
+	getFolderChildSlug(volunteerOpportunitiesPrefix, storyblokSlug);
+
+// Universities are kept with the globals, and each one has a page below the universities overview (pages/universities)
+export const STORYBLOK_UNIVERSITIES_FOLDER = `${STORYBLOK_GLOBALS_FOLDER}/universities`;
+
+export const WEBSITE_UNIVERSITIES_PATH = 'universities';
+
+const universitiesPrefix = `${STORYBLOK_UNIVERSITIES_FOLDER}/`;
+
+export const getUniversityStoryPath = (universitySlug: string) => `${universitiesPrefix}${universitySlug}`;
+
+export const getUniversitySlugFromStoryblokSlug = (storyblokSlug: string): string | undefined =>
+	getFolderChildSlug(universitiesPrefix, storyblokSlug);
 
 const STORYBLOK_PERSONS_FOLDER = `${STORYBLOK_PAGES_FOLDER}/persons`;
 
@@ -330,6 +341,11 @@ export const getWebsitePathTailFromStoryblokSlug = (storyblokSlug: string): stri
 		return `${WEBSITE_VOLUNTEER_OPENINGS_PATH}/${volunteerOpportunitySlug}`;
 	}
 
+	const universitySlug = getUniversitySlugFromStoryblokSlug(storyblokSlug);
+	if (universitySlug) {
+		return `${WEBSITE_UNIVERSITIES_PATH}/${universitySlug}`;
+	}
+
 	if (isFolderOverviewStoryblokSlug(slug)) {
 		return getParentPath(slug).slice(pagesPrefix.length);
 	}
@@ -363,19 +379,24 @@ export const getWebsitePublicPath = (lang: string, currency: WebsiteCurrency, we
 	return `${getWebsiteBasePath(lang, currency)}${relativePath}`;
 };
 
-const isPageBehindOpeningRoute = (slug: string) => {
-	const openingsPrefix = `${WEBSITE_VOLUNTEER_OPENINGS_PATH}/`;
+// Every path one level below the openings or universities overview belongs to their own route
+const isPageBehindOwnRoute = (slug: string) => {
 	const pathTail = getWebsitePathTailFromStoryblokSlug(slug);
 
-	return pathTail.startsWith(openingsPrefix) && !pathTail.slice(openingsPrefix.length).includes('/');
+	return [WEBSITE_VOLUNTEER_OPENINGS_PATH, WEBSITE_UNIVERSITIES_PATH].some((path) => {
+		const prefix = `${path}/`;
+
+		return pathTail.startsWith(prefix) && !pathTail.slice(prefix.length).includes('/');
+	});
 };
 
-const isShownPageStoryblokSlug = (slug: string) => slug.startsWith(pagesPrefix) && !isPageBehindOpeningRoute(slug);
+const isShownPageStoryblokSlug = (slug: string) => slug.startsWith(pagesPrefix) && !isPageBehindOwnRoute(slug);
 
 export const isRoutableWebsiteStoryblokSlug = (storyblokSlug: string) =>
 	isShownPageStoryblokSlug(normalizeStoryblokSlug(storyblokSlug)) ||
-	// Not normalized: the trailing slash tells the start page of a subfolder from an opening
-	getVolunteerOpportunitySlugFromStoryblokSlug(storyblokSlug) !== undefined;
+	// Not normalized: the trailing slash tells the start page of a subfolder from an opening or a university
+	getVolunteerOpportunitySlugFromStoryblokSlug(storyblokSlug) !== undefined ||
+	getUniversitySlugFromStoryblokSlug(storyblokSlug) !== undefined;
 
 type PublishedLink = {
 	slug: string;

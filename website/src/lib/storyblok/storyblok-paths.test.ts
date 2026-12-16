@@ -23,6 +23,8 @@ import {
 	getProgramStoryPath,
 	getProgramsOverviewStoryPath,
 	getPublishedWebsitePathTails,
+	getUniversitySlugFromStoryblokSlug,
+	getUniversityStoryPath,
 	getVolunteerOpportunitySlugFromStoryblokSlug,
 	getVolunteerOpportunityStoryPath,
 	getWebsitePathTailFromStoryblokSlug,
@@ -54,6 +56,25 @@ describe('storyblok-paths', () => {
 				{ slug: 'globals/faqs/how-it-works', is_folder: false, published: true },
 			]),
 		).toEqual(new Set(['volunteering/openings/frontend-engineer']));
+	});
+
+	it('gives universities, which are kept with the globals, a page below the universities overview', () => {
+		const storyPath = getUniversityStoryPath('eth-zurich');
+
+		expect(storyPath).toBe('globals/universities/eth-zurich');
+		expect(getUniversitySlugFromStoryblokSlug(storyPath)).toBe('eth-zurich');
+		expect(getUniversitySlugFromStoryblokSlug('de/globals/universities/eth-zurich')).toBe('eth-zurich');
+		expect(getUniversitySlugFromStoryblokSlug('globals/universities/archive/')).toBeUndefined();
+		expect(getUniversitySlugFromStoryblokSlug('globals/universities/preview')).toBeUndefined();
+		expect(getWebsitePathTailFromStoryblokSlug(storyPath)).toBe('universities/eth-zurich');
+		expect(
+			getPublishedWebsitePathTails([
+				{ slug: storyPath, is_folder: false, published: true },
+				{ slug: 'pages/universities', is_folder: false, published: true },
+				// The university route answers one level below the overview
+				{ slug: 'pages/universities/eth-zurich', is_folder: false, published: true },
+			]),
+		).toEqual(new Set(['universities/eth-zurich', 'universities']));
 	});
 
 	it('gives a volunteer opening in a subfolder no page', () => {

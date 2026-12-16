@@ -8,7 +8,8 @@ const meta = {
 	parameters: {
 		docs: {
 			description: {
-				component: 'A reusable avatar component for displaying user profile images.',
+				component:
+					'A reusable avatar component for displaying user profile images. With `fit="contain"` it shows a logo whole on a light disc instead of filling the circle.',
 			},
 		},
 		design: {
@@ -35,6 +36,16 @@ export const WithImage: Story = {
 		<Avatar {...args}>
 			<AvatarImage src="/assets/storybook/placeholder-portrait.svg" alt="Aminata Kamara" />
 			<AvatarFallback>AK</AvatarFallback>
+		</Avatar>
+	),
+};
+
+export const Logo: Story = {
+	args: { fit: 'contain' },
+	render: (args) => (
+		<Avatar {...args}>
+			<AvatarImage src="/assets/storybook/zewo.svg" alt="ZEWO" />
+			<AvatarFallback>Z</AvatarFallback>
 		</Avatar>
 	),
 };

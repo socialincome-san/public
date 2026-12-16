@@ -6,6 +6,7 @@ import type {
 	CommunityGlobals,
 	Country,
 	Document,
+	Faq,
 	Focus,
 	Gallery,
 	LocalPartner,
@@ -38,6 +39,8 @@ import {
 	getJournalTagStoryPath,
 	getPersonStoryPath,
 	getProgramStoryPath,
+	getUniversitySlugFromStoryblokSlug,
+	getUniversityStoryPath,
 	getVolunteerOpportunitySlugFromStoryblokSlug,
 	getVolunteerOpportunityStoryPath,
 	getWebsitePathTailFromStoryblokSlug,
@@ -49,6 +52,7 @@ import {
 	STORYBLOK_FOCUSES_FOLDER,
 	STORYBLOK_LOCAL_PARTNERS_FOLDER,
 	STORYBLOK_PAGES_FOLDER,
+	STORYBLOK_UNIVERSITIES_FOLDER,
 	STORYBLOK_VOLUNTEER_OPPORTUNITIES_FOLDER,
 } from '@/lib/storyblok/storyblok-paths';
 import {
@@ -71,6 +75,7 @@ const CONTENT_TYPE = {
 	campaign: 'Campaign',
 	country: 'Country',
 	document: 'document',
+	faq: 'faq',
 	focus: 'Focus',
 	gallery: 'gallery',
 	localPartner: 'Local Partner',
@@ -93,7 +98,7 @@ const CIRCLES_DATASOURCE = 'circles';
 const PROJECTS_DATASOURCE = 'projects';
 const WORK_STYLES_DATASOURCE = 'work-style';
 const CONTRIBUTION_AREAS_DATASOURCE = 'contribution-areas';
-const ROUTABLE_FOLDERS = [STORYBLOK_PAGES_FOLDER, STORYBLOK_VOLUNTEER_OPPORTUNITIES_FOLDER];
+const ROUTABLE_FOLDERS = [STORYBLOK_PAGES_FOLDER, STORYBLOK_VOLUNTEER_OPPORTUNITIES_FOLDER, STORYBLOK_UNIVERSITIES_FOLDER];
 
 // One more than a teaser shows: inside an article it leaves that article out and still fills its row
 const JOURNAL_TEASER_CANDIDATES = 4;
@@ -194,6 +199,29 @@ export const getPersonsByUuids = async (
 		content_type: CONTENT_TYPE.person,
 		by_uuids_ordered: uuids.join(','),
 	});
+};
+
+// In the order of the given slugs
+export const getFaqsBySlugs = async (language: string, faqSlugs: string[]): Promise<Result<ISbStoryData<Faq>[]>> => {
+	const slugs = uniqueTrimmed(faqSlugs);
+	if (slugs.length === 0) {
+		return resultOk([]);
+	}
+
+	const result = await fetchStoryblokStories<ISbStoryData<Faq>>({
+		...(await getStoryParams(language)),
+		per_page: slugs.length,
+		content_type: CONTENT_TYPE.faq,
+		by_slugs: slugs.join(','),
+	});
+	if (!result.success) {
+		return result;
+	}
+
+	// Translations come with their language in front, e.g. de/globals/faqs/…
+	const position = (story: ISbStoryData<Faq>) => slugs.indexOf(normalizeStoryblokSlug(story.full_slug));
+
+	return resultOk([...result.data].sort((first, second) => position(first) - position(second)));
 };
 
 export const getGalleriesByUuids = async (
@@ -547,6 +575,20 @@ export const getVolunteerOpportunity = async (
 		: resultFail('Volunteer opportunity not found', 404);
 };
 
+export const getUniversity = async (slug: string, language: string): Promise<Result<ISbStoryData<University>>> => {
+	const storyPath = getUniversityStoryPath(slug);
+	// A decoded route segment can hold a slash, which would reach a story in a subfolder
+	if (getUniversitySlugFromStoryblokSlug(storyPath) !== slug) {
+		return resultFail('University not found', 404);
+	}
+	const result = await fetchStoryWithLanguageFallback<unknown>(storyPath, language);
+	if (!result.success) {
+		return result;
+	}
+
+	return isUniversityStory(result.data) ? resultOk(result.data) : resultFail('University not found', 404);
+};
+
 export const getArticlesByTag = async (tagId: string, language: string): Promise<Result<ISbStoryData<ResolvedArticle>[]>> =>
 	fetchResolvedArticles(language, articleByTagsFilter(tagId));
 
@@ -843,6 +885,9 @@ const isStoryWithComponent = (story: unknown, component: string): story is ISbSt
 
 const isVolunteerOpportunityStory = (story: unknown): story is ISbStoryData<VolunteerOpportunity> =>
 	isStoryWithComponent(story, CONTENT_TYPE.volunteerOpportunity);
+
+const isUniversityStory = (story: unknown): story is ISbStoryData<University> =>
+	isStoryWithComponent(story, CONTENT_TYPE.university);
 
 const isCountryStory = (story: unknown): story is ISbStoryData<Country> => isStoryWithComponent(story, CONTENT_TYPE.country);
 

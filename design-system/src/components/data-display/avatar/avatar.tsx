@@ -15,22 +15,30 @@ const avatarVariants = cva('relative flex shrink-0 overflow-hidden rounded-full'
 			lg: 'size-9 text-sm',
 			xl: 'size-11 text-base',
 		},
+		// contain: for logos, shown whole on a light disc so they stay visible on dark surfaces
+		fit: {
+			cover: '',
+			contain: 'bg-background p-1 *:data-[slot=avatar-image]:object-contain',
+		},
 	},
 	defaultVariants: {
 		size: 'default',
+		fit: 'cover',
 	},
 });
 
 const Avatar = React.forwardRef<
 	React.ElementRef<typeof AvatarPrimitive.Root>,
 	WithoutClassName<React.ComponentPropsWithoutRef<typeof AvatarPrimitive.Root>> & VariantProps<typeof avatarVariants>
->(({ size, ...props }, ref) => <AvatarPrimitive.Root ref={ref} className={avatarVariants({ size })} {...props} />);
+>(({ size, fit, ...props }, ref) => <AvatarPrimitive.Root ref={ref} className={avatarVariants({ size, fit })} {...props} />);
 Avatar.displayName = AvatarPrimitive.Root.displayName;
 
 const AvatarImage = React.forwardRef<
 	React.ElementRef<typeof AvatarPrimitive.Image>,
 	WithoutClassName<React.ComponentPropsWithoutRef<typeof AvatarPrimitive.Image>>
->((props, ref) => <AvatarPrimitive.Image ref={ref} className="aspect-square size-full object-cover" {...props} />);
+>((props, ref) => (
+	<AvatarPrimitive.Image ref={ref} data-slot="avatar-image" className="aspect-square size-full object-cover" {...props} />
+));
 AvatarImage.displayName = AvatarPrimitive.Image.displayName;
 
 const avatarFallbackVariants = cva('bg-muted flex h-full w-full items-center justify-center rounded-full font-medium', {

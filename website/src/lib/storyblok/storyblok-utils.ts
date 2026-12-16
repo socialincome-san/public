@@ -15,6 +15,7 @@ import {
 	WEBSITE_CIRCLE_PATH_SEGMENT,
 	WEBSITE_PEOPLE_PATH_SEGMENT,
 	WEBSITE_PERSON_PATH_SEGMENT,
+	WEBSITE_UNIVERSITIES_PATH,
 	WEBSITE_VOLUNTEER_OPENINGS_PATH,
 } from './storyblok-paths';
 
@@ -406,6 +407,12 @@ export const createWebsitePeoplePath = (language: string, currency: WebsiteCurre
 
 export const createWebsiteVolunteerOpeningLink = (slug: string, language: string, currency: WebsiteCurrency) =>
 	createWebsitePath(language, currency, WEBSITE_VOLUNTEER_OPENINGS_PATH, slug);
+
+export const createWebsiteUniversityLink = (slug: string, language: string, currency: WebsiteCurrency) =>
+	createWebsitePath(language, currency, WEBSITE_UNIVERSITIES_PATH, slug);
+
+export const createWebsiteUniversitiesPath = (language: string, currency: WebsiteCurrency) =>
+	createWebsitePath(language, currency, WEBSITE_UNIVERSITIES_PATH);
 
 export const resolveStoryblokLink = (
 	link: StoryblokMultilink | undefined,

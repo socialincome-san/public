@@ -10,10 +10,12 @@ import {
 import { FilterDropdown } from '@/components/filters/filter-dropdown';
 import { getQueryValue, getSearchQuery } from '@/components/filters/filter-query';
 import { OverviewFilterBar } from '@/components/filters/overview-filter-bar';
+import { hasUniversityPage } from '@/components/storyblok/university/university.utils';
 import type { UniversityGrid } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import {
 	createWebsitePersonLink,
+	createWebsiteUniversityLink,
 	getOptionCode,
 	getPersonAvatarSrc,
 	getPersonDisplayName,
@@ -56,7 +58,7 @@ const UniversitiesOverview = async ({ lang, currency, searchParams }: Omit<Props
 	}
 	const volunteersByUniversity = groupVolunteersByUniversity(personsResult.data);
 	const universities = universitiesResult.data
-		.map(({ uuid, content }): UniversityGridItem => {
+		.map(({ uuid, slug, content }): UniversityGridItem => {
 			const countryCode = toCountryCode(getOptionCode(content.country));
 
 			return {
@@ -65,6 +67,7 @@ const UniversitiesOverview = async ({ lang, currency, searchParams }: Omit<Props
 				shortName: content.shortName ?? '',
 				city: content.city ?? '',
 				logoSrc: content.logoIcon?.filename ?? undefined,
+				href: hasUniversityPage({ content }) ? createWebsiteUniversityLink(slug, lang, currency) : undefined,
 				country: countryCode ? { code: countryCode, name: tCountries(countryCode) } : undefined,
 				volunteers: sortUniversityVolunteers(
 					(volunteersByUniversity[uuid] ?? []).map((person) => ({
@@ -133,6 +136,7 @@ const UniversitiesOverview = async ({ lang, currency, searchParams }: Omit<Props
 						<OrganizationCard
 							title={university.name}
 							logoSrc={university.logoSrc}
+							href={university.href}
 							country={university.country}
 							people={university.volunteers}
 							peopleLabel={tJournal('person.university-volunteers', { count: university.volunteers.length })}

@@ -43,10 +43,23 @@ export const MapImage = ({ src, alt, sizes, shape }: MapImageProps) => {
 	);
 };
 
-const buildMapUrl = (isoCode: string, variant: 'main' | 'inset') =>
-	`/api/mapbox-static?isoCode=${encodeURIComponent(isoCode.toLowerCase())}&variant=${variant}`;
+export type MapMarker = {
+	latitude: number;
+	longitude: number;
+};
 
-export const buildMapUrls = (isoCode: string) => ({
-	main: buildMapUrl(isoCode, 'main'),
+const buildMapUrl = (isoCode: string, variant: 'main' | 'inset', marker?: MapMarker) => {
+	const params = new URLSearchParams({ isoCode: isoCode.toLowerCase(), variant });
+	if (marker) {
+		params.set('lat', String(marker.latitude));
+		params.set('lng', String(marker.longitude));
+	}
+
+	return `/api/mapbox-static?${params}`;
+};
+
+// The marker only shows on the main map: on the continent the country is already marked
+export const buildMapUrls = (isoCode: string, marker?: MapMarker) => ({
+	main: buildMapUrl(isoCode, 'main', marker),
 	inset: buildMapUrl(isoCode, 'inset'),
 });

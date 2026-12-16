@@ -17,6 +17,8 @@ export type UniversityGridItem = {
 	shortName: string;
 	city: string;
 	logoSrc?: string;
+	// Only universities with their own page
+	href?: string;
 	country?: { code: string; name: string };
 	volunteers: UniversityVolunteer[];
 };

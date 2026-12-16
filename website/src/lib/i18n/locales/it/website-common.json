@@ -127,6 +127,42 @@
 		"sort-name": "Nome A–Z",
 		"sort-volunteers": "Più volontari"
 	},
+	"university-page": {
+		"eyebrow": "Dove hanno studiato o lavorato i nostri volontari",
+		"action": "Diventa volontario",
+		"website": "Sito web: {name}",
+		"opens-in-new-tab": "(si apre in una nuova scheda)",
+		"map-label": "Mappa con la posizione: {name}, {location}",
+		"about": "L’università",
+		"people-title": "{name}: <strong>persone che hanno portato avanti Social Income</strong>",
+		"stats": {
+			"volunteers": "{count, plural, one {Volontario} other {Volontari}}",
+			"volunteers-description": "Volontari attuali ed ex volontari di Social Income che hanno studiato o lavorato qui ({name})",
+			"founded": "Fondata nel",
+			"nobel": "{count, plural, one {Premio Nobel} other {Premi Nobel}}",
+			"nobel-description": "Associati a {name}"
+		},
+		"ambition": {
+			"label": "Ambizione morale",
+			"description": "Ispirato dalla School for Moral Ambition e dal libro di Rutger Bregman",
+			"lead": "Ogni anno molti dei migliori laureati finiscono in lavori ben pagati che cambiano poco. Immagina quel talento rivolto invece ai problemi più difficili. La povertà è uno di questi, e si può risolvere.",
+			"body": "In Social Income, persone di questa e di molte altre università ci lavorano qualche ora alla settimana: sviluppano software, analizzano dati, raccontano storie e raccolgono fondi, perché le persone che vivono in povertà ricevano un reddito incondizionato direttamente sul telefono."
+		},
+		"comparison-title": "{name} e la Sierra Leone: la vita a confronto",
+		"cta": {
+			"title": "Metti ciò che hai imparato al servizio della lotta alla povertà",
+			"description": "Social Income è portata avanti da volontari. Metti a disposizione le tue competenze qualche ora alla settimana e lavora con persone di tutto il mondo su uno dei problemi più difficili che esistano.",
+			"action": "Diventa volontario"
+		},
+		"openings-title": "Ruoli aperti",
+		"nav": {
+			"label": "Altre università",
+			"previous": "Precedente",
+			"next": "Successiva",
+			"all": "Tutte le università"
+		},
+		"faq-title": "Domande sul volontariato"
+	},
 	"downloads": {
 		"all-years": "Tutti gli anni ({count})",
 		"all-documents": "Tutti i documenti ({count})",

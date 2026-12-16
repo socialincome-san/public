@@ -6,6 +6,7 @@ import type {
 	CommunityGlobals,
 	Country,
 	Document,
+	Faq,
 	Focus,
 	Gallery,
 	LocalPartner,
@@ -79,6 +80,12 @@ export const getPersonsByUuids = async (
 	'use cache';
 
 	return withStoryblokCache(service.getPersonsByUuids(language, personUuids));
+};
+
+export const getFaqsBySlugs = async (language: string, faqSlugs: string[]): Promise<Result<ISbStoryData<Faq>[]>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getFaqsBySlugs(language, faqSlugs));
 };
 
 export const getGalleriesByUuids = async (
@@ -273,6 +280,12 @@ export const getPerson = async (slug: string, language: string): Promise<Result<
 	'use cache';
 
 	return withStoryblokCache(service.getPerson(slug, language));
+};
+
+export const getUniversity = async (slug: string, language: string): Promise<Result<ISbStoryData<University>>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getUniversity(slug, language));
 };
 
 export const getVolunteerOpportunities = async (language: string): Promise<Result<ISbStoryData<VolunteerOpportunity>[]>> => {

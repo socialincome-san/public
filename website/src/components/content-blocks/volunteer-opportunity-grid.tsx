@@ -25,13 +25,16 @@ import { SectionHeading } from '@socialincome/design-system/layout/section-headi
 import { storyblokEditable } from '@storyblok/react';
 import { getTranslations } from 'next-intl/server';
 
-type Props = {
-	blok: VolunteerOpportunityGrid;
+type OpeningsProps = {
+	title?: string;
+	smallCards?: boolean;
+	// Leaves the space empty when no role is open, instead of saying so
+	hideWhenEmpty?: boolean;
 	lang: WebsiteLanguage;
 	currency: WebsiteCurrency;
 };
 
-export const VolunteerOpportunityGridBlock = async ({ blok, lang, currency }: Props) => {
+export const VolunteerOpenings = async ({ title, smallCards, hideWhenEmpty, lang, currency }: OpeningsProps) => {
 	const [opportunitiesResult, circleLabelsResult, todayMs, t] = await Promise.all([
 		getVolunteerOpportunitiesAction(lang),
 		getCircleLabelsAction(lang),
@@ -43,43 +46,56 @@ export const VolunteerOpportunityGridBlock = async ({ blok, lang, currency }: Pr
 	}
 	const circleLabels = circleLabelsResult.success ? circleLabelsResult.data : undefined;
 	const openings = opportunitiesResult.data.filter(({ content }) => isVolunteerOpportunityOpen(content, todayMs));
+	if (hideWhenEmpty && openings.length === 0) {
+		return null;
+	}
 
 	return (
-		<BlockWrapper {...blockMargins(blok)} {...storyblokEditable(blok)}>
-			<div className="flex flex-col gap-8">
-				{blok.title ? (
-					<SectionHeading align="left" size={2}>
-						{blok.title}
-					</SectionHeading>
-				) : null}
-				<CardGrid emptyMessage={t('volunteering.empty')}>
-					{openings.map((opportunity) => {
-						const { uuid, slug, content } = opportunity;
-						const circle = getOptionCode(content.circle);
-						const hours = getVolunteerOpportunityHours(content);
-						const endDate = formatStoryblokDateMedium(content.postingEnd, lang);
+		<div className="flex flex-col gap-8">
+			{title ? (
+				<SectionHeading align="left" size={2}>
+					{title}
+				</SectionHeading>
+			) : null}
+			<CardGrid emptyMessage={t('volunteering.empty')}>
+				{openings.map((opportunity) => {
+					const { uuid, slug, content } = opportunity;
+					const circle = getOptionCode(content.circle);
+					const hours = getVolunteerOpportunityHours(content);
+					const endDate = formatStoryblokDateMedium(content.postingEnd, lang);
 
-						return (
-							<CardGridItem key={uuid}>
-								<LinkCard
-									title={getVolunteerOpportunityTitle(opportunity)}
-									href={createWebsiteVolunteerOpeningLink(slug, lang, currency)}
-									badge={circle ? getCircleLabel(circle, circleLabels) : undefined}
-									{...(blok.smallCards
-										? {}
-										: {
-												description: getVolunteerOpportunitySummary(content) || undefined,
-												details: [
-													...(hours ? [t('volunteering.hours', { hours })] : []),
-													...(endDate ? [t('volunteering.open-until', { date: endDate })] : []),
-												],
-											})}
-								/>
-							</CardGridItem>
-						);
-					})}
-				</CardGrid>
-			</div>
-		</BlockWrapper>
+					return (
+						<CardGridItem key={uuid}>
+							<LinkCard
+								title={getVolunteerOpportunityTitle(opportunity)}
+								href={createWebsiteVolunteerOpeningLink(slug, lang, currency)}
+								badge={circle ? getCircleLabel(circle, circleLabels) : undefined}
+								{...(smallCards
+									? {}
+									: {
+											description: getVolunteerOpportunitySummary(content) || undefined,
+											details: [
+												...(hours ? [t('volunteering.hours', { hours })] : []),
+												...(endDate ? [t('volunteering.open-until', { date: endDate })] : []),
+											],
+										})}
+							/>
+						</CardGridItem>
+					);
+				})}
+			</CardGrid>
+		</div>
 	);
 };
+
+type Props = {
+	blok: VolunteerOpportunityGrid;
+	lang: WebsiteLanguage;
+	currency: WebsiteCurrency;
+};
+
+export const VolunteerOpportunityGridBlock = ({ blok, lang, currency }: Props) => (
+	<BlockWrapper {...blockMargins(blok)} {...storyblokEditable(blok)}>
+		<VolunteerOpenings title={blok.title} smallCards={blok.smallCards} lang={lang} currency={currency} />
+	</BlockWrapper>
+);

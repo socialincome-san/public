@@ -19,6 +19,7 @@ jest.mock('next/headers', () => ({
 import {
 	getArticle,
 	getCountries,
+	getFaqsBySlugs,
 	getLatestArticlesByArticleType,
 	getLatestArticlesByAuthor,
 	getLatestArticlesByTag,
@@ -229,7 +230,7 @@ describe('getPublishedPageLinks', () => {
 		]);
 	});
 
-	test('lists the volunteer openings, which are kept outside the pages folder', async () => {
+	test('lists the volunteer openings and universities, which are kept outside the pages folder', async () => {
 		mockFetchStoryblokLinks.mockImplementation(({ starts_with }: { starts_with: string }) =>
 			Promise.resolve({ success: true, data: [page(`${starts_with}sample`)] }),
 		);
@@ -239,6 +240,7 @@ describe('getPublishedPageLinks', () => {
 		expect(result.success && result.data.map((link) => link.slug)).toEqual([
 			'pages/sample',
 			'globals/volunteer-opportunities/sample',
+			'globals/universities/sample',
 		]);
 	});
 
@@ -250,6 +252,22 @@ describe('getPublishedPageLinks', () => {
 		);
 
 		expect((await getPublishedPageLinks()).success).toBe(false);
+	});
+});
+
+describe('getFaqsBySlugs', () => {
+	test('keeps the order of the slugs, also for translations that come with their language in front', async () => {
+		mockFetchStoryblokStories.mockResolvedValue({
+			success: true,
+			data: [{ full_slug: 'de/globals/faqs/second' }, { full_slug: 'de/globals/faqs/first' }],
+		});
+
+		const result = await getFaqsBySlugs('de', ['globals/faqs/first', 'globals/faqs/second']);
+
+		expect(result.success && result.data.map(({ full_slug }) => full_slug)).toEqual([
+			'de/globals/faqs/first',
+			'de/globals/faqs/second',
+		]);
 	});
 });
 
