@@ -17,6 +17,8 @@ export type CountryEligibilityBlok = {
 	showSearch?: boolean;
 	showFilters?: boolean;
 	showExpandAll?: boolean;
+	// '1' when the intro is the page's heading, which then needs no other h1
+	headingLevel?: '' | '1' | '2';
 	marginTop?: '' | 'none' | 'sm' | 'md' | 'lg' | 'xl';
 	marginBottom?: '' | 'none' | 'sm' | 'md' | 'lg' | 'xl';
 	component: 'countryEligibility';
@@ -55,7 +57,9 @@ export const CountryEligibilityBlock = async ({ blok, lang, currency }: Props) =
 	return (
 		<BlockWrapper {...blockMargins(blok)} {...storyblokEditable(blok)}>
 			<div className="space-y-10">
-				{blok.showIntro ? <CountryEligibilityIntro rows={result.data} contact={contact} /> : null}
+				{blok.showIntro ? (
+					<CountryEligibilityIntro rows={result.data} contact={contact} headingLevel={blok.headingLevel === '1' ? 1 : 2} />
+				) : null}
 				<CountryEligibilityTable
 					rows={result.data}
 					countryPageHrefs={countryPageHrefs}

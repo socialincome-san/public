@@ -11,8 +11,10 @@ const MISSING_RECHECK_INTERVAL_MS = 10_000;
 
 const PREVIEW_SEGMENT = 'preview';
 
-// Every route below src/app/[lang]/[currency] that is not a Storyblok page. A route missing here answers 404
-// in production only, which missing-website-page.test.ts prevents by comparing this with the app folder.
+// Every route below src/app/[lang]/[currency] outside the [slug] route. Some of them render a Storyblok story;
+// without it they show the not-found page, but with status 200, because the response is already streaming.
+// A route missing here answers 404 in production only, which missing-website-page.test.ts prevents by comparing
+// this with the app folder.
 const STATIC_PATH_TAILS = new Set([
 	'campaigns',
 	'circle',
