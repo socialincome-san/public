@@ -49,6 +49,11 @@ export type CampaignTableEntry = Omit<CampaignTableViewRow, 'link' | 'title'> & 
 	programPortalSlug: string | null;
 };
 
+export type ProgramCampaignTableEntries = {
+	canListCampaigns: boolean;
+	entries: CampaignTableEntry[];
+};
+
 export type CampaignTableQuery = {
 	page: number;
 	pageSize: number;

@@ -214,9 +214,9 @@ export const findSurveyByRecipientAndName = async (recipientId: string, name: st
 		select: { id: true },
 	});
 
-export const findCompletedSurveyImpactSource = async (query: SurveyImpactQuery) =>
+export const findCompletedSurveyImpactSource = async (query: SurveyImpactQuery, scope?: SurveyImpactQuery) =>
 	prisma.survey.findMany({
-		where: buildImpactWhere(query),
+		where: buildScopedImpactWhere(query, scope),
 		select: {
 			data: true,
 			questionnaire: true,
@@ -239,9 +239,9 @@ export const findCompletedSurveyImpactSource = async (query: SurveyImpactQuery) 
 		orderBy: [{ completedAt: 'desc' }, { createdAt: 'desc' }],
 	});
 
-export const findSurveyImpactFilterSource = async () =>
+export const findSurveyImpactFilterSource = async (scope: SurveyImpactQuery = {}) =>
 	prisma.survey.findMany({
-		where: { status: SurveyStatus.completed },
+		where: buildImpactWhere(scope),
 		select: {
 			questionnaire: true,
 			recipient: {
@@ -276,9 +276,9 @@ export const findSurveyImpactFilterSource = async () =>
 		},
 	});
 
-export const findSurveyImpactStudySource = async (query: SurveyImpactQuery) =>
+export const findSurveyImpactStudySource = async (query: SurveyImpactQuery, scope?: SurveyImpactQuery) =>
 	prisma.survey.findMany({
-		where: buildImpactWhere(query),
+		where: buildScopedImpactWhere(query, scope),
 		select: {
 			completedAt: true,
 			recipientId: true,
@@ -362,25 +362,29 @@ const buildImpactWhere = (query: SurveyImpactQuery): Prisma.SurveyWhereInput => 
 			? { OR: query.recipientBirthDateRanges.map((range) => ({ dateOfBirth: range })) }
 			: {}),
 	};
-	const hasRecipientFilters =
-		Boolean(query.focusIds?.length) ||
-		Boolean(query.programIds?.length) ||
-		Boolean(query.countryIsoCodes?.length) ||
-		Object.keys(contactWhere).length > 0;
+	const focusWhere: Prisma.LocalPartnerFocusWhereInput = {
+		...(query.focusIds?.length ? { focusId: { in: query.focusIds } } : {}),
+		...(query.focusSlugs?.length ? { focus: { slug: { in: query.focusSlugs } } } : {}),
+	};
+	const programWhere: Prisma.ProgramWhereInput = {
+		...(query.programSlugs?.length ? { slug: { in: query.programSlugs } } : {}),
+		...(query.countryIsoCodes?.length ? { country: { isoCode: { in: query.countryIsoCodes } } } : {}),
+	};
+	const recipientWhere: Prisma.RecipientWhereInput = {
+		...(Object.keys(focusWhere).length > 0 ? { localPartner: { focuses: { some: focusWhere } } } : {}),
+		...(query.programIds?.length ? { programId: { in: query.programIds } } : {}),
+		...(Object.keys(programWhere).length > 0 ? { program: programWhere } : {}),
+		...(Object.keys(contactWhere).length > 0 ? { contact: contactWhere } : {}),
+	};
 
 	return {
 		status: SurveyStatus.completed,
 		...(query.questionnaires?.length ? { questionnaire: { in: query.questionnaires } } : {}),
 		...(query.language ? { language: query.language } : {}),
-		...(hasRecipientFilters
-			? {
-					recipient: {
-						...(query.focusIds?.length ? { localPartner: { focuses: { some: { focusId: { in: query.focusIds } } } } } : {}),
-						...(query.programIds?.length ? { programId: { in: query.programIds } } : {}),
-						...(query.countryIsoCodes?.length ? { program: { country: { isoCode: { in: query.countryIsoCodes } } } } : {}),
-						...(Object.keys(contactWhere).length > 0 ? { contact: contactWhere } : {}),
-					},
-				}
-			: {}),
+		...(Object.keys(recipientWhere).length > 0 ? { recipient: recipientWhere } : {}),
 	};
 };
+
+// Two conditions instead of one merged query: a filter outside the scope then matches nothing instead of widening it
+const buildScopedImpactWhere = (query: SurveyImpactQuery, scope?: SurveyImpactQuery): Prisma.SurveyWhereInput =>
+	scope ? { AND: [buildImpactWhere(scope), buildImpactWhere(query)] } : buildImpactWhere(query);

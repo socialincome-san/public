@@ -5,6 +5,11 @@ import { ImpactPaymentLogos } from '@/components/payment-logos/impact-payment-lo
 import { useIsSwissVisitor } from '@/lib/geo/visitor-country';
 import { useWebsiteCurrency } from '@/lib/i18n/website-currency';
 import { formatNumberLocale } from '@/lib/utils/string-utils';
+import {
+	AVERAGE_MONTHLY_INCOME_MAX,
+	AVERAGE_MONTHLY_INCOME_MIN,
+	AVERAGE_MONTHLY_INCOME_STEP,
+} from '@/modules/countries/country.types';
 import { Button } from '@socialincome/design-system/actions/button/button';
 import { AmountDisplay } from '@socialincome/design-system/data-display/amount-display/amount-display';
 import { CertificationBadge } from '@socialincome/design-system/data-display/certification-badge/certification-badge';
@@ -28,7 +33,11 @@ import {
 } from './utils/donation-amount';
 
 // Steps of 100 change the 1 % by one
-const INCOME_SLIDER = { min: 1000, max: 15000, step: 100 };
+const INCOME_SLIDER = {
+	min: AVERAGE_MONTHLY_INCOME_MIN,
+	max: AVERAGE_MONTHLY_INCOME_MAX,
+	step: AVERAGE_MONTHLY_INCOME_STEP,
+};
 
 export const DonationCalculator = () => {
 	const t = useTranslations('donation-wizard');

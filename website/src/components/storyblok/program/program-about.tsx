@@ -68,7 +68,20 @@ export const ProgramAbout = async ({
 	const hasDialogContent = content.overlaySections.length > 0;
 
 	return (
-		<DetailPanel title={aboutTitle}>
+		<DetailPanel
+			title={aboutTitle}
+			action={
+				hasDialogContent ? (
+					<ProgramAboutDialog
+						aboutTitle={aboutTitle}
+						viewDetailsLabel={t('program-detail-page.view-details')}
+						closeAriaLabel={t('program-detail-page.close')}
+						content={content}
+						wallet={<Wallet size="sm" title={title} images={walletImages} />}
+					/>
+				) : null
+			}
+		>
 			{content.description ? <p className="text-foreground text-base">{content.description}</p> : null}
 
 			<dl className="flex flex-col gap-1 text-base">
@@ -81,16 +94,6 @@ export const ProgramAbout = async ({
 					</div>
 				))}
 			</dl>
-
-			{hasDialogContent ? (
-				<ProgramAboutDialog
-					aboutTitle={aboutTitle}
-					viewDetailsLabel={t('program-detail-page.view-details')}
-					closeAriaLabel={t('program-detail-page.close')}
-					content={content}
-					wallet={<Wallet size="sm" title={title} images={walletImages} />}
-				/>
-			) : null}
 		</DetailPanel>
 	);
 };

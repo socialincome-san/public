@@ -36,7 +36,7 @@ describe('getBioSegments', () => {
 		expect(getBioSegments(bio)).toEqual([{ text: 'About One' }]);
 	});
 
-	it.each([undefined, null, '', '   ', doc(), doc(paragraph()), 42])('has nothing for an empty bio (%p)', (bio) => {
+	it.each([undefined, null, '', '   ', doc(), doc(paragraph()), 42])('has nothing for an empty bio (case %#: %p)', (bio) => {
 		expect(getBioSegments(bio)).toEqual([]);
 	});
 });

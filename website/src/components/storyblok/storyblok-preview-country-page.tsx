@@ -34,18 +34,13 @@ export const StoryblokPreviewCountryPage = async ({ storyPath, lang, currency, p
 				getCountryPageStatsAction(story.content.isoCode.toString()),
 				getCommunityPanelDataAction({ page: story.content, language: lang, currency }),
 			]);
-			const { activeProgramsCount, recipientsCount, candidatesCount } = statsResult.success
-				? statsResult.data
-				: { activeProgramsCount: 0, recipientsCount: 0, candidatesCount: 0 };
 
 			return (
 				<CountryDetail
 					country={story}
 					lang={lang}
 					currency={currency}
-					activeProgramsCount={activeProgramsCount}
-					recipientsCount={recipientsCount}
-					candidatesCount={candidatesCount}
+					pageStats={statsResult.success ? statsResult.data : null}
 					community={communityResult.success ? communityResult.data : null}
 				/>
 			);
