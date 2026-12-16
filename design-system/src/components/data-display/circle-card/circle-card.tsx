@@ -5,7 +5,7 @@ import NextLink from 'next/link';
 import { useId } from 'react';
 import { useMediaQuery, usePrefersReducedMotion } from '../../../use-media-query';
 import { DotGradient, RingGradient } from '../../icons/animated-circle-icon/circle-mark-gradients';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../../overlays/tool-tip/tool-tip';
+import { TermTooltip } from '../../overlays/term-tooltip/term-tooltip';
 import { CIRCLE_CONFIG, useCircleSimulation } from './use-circle-simulation';
 
 // Matches Tailwind's md breakpoint, where the card turns from a row into a tile
@@ -219,17 +219,7 @@ export const ProjectCard = ({ title, memberCount, memberLabel }: ProjectCardProp
 const LegendItem = ({ kind, label, description }: { kind: MemberKind; label: string; description: string }) => (
 	<li className="inline-flex items-center gap-1.5">
 		<MemberDot kind={kind} />
-		<Tooltip>
-			<TooltipTrigger asChild>
-				<button
-					type="button"
-					className="decoration-muted-foreground/60 hover:text-foreground focus-visible:ring-ring cursor-help rounded-xs underline decoration-dotted underline-offset-4 transition-colors focus-visible:ring-2 focus-visible:outline-none"
-				>
-					{label}
-				</button>
-			</TooltipTrigger>
-			<TooltipContent sideOffset={8}>{description}</TooltipContent>
-		</Tooltip>
+		<TermTooltip description={description}>{label}</TermTooltip>
 	</li>
 );
 

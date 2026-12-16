@@ -3,7 +3,7 @@ import { getPageMetadata } from '@/app/[lang]/[currency]/page-metadata';
 import { getPublishedSlugParams } from '@/app/[lang]/[currency]/published-slug-params';
 import { PersonProfile } from '@/components/storyblok/journal/person-profile';
 import { toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
-import { getBioSegments } from '@/lib/storyblok/person-bio';
+import { getBioText } from '@/lib/storyblok/person-bio';
 import { LanguageCode } from '@/lib/types/language';
 import { getTodayMs } from '@/lib/utils/today';
 import { getJournalPersonPageData } from '@/modules/journal/journal.cache';
@@ -23,10 +23,7 @@ export const generateMetadata = async ({ params }: DefaultLayoutPropsWithSlug) =
 		personResult.success
 			? {
 					title: personResult.data.content.fullName,
-					// The bio is rich text, or the plain string of older stories
-					description: getBioSegments(personResult.data.content.bio)
-						.map((segment) => segment.text)
-						.join(''),
+					description: getBioText(personResult.data.content.bio),
 				}
 			: {},
 	);

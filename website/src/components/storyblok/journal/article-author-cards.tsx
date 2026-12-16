@@ -1,4 +1,5 @@
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
+import { getBioText } from '@/lib/storyblok/person-bio';
 import {
 	createWebsiteCirclePath,
 	createWebsitePersonLink,
@@ -59,7 +60,7 @@ export const ArticleAuthorCards = async ({ authors, roleLabels, circleLabels, la
 								articleCount > 1 ? { label: t('article.author-article-count', { count: articleCount }), href } : undefined,
 							detail: getRoleLabel(primaryRole, roleLabels),
 						}}
-						description={bio?.trim()}
+						description={getBioText(bio) || undefined}
 						facts={[
 							...(since ? [{ label: t('person.volunteering-since'), value: since }] : []),
 							...(circles.length > 0
