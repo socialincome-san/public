@@ -4,7 +4,10 @@ import { isRichTextDoc, storyblokRichtextToPlainText } from '@/lib/storyblok/sto
 /** The bio of a person as rich text, or nothing when it is empty. Stories saved before the field became rich text hold a plain string. */
 export const getBioDocument = (bio: unknown): StoryblokRichTextDoc | undefined => {
 	if (isRichTextDoc(bio)) {
-		return storyblokRichtextToPlainText(bio) ? bio : undefined;
+		// PersonBio leaves tables out, so their text alone must not count as a bio
+		const shown = { ...bio, content: bio.content.filter((node) => node.type !== 'table') };
+
+		return storyblokRichtextToPlainText(shown) ? shown : undefined;
 	}
 	const text = typeof bio === 'string' ? bio.trim() : '';
 

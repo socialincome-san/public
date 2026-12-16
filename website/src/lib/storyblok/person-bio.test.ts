@@ -12,7 +12,19 @@ describe('getBioDocument', () => {
 	it('keeps a rich text as it is', () => {
 		const bio = doc(paragraph(text('Ada leads the programs.')), paragraph(text('She joined in 2021.')));
 
-		expect(getBioDocument(bio)).toBe(bio);
+		expect(getBioDocument(bio)).toEqual(bio);
+	});
+
+	it('leaves out tables, which the bio does not show', () => {
+		const table = {
+			type: 'table',
+			content: [{ type: 'tableRow', content: [{ type: 'tableCell', content: [paragraph(text('Cell'))] }] }],
+		};
+
+		expect(getBioDocument(doc(paragraph(text('Ada leads the programs.')), table))).toEqual(
+			doc(paragraph(text('Ada leads the programs.'))),
+		);
+		expect(getBioDocument(doc(table))).toBeUndefined();
 	});
 
 	it.each([undefined, null, '', '   ', doc(), doc(paragraph()), doc(paragraph(text('  '))), 42])(
