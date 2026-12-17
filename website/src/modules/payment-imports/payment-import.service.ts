@@ -354,7 +354,6 @@ const createOrUpdateContributions = async (bankContributions: BankContribution[]
 					created.push(paymentEventResult.data);
 					const enrollResult = await enrollFirstTimeDonor(contributor, {
 						id: paymentEventResult.data.contributionId,
-						createdAt: paymentEventResult.data.createdAt,
 					});
 					// The payment is stored, so a welcome series that could not be planned does not fail the import.
 					if (!enrollResult.success) {

@@ -118,6 +118,7 @@ let getPaginatedTableView: (
 	query: ContributionTableQuery,
 ) => Promise<Result<ContributionPaginatedTableView>>;
 let hasSucceededContributionsBefore: typeof ContributionService.hasSucceededContributionsBefore;
+let hasOtherSucceededContributions: typeof ContributionService.hasOtherSucceededContributions;
 let hasContributionsByEmail: typeof ContributionService.hasContributionsByEmail;
 let hasContributionsByContactId: typeof ContributionService.hasContributionsByContactId;
 let getSucceededContributionYears: (contributorId: string) => Promise<Result<number[]>>;
@@ -130,6 +131,7 @@ beforeAll(async () => {
 		getSucceededContributionSourceTotals,
 		getPaginatedTableView,
 		hasSucceededContributionsBefore,
+		hasOtherSucceededContributions,
 		hasContributionsByEmail,
 		hasContributionsByContactId,
 		getSucceededContributionYears,
@@ -174,19 +176,22 @@ describe('hasSucceededContributionsBefore', () => {
 
 		expect(expectSuccess(await hasSucceededContributionsBefore('contributor-1', before))).toBe(false);
 	});
+});
 
-	it('leaves out the given contribution', async () => {
+describe('hasOtherSucceededContributions', () => {
+	it('counts every other succeeded contribution of the contributor, whatever its date', async () => {
+		mockCount.mockResolvedValueOnce(1);
+
+		expect(expectSuccess(await hasOtherSucceededContributions('contributor-1', 'contribution-1'))).toBe(true);
+		expect(mockCount).toHaveBeenLastCalledWith({
+			where: { contributorId: 'contributor-1', status: 'succeeded', id: { not: 'contribution-1' } },
+		});
+	});
+
+	it('is false when the given contribution is the only one', async () => {
 		mockCount.mockResolvedValueOnce(0);
 
-		expect(expectSuccess(await hasSucceededContributionsBefore('contributor-1', before, 'contribution-1'))).toBe(false);
-		expect(mockCount).toHaveBeenLastCalledWith({
-			where: {
-				contributorId: 'contributor-1',
-				status: 'succeeded',
-				createdAt: { lt: before },
-				id: { not: 'contribution-1' },
-			},
-		});
+		expect(expectSuccess(await hasOtherSucceededContributions('contributor-1', 'contribution-1'))).toBe(false);
 	});
 });
 

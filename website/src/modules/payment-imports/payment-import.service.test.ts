@@ -291,7 +291,7 @@ describe('importPaymentFiles', () => {
 		expect(uploadBufferToFirebaseStorage).toHaveBeenNthCalledWith(2, 'test-bucket', balanceContents, balanceReportName);
 		expect(enrollFirstTimeDonor).toHaveBeenCalledWith(
 			expect.objectContaining({ id: 'contributor-id', contactId: 'contact-id' }),
-			{ id: paymentEvent.contributionId, createdAt: paymentEvent.createdAt },
+			{ id: paymentEvent.contributionId },
 		);
 	});
 

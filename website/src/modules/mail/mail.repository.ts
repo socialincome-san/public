@@ -11,6 +11,13 @@ export const findContactIdByEmail = async (email: string) =>
 		select: { id: true },
 	});
 
+export const findContactIdsByEmail = async (email: string, take: number) =>
+	prisma.contact.findMany({
+		where: { email: { equals: email, mode: 'insensitive' } },
+		select: { id: true },
+		take,
+	});
+
 export const findContactEmailAndLanguage = async (contactId: string) =>
 	prisma.contact.findUnique({
 		where: { id: contactId },

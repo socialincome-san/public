@@ -51,8 +51,10 @@ const EmailDataLoader = async ({ params, searchParams }: EmailPageProps) => {
 
 	const email = result.data;
 	const tableQuery = tableQueryFromSearchParams(query);
-	const logResult = email.status === 'live' ? await getPaginatedSentEmailTableView(user.id, tableQuery, key) : null;
-	const automationsResult = email.status === 'live' ? null : await getEmailAutomations(key);
+	// Every type sent from the code has a log, even one switched off, e.g. the welcome series before the go-live.
+	const hasLog = email.sentCount !== null;
+	const logResult = hasLog ? await getPaginatedSentEmailTableView(user.id, tableQuery, key) : null;
+	const automationsResult = hasLog ? null : await getEmailAutomations(key);
 	const automations = automationsResult?.success ? automationsResult.data : [];
 	const automationsError = automationsResult && !automationsResult.success ? automationsResult.error : null;
 

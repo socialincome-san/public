@@ -367,19 +367,26 @@ export const getSucceededContributionYears = async (contributorId: string): Prom
 	}
 };
 
-export const hasSucceededContributionsBefore = async (
-	contributorId: string,
-	before: Date,
-	excludeContributionId?: string,
-): Promise<Result<boolean>> => {
+export const hasSucceededContributionsBefore = async (contributorId: string, before: Date): Promise<Result<boolean>> => {
 	try {
-		return resultOk(
-			(await contributionRepository.countSucceededContributionsBefore(contributorId, before, excludeContributionId)) > 0,
-		);
+		return resultOk((await contributionRepository.countSucceededContributionsBefore(contributorId, before)) > 0);
 	} catch (error) {
 		console.error(error);
 
 		return resultFail('Could not count earlier contributions');
+	}
+};
+
+export const hasOtherSucceededContributions = async (
+	contributorId: string,
+	contributionId: string,
+): Promise<Result<boolean>> => {
+	try {
+		return resultOk((await contributionRepository.countOtherSucceededContributions(contributorId, contributionId)) > 0);
+	} catch (error) {
+		console.error(error);
+
+		return resultFail('Could not count other contributions');
 	}
 };
 

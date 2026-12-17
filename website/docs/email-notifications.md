@@ -266,10 +266,12 @@ contributions by the contact's email address, never the SendGrid
 
 `enrollInSequence` checks the condition of the first step and writes one
 `scheduled` row per step, with `scheduledFor`, an empty subject and body
-and the idempotency key `sequence:<type>:<address>`. The key makes a
-series start once per address, ever. A row holds the language and first
-name of a subscriber, a contributor's come from the contact when the
-email is sent.
+and the idempotency key `sequence:<type>:<address>` for a subscriber or
+`sequence:<type>:contact:<id>` for a contributor. The key makes a series
+start once per address or contact, ever, even after a contributor
+changes their email address. A row holds the language and first name of
+a subscriber, a contributor's come from the contact when the email is
+sent.
 
 Who gets which series:
 
