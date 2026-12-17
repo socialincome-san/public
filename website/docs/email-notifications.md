@@ -368,7 +368,10 @@ releases or skips a row another run is sending.
   automations it reads status and steps live from SendGrid. Planned
   emails of a sequence show in the log as `scheduled` with their planned
   time, skipped ones as `skipped` with the reason. Neither counts as
-  sent.
+  sent. Admins can send the preview as a test email to any address. It
+  goes out with the real sender and unsubscribe group, "[Test]" before
+  the subject (SendGrid templates keep their own subject) and the
+  SendGrid category `test`, and it stays out of the log.
 - `/portal/admin/sent-mails`: columns for type, category, language,
   status; filters by type, status and date; preview on row click; link
   to the contact.

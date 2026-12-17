@@ -21,6 +21,7 @@ import { Alert, AlertDescription } from '@socialincome/design-system/feedback/al
 import { AppLoadingSkeleton } from '@socialincome/design-system/feedback/app-loading-skeleton/app-loading-skeleton';
 import { TabNavigation } from '@socialincome/design-system/navigation/tab-navigation/tab-navigation';
 import { Suspense } from 'react';
+import { SendTestEmailForm } from './send-test-email-form';
 
 type EmailPageProps = {
 	params: Promise<{ key: string }>;
@@ -77,7 +78,14 @@ const EmailDataLoader = async ({ params, searchParams }: EmailPageProps) => {
 				]}
 				section={{
 					title: sectionTitle(email, automations),
-					content: <EmailDetailSection email={email} automations={automations} automationsError={automationsError} />,
+					content: (
+						<EmailDetailSection
+							email={email}
+							automations={automations}
+							automationsError={automationsError}
+							adminEmail={user.email ?? ''}
+						/>
+					),
 				}}
 			/>
 
@@ -96,9 +104,10 @@ type EmailDetailSectionProps = {
 	email: EmailCatalogDetail;
 	automations: EmailAutomationView[];
 	automationsError: string | null;
+	adminEmail: string;
 };
 
-const EmailDetailSection = ({ email, automations, automationsError }: EmailDetailSectionProps) => {
+const EmailDetailSection = ({ email, automations, automationsError, adminEmail }: EmailDetailSectionProps) => {
 	const preview = email.preview;
 	if (preview) {
 		return (
@@ -114,6 +123,7 @@ const EmailDetailSection = ({ email, automations, automationsError }: EmailDetai
 						}))}
 					/>
 				)}
+				<SendTestEmailForm emailKey={email.key} language={preview.language} defaultEmail={adminEmail} />
 				<EmailPreview
 					headers={[
 						{ label: 'From', value: preview.from },

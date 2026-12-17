@@ -57,6 +57,7 @@ import {
 	handleSendgridEvents,
 	sendNotification,
 	sendScheduledNotification,
+	sendTestNotification,
 } from './mail.service';
 import type { SendNotificationInput, SentEmailTableQuery } from './mail.types';
 
@@ -523,6 +524,70 @@ describe('mail service', () => {
 				error: 'Could not render email',
 			});
 			expect(mockUpdateSentEmailIfRetryable).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('sendTestNotification', () => {
+		const content = { type: 'newsletter-welcome-2', data: { firstName: 'Lea' } } as const;
+		const to = { email: 'reviewer@example.com', language: 'de' } as const;
+
+		beforeEach(() => {
+			process.env.SENDGRID_WELCOME_GROUP_ID = '45640';
+			mockRenderNotification.mockResolvedValue({
+				success: true,
+				data: { subject: 'Hallo Lea', text: 'Text', html: '<html lang="de"></html>' },
+			});
+		});
+
+		test('sends the email marked as a test through its unsubscribe group, without logging it', async () => {
+			await expect(sendTestNotification(content, to)).resolves.toEqual({ success: true, data: undefined });
+
+			expect(mockRenderNotification).toHaveBeenCalledWith(content, 'de', 'send');
+			expect(mockSendSendgridEmail).toHaveBeenCalledWith({
+				to: 'reviewer@example.com',
+				from: 'aurelie@socialincome.org',
+				fromName: 'Aurélie Schmiedlin (Social Income)',
+				subject: '[Test] Hallo Lea',
+				text: 'Text',
+				html: '<html lang="de"></html>',
+				template: undefined,
+				categories: ['marketing', 'newsletter-welcome-2', 'test'],
+				customArgs: {},
+				unsubscribeGroupId: 45640,
+			});
+			expect(mockCreateSentEmail).not.toHaveBeenCalled();
+			expect(mockFindSentEmailByIdempotencyKey).not.toHaveBeenCalled();
+			expect(mockUpdateSentEmail).not.toHaveBeenCalled();
+			expect(mockIsSendgridGroupSuppressed).not.toHaveBeenCalled();
+		});
+
+		test('returns an error when the unsubscribe group is not set', async () => {
+			delete process.env.SENDGRID_WELCOME_GROUP_ID;
+
+			await expect(sendTestNotification(content, to)).resolves.toEqual({
+				success: false,
+				error: 'Unsubscribe group not set',
+			});
+			expect(mockSendSendgridEmail).not.toHaveBeenCalled();
+		});
+
+		test('returns the render error without sending', async () => {
+			mockRenderNotification.mockResolvedValue({ success: false, error: 'Could not render email' });
+
+			await expect(sendTestNotification(content, to)).resolves.toEqual({
+				success: false,
+				error: 'Could not render email',
+			});
+			expect(mockSendSendgridEmail).not.toHaveBeenCalled();
+		});
+
+		test('returns the SendGrid error', async () => {
+			mockSendSendgridEmail.mockResolvedValue({ success: false, error: 'Could not send email' });
+
+			await expect(sendTestNotification(content, to)).resolves.toEqual({
+				success: false,
+				error: 'Could not send email',
+			});
 		});
 	});
 
