@@ -199,19 +199,20 @@ export const createScheduledSentEmails = async (
 		skipDuplicates: true,
 	});
 
-// The run may have died before or after SendGrid accepted the email, so its delivery is unknown.
-export const updateExhaustedStaleClaimsToFailed = async (staleQueuedBefore: Date, maxAttempts: number) =>
+// The run may have died before or after SendGrid accepted the email, so its delivery is unknown. Sending it
+// again could deliver it twice: without scheduledFor the row leaves the outbox for good.
+export const updateStaleClaimsToFailed = async (staleQueuedBefore: Date) =>
 	prisma.sentEmail.updateManyAndReturn({
 		where: {
 			scheduledFor: { not: null },
 			providerMessageId: null,
-			attempts: { gte: maxAttempts },
 			status: 'queued',
 			updatedAt: { lt: staleQueuedBefore },
 		},
 		data: {
 			status: 'failed',
-			errorMessage: 'The last attempt stopped before its outcome was logged. Delivery unknown.',
+			scheduledFor: null,
+			errorMessage: 'The attempt stopped before its outcome was logged. Delivery unknown.',
 			statusUpdatedAt: new Date(),
 		},
 		select: { id: true },
@@ -223,13 +224,13 @@ export const findGivenUpSentEmails = async (ids: string[], maxAttempts: number) 
 		select: { id: true },
 	});
 
-export const findDueSentEmails = async (now: Date, staleQueuedBefore: Date, maxAttempts: number, take: number) =>
+export const findDueSentEmails = async (now: Date, maxAttempts: number, take: number) =>
 	prisma.sentEmail.findMany({
 		where: {
 			scheduledFor: { lte: now },
 			providerMessageId: null,
 			attempts: { lt: maxAttempts },
-			OR: [{ status: { in: ['scheduled', 'failed'] } }, { status: 'queued', updatedAt: { lt: staleQueuedBefore } }],
+			status: { in: ['scheduled', 'failed'] },
 		},
 		select: {
 			id: true,
@@ -257,9 +258,10 @@ export const updateSentEmailForRetry = async (
 	});
 
 // Skips the given row, unless another run has claimed it since it was read, and what is still planned
-// of the same series for that address.
+// of the same series for that person. A linked contact is matched by its ID: a send after an email change
+// stores the new address on its own row only.
 export const updateSentEmailsToSkipped = async (
-	row: { id: string; toEmail: string; attempts: number },
+	row: { id: string; toEmail: string; contactId: string | null; attempts: number },
 	types: string[],
 	reason: string,
 	staleQueuedBefore: Date,
@@ -270,7 +272,7 @@ export const updateSentEmailsToSkipped = async (
 			OR: [
 				{ id: row.id, attempts: row.attempts, OR: unclaimedStatuses(staleQueuedBefore) },
 				{
-					toEmail: row.toEmail,
+					...(row.contactId ? { contactId: row.contactId } : { toEmail: row.toEmail }),
 					type: { in: types },
 					status: { in: ['scheduled', 'failed'] },
 					scheduledFor: { not: null },

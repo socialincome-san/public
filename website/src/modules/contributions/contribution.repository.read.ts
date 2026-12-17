@@ -175,9 +175,26 @@ export const countSucceededContributionsBefore = async (contributorId: string, b
 		where: { contributorId, status: ContributionStatus.succeeded, createdAt: { lt: before } },
 	});
 
-export const countOtherSucceededContributions = async (contributorId: string, contributionId: string) =>
+export const findContributionCreatedAt = async (contributionId: string) =>
+	prisma.contribution.findUnique({ where: { id: contributionId }, select: { createdAt: true } });
+
+// Leaves out the contributions created after the given one since `newerIgnoredSince`.
+export const countOtherSucceededContributions = async (
+	contributorId: string,
+	contribution: { id: string; createdAt: Date },
+	newerIgnoredSince: Date,
+) =>
 	prisma.contribution.count({
-		where: { contributorId, status: ContributionStatus.succeeded, id: { not: contributionId } },
+		where: {
+			contributorId,
+			status: ContributionStatus.succeeded,
+			id: { not: contribution.id },
+			OR: [
+				{ createdAt: { lt: contribution.createdAt } },
+				{ createdAt: contribution.createdAt, id: { lt: contribution.id } },
+				{ createdAt: { lt: newerIgnoredSince } },
+			],
+		},
 	});
 
 export const countContributionsByEmail = async (email: string, statuses: ContributionStatus[]) =>

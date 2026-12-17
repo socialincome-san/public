@@ -380,9 +380,20 @@ export const hasSucceededContributionsBefore = async (contributorId: string, bef
 export const hasOtherSucceededContributions = async (
 	contributorId: string,
 	contributionId: string,
+	newerIgnoredSince: Date,
 ): Promise<Result<boolean>> => {
 	try {
-		return resultOk((await contributionRepository.countOtherSucceededContributions(contributorId, contributionId)) > 0);
+		const contribution = await contributionRepository.findContributionCreatedAt(contributionId);
+		if (!contribution) {
+			return resultFail('Could not find contribution');
+		}
+		const count = await contributionRepository.countOtherSucceededContributions(
+			contributorId,
+			{ id: contributionId, createdAt: contribution.createdAt },
+			newerIgnoredSince,
+		);
+
+		return resultOk(count > 0);
 	} catch (error) {
 		console.error(error);
 

@@ -25,10 +25,10 @@ import {
 	findGivenUpSentEmails,
 	findPaginatedSentEmails,
 	updateClaimedSentEmailToFailed,
-	updateExhaustedStaleClaimsToFailed,
 	updateSentEmailForRetry,
 	updateSentEmailIfRetryable,
 	updateSentEmailsToSkipped,
+	updateStaleClaimsToFailed,
 } from './mail.repository';
 
 describe('mail repository', () => {
@@ -78,22 +78,22 @@ describe('mail repository', () => {
 		});
 	});
 
-	test('ends scheduled claims that expired after the last attempt as failed', async () => {
+	test('ends expired scheduled claims as failed and takes them out of the outbox, whatever their attempt', async () => {
 		const staleQueuedBefore = new Date('2026-12-10T11:45:00.000Z');
 		mockUpdateManyAndReturn.mockResolvedValue([{ id: 'email-9' }]);
 
-		await expect(updateExhaustedStaleClaimsToFailed(staleQueuedBefore, 5)).resolves.toEqual([{ id: 'email-9' }]);
+		await expect(updateStaleClaimsToFailed(staleQueuedBefore)).resolves.toEqual([{ id: 'email-9' }]);
 		expect(mockUpdateManyAndReturn).toHaveBeenCalledWith({
 			where: {
 				scheduledFor: { not: null },
 				providerMessageId: null,
-				attempts: { gte: 5 },
 				status: 'queued',
 				updatedAt: { lt: staleQueuedBefore },
 			},
 			data: {
 				status: 'failed',
-				errorMessage: 'The last attempt stopped before its outcome was logged. Delivery unknown.',
+				scheduledFor: null,
+				errorMessage: 'The attempt stopped before its outcome was logged. Delivery unknown.',
 				statusUpdatedAt: now,
 			},
 			select: { id: true },
@@ -109,10 +109,8 @@ describe('mail repository', () => {
 		});
 	});
 
-	test('finds due rows that are scheduled, failed or stuck in queued, oldest first', async () => {
-		const staleQueuedBefore = new Date('2026-12-10T11:45:00.000Z');
-
-		await findDueSentEmails(now, staleQueuedBefore, 5, 50);
+	test('finds due rows that are scheduled or failed, never queued ones, oldest first', async () => {
+		await findDueSentEmails(now, 5, 50);
 
 		expect(mockFindMany).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -120,7 +118,7 @@ describe('mail repository', () => {
 					scheduledFor: { lte: now },
 					providerMessageId: null,
 					attempts: { lt: 5 },
-					OR: [{ status: { in: ['scheduled', 'failed'] } }, { status: 'queued', updatedAt: { lt: staleQueuedBefore } }],
+					status: { in: ['scheduled', 'failed'] },
 				},
 				orderBy: [{ scheduledFor: 'asc' }, { id: 'asc' }],
 				take: 50,
@@ -195,11 +193,11 @@ describe('mail repository', () => {
 		});
 	});
 
-	test('skips the unclaimed row and the unsent rest of the series for that address', async () => {
+	test('skips the unclaimed row and the unsent rest of the series for an address without a contact', async () => {
 		const staleQueuedBefore = new Date('2026-12-10T11:45:00.000Z');
 
 		await updateSentEmailsToSkipped(
-			{ id: 'email-1', toEmail: 'lea@example.com', attempts: 1 },
+			{ id: 'email-1', toEmail: 'lea@example.com', contactId: null, attempts: 1 },
 			['newsletter-welcome-1', 'newsletter-welcome-2'],
 			'Has donated since the signup',
 			staleQueuedBefore,
@@ -219,6 +217,33 @@ describe('mail repository', () => {
 				],
 			},
 			data: { status: 'skipped', errorMessage: 'Has donated since the signup', statusUpdatedAt: now },
+		});
+	});
+
+	test('skips the rest of the series by the linked contact, whatever address its rows still hold', async () => {
+		const staleQueuedBefore = new Date('2026-12-10T11:45:00.000Z');
+
+		await updateSentEmailsToSkipped(
+			{ id: 'email-1', toEmail: 'new@example.com', contactId: 'contact-1', attempts: 2 },
+			['donor-welcome-1', 'donor-welcome-2'],
+			'Unsubscribed from these emails',
+			staleQueuedBefore,
+		);
+
+		expect(mockUpdateMany).toHaveBeenCalledWith({
+			where: {
+				providerMessageId: null,
+				OR: [
+					{ id: 'email-1', attempts: 2, OR: unclaimed(staleQueuedBefore) },
+					{
+						contactId: 'contact-1',
+						type: { in: ['donor-welcome-1', 'donor-welcome-2'] },
+						status: { in: ['scheduled', 'failed'] },
+						scheduledFor: { not: null },
+					},
+				],
+			},
+			data: { status: 'skipped', errorMessage: 'Unsubscribed from these emails', statusUpdatedAt: now },
 		});
 	});
 

@@ -9,7 +9,7 @@ const mockCreateScheduledSentEmails = jest.fn();
 const mockFindDueSentEmails = jest.fn();
 const mockUpdateSentEmailForRetry = jest.fn();
 const mockUpdateSentEmailsToSkipped = jest.fn();
-const mockUpdateExhaustedStaleClaimsToFailed = jest.fn();
+const mockUpdateStaleClaimsToFailed = jest.fn();
 const mockFindGivenUpSentEmails = jest.fn();
 
 jest.mock('@/modules/contributions/contribution.service', () => ({
@@ -33,7 +33,7 @@ jest.mock('./mail.repository', () => ({
 	findDueSentEmails: mockFindDueSentEmails,
 	updateSentEmailForRetry: mockUpdateSentEmailForRetry,
 	updateSentEmailsToSkipped: mockUpdateSentEmailsToSkipped,
-	updateExhaustedStaleClaimsToFailed: mockUpdateExhaustedStaleClaimsToFailed,
+	updateStaleClaimsToFailed: mockUpdateStaleClaimsToFailed,
 	findGivenUpSentEmails: mockFindGivenUpSentEmails,
 }));
 
@@ -71,7 +71,7 @@ describe('mail sequences service', () => {
 		mockFindDueSentEmails.mockResolvedValue([]);
 		mockUpdateSentEmailForRetry.mockResolvedValue({ count: 1 });
 		mockUpdateSentEmailsToSkipped.mockResolvedValue({ count: 1 });
-		mockUpdateExhaustedStaleClaimsToFailed.mockResolvedValue([]);
+		mockUpdateStaleClaimsToFailed.mockResolvedValue([]);
 		mockFindGivenUpSentEmails.mockImplementation((ids: string[]) => Promise.resolve(ids.map((id) => ({ id }))));
 	});
 
@@ -217,7 +217,7 @@ describe('mail sequences service', () => {
 				data: { scheduled: 4 },
 			});
 
-			expect(mockHasOtherSucceededContributions).toHaveBeenCalledWith('contributor-1', 'contribution-1');
+			expect(mockHasOtherSucceededContributions).toHaveBeenCalledWith('contributor-1', 'contribution-1', daysFromNow(-14));
 			expect(mockCreateScheduledSentEmails).toHaveBeenCalledWith(
 				expect.arrayContaining([expect.objectContaining({ type: 'donor-welcome-1', contactId: 'contact-1' })]),
 			);
@@ -251,7 +251,7 @@ describe('mail sequences service', () => {
 				data: { sent: 0, skipped: 0, failed: 0, claimed: 0 },
 			});
 
-			expect(mockFindDueSentEmails).toHaveBeenCalledWith(now, minutesFromNow(-15), 5, 50);
+			expect(mockFindDueSentEmails).toHaveBeenCalledWith(now, 5, 50);
 		});
 
 		test('sends a due email to a subscriber with the stored language and first name', async () => {
@@ -435,8 +435,10 @@ describe('mail sequences service', () => {
 
 			expect(mockFindGivenUpSentEmails).toHaveBeenCalledWith(['email-1', 'email-2'], 5);
 			expect(mockSendSlackAlert).toHaveBeenCalledTimes(1);
-			expect(mockSendSlackAlert).toHaveBeenCalledWith('Gave up sending 2 scheduled emails after 5 attempts', {
-				sentEmailIds: ['email-1', 'email-2'],
+			expect(mockSendSlackAlert).toHaveBeenCalledWith('Gave up sending scheduled emails: 2 after 5 failed attempts', {
+				failedIds: ['email-1', 'email-2'],
+				deliveryUnknownIds: [],
+				unconfirmedIds: [],
 			});
 		});
 
@@ -451,18 +453,20 @@ describe('mail sequences service', () => {
 			expect(mockSendSlackAlert).not.toHaveBeenCalled();
 		});
 
-		test('ends claims that expired after the last attempt as failed and alerts without sending them again', async () => {
-			mockUpdateExhaustedStaleClaimsToFailed.mockResolvedValue([{ id: 'email-9' }]);
+		test('ends expired claims as failed and alerts their unknown delivery without sending them again', async () => {
+			mockUpdateStaleClaimsToFailed.mockResolvedValue([{ id: 'email-9' }]);
 
 			await expect(dispatchScheduledNotifications()).resolves.toEqual({
 				success: true,
 				data: { sent: 0, skipped: 0, failed: 0, claimed: 0 },
 			});
 
-			expect(mockUpdateExhaustedStaleClaimsToFailed).toHaveBeenCalledWith(minutesFromNow(-15), 5);
+			expect(mockUpdateStaleClaimsToFailed).toHaveBeenCalledWith(minutesFromNow(-15));
 			expect(mockSendScheduledNotification).not.toHaveBeenCalled();
-			expect(mockSendSlackAlert).toHaveBeenCalledWith('Gave up sending 1 scheduled emails after 5 attempts', {
-				sentEmailIds: ['email-9'],
+			expect(mockSendSlackAlert).toHaveBeenCalledWith('Gave up sending scheduled emails: 1 with unknown delivery', {
+				failedIds: [],
+				deliveryUnknownIds: ['email-9'],
+				unconfirmedIds: [],
 			});
 		});
 
@@ -480,8 +484,10 @@ describe('mail sequences service', () => {
 				minutesFromNow(-15),
 				{ scheduledFor: minutesFromNow(240), errorMessage: 'Could not count contributions' },
 			);
-			expect(mockSendSlackAlert).toHaveBeenCalledWith('Gave up sending 1 scheduled emails after 5 attempts', {
-				sentEmailIds: ['email-1'],
+			expect(mockSendSlackAlert).toHaveBeenCalledWith('Gave up sending scheduled emails: 1 after 5 failed attempts', {
+				failedIds: ['email-1'],
+				deliveryUnknownIds: [],
+				unconfirmedIds: [],
 			});
 		});
 
@@ -545,16 +551,36 @@ describe('mail sequences service', () => {
 
 		test('still alerts the claims it ended as failed when the due rows cannot be read', async () => {
 			jest.spyOn(console, 'error').mockImplementation(() => undefined);
-			mockUpdateExhaustedStaleClaimsToFailed.mockResolvedValue([{ id: 'email-9' }]);
+			mockUpdateStaleClaimsToFailed.mockResolvedValue([{ id: 'email-9' }]);
 			mockFindDueSentEmails.mockRejectedValue(new Error('database down'));
 
 			await expect(dispatchScheduledNotifications()).resolves.toEqual({
 				success: false,
 				error: 'Could not dispatch scheduled notifications',
 			});
-			expect(mockSendSlackAlert).toHaveBeenCalledWith('Gave up sending 1 scheduled emails after 5 attempts', {
-				sentEmailIds: ['email-9'],
+			expect(mockSendSlackAlert).toHaveBeenCalledWith('Gave up sending scheduled emails: 1 with unknown delivery', {
+				failedIds: [],
+				deliveryUnknownIds: ['email-9'],
+				unconfirmedIds: [],
 			});
+		});
+
+		test('alerts the failed last attempts as unconfirmed when their status cannot be read', async () => {
+			jest.spyOn(console, 'error').mockImplementation(() => undefined);
+			mockSendScheduledNotification.mockResolvedValue({ success: false, error: 'Could not send email' });
+			mockUpdateStaleClaimsToFailed.mockResolvedValue([{ id: 'email-9' }]);
+			mockFindDueSentEmails.mockResolvedValue([dueSentEmail({ attempts: 4 }), dueSentEmail({ id: 'email-2', attempts: 1 })]);
+			mockFindGivenUpSentEmails.mockRejectedValue(new Error('database down'));
+
+			await expect(dispatchScheduledNotifications()).resolves.toEqual({
+				success: false,
+				error: 'Could not dispatch scheduled notifications',
+			});
+			expect(mockSendSlackAlert).toHaveBeenCalledTimes(1);
+			expect(mockSendSlackAlert).toHaveBeenCalledWith(
+				'Gave up sending scheduled emails: 1 with unknown delivery, maybe 1 after 5 failed attempts',
+				{ failedIds: [], deliveryUnknownIds: ['email-9'], unconfirmedIds: ['email-1'] },
+			);
 		});
 	});
 });

@@ -33,10 +33,11 @@ type FindManyQuery = {
 
 const mockFindMany = jest.fn<Promise<ContributionRow[]>, [FindManyQuery]>();
 const mockCount = jest.fn<Promise<number>, [unknown]>();
+const mockFindUnique = jest.fn<Promise<{ createdAt: Date } | null>, [unknown]>();
 
 jest.mock('@/lib/database/prisma', () => ({
 	prisma: {
-		contribution: { findMany: mockFindMany, count: mockCount },
+		contribution: { findMany: mockFindMany, count: mockCount, findUnique: mockFindUnique },
 	},
 }));
 
@@ -179,19 +180,49 @@ describe('hasSucceededContributionsBefore', () => {
 });
 
 describe('hasOtherSucceededContributions', () => {
-	it('counts every other succeeded contribution of the contributor, whatever its date', async () => {
+	const createdAt = new Date('2026-12-01T08:00:00.000Z');
+	const newerIgnoredSince = new Date('2026-11-26T12:00:00.000Z');
+
+	beforeEach(() => {
+		mockFindUnique.mockResolvedValue({ createdAt });
+	});
+
+	it('counts older succeeded contributions, and newer ones created before the given time', async () => {
 		mockCount.mockResolvedValueOnce(1);
 
-		expect(expectSuccess(await hasOtherSucceededContributions('contributor-1', 'contribution-1'))).toBe(true);
+		expect(expectSuccess(await hasOtherSucceededContributions('contributor-1', 'contribution-1', newerIgnoredSince))).toBe(
+			true,
+		);
+		expect(mockFindUnique).toHaveBeenLastCalledWith({ where: { id: 'contribution-1' }, select: { createdAt: true } });
 		expect(mockCount).toHaveBeenLastCalledWith({
-			where: { contributorId: 'contributor-1', status: 'succeeded', id: { not: 'contribution-1' } },
+			where: {
+				contributorId: 'contributor-1',
+				status: 'succeeded',
+				id: { not: 'contribution-1' },
+				OR: [
+					{ createdAt: { lt: createdAt } },
+					{ createdAt, id: { lt: 'contribution-1' } },
+					{ createdAt: { lt: newerIgnoredSince } },
+				],
+			},
 		});
 	});
 
-	it('is false when the given contribution is the only one', async () => {
+	it('is false when no other contribution counts', async () => {
 		mockCount.mockResolvedValueOnce(0);
 
-		expect(expectSuccess(await hasOtherSucceededContributions('contributor-1', 'contribution-1'))).toBe(false);
+		expect(expectSuccess(await hasOtherSucceededContributions('contributor-1', 'contribution-1', newerIgnoredSince))).toBe(
+			false,
+		);
+	});
+
+	it('returns an error when the contribution does not exist', async () => {
+		mockFindUnique.mockResolvedValueOnce(null);
+
+		expect(await hasOtherSucceededContributions('contributor-1', 'contribution-1', newerIgnoredSince)).toEqual({
+			success: false,
+			error: 'Could not find contribution',
+		});
 	});
 });
 
