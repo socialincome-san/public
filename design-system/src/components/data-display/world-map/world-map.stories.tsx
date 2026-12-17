@@ -249,6 +249,14 @@ export const Markers: Story = {
 	args: { display: 'markers' },
 };
 
+export const ImagePills: Story = {
+	args: { pillContent: 'image', entries: universities },
+};
+
+export const NamePills: Story = {
+	args: { pillContent: 'name', entries: universities },
+};
+
 export const FitContent: Story = {
 	args: {
 		fit: 'entries',

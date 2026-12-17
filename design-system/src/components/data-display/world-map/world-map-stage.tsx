@@ -173,6 +173,19 @@ const controlClassName =
 
 const isInPopup = (target: EventTarget) => target instanceof Element && target.closest('[data-popup]') !== null;
 
+// Keeps the centre where the crop stays inside the frame: a stored centre past the edge would make the next
+// drag run dead until it has caught up
+const clampView = (frame: WorldMapFrame, view: View): View => {
+	const halfWidth = frame.width / view.scale / 2;
+	const halfHeight = frame.height / view.scale / 2;
+
+	return {
+		scale: view.scale,
+		centerX: Math.max(frame.x + halfWidth, Math.min(view.centerX, frame.x + frame.width - halfWidth)),
+		centerY: Math.max(frame.y + halfHeight, Math.min(view.centerY, frame.y + frame.height - halfHeight)),
+	};
+};
+
 const toShownFrame = (frame: WorldMapFrame, view: View): WorldMapFrame => {
 	const width = frame.width / view.scale;
 	const height = frame.height / view.scale;
@@ -260,6 +273,8 @@ export const WorldMapStage = ({
 	// A drag that panned the map must not count as a tap when it ends
 	const suppressClickRef = useRef(false);
 	const restoreFocusRef = useRef<string | null>(null);
+	// Set while Escape hands the focus back to the trigger, whose focus handler would reopen the popup
+	const suppressFocusOpenRef = useRef(false);
 	const [popup, dispatch] = useReducer(popupReducer, { id: null, open: false, gliding: false, leaving: false });
 	const [revealed, setRevealed] = useState(!animated);
 	const [view, setView] = useState<View>({
@@ -479,7 +494,7 @@ export const WorldMapStage = ({
 			if (Math.hypot(event.clientX - pan.startX, event.clientY - pan.startY) > 8) {
 				pan.moved = true;
 			}
-			setView({ ...pan.view, centerX: pan.view.centerX - deltaX, centerY: pan.view.centerY - deltaY });
+			setView(clampView(frame, { ...pan.view, centerX: pan.view.centerX - deltaX, centerY: pan.view.centerY - deltaY }));
 
 			return;
 		}
@@ -487,6 +502,10 @@ export const WorldMapStage = ({
 			return;
 		}
 		const id = isInPopup(event.target) ? activeId : resolveId(event.target, event.clientX, event.clientY, HOVER_RADIUS);
+		// While the keyboard reads the popup, the pointer resting on open water must not close it
+		if (!id && popupHasFocus()) {
+			return;
+		}
 		dispatch(id ? { type: 'show', id } : { type: 'leave' });
 	};
 
@@ -508,6 +527,11 @@ export const WorldMapStage = ({
 		if (pointerType !== 'touch' || event.detail === 0 || !target || isInPopup(target)) {
 			return;
 		}
+		// A tap on a control such as a zoom button must not hit-test markers near it
+		const control = target.closest('a, button');
+		if (control && !control.hasAttribute('data-group')) {
+			return;
+		}
 		const id = resolveId(target, x, y, TAP_RADIUS);
 		const group = [...shownGroups, ...shownCountryGroups].find((candidate) => candidate.id === id);
 		if (!group) {
@@ -523,12 +547,16 @@ export const WorldMapStage = ({
 		}
 	};
 
+	const popupHasFocus = () => cardRef.current?.contains(document.activeElement) ?? false;
+
 	const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
 		if (event.key === 'Escape') {
 			dispatch({ type: 'hide' });
 			const restore = restoreFocusRef.current;
 			if (restore) {
+				suppressFocusOpenRef.current = true;
 				(pillNodesRef.current.get(restore) ?? markerNodesRef.current.get(restore))?.focus();
+				suppressFocusOpenRef.current = false;
 				restoreFocusRef.current = null;
 			}
 		}
@@ -536,6 +564,10 @@ export const WorldMapStage = ({
 
 	// Only keyboard focus opens the popup: a tap focuses the marker too, just before the click that follows
 	const handleGroupFocus = (event: FocusEvent<HTMLElement>, id: string) => {
+		// Escape hands the focus back to the trigger; reopening then would undo the Escape
+		if (suppressFocusOpenRef.current) {
+			return;
+		}
 		if (event.currentTarget.matches(':focus-visible')) {
 			dispatch({ type: 'show', id });
 		}
@@ -574,11 +606,13 @@ export const WorldMapStage = ({
 
 	const zoomTo = (scale: number) => {
 		const next = Math.max(1, Math.min(MAX_SCALE, scale));
-		setView((current) => ({
-			scale: next,
-			centerX: next === 1 ? frame.x + frame.width / 2 : current.centerX,
-			centerY: next === 1 ? frame.y + frame.height / 2 : current.centerY,
-		}));
+		setView((current) =>
+			clampView(frame, {
+				scale: next,
+				centerX: next === 1 ? frame.x + frame.width / 2 : current.centerX,
+				centerY: next === 1 ? frame.y + frame.height / 2 : current.centerY,
+			}),
+		);
 	};
 
 	// A double click zooms in a step, keeping the clicked spot under the pointer
@@ -593,11 +627,13 @@ export const WorldMapStage = ({
 		const pointX = shownFrame.x + shareX * shownFrame.width;
 		const pointY = shownFrame.y + shareY * shownFrame.height;
 		const scale = Math.min(MAX_SCALE, view.scale * ZOOM_STEP);
-		setView({
-			scale,
-			centerX: pointX + (0.5 - shareX) * (frame.width / scale),
-			centerY: pointY + (0.5 - shareY) * (frame.height / scale),
-		});
+		setView(
+			clampView(frame, {
+				scale,
+				centerX: pointX + (0.5 - shareX) * (frame.width / scale),
+				centerY: pointY + (0.5 - shareY) * (frame.height / scale),
+			}),
+		);
 	};
 
 	const popupContent = shown ? (
@@ -686,7 +722,8 @@ export const WorldMapStage = ({
 				}}
 				onPointerMove={handlePointerMove}
 				onPointerLeave={(event) => {
-					if (event.pointerType !== 'touch') {
+					// While the keyboard reads the popup, the pointer leaving the map must not close it
+					if (event.pointerType !== 'touch' && !popupHasFocus()) {
 						dispatch({ type: 'leave' });
 					}
 				}}
@@ -902,6 +939,7 @@ export const WorldMapStage = ({
 										interactive={interactive}
 										isActive={isActive}
 										placement={placement}
+										anchor={markerPosition}
 										index={index}
 										settled={settled}
 										registerPill={registerPill}
@@ -1058,6 +1096,8 @@ type PillProps = {
 	interactive: boolean;
 	isActive: boolean;
 	placement: WorldMapPillPlacement | undefined;
+	// Percentage position of the group's anchor: where the pill sits before the layout has run
+	anchor: { left: string; top: string };
 	index: number;
 	settled: boolean;
 	registerPill: (id: string, node: HTMLElement | null) => void;
@@ -1072,6 +1112,7 @@ const Pill = ({
 	interactive,
 	isActive,
 	placement,
+	anchor,
 	index,
 	settled,
 	registerPill,
@@ -1156,7 +1197,7 @@ const Pill = ({
 			style={
 				rect
 					? { left: rect.x, top: rect.y, transitionDelay: settled ? undefined : `${Math.min(400 + index * 50, 1600)}ms` }
-					: { left: '50%', top: '50%' }
+					: anchor
 			}
 		>
 			{body}

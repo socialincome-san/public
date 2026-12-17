@@ -12,6 +12,23 @@ export const WORLD_MAP_WORLD: WorldMapGeometry = {
 	frames: {
 		world: { x: 0, y: 0, width: 1000, height: 669.5 },
 	},
+	// Countries too small for a path at this scale, placeable all the same
+	anchors: {
+		va: { x: 533.7, y: 335.6 },
+		pn: { x: 151.9, y: 529.2 },
+		bm: { x: 324.4, y: 368.3 },
+		vg: { x: 324.8, y: 410.2 },
+		nr: { x: 952.8, y: 462.4 },
+		mc: { x: 520.1, y: 328.8 },
+		mv: { x: 699.4, y: 449.7 },
+		wf: { x: 16.7, y: 500.2 },
+		mf: { x: 328.9, y: 411.1 },
+		bl: { x: 329.5, y: 411.7 },
+		mo: { x: 807.9, y: 399.2 },
+		nf: { x: 955.6, y: 543.5 },
+		sx: { x: 329, y: 411.2 },
+		tv: { x: 986.1, y: 484.2 },
+	},
 	shapes: [
 		{ code: 'ad', d: 'M504.6,333.4L504,333.7L503.9,333.1L504.7,333.3Z', x: 504.2, y: 333.3, r: 0.3 },
 		{

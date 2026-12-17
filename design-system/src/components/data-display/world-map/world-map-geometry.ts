@@ -29,12 +29,20 @@ export type WorldMapGeometry = {
 	projection: WorldMapProjection;
 	// Named crops of the map; a geometry can carry several (europe also frames the EU)
 	frames: Record<string, WorldMapFrame>;
+	// Visual centres of countries too small for a path at this scale, so entries there stay placeable
+	anchors?: Record<string, { x: number; y: number }>;
 	shapes: WorldMapShape[];
 };
 
 const RADIANS = Math.PI / 180;
 
-const mercatorRaw = (lambda: number, phi: number): [number, number] => [lambda, Math.log(Math.tan(Math.PI / 4 + phi / 2))];
+// The Web Mercator cut: beyond it y runs towards infinity and would wreck frame fitting
+const MERCATOR_MAX_PHI = 85.051129 * RADIANS;
+
+const mercatorRaw = (lambda: number, phi: number): [number, number] => [
+	lambda,
+	Math.log(Math.tan(Math.PI / 4 + Math.max(-MERCATOR_MAX_PHI, Math.min(MERCATOR_MAX_PHI, phi)) / 2)),
+];
 
 const azimuthalEqualAreaRaw = (lambda: number, phi: number): [number, number] => {
 	const k = Math.sqrt(2 / (1 + Math.cos(phi) * Math.cos(lambda)));
@@ -71,9 +79,8 @@ export const projectWorldMapPoint = (
 		projection.type === 'mercator'
 			? mercatorRaw(rotatedLambda, rotatedPhi)
 			: azimuthalEqualAreaRaw(rotatedLambda, rotatedPhi);
+	const pointX = projection.translate[0] + projection.scale * rawX;
+	const pointY = projection.translate[1] - projection.scale * rawY;
 
-	return {
-		x: projection.translate[0] + projection.scale * rawX,
-		y: projection.translate[1] - projection.scale * rawY,
-	};
+	return Number.isFinite(pointX) && Number.isFinite(pointY) ? { x: pointX, y: pointY } : null;
 };

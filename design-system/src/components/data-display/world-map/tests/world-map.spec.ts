@@ -38,6 +38,12 @@ test.describe('Data Display/WorldMap', () => {
 		await expect(page.locator('[data-popup][data-open="true"]')).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(page.locator('[data-popup][data-open="true"]')).toHaveCount(0);
+		// Enter moves the focus into the list; Escape must hand it back without reopening the popup
+		await page.keyboard.press('Enter');
+		await expect(page.locator('[data-popup][data-open="true"]').getByRole('link').first()).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(cluster).toBeFocused();
+		await expect(page.locator('[data-popup][data-open="true"]')).toHaveCount(0);
 	});
 
 	test('a cluster opened with the keyboard keeps its popup while the focus is inside', async ({ page }) => {

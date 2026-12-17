@@ -143,14 +143,24 @@ export const WorldMap = ({
 
 			return point ? [{ ...point, entry }] : [];
 		}
-		const shape = code ? shapeByCode.get(code) : undefined;
+		// Countries too small for a path at this scale still carry a centre
+		const centre = code ? (shapeByCode.get(code) ?? geometry.anchors?.[code]) : undefined;
 
-		return shape ? [{ x: shape.x, y: shape.y, countryCode: code, entry }] : [];
+		return centre ? [{ x: centre.x, y: centre.y, countryCode: code, entry }] : [];
 	});
 
 	let mapFrame = baseFrame;
 	if (fit === 'entries') {
-		mapFrame = fitWorldMapFrame(baseFrame, anchors);
+		// An entry far outside the region, which the frame would leave off, must not stretch the crop either
+		const reach = baseFrame.width * OUTLIER_REACH;
+		const eligible = anchors.filter(
+			({ x, y }) =>
+				x >= baseFrame.x - reach &&
+				x <= baseFrame.x + baseFrame.width + reach &&
+				y >= baseFrame.y &&
+				y <= baseFrame.y + baseFrame.height,
+		);
+		mapFrame = fitWorldMapFrame(baseFrame, eligible);
 	} else {
 		// The frame widens sideways for entries slightly beyond it, such as island states
 		const reach = baseFrame.width * OUTLIER_REACH;
@@ -198,38 +208,46 @@ export const WorldMap = ({
 
 	// One card per country, anchored at its visual centre, listing everyone in it
 	const toCountryGroups = (subset: WorldMapAnchor<WorldMapEntry>[]): WorldMapStageGroup[] => {
-		const byCountry = new Map<string, WorldMapEntry[]>();
-		for (const { entry } of subset) {
+		const byCountry = new Map<string, { entries: WorldMapEntry[]; sumX: number; sumY: number }>();
+		for (const { entry, x, y } of subset) {
 			const code = entry.countryCode?.toLowerCase();
 			if (code) {
-				byCountry.set(code, [...(byCountry.get(code) ?? []), entry]);
+				const bucket = byCountry.get(code) ?? { entries: [], sumX: 0, sumY: 0 };
+				bucket.entries.push(entry);
+				bucket.sumX += x;
+				bucket.sumY += y;
+				byCountry.set(code, bucket);
 			}
 		}
+		const inMapFrame = (x: number, y: number) =>
+			x >= mapFrame.x && x <= mapFrame.x + mapFrame.width && y >= mapFrame.y && y <= mapFrame.y + mapFrame.height;
 
 		return [...byCountry]
 			.sort(([a], [b]) => a.localeCompare(b))
-			.flatMap(([code, list]) => {
+			.map(([code, { entries: list, sumX, sumY }]) => {
+				// A crop can cut the country's centre off; the card then anchors on its entries instead
 				const shape = shapeByCode.get(code);
+				const centre =
+					shape && inMapFrame(shape.x, shape.y)
+						? shape
+						: { x: Math.round((sumX / list.length) * 10) / 10, y: Math.round((sumY / list.length) * 10) / 10 };
 
-				return shape
-					? [
-							{
-								// Not `country-<code>`: the anchor groups already use that for country-centred entries
-								id: `country-card-${code}`,
-								x: shape.x,
-								y: shape.y,
-								countryCode: code,
-								title: formatCountryName?.(code),
-								label: formatGroupLabel(list.length, list),
-								entries: list.map(toStageEntry),
-							},
-						]
-					: [];
+				return {
+					// Not `country-<code>`: the anchor groups already use that for country-centred entries
+					id: `country-card-${code}`,
+					x: centre.x,
+					y: centre.y,
+					countryCode: code,
+					title: formatCountryName?.(code),
+					label: formatGroupLabel(list.length, list),
+					entries: list.map(toStageEntry),
+				};
 			});
 	};
 
 	const groups = toGroups(inFrame);
-	const presentKinds = new Set(entries.flatMap(({ kind }) => kind ?? []));
+	// Only what the region shows counts: a filter whose entries all lie off this map would show an empty one
+	const presentKinds = new Set(inFrame.flatMap(({ entry }) => entry.kind ?? []));
 	const matchingFilters = (filters ?? []).filter((filter) => !filter.kind || presentKinds.has(filter.kind));
 	const stageFilters: WorldMapStageFilter[] | undefined =
 		matchingFilters.filter(({ kind }) => kind).length >= 2
@@ -309,7 +327,8 @@ export const WorldMap = ({
 							{CLOUD_BANDS.map(({ mask, motion }) => (
 								<div key={mask} className={`absolute inset-0 ${mask}`}>
 									{/* Taller than the map, so that its edges stay out of sight while it sways */}
-									<div className={`absolute -top-[5%] h-[110%] w-max motion-reduce:animate-none ${motion}`}>
+									{/* A still map keeps the clouds, only their drift stops */}
+									<div className={`absolute -top-[5%] h-[110%] w-max motion-reduce:animate-none ${animated ? motion : ''}`}>
 										{/* The shadow the clouds cast on the land: the same tiles, a little to the lower right */}
 										<div
 											className="absolute inset-0 flex translate-x-[0.5%] translate-y-[2.4%] opacity-60"

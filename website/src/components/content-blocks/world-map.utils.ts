@@ -46,18 +46,14 @@ export const loadWorldMapGeometry = async (focus: WorldMapFocus): Promise<WorldM
 
 const nonEmpty = (value: string | undefined): string | undefined => (value === '' ? undefined : value);
 
-const toCoordinates = (latitude: string | undefined, longitude: string | undefined) => {
+const toCoordinates = (latitudeField: string | undefined, longitudeField: string | undefined) => {
+	// Whitespace-only fields count as missing: Number('  ') is 0, which would drop the entry into the sea
+	const latitude = latitudeField?.trim();
+	const longitude = longitudeField?.trim();
 	const lat = Number(latitude);
 	const lng = Number(longitude);
 
-	return latitude !== undefined &&
-		latitude !== '' &&
-		longitude !== undefined &&
-		longitude !== '' &&
-		Number.isFinite(lat) &&
-		Number.isFinite(lng) &&
-		Math.abs(lat) <= 90 &&
-		Math.abs(lng) <= 180
+	return latitude && longitude && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
 		? { latitude: lat, longitude: lng }
 		: undefined;
 };
