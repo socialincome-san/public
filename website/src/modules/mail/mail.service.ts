@@ -92,10 +92,11 @@ export const sendNotification = async (input: SendNotificationInput): Promise<Re
 // Sends an email the log already holds as a scheduled row. That can be weeks after it was planned,
 // so SendGrid is asked first whether the person has unsubscribed since.
 export const sendScheduledNotification = async (
-	sentEmailId: string,
+	scheduled: ScheduledDelivery,
 	content: NotificationContent,
 	to: { email: string; language: string | null },
 ): Promise<Result<'sent' | 'skipped' | 'unsubscribed'>> => {
+	const sentEmailId = scheduled.id;
 	try {
 		const senderResult = resolveSender(content.type);
 		if (!senderResult.success) {
@@ -117,7 +118,7 @@ export const sendScheduledNotification = async (
 			return resultFail(renderResult.error);
 		}
 
-		const outcome = await deliver({ type: content.type, sentEmailId }, renderResult.data, sender, receiver);
+		const outcome = await deliver({ type: content.type, scheduled }, renderResult.data, sender, receiver);
 
 		return outcome === 'failed' ? resultFail('Could not send email') : resultOk(outcome);
 	} catch (error) {
@@ -266,9 +267,11 @@ const resolveReceivers = async (input: SendNotificationInput): Promise<Result<Re
 const toEmailLanguage = (language: string | null): EmailLanguage =>
 	emailLanguages.find((candidate) => candidate === language) ?? 'en';
 
+// A scheduled email names its log row, as read by the dispatch, and when to try again after a failure.
+type ScheduledDelivery = { id: string; attempts: number; retryAt: Date };
+
 const deliver = async (
-	// A scheduled email names its log row instead of an idempotency key.
-	input: { type: NotificationType; idempotencyKey?: string; campaignId?: string; sentEmailId?: string },
+	input: { type: NotificationType; idempotencyKey?: string; campaignId?: string; scheduled?: ScheduledDelivery },
 	email: RenderedEmail,
 	sender: Sender,
 	receiver: Receiver,
@@ -276,7 +279,7 @@ const deliver = async (
 	const toEmail = receiver.email;
 	const idempotencyKey = input.idempotencyKey ? `${input.idempotencyKey}:${toEmail}` : null;
 	const existing =
-		!input.sentEmailId && idempotencyKey ? await mailRepository.findSentEmailByIdempotencyKey(idempotencyKey) : null;
+		!input.scheduled && idempotencyKey ? await mailRepository.findSentEmailByIdempotencyKey(idempotencyKey) : null;
 	const logContent = {
 		fromEmail: sender.email,
 		subject: email.subject,
@@ -285,16 +288,22 @@ const deliver = async (
 		language: receiver.language,
 	};
 
-	let sentEmailId = input.sentEmailId ?? existing?.id;
-	if (sentEmailId) {
+	const row = input.scheduled ?? existing;
+	let sentEmailId: string;
+	// The attempt count this run holds; it fences the failure write below.
+	let claimedAttempts = 0;
+	if (row) {
+		const now = new Date();
 		const claim = await mailRepository.updateSentEmailIfRetryable(
-			sentEmailId,
-			new Date(Date.now() - STALE_QUEUED_MS),
+			row,
+			{ staleQueuedBefore: new Date(now.getTime() - STALE_QUEUED_MS), now },
 			logContent,
 		);
 		if (claim.count === 0) {
 			return 'skipped';
 		}
+		sentEmailId = row.id;
+		claimedAttempts = row.attempts + 1;
 	} else {
 		const contactId = receiver.contactId ?? (await mailRepository.findContactIdByEmail(toEmail))?.id ?? null;
 		const created = await mailRepository.createSentEmail({
@@ -326,11 +335,10 @@ const deliver = async (
 	});
 	const now = new Date();
 	if (!sendResult.success) {
-		await mailRepository.updateSentEmail(sentEmailId, {
-			status: 'failed',
-			errorMessage: sendResult.error,
-			statusUpdatedAt: now,
-		});
+		await mailRepository.updateClaimedSentEmailToFailed(
+			{ id: sentEmailId, attempts: claimedAttempts },
+			{ errorMessage: sendResult.error, statusUpdatedAt: now, scheduledFor: input.scheduled?.retryAt },
+		);
 
 		return 'failed';
 	}

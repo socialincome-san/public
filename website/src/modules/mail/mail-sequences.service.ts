@@ -1,7 +1,11 @@
 import { ContributionStatus } from '@/generated/prisma/enums';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { sendSlackAlert } from '@/lib/utils/slack-alert';
-import { hasContributionsByEmail, hasSucceededContributionsBefore } from '@/modules/contributions/contribution.service';
+import {
+	hasContributionsByContactId,
+	hasContributionsByEmail,
+	hasSucceededContributionsBefore,
+} from '@/modules/contributions/contribution.service';
 import * as mailRepository from './mail.repository';
 import { scheduledEmailDataSchema } from './mail.schemas';
 import { sendScheduledNotification } from './mail.service';
@@ -34,7 +38,10 @@ export const enrollInSequence = async (
 		}
 
 		const steps = emailSequences[sequence];
-		const conditionResult = await sequenceConditions[steps[0].condition](receiver.email);
+		const conditionResult = await sequenceConditions[steps[0].condition]({
+			toEmail: receiver.email,
+			contactId: receiver.contactId,
+		});
 		if (!conditionResult.success) {
 			return resultFail(conditionResult.error);
 		}
@@ -110,14 +117,23 @@ const maxAttempts = 5;
 const batchSize = 50;
 const retryBaseMs = 15 * 60 * 1000;
 
-const sequenceConditions: Record<SequenceCondition, (email: string) => Promise<Result<boolean>>> = {
+// The linked contact still matches after the person changes their email address. Only an address
+// without a contact is matched by email.
+type SequencePerson = { toEmail: string; contactId: string | null };
+
+const hasContributions = (person: SequencePerson, statuses: ContributionStatus[]) =>
+	person.contactId
+		? hasContributionsByContactId(person.contactId, statuses)
+		: hasContributionsByEmail(person.toEmail, statuses);
+
+const sequenceConditions: Record<SequenceCondition, (person: SequencePerson) => Promise<Result<boolean>>> = {
 	// A pending contribution is an announced bank transfer: that person is not asked to donate either.
-	'has-not-donated': async (email) => {
-		const result = await hasContributionsByEmail(email, [ContributionStatus.pending, ContributionStatus.succeeded]);
+	'has-not-donated': async (person) => {
+		const result = await hasContributions(person, [ContributionStatus.pending, ContributionStatus.succeeded]);
 
 		return result.success ? resultOk(!result.data) : result;
 	},
-	'has-donated': (email) => hasContributionsByEmail(email, [ContributionStatus.succeeded]),
+	'has-donated': (person) => hasContributions(person, [ContributionStatus.succeeded]),
 };
 
 const skipReasons: Record<SequenceCondition, string> = {
@@ -152,22 +168,44 @@ const findSequenceStep = (type: string | null) => {
 	return null;
 };
 
+const retryAt = (sentEmail: DueSentEmail) => new Date(Date.now() + retryBaseMs * 2 ** sentEmail.attempts);
+
+const alertIfGivingUp = (sentEmail: DueSentEmail) => {
+	const attempts = sentEmail.attempts + 1;
+	if (attempts >= maxAttempts) {
+		sendSlackAlert(`Gave up sending ${sentEmail.type} after ${attempts} attempts`, { sentEmailId: sentEmail.id });
+	}
+};
+
+// A failure before the claim counts as an attempt too, so a lasting error ends in the alert.
+// After a claim the send itself has written the failure, and this changes nothing.
+const scheduleRetry = async (sentEmail: DueSentEmail, staleQueuedBefore: Date, errorMessage: string) => {
+	await mailRepository.updateSentEmailForRetry(sentEmail, staleQueuedBefore, {
+		scheduledFor: retryAt(sentEmail),
+		errorMessage,
+	});
+	alertIfGivingUp(sentEmail);
+};
+
 const dispatch = async (sentEmail: DueSentEmail): Promise<DispatchOutcome> => {
+	const staleQueuedBefore = new Date(Date.now() - STALE_QUEUED_MS);
 	try {
 		const sequenceStep = findSequenceStep(sentEmail.type);
 		if (!sequenceStep) {
-			await mailRepository.updateSentEmailsToSkipped(sentEmail, [], 'Not part of a sequence');
+			await mailRepository.updateSentEmailsToSkipped(sentEmail, [], 'Not part of a sequence', staleQueuedBefore);
 
 			return 'skipped';
 		}
 
 		const { step, types } = sequenceStep;
-		const conditionResult = await sequenceConditions[step.condition](sentEmail.toEmail);
+		const conditionResult = await sequenceConditions[step.condition](sentEmail);
 		if (!conditionResult.success) {
+			await scheduleRetry(sentEmail, staleQueuedBefore, conditionResult.error);
+
 			return 'failed';
 		}
 		if (!conditionResult.data) {
-			await mailRepository.updateSentEmailsToSkipped(sentEmail, types, skipReasons[step.condition]);
+			await mailRepository.updateSentEmailsToSkipped(sentEmail, types, skipReasons[step.condition], staleQueuedBefore);
 
 			return 'skipped';
 		}
@@ -177,24 +215,17 @@ const dispatch = async (sentEmail: DueSentEmail): Promise<DispatchOutcome> => {
 		const storedFirstName = stored.success ? stored.data.firstName : null;
 		const firstName = [sentEmail.contact?.firstName.trim(), storedFirstName].find(Boolean) ?? null;
 		const sendResult = await sendScheduledNotification(
-			sentEmail.id,
+			{ id: sentEmail.id, attempts: sentEmail.attempts, retryAt: retryAt(sentEmail) },
 			{ type: step.type, data: { firstName } },
 			{ email: sentEmail.toEmail, language: sentEmail.contact?.language ?? sentEmail.language },
 		);
 		if (!sendResult.success) {
-			const attempts = sentEmail.attempts + 1;
-			await mailRepository.updateSentEmailForRetry(sentEmail.id, {
-				scheduledFor: new Date(Date.now() + retryBaseMs * 2 ** sentEmail.attempts),
-				errorMessage: sendResult.error,
-			});
-			if (attempts >= maxAttempts) {
-				sendSlackAlert(`Gave up sending ${step.type} after ${attempts} attempts`, { sentEmailId: sentEmail.id });
-			}
+			await scheduleRetry(sentEmail, staleQueuedBefore, sendResult.error);
 
 			return 'failed';
 		}
 		if (sendResult.data === 'unsubscribed') {
-			await mailRepository.updateSentEmailsToSkipped(sentEmail, types, 'Unsubscribed from these emails');
+			await mailRepository.updateSentEmailsToSkipped(sentEmail, types, 'Unsubscribed from these emails', staleQueuedBefore);
 
 			return 'skipped';
 		}
@@ -202,6 +233,11 @@ const dispatch = async (sentEmail: DueSentEmail): Promise<DispatchOutcome> => {
 		return sendResult.data;
 	} catch (error) {
 		console.error('Could not dispatch scheduled notification', { sentEmailId: sentEmail.id, error });
+		try {
+			await scheduleRetry(sentEmail, staleQueuedBefore, 'Could not dispatch scheduled notification');
+		} catch (retryError) {
+			console.error('Could not schedule a retry', { sentEmailId: sentEmail.id, error: retryError });
+		}
 
 		return 'failed';
 	}

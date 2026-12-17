@@ -88,28 +88,49 @@ export const groupSentEmailCountsByType = async (problemStatuses: SentEmailStatu
 export const findSentEmailByIdempotencyKey = async (idempotencyKey: string) =>
 	prisma.sentEmail.findUnique({
 		where: { idempotencyKey },
-		select: { id: true },
+		select: { id: true, attempts: true },
 	});
 
-// Only one run wins the conditional update, so parallel runs never send the same row twice.
+const unclaimedStatuses = (staleQueuedBefore: Date): Prisma.SentEmailWhereInput[] => [
+	{ status: 'scheduled' },
+	{ status: 'failed' },
+	{ status: 'queued', updatedAt: { lt: staleQueuedBefore } },
+	{ status: 'queued', updatedAt: null, createdAt: { lt: staleQueuedBefore } },
+];
+
+// Each claim counts one attempt, and only a run that read the current count can claim, so parallel runs
+// never send the same row twice. The count then fences every later write of that run.
 // A provider message ID means SendGrid accepted the email, so it is never sent again.
 export const updateSentEmailIfRetryable = async (
-	id: string,
-	staleQueuedBefore: Date,
+	row: { id: string; attempts: number },
+	claim: { staleQueuedBefore: Date; now: Date },
 	data: { fromEmail: string; subject: string; body: string; bodyHtml: string | null; language: string },
 ) =>
 	prisma.sentEmail.updateMany({
 		where: {
-			id,
+			id: row.id,
+			attempts: row.attempts,
 			providerMessageId: null,
-			OR: [
-				{ status: 'scheduled' },
-				{ status: 'failed' },
-				{ status: 'queued', updatedAt: { lt: staleQueuedBefore } },
-				{ status: 'queued', updatedAt: null, createdAt: { lt: staleQueuedBefore } },
-			],
+			OR: unclaimedStatuses(claim.staleQueuedBefore),
+			AND: [{ OR: [{ scheduledFor: null }, { scheduledFor: { lte: claim.now } }] }],
 		},
-		data: { ...data, status: 'queued', errorMessage: null, statusUpdatedAt: new Date() },
+		data: {
+			...data,
+			status: 'queued',
+			attempts: row.attempts + 1,
+			errorMessage: null,
+			statusUpdatedAt: claim.now,
+		},
+	});
+
+// Only the run that holds the claim may release it. A scheduled email gets its next try in the same write.
+export const updateClaimedSentEmailToFailed = async (
+	claim: { id: string; attempts: number },
+	data: { errorMessage: string; statusUpdatedAt: Date; scheduledFor?: Date },
+) =>
+	prisma.sentEmail.updateMany({
+		where: { id: claim.id, attempts: claim.attempts, status: 'queued', providerMessageId: null },
+		data: { ...data, status: 'failed' },
 	});
 
 export const createSentEmail = async (data: {
@@ -175,6 +196,7 @@ export const findDueSentEmails = async (now: Date, staleQueuedBefore: Date, maxA
 			id: true,
 			type: true,
 			toEmail: true,
+			contactId: true,
 			language: true,
 			data: true,
 			attempts: true,
@@ -184,19 +206,30 @@ export const findDueSentEmails = async (now: Date, staleQueuedBefore: Date, maxA
 		take,
 	});
 
-export const updateSentEmailForRetry = async (id: string, data: { scheduledFor: Date; errorMessage: string }) =>
+// For a failure before the claim. When another run has claimed the row since it was read, nothing changes.
+export const updateSentEmailForRetry = async (
+	row: { id: string; attempts: number },
+	staleQueuedBefore: Date,
+	data: { scheduledFor: Date; errorMessage: string },
+) =>
 	prisma.sentEmail.updateMany({
-		where: { id, providerMessageId: null },
-		data: { ...data, status: 'failed', attempts: { increment: 1 }, statusUpdatedAt: new Date() },
+		where: { id: row.id, attempts: row.attempts, providerMessageId: null, OR: unclaimedStatuses(staleQueuedBefore) },
+		data: { ...data, status: 'failed', attempts: row.attempts + 1, statusUpdatedAt: new Date() },
 	});
 
-// Skips the given row and what is still planned of the same series for that address.
-export const updateSentEmailsToSkipped = async (row: { id: string; toEmail: string }, types: string[], reason: string) =>
+// Skips the given row, unless another run has claimed it since it was read, and what is still planned
+// of the same series for that address.
+export const updateSentEmailsToSkipped = async (
+	row: { id: string; toEmail: string; attempts: number },
+	types: string[],
+	reason: string,
+	staleQueuedBefore: Date,
+) =>
 	prisma.sentEmail.updateMany({
 		where: {
 			providerMessageId: null,
 			OR: [
-				{ id: row.id },
+				{ id: row.id, attempts: row.attempts, OR: unclaimedStatuses(staleQueuedBefore) },
 				{
 					toEmail: row.toEmail,
 					type: { in: types },

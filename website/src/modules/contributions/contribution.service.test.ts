@@ -119,6 +119,7 @@ let getPaginatedTableView: (
 ) => Promise<Result<ContributionPaginatedTableView>>;
 let hasSucceededContributionsBefore: (contributorId: string, before: Date) => Promise<Result<boolean>>;
 let hasContributionsByEmail: typeof ContributionService.hasContributionsByEmail;
+let hasContributionsByContactId: typeof ContributionService.hasContributionsByContactId;
 let getSucceededContributionYears: (contributorId: string) => Promise<Result<number[]>>;
 let upsertFromStripeEvent: typeof ContributionService.upsertFromStripeEvent;
 let getContributionCampaignIdByTransactionId: typeof ContributionService.getContributionCampaignIdByTransactionId;
@@ -130,6 +131,7 @@ beforeAll(async () => {
 		getPaginatedTableView,
 		hasSucceededContributionsBefore,
 		hasContributionsByEmail,
+		hasContributionsByContactId,
 		getSucceededContributionYears,
 		upsertFromStripeEvent,
 		getContributionCampaignIdByTransactionId,
@@ -191,6 +193,17 @@ describe('hasContributionsByEmail', () => {
 		mockCount.mockResolvedValueOnce(0);
 
 		expect(expectSuccess(await hasContributionsByEmail('ada@example.com', ['succeeded']))).toBe(false);
+	});
+});
+
+describe('hasContributionsByContactId', () => {
+	it('counts contributions in the given statuses for the contributor of the contact', async () => {
+		mockCount.mockResolvedValueOnce(1);
+
+		expect(expectSuccess(await hasContributionsByContactId('contact-1', ['succeeded']))).toBe(true);
+		expect(mockCount).toHaveBeenLastCalledWith({
+			where: { status: { in: ['succeeded'] }, contributor: { contactId: 'contact-1' } },
+		});
 	});
 });
 

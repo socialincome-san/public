@@ -18,6 +18,7 @@ import {
 	createScheduledSentEmails,
 	findDueSentEmails,
 	findPaginatedSentEmails,
+	updateClaimedSentEmailToFailed,
 	updateSentEmailForRetry,
 	updateSentEmailIfRetryable,
 	updateSentEmailsToSkipped,
@@ -79,7 +80,14 @@ describe('mail repository', () => {
 		);
 	});
 
-	test('claims a scheduled, failed or stuck row, but never one SendGrid accepted', async () => {
+	const unclaimed = (staleQueuedBefore: Date) => [
+		{ status: 'scheduled' },
+		{ status: 'failed' },
+		{ status: 'queued', updatedAt: { lt: staleQueuedBefore } },
+		{ status: 'queued', updatedAt: null, createdAt: { lt: staleQueuedBefore } },
+	];
+
+	test('claims a due, unclaimed row with the attempt count it read and counts the attempt', async () => {
 		const staleQueuedBefore = new Date('2026-12-10T11:45:00.000Z');
 		const content = {
 			fromEmail: 'aurelie@socialincome.org',
@@ -89,52 +97,70 @@ describe('mail repository', () => {
 			language: 'en',
 		};
 
-		await updateSentEmailIfRetryable('email-1', staleQueuedBefore, content);
+		await updateSentEmailIfRetryable({ id: 'email-1', attempts: 2 }, { staleQueuedBefore, now }, content);
 
 		expect(mockUpdateMany).toHaveBeenCalledWith({
 			where: {
 				id: 'email-1',
+				attempts: 2,
 				providerMessageId: null,
-				OR: [
-					{ status: 'scheduled' },
-					{ status: 'failed' },
-					{ status: 'queued', updatedAt: { lt: staleQueuedBefore } },
-					{ status: 'queued', updatedAt: null, createdAt: { lt: staleQueuedBefore } },
-				],
+				OR: unclaimed(staleQueuedBefore),
+				AND: [{ OR: [{ scheduledFor: null }, { scheduledFor: { lte: now } }] }],
 			},
-			data: { ...content, status: 'queued', errorMessage: null, statusUpdatedAt: now },
+			data: { ...content, status: 'queued', attempts: 3, errorMessage: null, statusUpdatedAt: now },
 		});
 	});
 
-	test('counts a failed attempt and moves the row to its next attempt', async () => {
+	test('releases a claim only for the run that holds it', async () => {
 		const scheduledFor = new Date('2026-12-10T12:30:00.000Z');
 
-		await updateSentEmailForRetry('email-1', { scheduledFor, errorMessage: 'Could not send email' });
+		await updateClaimedSentEmailToFailed(
+			{ id: 'email-1', attempts: 3 },
+			{ errorMessage: 'Could not send email', statusUpdatedAt: now, scheduledFor },
+		);
 
 		expect(mockUpdateMany).toHaveBeenCalledWith({
-			where: { id: 'email-1', providerMessageId: null },
+			where: { id: 'email-1', attempts: 3, status: 'queued', providerMessageId: null },
+			data: { errorMessage: 'Could not send email', statusUpdatedAt: now, scheduledFor, status: 'failed' },
+		});
+	});
+
+	test('counts a failure before the claim, unless another run claimed the row since', async () => {
+		const staleQueuedBefore = new Date('2026-12-10T11:45:00.000Z');
+		const scheduledFor = new Date('2026-12-10T12:30:00.000Z');
+
+		await updateSentEmailForRetry({ id: 'email-1', attempts: 2 }, staleQueuedBefore, {
+			scheduledFor,
+			errorMessage: 'Could not count contributions',
+		});
+
+		expect(mockUpdateMany).toHaveBeenCalledWith({
+			where: { id: 'email-1', attempts: 2, providerMessageId: null, OR: unclaimed(staleQueuedBefore) },
 			data: {
 				scheduledFor,
-				errorMessage: 'Could not send email',
+				errorMessage: 'Could not count contributions',
 				status: 'failed',
-				attempts: { increment: 1 },
+				attempts: 3,
 				statusUpdatedAt: now,
 			},
 		});
 	});
 
-	test('skips the row and the unsent rest of the series for that address', async () => {
+	test('skips the unclaimed row and the unsent rest of the series for that address', async () => {
+		const staleQueuedBefore = new Date('2026-12-10T11:45:00.000Z');
+
 		await updateSentEmailsToSkipped(
-			{ id: 'email-1', toEmail: 'lea@example.com' },
+			{ id: 'email-1', toEmail: 'lea@example.com', attempts: 1 },
 			['newsletter-welcome-1', 'newsletter-welcome-2'],
 			'Has donated since the signup',
+			staleQueuedBefore,
 		);
 
 		expect(mockUpdateMany).toHaveBeenCalledWith({
 			where: {
 				providerMessageId: null,
 				OR: [
-					{ id: 'email-1' },
+					{ id: 'email-1', attempts: 1, OR: unclaimed(staleQueuedBefore) },
 					{
 						toEmail: 'lea@example.com',
 						type: { in: ['newsletter-welcome-1', 'newsletter-welcome-2'] },

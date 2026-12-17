@@ -290,21 +290,30 @@ Who gets which series:
 A Vercel cron (`/api/v1/notifications/dispatch`, every 15 minutes,
 scheduler auth) takes up to 50 due rows and for each:
 
-1. re-checks the condition. If it no longer holds, the row and the rest
-   of the series become `skipped` with the reason;
+1. re-checks the condition, by the linked contact if there is one, so a
+   changed email address still matches, otherwise by address. If it no
+   longer holds, the row and the rest of the series become `skipped`
+   with the reason;
 2. asks SendGrid whether the address is unsubscribed from the group of
    the type (`GET /v3/asm/suppressions/{email}`). If so, the row and the
    rest of the series become `skipped`. The email is sent anyway when
    the check itself fails, because SendGrid drops a suppressed email on
    its side;
 3. renders the email in the contact's current language and sends it;
-4. on a failure sets `failed`, counts the attempt and moves
-   `scheduledFor` by 15 minutes times 2 to the power of the attempts.
-   After 5 attempts the row stays `failed` and a Slack alert goes out.
+4. on a failure, including a failed condition check, sets `failed`,
+   counts the attempt and moves `scheduledFor` by 15 minutes times 2 to
+   the power of the attempts. After 5 attempts the row stays `failed`
+   and a Slack alert goes out.
 
 The cron only picks up rows with `scheduledFor`, so it does not resend
 failed emails of other types. A row that stayed `queued` for more than
 15 minutes (the function died mid-send) is picked up again.
+
+`attempts` also fences parallel runs. Claiming a row for a send counts
+the attempt and only succeeds with the count the run read, so one run
+wins. The failure write after a send, a retry and a skip of the row
+itself only match that count and an unclaimed status, so a run never
+releases or skips a row another run is sending.
 
 ### 3.7 Visibility in the portal
 
