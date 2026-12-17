@@ -185,6 +185,30 @@ export const createScheduledSentEmails = async (
 		skipDuplicates: true,
 	});
 
+// The run may have died before or after SendGrid accepted the email, so its delivery is unknown.
+export const updateExhaustedStaleClaimsToFailed = async (staleQueuedBefore: Date, maxAttempts: number) =>
+	prisma.sentEmail.updateManyAndReturn({
+		where: {
+			scheduledFor: { not: null },
+			providerMessageId: null,
+			attempts: { gte: maxAttempts },
+			status: 'queued',
+			updatedAt: { lt: staleQueuedBefore },
+		},
+		data: {
+			status: 'failed',
+			errorMessage: 'The last attempt stopped before its outcome was logged. Delivery unknown.',
+			statusUpdatedAt: new Date(),
+		},
+		select: { id: true },
+	});
+
+export const findGivenUpSentEmails = async (ids: string[], maxAttempts: number) =>
+	prisma.sentEmail.findMany({
+		where: { id: { in: ids }, status: 'failed', attempts: { gte: maxAttempts } },
+		select: { id: true },
+	});
+
 export const findDueSentEmails = async (now: Date, staleQueuedBefore: Date, maxAttempts: number, take: number) =>
 	prisma.sentEmail.findMany({
 		where: {

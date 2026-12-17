@@ -2,6 +2,7 @@ const mockFindMany = jest.fn();
 const mockCount = jest.fn();
 const mockCreateMany = jest.fn();
 const mockUpdateMany = jest.fn();
+const mockUpdateManyAndReturn = jest.fn();
 const mockContactFindFirst = jest.fn();
 
 jest.mock('@/lib/database/prisma', () => ({
@@ -12,6 +13,7 @@ jest.mock('@/lib/database/prisma', () => ({
 			count: mockCount,
 			createMany: mockCreateMany,
 			updateMany: mockUpdateMany,
+			updateManyAndReturn: mockUpdateManyAndReturn,
 		},
 	},
 }));
@@ -20,8 +22,10 @@ import {
 	createScheduledSentEmails,
 	findContactIdByEmail,
 	findDueSentEmails,
+	findGivenUpSentEmails,
 	findPaginatedSentEmails,
 	updateClaimedSentEmailToFailed,
+	updateExhaustedStaleClaimsToFailed,
 	updateSentEmailForRetry,
 	updateSentEmailIfRetryable,
 	updateSentEmailsToSkipped,
@@ -70,6 +74,37 @@ describe('mail repository', () => {
 		await expect(findContactIdByEmail('Lea@Example.com')).resolves.toEqual({ id: 'contact-1' });
 		expect(mockContactFindFirst).toHaveBeenCalledWith({
 			where: { email: { equals: 'Lea@Example.com', mode: 'insensitive' } },
+			select: { id: true },
+		});
+	});
+
+	test('ends scheduled claims that expired after the last attempt as failed', async () => {
+		const staleQueuedBefore = new Date('2026-12-10T11:45:00.000Z');
+		mockUpdateManyAndReturn.mockResolvedValue([{ id: 'email-9' }]);
+
+		await expect(updateExhaustedStaleClaimsToFailed(staleQueuedBefore, 5)).resolves.toEqual([{ id: 'email-9' }]);
+		expect(mockUpdateManyAndReturn).toHaveBeenCalledWith({
+			where: {
+				scheduledFor: { not: null },
+				providerMessageId: null,
+				attempts: { gte: 5 },
+				status: 'queued',
+				updatedAt: { lt: staleQueuedBefore },
+			},
+			data: {
+				status: 'failed',
+				errorMessage: 'The last attempt stopped before its outcome was logged. Delivery unknown.',
+				statusUpdatedAt: now,
+			},
+			select: { id: true },
+		});
+	});
+
+	test('finds which of the given rows have failed for good', async () => {
+		await findGivenUpSentEmails(['email-1', 'email-2'], 5);
+
+		expect(mockFindMany).toHaveBeenCalledWith({
+			where: { id: { in: ['email-1', 'email-2'] }, status: 'failed', attempts: { gte: 5 } },
 			select: { id: true },
 		});
 	});

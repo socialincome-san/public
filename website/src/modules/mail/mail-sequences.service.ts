@@ -101,15 +101,14 @@ export const enrollFirstTimeDonor = async (
 export const dispatchScheduledNotifications = async (): Promise<Result<Record<DispatchOutcome, number>>> => {
 	try {
 		const now = new Date();
-		const dueSentEmails = await mailRepository.findDueSentEmails(
-			now,
-			new Date(now.getTime() - STALE_QUEUED_MS),
-			maxAttempts,
-			batchSize,
-		);
+		const staleQueuedBefore = new Date(now.getTime() - STALE_QUEUED_MS);
+		// A run that died after claiming the last attempt left its row queued, and the due query no longer
+		// takes it. It ends as failed, never with a sixth send.
+		const expired = await mailRepository.updateExhaustedStaleClaimsToFailed(staleQueuedBefore, maxAttempts);
+		const dueSentEmails = await mailRepository.findDueSentEmails(now, staleQueuedBefore, maxAttempts, batchSize);
 
 		const counts = { sent: 0, skipped: 0, failed: 0, claimed: 0 };
-		const gaveUpIds: string[] = [];
+		const lastAttemptFailedIds: string[] = [];
 		for (const sentEmail of dueSentEmails) {
 			if (Date.now() - now.getTime() > timeBudgetMs) {
 				break;
@@ -117,9 +116,13 @@ export const dispatchScheduledNotifications = async (): Promise<Result<Record<Di
 			const outcome = await dispatch(sentEmail);
 			counts[outcome] += 1;
 			if (outcome === 'failed' && sentEmail.attempts + 1 >= maxAttempts) {
-				gaveUpIds.push(sentEmail.id);
+				lastAttemptFailedIds.push(sentEmail.id);
 			}
 		}
+		// Only rows the log holds as failed for good: another run may have sent one in the meantime.
+		const gaveUp =
+			lastAttemptFailedIds.length > 0 ? await mailRepository.findGivenUpSentEmails(lastAttemptFailedIds, maxAttempts) : [];
+		const gaveUpIds = [...expired, ...gaveUp].map(({ id }) => id);
 		// One alert per run: when SendGrid is down, a whole batch gives up at once.
 		if (gaveUpIds.length > 0) {
 			sendSlackAlert(`Gave up sending ${gaveUpIds.length} scheduled emails after ${maxAttempts} attempts`, {

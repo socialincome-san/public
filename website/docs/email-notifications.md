@@ -322,7 +322,9 @@ scheduler auth) takes up to 50 due rows and for each:
 
 The cron only picks up rows with `scheduledFor`, so it does not resend
 failed emails of other types. A row that stayed `queued` for more than
-15 minutes (the function died mid-send) is picked up again. So that a
+15 minutes (the function died mid-send) is picked up again, unless that
+was its fifth attempt: then it ends as `failed` with its delivery
+unknown and shows up in the Slack alert, without a sixth send. So that a
 run is not killed after SendGrid accepted an email but before it was
 logged, which would send it twice, a run stops taking rows after 4
 minutes and leaves the rest to the next one (the route allows 5).
