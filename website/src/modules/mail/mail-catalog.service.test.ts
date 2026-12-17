@@ -3,6 +3,7 @@ const mockGroupSentEmailCountsByType = jest.fn();
 const mockGroupSentEmailCountsByTypeAndStatus = jest.fn();
 const mockRenderNotification = jest.fn();
 const mockListSendgridAutomations = jest.fn();
+const mockSendTestNotification = jest.fn();
 
 jest.mock('@/modules/users/user.service', () => ({
 	isAdmin: mockIsAdmin,
@@ -21,11 +22,16 @@ jest.mock('@/integrations/sendgrid/sendgrid-automations.integration', () => ({
 	listSendgridAutomations: mockListSendgridAutomations,
 }));
 
+jest.mock('./mail.service', () => ({
+	sendTestNotification: mockSendTestNotification,
+}));
+
 import {
 	getEmailAutomations,
 	getEmailCatalog,
 	getEmailCatalogDetail,
 	getEmailSequencesOverview,
+	sendTestEmail,
 } from './mail-catalog.service';
 
 describe('mail catalog service', () => {
@@ -164,6 +170,59 @@ describe('mail catalog service', () => {
 			success: false,
 			error: 'Email not found',
 			status: 404,
+		});
+	});
+
+	describe('sendTestEmail', () => {
+		beforeEach(() => {
+			jest.spyOn(console, 'info').mockImplementation(() => undefined);
+			mockSendTestNotification.mockResolvedValue({ success: true, data: undefined });
+		});
+
+		test('sends the preview sample in the requested language to the given address', async () => {
+			await expect(
+				sendTestEmail('admin-1', { key: 'newsletter-welcome-1', language: 'fr', email: 'reviewer@example.com' }),
+			).resolves.toEqual({ success: true, data: undefined });
+
+			expect(mockSendTestNotification).toHaveBeenCalledWith(
+				{ type: 'newsletter-welcome-1', data: { firstName: 'Lea' } },
+				{ email: 'reviewer@example.com', language: 'fr' },
+			);
+		});
+
+		test('sends in the first language of the email when it is not written in the requested one', async () => {
+			await sendTestEmail('admin-1', { key: 'campaign-edited', language: 'de', email: 'reviewer@example.com' });
+
+			expect(mockSendTestNotification).toHaveBeenCalledWith(expect.objectContaining({ type: 'campaign-edited' }), {
+				email: 'reviewer@example.com',
+				language: 'en',
+			});
+		});
+
+		test('requires admin access', async () => {
+			mockIsAdmin.mockResolvedValue({ success: false, error: 'Permission denied' });
+
+			await expect(
+				sendTestEmail('user-1', { key: 'newsletter-welcome-1', language: 'en', email: 'reviewer@example.com' }),
+			).resolves.toEqual({ success: false, error: 'Permission denied' });
+			expect(mockSendTestNotification).not.toHaveBeenCalled();
+		});
+
+		test.each(['welcome-series', 'unknown'])('does not send %s, which is not sent from the code', async (key) => {
+			await expect(sendTestEmail('admin-1', { key, language: 'en', email: 'reviewer@example.com' })).resolves.toEqual({
+				success: false,
+				error: 'Email not found',
+				status: 404,
+			});
+			expect(mockSendTestNotification).not.toHaveBeenCalled();
+		});
+
+		test('passes a send error on', async () => {
+			mockSendTestNotification.mockResolvedValue({ success: false, error: 'Could not send email' });
+
+			await expect(
+				sendTestEmail('admin-1', { key: 'newsletter-welcome-1', language: 'en', email: 'reviewer@example.com' }),
+			).resolves.toEqual({ success: false, error: 'Could not send email' });
 		});
 	});
 

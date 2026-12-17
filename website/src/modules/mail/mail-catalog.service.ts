@@ -5,6 +5,8 @@ import { parseCommaSeparatedList } from '@/lib/utils/string-utils';
 import { isAdmin } from '@/modules/users/user.service';
 import { renderNotification } from './mail-templates.service';
 import * as mailRepository from './mail.repository';
+import type { SendTestEmailInput } from './mail.schemas';
+import { sendTestNotification } from './mail.service';
 import {
 	emailSequenceDescriptions,
 	emailSequences,
@@ -82,6 +84,24 @@ export const getEmailCatalogDetail = async (
 
 		return resultFail('Could not load email');
 	}
+};
+
+// Sends the preview with its sample data, so reviewers can check an email in their own mail client.
+export const sendTestEmail = async (userId: string, input: SendTestEmailInput): Promise<Result<void>> => {
+	const isAdminResult = await isAdmin(userId);
+	if (!isAdminResult.success) {
+		return resultFail(isAdminResult.error);
+	}
+	if (!isNotificationType(input.key)) {
+		return resultFail('Email not found', 404);
+	}
+
+	const definition = notificationTypes[input.key];
+	const language = definition.languages.find((candidate) => candidate === input.language) ?? definition.languages[0];
+	// Logged before sending, so an email SendGrid accepted is attributed even if the request dies right after.
+	console.info('Sending test email', { userId, key: input.key, language, toEmail: input.email });
+
+	return sendTestNotification(notificationSamples[input.key], { email: input.email, language });
 };
 
 export const getEmailSequencesOverview = async (userId: string): Promise<Result<EmailSequencesOverview>> => {

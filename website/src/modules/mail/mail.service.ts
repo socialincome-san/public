@@ -132,6 +132,48 @@ export const sendScheduledNotification = async (
 	}
 };
 
+// Test sends stay out of the log, so they never count as sent in the catalog or the series overview.
+export const sendTestNotification = async (
+	content: NotificationContent,
+	to: { email: string; language: EmailLanguage },
+): Promise<Result<void>> => {
+	try {
+		const senderResult = resolveSender(content.type);
+		if (!senderResult.success) {
+			return resultFail(senderResult.error);
+		}
+
+		const renderResult = await renderNotification(content, to.language, 'send');
+		if (!renderResult.success) {
+			return resultFail(renderResult.error);
+		}
+
+		const sender = senderResult.data;
+		const email = renderResult.data;
+		const sendResult = await sendSendgridEmail({
+			to: to.email,
+			from: sender.email,
+			fromName: sender.name,
+			subject: `[Test] ${email.subject}`,
+			text: email.text,
+			html: email.html,
+			template: email.template,
+			categories: [notificationTypes[content.type].category, content.type, 'test'],
+			customArgs: {},
+			unsubscribeGroupId: sender.unsubscribeGroupId,
+		});
+		if (!sendResult.success) {
+			return resultFail(sendResult.error);
+		}
+
+		return resultOk(undefined);
+	} catch (error) {
+		console.error('Could not send test notification', { type: content.type, error });
+
+		return resultFail('Could not send test email');
+	}
+};
+
 export const handleSendgridEvents = async (input: SendgridEventWebhookInput): Promise<Result<{ updated: number }>> => {
 	const verifyResult = verifySendgridEventWebhook(input);
 	if (!verifyResult.success) {

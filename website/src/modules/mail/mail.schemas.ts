@@ -18,3 +18,11 @@ export type SendgridEvent = z.infer<typeof sendgridEventSchema>;
 export const scheduledEmailDataSchema = z.object({
 	firstName: z.string().nullable(),
 });
+
+export const sendTestEmailSchema = z.object({
+	key: z.string().trim().min(1),
+	language: z.string().trim().min(1),
+	email: z.string().trim().email(),
+});
+
+export type SendTestEmailInput = z.infer<typeof sendTestEmailSchema>;
