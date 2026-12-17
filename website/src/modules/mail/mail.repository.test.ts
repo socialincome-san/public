@@ -2,9 +2,11 @@ const mockFindMany = jest.fn();
 const mockCount = jest.fn();
 const mockCreateMany = jest.fn();
 const mockUpdateMany = jest.fn();
+const mockContactFindFirst = jest.fn();
 
 jest.mock('@/lib/database/prisma', () => ({
 	prisma: {
+		contact: { findFirst: mockContactFindFirst },
 		sentEmail: {
 			findMany: mockFindMany,
 			count: mockCount,
@@ -16,6 +18,7 @@ jest.mock('@/lib/database/prisma', () => ({
 
 import {
 	createScheduledSentEmails,
+	findContactIdByEmail,
 	findDueSentEmails,
 	findPaginatedSentEmails,
 	updateClaimedSentEmailToFailed,
@@ -58,6 +61,16 @@ describe('mail repository', () => {
 		expect(mockCreateMany).toHaveBeenCalledWith({
 			data: [{ ...row, subject: '', body: '', status: 'scheduled', sentAt: scheduledFor }],
 			skipDuplicates: true,
+		});
+	});
+
+	test('finds the contact of an address whatever its case', async () => {
+		mockContactFindFirst.mockResolvedValue({ id: 'contact-1' });
+
+		await expect(findContactIdByEmail('Lea@Example.com')).resolves.toEqual({ id: 'contact-1' });
+		expect(mockContactFindFirst).toHaveBeenCalledWith({
+			where: { email: { equals: 'Lea@Example.com', mode: 'insensitive' } },
+			select: { id: true },
 		});
 	});
 

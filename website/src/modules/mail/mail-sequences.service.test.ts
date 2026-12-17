@@ -233,7 +233,7 @@ describe('mail sequences service', () => {
 		test('asks for due rows with the retry limit and a batch size', async () => {
 			await expect(dispatchScheduledNotifications()).resolves.toEqual({
 				success: true,
-				data: { sent: 0, skipped: 0, failed: 0 },
+				data: { sent: 0, skipped: 0, failed: 0, claimed: 0 },
 			});
 
 			expect(mockFindDueSentEmails).toHaveBeenCalledWith(now, minutesFromNow(-15), 5, 50);
@@ -244,7 +244,7 @@ describe('mail sequences service', () => {
 
 			await expect(dispatchScheduledNotifications()).resolves.toEqual({
 				success: true,
-				data: { sent: 1, skipped: 0, failed: 0 },
+				data: { sent: 1, skipped: 0, failed: 0, claimed: 0 },
 			});
 
 			expect(mockHasContributionsByEmail).toHaveBeenCalledWith('lea@example.com', ['pending', 'succeeded']);
@@ -307,7 +307,7 @@ describe('mail sequences service', () => {
 
 			await expect(dispatchScheduledNotifications()).resolves.toEqual({
 				success: true,
-				data: { sent: 0, skipped: 1, failed: 0 },
+				data: { sent: 0, skipped: 1, failed: 0, claimed: 0 },
 			});
 
 			expect(mockUpdateSentEmailsToSkipped).toHaveBeenCalledWith(
@@ -347,7 +347,7 @@ describe('mail sequences service', () => {
 
 			await expect(dispatchScheduledNotifications()).resolves.toEqual({
 				success: true,
-				data: { sent: 1, skipped: 0, failed: 0 },
+				data: { sent: 1, skipped: 0, failed: 0, claimed: 0 },
 			});
 			expect(mockHasContributionsByContactId).toHaveBeenCalledWith('contact-1', ['succeeded']);
 			expect(mockHasContributionsByEmail).not.toHaveBeenCalled();
@@ -365,7 +365,7 @@ describe('mail sequences service', () => {
 
 			await expect(dispatchScheduledNotifications()).resolves.toEqual({
 				success: true,
-				data: { sent: 0, skipped: 1, failed: 0 },
+				data: { sent: 0, skipped: 1, failed: 0, claimed: 0 },
 			});
 
 			expect(mockUpdateSentEmailsToSkipped).toHaveBeenCalledWith(
@@ -376,13 +376,13 @@ describe('mail sequences service', () => {
 			);
 		});
 
-		test('counts a row another run has claimed as skipped without touching it', async () => {
-			mockSendScheduledNotification.mockResolvedValue({ success: true, data: 'skipped' });
+		test('counts a row another run has claimed on its own without touching it', async () => {
+			mockSendScheduledNotification.mockResolvedValue({ success: true, data: 'claimed' });
 			mockFindDueSentEmails.mockResolvedValue([dueSentEmail()]);
 
 			await expect(dispatchScheduledNotifications()).resolves.toEqual({
 				success: true,
-				data: { sent: 0, skipped: 1, failed: 0 },
+				data: { sent: 0, skipped: 0, failed: 0, claimed: 1 },
 			});
 			expect(mockUpdateSentEmailsToSkipped).not.toHaveBeenCalled();
 		});
@@ -397,7 +397,7 @@ describe('mail sequences service', () => {
 
 			await expect(dispatchScheduledNotifications()).resolves.toEqual({
 				success: true,
-				data: { sent: 0, skipped: 0, failed: 1 },
+				data: { sent: 0, skipped: 0, failed: 1, claimed: 0 },
 			});
 
 			expect(mockUpdateSentEmailForRetry).toHaveBeenCalledWith(
@@ -408,14 +408,19 @@ describe('mail sequences service', () => {
 			expect(mockSendSlackAlert).not.toHaveBeenCalled();
 		});
 
-		test('alerts Slack when the last attempt fails', async () => {
+		test('alerts Slack once per run for the rows whose last attempt failed', async () => {
 			mockSendScheduledNotification.mockResolvedValue({ success: false, error: 'Could not send email' });
-			mockFindDueSentEmails.mockResolvedValue([dueSentEmail({ attempts: 4 })]);
+			mockFindDueSentEmails.mockResolvedValue([
+				dueSentEmail({ attempts: 4 }),
+				dueSentEmail({ id: 'email-2', attempts: 4 }),
+				dueSentEmail({ id: 'email-3', attempts: 1 }),
+			]);
 
 			await dispatchScheduledNotifications();
 
-			expect(mockSendSlackAlert).toHaveBeenCalledWith('Gave up sending newsletter-welcome-2 after 5 attempts', {
-				sentEmailId: 'email-1',
+			expect(mockSendSlackAlert).toHaveBeenCalledTimes(1);
+			expect(mockSendSlackAlert).toHaveBeenCalledWith('Gave up sending 2 scheduled emails after 5 attempts', {
+				sentEmailIds: ['email-1', 'email-2'],
 			});
 		});
 
@@ -425,7 +430,7 @@ describe('mail sequences service', () => {
 
 			await expect(dispatchScheduledNotifications()).resolves.toEqual({
 				success: true,
-				data: { sent: 0, skipped: 0, failed: 1 },
+				data: { sent: 0, skipped: 0, failed: 1, claimed: 0 },
 			});
 			expect(mockSendScheduledNotification).not.toHaveBeenCalled();
 			expect(mockUpdateSentEmailForRetry).toHaveBeenCalledWith(
@@ -433,8 +438,8 @@ describe('mail sequences service', () => {
 				minutesFromNow(-15),
 				{ scheduledFor: minutesFromNow(240), errorMessage: 'Could not count contributions' },
 			);
-			expect(mockSendSlackAlert).toHaveBeenCalledWith('Gave up sending newsletter-welcome-2 after 5 attempts', {
-				sentEmailId: 'email-1',
+			expect(mockSendSlackAlert).toHaveBeenCalledWith('Gave up sending 1 scheduled emails after 5 attempts', {
+				sentEmailIds: ['email-1'],
 			});
 		});
 
@@ -445,7 +450,7 @@ describe('mail sequences service', () => {
 
 			await expect(dispatchScheduledNotifications()).resolves.toEqual({
 				success: true,
-				data: { sent: 1, skipped: 0, failed: 1 },
+				data: { sent: 1, skipped: 0, failed: 1, claimed: 0 },
 			});
 			expect(mockUpdateSentEmailForRetry).toHaveBeenCalledWith(
 				expect.objectContaining({ id: 'email-1' }),
@@ -464,7 +469,7 @@ describe('mail sequences service', () => {
 
 			await expect(dispatchScheduledNotifications()).resolves.toEqual({
 				success: true,
-				data: { sent: 1, skipped: 0, failed: 0 },
+				data: { sent: 1, skipped: 0, failed: 0, claimed: 0 },
 			});
 			expect(mockSendScheduledNotification).toHaveBeenCalledTimes(1);
 		});
@@ -475,7 +480,7 @@ describe('mail sequences service', () => {
 
 			await expect(dispatchScheduledNotifications()).resolves.toEqual({
 				success: true,
-				data: { sent: 0, skipped: 1, failed: 0 },
+				data: { sent: 0, skipped: 1, failed: 0, claimed: 0 },
 			});
 			expect(mockUpdateSentEmailsToSkipped).toHaveBeenCalledWith(
 				sentEmail,

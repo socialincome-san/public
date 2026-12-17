@@ -317,8 +317,8 @@ scheduler auth) takes up to 50 due rows and for each:
    contact;
 4. on a failure, including a failed condition check, sets `failed`,
    counts the attempt and moves `scheduledFor` by 15 minutes times 2 to
-   the power of the attempts. After 5 attempts the row stays `failed`
-   and a Slack alert goes out.
+   the power of the attempts. After 5 attempts the row stays `failed`.
+   One Slack alert per run lists the rows that gave up.
 
 The cron only picks up rows with `scheduledFor`, so it does not resend
 failed emails of other types. A row that stayed `queued` for more than

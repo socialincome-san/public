@@ -95,7 +95,7 @@ export const sendScheduledNotification = async (
 	scheduled: ScheduledDelivery,
 	content: NotificationContent,
 	to: { email: string; language: string | null },
-): Promise<Result<'sent' | 'skipped' | 'unsubscribed'>> => {
+): Promise<Result<'sent' | 'claimed' | 'unsubscribed'>> => {
 	const sentEmailId = scheduled.id;
 	try {
 		const senderResult = resolveSender(content.type);
@@ -119,8 +119,12 @@ export const sendScheduledNotification = async (
 		}
 
 		const outcome = await deliver({ type: content.type, scheduled }, renderResult.data, sender, receiver);
+		if (outcome === 'failed') {
+			return resultFail('Could not send email');
+		}
 
-		return outcome === 'failed' ? resultFail('Could not send email') : resultOk(outcome);
+		// A scheduled row is only skipped when another run claimed it first.
+		return resultOk(outcome === 'skipped' ? 'claimed' : outcome);
 	} catch (error) {
 		console.error('Could not send scheduled notification', { type: content.type, sentEmailId, error });
 

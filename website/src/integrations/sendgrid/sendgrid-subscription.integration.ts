@@ -183,7 +183,7 @@ const updateCampaignNews = async (config: SendgridConfig, email: string, campaig
 const isSuppressed = async (client: Client, email: string, groupId: number): Promise<boolean> => {
 	const response = await client.request({
 		method: 'GET',
-		url: `/v3/asm/suppressions/${email}`,
+		url: `/v3/asm/suppressions/${encodeURIComponent(email)}`,
 	});
 	const suppressions = readSuppressions(getRequestBody(response));
 
@@ -193,7 +193,7 @@ const isSuppressed = async (client: Client, email: string, groupId: number): Pro
 const removeSuppression = async (config: SendgridConfig, email: string) => {
 	await config.client.request({
 		method: 'DELETE',
-		url: `/v3/asm/groups/${config.suppressionListId}/suppressions/${email}`,
+		url: `/v3/asm/groups/${config.suppressionListId}/suppressions/${encodeURIComponent(email)}`,
 	});
 };
 

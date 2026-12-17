@@ -4,9 +4,10 @@ import { prisma } from '@/lib/database/prisma';
 import { toSortKey } from '@/lib/utils/to-sort-key';
 import type { SentEmailTableQuery } from './mail.types';
 
+// Contacts keep the case people typed, and a signup form may send another one.
 export const findContactIdByEmail = async (email: string) =>
-	prisma.contact.findUnique({
-		where: { email },
+	prisma.contact.findFirst({
+		where: { email: { equals: email, mode: 'insensitive' } },
 		select: { id: true },
 	});
 

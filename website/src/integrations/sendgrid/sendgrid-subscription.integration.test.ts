@@ -144,7 +144,18 @@ describe('sendgrid subscription integration', () => {
 		]);
 
 		await expect(isSendgridGroupSuppressed('ada@example.com', 45640)).resolves.toEqual(resultOk(expected));
-		expect(mockRequest).toHaveBeenCalledWith({ method: 'GET', url: '/v3/asm/suppressions/ada@example.com' });
+		expect(mockRequest).toHaveBeenCalledWith({ method: 'GET', url: '/v3/asm/suppressions/ada%40example.com' });
+	});
+
+	test('encodes the address in the path', async () => {
+		mockRequest.mockResolvedValueOnce([{}, { suppressions: [] }]);
+
+		await isSendgridGroupSuppressed('ada+news#1@example.com', 45640);
+
+		expect(mockRequest).toHaveBeenCalledWith({
+			method: 'GET',
+			url: '/v3/asm/suppressions/ada%2Bnews%231%40example.com',
+		});
 	});
 
 	test('returns an error when the unsubscribe status cannot be read', async () => {

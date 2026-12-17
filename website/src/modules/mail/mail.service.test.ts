@@ -466,12 +466,12 @@ describe('mail service', () => {
 			});
 		});
 
-		test('skips a row that another run has already claimed', async () => {
+		test('leaves a row alone that another run has already claimed', async () => {
 			mockUpdateSentEmailIfRetryable.mockResolvedValue({ count: 0 });
 
 			await expect(sendScheduledNotification(scheduled, content, receiver)).resolves.toEqual({
 				success: true,
-				data: 'skipped',
+				data: 'claimed',
 			});
 			expect(mockSendSendgridEmail).not.toHaveBeenCalled();
 		});

@@ -20,7 +20,8 @@ import {
 
 type SequenceReceiver = { contactId: string } | { email: string; language: EmailLanguage; firstName: string | null };
 
-type DispatchOutcome = 'sent' | 'skipped' | 'failed';
+// claimed: another run is sending the row, so this run left it alone.
+type DispatchOutcome = 'sent' | 'skipped' | 'failed' | 'claimed';
 
 type DueSentEmail = Awaited<ReturnType<typeof mailRepository.findDueSentEmails>>[number];
 
@@ -107,12 +108,23 @@ export const dispatchScheduledNotifications = async (): Promise<Result<Record<Di
 			batchSize,
 		);
 
-		const counts = { sent: 0, skipped: 0, failed: 0 };
+		const counts = { sent: 0, skipped: 0, failed: 0, claimed: 0 };
+		const gaveUpIds: string[] = [];
 		for (const sentEmail of dueSentEmails) {
 			if (Date.now() - now.getTime() > timeBudgetMs) {
 				break;
 			}
-			counts[await dispatch(sentEmail)] += 1;
+			const outcome = await dispatch(sentEmail);
+			counts[outcome] += 1;
+			if (outcome === 'failed' && sentEmail.attempts + 1 >= maxAttempts) {
+				gaveUpIds.push(sentEmail.id);
+			}
+		}
+		// One alert per run: when SendGrid is down, a whole batch gives up at once.
+		if (gaveUpIds.length > 0) {
+			sendSlackAlert(`Gave up sending ${gaveUpIds.length} scheduled emails after ${maxAttempts} attempts`, {
+				sentEmailIds: gaveUpIds,
+			});
 		}
 
 		return resultOk(counts);
@@ -183,13 +195,6 @@ const findSequenceStep = (type: string | null) => {
 
 const retryAt = (sentEmail: DueSentEmail) => new Date(Date.now() + retryBaseMs * 2 ** sentEmail.attempts);
 
-const alertIfGivingUp = (sentEmail: DueSentEmail) => {
-	const attempts = sentEmail.attempts + 1;
-	if (attempts >= maxAttempts) {
-		sendSlackAlert(`Gave up sending ${sentEmail.type} after ${attempts} attempts`, { sentEmailId: sentEmail.id });
-	}
-};
-
 // A failure before the claim counts as an attempt too, so a lasting error ends in the alert.
 // After a claim the send itself has written the failure, and this changes nothing.
 const scheduleRetry = async (sentEmail: DueSentEmail, staleQueuedBefore: Date, errorMessage: string) => {
@@ -197,7 +202,6 @@ const scheduleRetry = async (sentEmail: DueSentEmail, staleQueuedBefore: Date, e
 		scheduledFor: retryAt(sentEmail),
 		errorMessage,
 	});
-	alertIfGivingUp(sentEmail);
 };
 
 const dispatch = async (sentEmail: DueSentEmail): Promise<DispatchOutcome> => {
