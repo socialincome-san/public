@@ -13,7 +13,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'A sandboxed iframe for third-party content such as calendars, charts or videos, with an optional caption. Full width; a fixed height or 16:9.',
+					'A sandboxed iframe for third-party content such as calendars, charts or videos, with an optional caption. Full width; a fixed height or 16:9. Instead of `src`, `children` can bring a player of its own, such as a `<video>`, which fills the same 16:9 frame.',
 			},
 		},
 	},
@@ -35,4 +35,13 @@ export const FixedHeight: Story = {
 
 export const WithCaption: Story = {
 	args: { caption: 'A caption below the frame.' },
+};
+
+export const WithOwnPlayer: Story = {
+	args: {
+		src: undefined,
+		title: undefined,
+		caption: 'A caption below the video.',
+		children: <video controls poster="/assets/storybook/market-sierra-leone.jpg" />,
+	},
 };
