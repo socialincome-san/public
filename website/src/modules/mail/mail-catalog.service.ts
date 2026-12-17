@@ -98,12 +98,10 @@ export const sendTestEmail = async (userId: string, input: SendTestEmailInput): 
 
 	const definition = notificationTypes[input.key];
 	const language = definition.languages.find((candidate) => candidate === input.language) ?? definition.languages[0];
-	const sendResult = await sendTestNotification(notificationSamples[input.key], { email: input.email, language });
-	if (sendResult.success) {
-		console.info('Sent test email', { userId, key: input.key, language, toEmail: input.email });
-	}
+	// Logged before sending, so an email SendGrid accepted is attributed even if the request dies right after.
+	console.info('Sending test email', { userId, key: input.key, language, toEmail: input.email });
 
-	return sendResult;
+	return sendTestNotification(notificationSamples[input.key], { email: input.email, language });
 };
 
 export const getEmailSequencesOverview = async (userId: string): Promise<Result<EmailSequencesOverview>> => {

@@ -1,5 +1,6 @@
 'use client';
 
+import { resultFail } from '@/lib/result';
 import { handleResult } from '@/lib/result-client';
 import { sendTestEmailAction } from '@/modules/mail/mail.actions';
 import { Button } from '@socialincome/design-system/actions/button/button';
@@ -25,7 +26,12 @@ export const SendTestEmailForm = ({ emailKey, language, defaultEmail }: SendTest
 		event.preventDefault();
 		setFeedback(null);
 		startTransition(async () => {
-			const result = await sendTestEmailAction({ key: emailKey, language, email });
+			// A failed request would otherwise reach the error boundary and replace the whole page.
+			const result = await sendTestEmailAction({ key: emailKey, language, email }).catch((error: unknown) => {
+				console.error('Could not send test email', { error });
+
+				return resultFail('Could not send test email. It may still arrive, so check the inbox before sending again.');
+			});
 			handleResult(result, {
 				// The form stays mounted when the preview language changes, so the message names the language.
 				onSuccess: () =>
