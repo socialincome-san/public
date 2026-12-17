@@ -873,7 +873,7 @@ const processChargeEvent = async (charge: StripeApiCharge): Promise<Result<Strip
 		// Events also arrive for old charges, e.g. after an edit in the Stripe dashboard. Their donors are not new.
 		const isRecentCharge = Date.now() - contribution.createdAt.getTime() < NEW_DONOR_WINDOW_MS;
 		if (contribution.status === ContributionStatus.succeeded && isRecentCharge) {
-			const enrollResult = await enrollFirstTimeDonor(contributor, contribution.createdAt);
+			const enrollResult = await enrollFirstTimeDonor(contributor, contribution);
 			// The donation is stored, so a welcome series that could not be planned does not fail the webhook.
 			if (!enrollResult.success) {
 				console.error('Could not plan the donor welcome series', {

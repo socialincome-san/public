@@ -184,7 +184,7 @@ describe('mail sequences service', () => {
 
 	describe('enrollFirstTimeDonor', () => {
 		const contributor = { id: 'contributor-1', contactId: 'contact-1' };
-		const paidAt = new Date('2026-12-10T11:59:00.000Z');
+		const contribution = { id: 'contribution-1', createdAt: new Date('2026-12-10T11:59:00.000Z') };
 
 		beforeEach(() => {
 			mockHasSucceededContributionsBefore.mockResolvedValue({ success: true, data: false });
@@ -192,13 +192,17 @@ describe('mail sequences service', () => {
 			mockFindContactEmailAndLanguage.mockResolvedValue({ email: 'donor@example.com', language: 'de' });
 		});
 
-		test('plans the donor series after the first successful donation', async () => {
-			await expect(enrollFirstTimeDonor(contributor, paidAt)).resolves.toEqual({
+		test('plans the donor series after the first successful donation, leaving that donation out of the check', async () => {
+			await expect(enrollFirstTimeDonor(contributor, contribution)).resolves.toEqual({
 				success: true,
 				data: { scheduled: 4 },
 			});
 
-			expect(mockHasSucceededContributionsBefore).toHaveBeenCalledWith('contributor-1', paidAt);
+			expect(mockHasSucceededContributionsBefore).toHaveBeenCalledWith(
+				'contributor-1',
+				contribution.createdAt,
+				'contribution-1',
+			);
 			expect(mockCreateScheduledSentEmails).toHaveBeenCalledWith(
 				expect.arrayContaining([expect.objectContaining({ type: 'donor-welcome-1', contactId: 'contact-1' })]),
 			);
@@ -207,7 +211,7 @@ describe('mail sequences service', () => {
 		test('plans nothing for someone who has donated before', async () => {
 			mockHasSucceededContributionsBefore.mockResolvedValue({ success: true, data: true });
 
-			await expect(enrollFirstTimeDonor(contributor, paidAt)).resolves.toEqual({
+			await expect(enrollFirstTimeDonor(contributor, contribution)).resolves.toEqual({
 				success: true,
 				data: { scheduled: 0 },
 			});
@@ -217,7 +221,7 @@ describe('mail sequences service', () => {
 		test('returns an error when the earlier contributions cannot be read', async () => {
 			mockHasSucceededContributionsBefore.mockResolvedValue({ success: false, error: 'Could not count contributions' });
 
-			await expect(enrollFirstTimeDonor(contributor, paidAt)).resolves.toEqual({
+			await expect(enrollFirstTimeDonor(contributor, contribution)).resolves.toEqual({
 				success: false,
 				error: 'Could not count contributions',
 			});
@@ -330,10 +334,15 @@ describe('mail sequences service', () => {
 			);
 		});
 
-		test('checks the donation by the linked contact, so a changed email address still matches', async () => {
+		test('checks the donation by the linked contact and sends to its new email address', async () => {
 			mockHasContributionsByContactId.mockResolvedValue({ success: true, data: true });
 			mockFindDueSentEmails.mockResolvedValue([
-				dueSentEmail({ type: 'donor-welcome-3', toEmail: 'old@example.com', contactId: 'contact-1' }),
+				dueSentEmail({
+					type: 'donor-welcome-3',
+					toEmail: 'old@example.com',
+					contactId: 'contact-1',
+					contact: { email: 'new@example.com', language: 'de', firstName: 'Ada' },
+				}),
 			]);
 
 			await expect(dispatchScheduledNotifications()).resolves.toEqual({
@@ -342,6 +351,11 @@ describe('mail sequences service', () => {
 			});
 			expect(mockHasContributionsByContactId).toHaveBeenCalledWith('contact-1', ['succeeded']);
 			expect(mockHasContributionsByEmail).not.toHaveBeenCalled();
+			expect(mockSendScheduledNotification).toHaveBeenCalledWith(
+				expect.objectContaining({ id: 'email-1' }),
+				{ type: 'donor-welcome-3', data: { firstName: 'Ada' } },
+				{ email: 'new@example.com', language: 'de' },
+			);
 		});
 
 		test('skips the rest of the series for someone who unsubscribed', async () => {
@@ -438,6 +452,21 @@ describe('mail sequences service', () => {
 				minutesFromNow(-15),
 				{ scheduledFor: minutesFromNow(15), errorMessage: 'Could not dispatch scheduled notification' },
 			);
+		});
+
+		test('leaves the rest of the batch for the next run once its time is up', async () => {
+			mockSendScheduledNotification.mockImplementationOnce(() => {
+				jest.setSystemTime(minutesFromNow(4.5));
+
+				return Promise.resolve({ success: true, data: 'sent' });
+			});
+			mockFindDueSentEmails.mockResolvedValue([dueSentEmail(), dueSentEmail({ id: 'email-2' })]);
+
+			await expect(dispatchScheduledNotifications()).resolves.toEqual({
+				success: true,
+				data: { sent: 1, skipped: 0, failed: 0 },
+			});
+			expect(mockSendScheduledNotification).toHaveBeenCalledTimes(1);
 		});
 
 		test('skips a scheduled row whose type belongs to no sequence', async () => {

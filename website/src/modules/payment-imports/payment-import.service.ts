@@ -352,7 +352,10 @@ const createOrUpdateContributions = async (bankContributions: BankContribution[]
 					failedPaymentEvents.push(contributionReferenceId);
 				} else {
 					created.push(paymentEventResult.data);
-					const enrollResult = await enrollFirstTimeDonor(contributor, paymentEventResult.data.createdAt);
+					const enrollResult = await enrollFirstTimeDonor(contributor, {
+						id: paymentEventResult.data.contributionId,
+						createdAt: paymentEventResult.data.createdAt,
+					});
 					// The payment is stored, so a welcome series that could not be planned does not fail the import.
 					if (!enrollResult.success) {
 						console.error('Could not plan the donor welcome series', {

@@ -293,6 +293,12 @@ release does not start the series. It is set for Vercel previews
 (staging included) and stays unset on production until the go-live.
 Switching off only the cron would be worse: people would still be
 enrolled, and their whole series would go out at once when it is back.
+Until then the portal catalog lists both series as planned.
+
+Vercel runs crons on production deployments only. On staging nobody
+sends the planned rows by itself: call the dispatch with the scheduler
+secret,
+`curl -H "Authorization: Bearer $CRON_SECRET" <staging URL>/api/v1/notifications/dispatch`.
 
 A Vercel cron (`/api/v1/notifications/dispatch`, every 15 minutes,
 scheduler auth) takes up to 50 due rows and for each:
@@ -306,7 +312,9 @@ scheduler auth) takes up to 50 due rows and for each:
    rest of the series become `skipped`. The email is sent anyway when
    the check itself fails, because SendGrid drops a suppressed email on
    its side;
-3. renders the email in the contact's current language and sends it;
+3. renders the email in the contact's current language and sends it to
+   the contact's current address, or to the stored one without a
+   contact;
 4. on a failure, including a failed condition check, sets `failed`,
    counts the attempt and moves `scheduledFor` by 15 minutes times 2 to
    the power of the attempts. After 5 attempts the row stays `failed`
@@ -314,7 +322,10 @@ scheduler auth) takes up to 50 due rows and for each:
 
 The cron only picks up rows with `scheduledFor`, so it does not resend
 failed emails of other types. A row that stayed `queued` for more than
-15 minutes (the function died mid-send) is picked up again.
+15 minutes (the function died mid-send) is picked up again. So that a
+run is not killed after SendGrid accepted an email but before it was
+logged, which would send it twice, a run stops taking rows after 4
+minutes and leaves the rest to the next one (the route allows 5).
 
 `attempts` also fences parallel runs. Claiming a row for a send counts
 the attempt and only succeeds with the count the run read, so one run

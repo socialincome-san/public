@@ -117,7 +117,7 @@ let getPaginatedTableView: (
 	userId: string,
 	query: ContributionTableQuery,
 ) => Promise<Result<ContributionPaginatedTableView>>;
-let hasSucceededContributionsBefore: (contributorId: string, before: Date) => Promise<Result<boolean>>;
+let hasSucceededContributionsBefore: typeof ContributionService.hasSucceededContributionsBefore;
 let hasContributionsByEmail: typeof ContributionService.hasContributionsByEmail;
 let hasContributionsByContactId: typeof ContributionService.hasContributionsByContactId;
 let getSucceededContributionYears: (contributorId: string) => Promise<Result<number[]>>;
@@ -173,6 +173,20 @@ describe('hasSucceededContributionsBefore', () => {
 		mockCount.mockResolvedValueOnce(0);
 
 		expect(expectSuccess(await hasSucceededContributionsBefore('contributor-1', before))).toBe(false);
+	});
+
+	it('leaves out the given contribution', async () => {
+		mockCount.mockResolvedValueOnce(0);
+
+		expect(expectSuccess(await hasSucceededContributionsBefore('contributor-1', before, 'contribution-1'))).toBe(false);
+		expect(mockCount).toHaveBeenLastCalledWith({
+			where: {
+				contributorId: 'contributor-1',
+				status: 'succeeded',
+				createdAt: { lt: before },
+				id: { not: 'contribution-1' },
+			},
+		});
 	});
 });
 

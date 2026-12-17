@@ -304,7 +304,10 @@ describe('checkout session ID on Stripe payment events', () => {
 			mockUpsertFromStripeEvent.mockResolvedValue(storedContribution('succeeded', paidAt));
 
 			expect(await handleChargeSucceeded(oneTimeCharge)).toEqual(written);
-			expect(mockEnrollFirstTimeDonor).toHaveBeenCalledWith({ id: 'contributor_1' }, paidAt);
+			expect(mockEnrollFirstTimeDonor).toHaveBeenCalledWith(
+				{ id: 'contributor_1' },
+				expect.objectContaining({ id: 'contribution_1', createdAt: paidAt }),
+			);
 		});
 
 		test('is not planned while the charge is pending', async () => {

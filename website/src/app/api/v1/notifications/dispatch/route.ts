@@ -3,6 +3,8 @@ import { dispatchScheduledNotifications } from '@/modules/mail/mail-sequences.se
 import { withSchedulerAuth } from '@/server/scheduler-auth';
 import { NextResponse } from 'next/server';
 
+export const maxDuration = 300;
+
 export const GET = withSchedulerAuth(async () => {
 	const result = await dispatchScheduledNotifications();
 	if (!result.success) {

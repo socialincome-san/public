@@ -280,7 +280,9 @@ const deliver = async (
 	const idempotencyKey = input.idempotencyKey ? `${input.idempotencyKey}:${toEmail}` : null;
 	const existing =
 		!input.scheduled && idempotencyKey ? await mailRepository.findSentEmailByIdempotencyKey(idempotencyKey) : null;
+	// The address is written again on a claim: a scheduled email goes to the contact's current one.
 	const logContent = {
+		toEmail,
 		fromEmail: sender.email,
 		subject: email.subject,
 		body: email.text,
@@ -308,7 +310,6 @@ const deliver = async (
 		const contactId = receiver.contactId ?? (await mailRepository.findContactIdByEmail(toEmail))?.id ?? null;
 		const created = await mailRepository.createSentEmail({
 			...logContent,
-			toEmail,
 			contactId,
 			type: input.type,
 			status: 'queued',

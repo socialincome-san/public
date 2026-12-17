@@ -30,6 +30,7 @@ describe('mail catalog service', () => {
 		mockIsAdmin.mockResolvedValue({ success: true, data: true });
 		mockGroupSentEmailCountsByType.mockResolvedValue({ totals: [], problems: [] });
 		mockRenderNotification.mockResolvedValue({ success: true, data: { subject: 'Subject', text: 'Body' } });
+		process.env.WELCOME_SEQUENCES_ENABLED = 'true';
 	});
 
 	afterEach(() => {
@@ -55,6 +56,17 @@ describe('mail catalog service', () => {
 		expect(entries.find((entry) => entry.key === 'newsletter-welcome-1')).toMatchObject({ status: 'live' });
 		expect(entries.find((entry) => entry.key === 'welcome-series')).toMatchObject({ status: 'external' });
 		expect(entries.find((entry) => entry.key === 'donation-thank-you')).toMatchObject({ status: 'planned' });
+	});
+
+	test('lists the welcome series as planned while nobody is enrolled', async () => {
+		delete process.env.WELCOME_SEQUENCES_ENABLED;
+
+		const result = await getEmailCatalog('admin-1');
+
+		const entries = result.success ? result.data : [];
+		expect(entries.find((entry) => entry.key === 'newsletter-welcome-1')).toMatchObject({ status: 'planned' });
+		expect(entries.find((entry) => entry.key === 'donor-welcome-4')).toMatchObject({ status: 'planned' });
+		expect(entries.find((entry) => entry.key === 'campaign-edited')).toMatchObject({ status: 'live' });
 	});
 
 	test('requires admin access', async () => {

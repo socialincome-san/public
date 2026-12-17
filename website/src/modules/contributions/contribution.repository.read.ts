@@ -170,9 +170,18 @@ export const findSucceededContributionDates = async (contributorId: string) =>
 		orderBy: { createdAt: 'desc' },
 	});
 
-export const countSucceededContributionsBefore = async (contributorId: string, before: Date) =>
+export const countSucceededContributionsBefore = async (
+	contributorId: string,
+	before: Date,
+	excludeContributionId?: string,
+) =>
 	prisma.contribution.count({
-		where: { contributorId, status: ContributionStatus.succeeded, createdAt: { lt: before } },
+		where: {
+			contributorId,
+			status: ContributionStatus.succeeded,
+			createdAt: { lt: before },
+			id: excludeContributionId ? { not: excludeContributionId } : undefined,
+		},
 	});
 
 export const countContributionsByEmail = async (email: string, statuses: ContributionStatus[]) =>

@@ -90,6 +90,7 @@ describe('mail repository', () => {
 	test('claims a due, unclaimed row with the attempt count it read and counts the attempt', async () => {
 		const staleQueuedBefore = new Date('2026-12-10T11:45:00.000Z');
 		const content = {
+			toEmail: 'lea@example.com',
 			fromEmail: 'aurelie@socialincome.org',
 			subject: 'Subject',
 			body: 'Body',

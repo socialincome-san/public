@@ -78,12 +78,13 @@ export const enrollInSequence = async (
 };
 
 // The donor series welcomes someone after their first successful donation, so nobody who has given
-// before gets it for a later one.
+// before gets it for a later one. The donation itself is left out by its id, because the bank import
+// only knows the time of its payment event, which can lie after the contribution's own.
 export const enrollFirstTimeDonor = async (
 	contributor: { id: string; contactId: string },
-	contributionCreatedAt: Date,
+	contribution: { id: string; createdAt: Date },
 ): Promise<Result<{ scheduled: number }>> => {
-	const earlierResult = await hasSucceededContributionsBefore(contributor.id, contributionCreatedAt);
+	const earlierResult = await hasSucceededContributionsBefore(contributor.id, contribution.createdAt, contribution.id);
 	if (!earlierResult.success) {
 		return resultFail(earlierResult.error);
 	}
@@ -108,6 +109,9 @@ export const dispatchScheduledNotifications = async (): Promise<Result<Record<Di
 
 		const counts = { sent: 0, skipped: 0, failed: 0 };
 		for (const sentEmail of dueSentEmails) {
+			if (Date.now() - now.getTime() > timeBudgetMs) {
+				break;
+			}
 			counts[await dispatch(sentEmail)] += 1;
 		}
 
@@ -121,6 +125,9 @@ export const dispatchScheduledNotifications = async (): Promise<Result<Record<Di
 
 const maxAttempts = 5;
 const batchSize = 50;
+// Stops a minute before the route's maxDuration. A run killed after SendGrid accepted an email but before
+// it was logged leaves the row queued, and the next run would send it again.
+const timeBudgetMs = 4 * 60 * 1000;
 const retryBaseMs = 15 * 60 * 1000;
 
 // The linked contact still matches after the person changes their email address. Only an address
@@ -216,14 +223,18 @@ const dispatch = async (sentEmail: DueSentEmail): Promise<DispatchOutcome> => {
 			return 'skipped';
 		}
 
-		// The contact may have got a language and a name since the enrollment, e.g. in the donation onboarding.
+		// The contact may have got a language and a name since the enrollment, e.g. in the donation onboarding,
+		// or a new email address.
 		const stored = scheduledEmailDataSchema.safeParse(sentEmail.data);
 		const storedFirstName = stored.success ? stored.data.firstName : null;
 		const firstName = [sentEmail.contact?.firstName.trim(), storedFirstName].find(Boolean) ?? null;
 		const sendResult = await sendScheduledNotification(
 			{ id: sentEmail.id, attempts: sentEmail.attempts, retryAt: retryAt(sentEmail) },
 			{ type: step.type, data: { firstName } },
-			{ email: sentEmail.toEmail, language: sentEmail.contact?.language ?? sentEmail.language },
+			{
+				email: sentEmail.contact?.email ?? sentEmail.toEmail,
+				language: sentEmail.contact?.language ?? sentEmail.language,
+			},
 		);
 		if (!sendResult.success) {
 			await scheduleRetry(sentEmail, staleQueuedBefore, sendResult.error);

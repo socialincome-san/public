@@ -104,7 +104,7 @@ const unclaimedStatuses = (staleQueuedBefore: Date): Prisma.SentEmailWhereInput[
 export const updateSentEmailIfRetryable = async (
 	row: { id: string; attempts: number },
 	claim: { staleQueuedBefore: Date; now: Date },
-	data: { fromEmail: string; subject: string; body: string; bodyHtml: string | null; language: string },
+	data: { toEmail: string; fromEmail: string; subject: string; body: string; bodyHtml: string | null; language: string },
 ) =>
 	prisma.sentEmail.updateMany({
 		where: {
@@ -200,7 +200,7 @@ export const findDueSentEmails = async (now: Date, staleQueuedBefore: Date, maxA
 			language: true,
 			data: true,
 			attempts: true,
-			contact: { select: { language: true, firstName: true } },
+			contact: { select: { email: true, language: true, firstName: true } },
 		},
 		orderBy: [{ scheduledFor: 'asc' }, { id: 'asc' }],
 		take,
