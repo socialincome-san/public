@@ -62,6 +62,7 @@ import { UniversityGridBlock } from '@/components/content-blocks/university-grid
 import { VideoCarouselBlock } from '@/components/content-blocks/video-carousel';
 import { VideoTextBlock } from '@/components/content-blocks/video-text';
 import { VolunteerOpportunityGridBlock } from '@/components/content-blocks/volunteer-opportunity-grid';
+import { WorldMapBlock } from '@/components/content-blocks/world-map';
 import { NewsletterSignup } from '@/components/newsletter/newsletter-signup';
 import { TableBlock } from '@/components/storyblok/journal/rich-text/table';
 import type { Page, TwoColumn } from '@/generated/storyblok/types/109655/storyblok-components';
@@ -104,6 +105,8 @@ const renderPageBlock = (
 	switch (block.component) {
 		case 'africaMap':
 			return <AfricaMapBlock blok={block} lang={lang} currency={currency} />;
+		case 'worldMap':
+			return <WorldMapBlock blok={block} lang={lang} currency={currency} />;
 		case 'galleryBlock':
 			return <GalleryBlock blok={block} lang={lang} />;
 		case 'campaignGrid':

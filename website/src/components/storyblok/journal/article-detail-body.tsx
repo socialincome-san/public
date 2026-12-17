@@ -4,6 +4,7 @@ import { GalleryBlock } from '@/components/content-blocks/gallery';
 import { JournalTeasersBlock } from '@/components/content-blocks/journal-teasers';
 import { PeoplePillBlock } from '@/components/content-blocks/people-pill';
 import { SelectionFunnelBlock } from '@/components/content-blocks/selection-funnel';
+import { WorldMapBlock } from '@/components/content-blocks/world-map';
 import { DonationForm } from '@/components/donation-wizard/donation-form';
 import { ArticleRichText } from '@/components/storyblok/journal/article-rich-text';
 import { OriginalLanguageLink } from '@/components/storyblok/journal/original-language-link';
@@ -14,6 +15,7 @@ import type {
 	JournalTeasers,
 	PeoplePill,
 	SelectionFunnel,
+	WorldMap,
 } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import { getRichTextBloks } from '@/lib/storyblok/storyblok-richtext';
@@ -28,7 +30,7 @@ type Props = {
 	currency: WebsiteCurrency;
 };
 
-type ServerBlok = AfricaMap | CountryReadinessBlok | GalleryBlok | JournalTeasers | PeoplePill | SelectionFunnel;
+type ServerBlok = AfricaMap | CountryReadinessBlok | GalleryBlok | JournalTeasers | PeoplePill | SelectionFunnel | WorldMap;
 
 const isServerBlok = (blok: unknown): blok is ServerBlok =>
 	typeof blok === 'object' &&
@@ -39,7 +41,8 @@ const isServerBlok = (blok: unknown): blok is ServerBlok =>
 		blok.component === 'galleryBlock' ||
 		blok.component === 'journalTeasers' ||
 		blok.component === 'peoplePill' ||
-		blok.component === 'selectionFunnel') &&
+		blok.component === 'selectionFunnel' ||
+		blok.component === 'worldMap') &&
 	'_uid' in blok &&
 	typeof blok._uid === 'string';
 
@@ -69,6 +72,8 @@ export const ArticleDetailBody = async ({ story, slug, lang, currency }: Props) 
 				return <PeoplePillBlock blok={blok} lang={lang} currency={currency} placement="article" />;
 			case 'selectionFunnel':
 				return <SelectionFunnelBlock blok={blok} lang={lang} currency={currency} placement="article" />;
+			case 'worldMap':
+				return <WorldMapBlock blok={blok} lang={lang} currency={currency} placement="article" />;
 		}
 	};
 	const serverBloks = Object.fromEntries(
