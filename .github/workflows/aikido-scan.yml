@@ -24,4 +24,5 @@ jobs:
           aikido-local-scanner scan ./ \
             --apikey ${{ secrets.AIKIDO_API_KEY }} \
             --repositoryname socialincome-public \
-            --branchname main
+            --branchname main \
+            --force-create-repository-for-branch
