@@ -541,8 +541,20 @@ export const WorldMapStage = ({
 		}
 	};
 
+	// Focus moving into the popup keeps it open, like the pointer resting on it
+	const handleGroupBlur = (event: FocusEvent<HTMLElement>) => {
+		if (event.relatedTarget && isInPopup(event.relatedTarget)) {
+			return;
+		}
+		dispatch({ type: 'leave' });
+	};
+
 	// Opening a cluster with the keyboard moves the focus into its list, like a small dialog
 	const handleClusterOpen = (event: MouseEvent<HTMLElement>, group: WorldMapStageGroup) => {
+		// A tap already toggled the popup in the capture phase; reopening here would undo its hide
+		if (event.defaultPrevented) {
+			return;
+		}
 		if (group.entries.length === 1) {
 			// Enter and Space reopen a popup that Escape closed while the marker keeps the focus
 			if (event.detail === 0) {
@@ -862,7 +874,7 @@ export const WorldMapStage = ({
 											ref={setMarkerRef}
 											className={markerClassName}
 											onFocus={(event) => handleGroupFocus(event, group.id)}
-											onBlur={() => dispatch({ type: 'leave' })}
+											onBlur={handleGroupBlur}
 										>
 											{marker}
 										</Link>
@@ -876,7 +888,7 @@ export const WorldMapStage = ({
 											className={markerClassName}
 											onClick={(event) => handleClusterOpen(event, group)}
 											onFocus={(event) => handleGroupFocus(event, group.id)}
-											onBlur={() => dispatch({ type: 'leave' })}
+											onBlur={handleGroupBlur}
 										>
 											{marker}
 										</button>
@@ -895,7 +907,7 @@ export const WorldMapStage = ({
 										registerPill={registerPill}
 										onOpen={handleClusterOpen}
 										onFocus={handleGroupFocus}
-										onLeave={() => dispatch({ type: 'leave' })}
+										onLeave={handleGroupBlur}
 									/>
 								) : null}
 							</li>
@@ -944,6 +956,12 @@ export const WorldMapStage = ({
 							ref={cardRef}
 							data-popup
 							data-open={popup.open}
+							// Tabbing out of the popup closes it; moving between its own links does not
+							onBlur={(event) => {
+								if (!(event.relatedTarget && isInPopup(event.relatedTarget))) {
+									dispatch({ type: 'leave' });
+								}
+							}}
 							role={shown.entries.length > 1 ? 'dialog' : undefined}
 							aria-label={
 								shown.entries.length > 1 ? [shown.title, shown.label].filter(Boolean).join(', ') || undefined : undefined
@@ -1045,7 +1063,7 @@ type PillProps = {
 	registerPill: (id: string, node: HTMLElement | null) => void;
 	onOpen: (event: MouseEvent<HTMLElement>, group: WorldMapStageGroup) => void;
 	onFocus: (event: FocusEvent<HTMLElement>, id: string) => void;
-	onLeave: () => void;
+	onLeave: (event: FocusEvent<HTMLElement>) => void;
 };
 
 const Pill = ({

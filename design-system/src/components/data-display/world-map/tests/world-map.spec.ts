@@ -40,6 +40,36 @@ test.describe('Data Display/WorldMap', () => {
 		await expect(page.locator('[data-popup][data-open="true"]')).toHaveCount(0);
 	});
 
+	test('a cluster opened with the keyboard keeps its popup while the focus is inside', async ({ page }) => {
+		await openStory(page, 'data-display-worldmap--volunteers-by-country');
+		const cluster = page.getByRole('button', { name: '2 people' });
+		await cluster.focus();
+		await page.keyboard.press('Enter');
+		const popup = page.locator('[data-popup][data-open="true"]');
+		await expect(popup.getByRole('link').first()).toBeFocused();
+		// The popup must survive the delayed hide that the button's blur used to schedule
+		await page.waitForTimeout(400);
+		await expect(popup).toBeVisible();
+		// Tabbing past the last entry closes it
+		await page.keyboard.press('Tab');
+		await page.keyboard.press('Tab');
+		await expect(page.locator('[data-popup][data-open="true"]')).toHaveCount(0);
+	});
+
+	test.describe('on a touch screen', () => {
+		test.use({ hasTouch: true });
+
+		test('a second tap on an open cluster closes it', async ({ page }) => {
+			await openStory(page, 'data-display-worldmap--crowded');
+			// Spain's pill sits displaced from its marker, so the open popup leaves it tappable
+			const cluster = page.locator('button[data-group="country-es"]');
+			await cluster.tap();
+			await expect(page.locator('[data-popup][data-open="true"]')).toBeVisible();
+			await cluster.tap();
+			await expect(page.locator('[data-popup][data-open="true"]')).toHaveCount(0);
+		});
+	});
+
 	test('the zoom controls crop the view', async ({ page }) => {
 		await openStory(page, 'data-display-worldmap--with-navigation');
 		await page.getByRole('button', { name: 'Zoom in' }).click();
