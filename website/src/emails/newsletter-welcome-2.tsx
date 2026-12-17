@@ -21,6 +21,7 @@ export const renderNewsletterWelcome2 = (input: WelcomeLetterInput): Promise<Ren
 		t('newsletter-welcome-2.subject'),
 		<WelcomeLetter
 			{...input}
+			step={2}
 			preview={
 				firstName ? t('newsletter-welcome-2.preview', { name: firstName }) : t('newsletter-welcome-2.preview-without-name')
 			}

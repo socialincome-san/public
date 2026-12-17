@@ -1,5 +1,6 @@
 const mockIsAdmin = jest.fn();
 const mockGroupSentEmailCountsByType = jest.fn();
+const mockGroupSentEmailCountsByTypeAndStatus = jest.fn();
 const mockRenderNotification = jest.fn();
 const mockListSendgridAutomations = jest.fn();
 
@@ -9,6 +10,7 @@ jest.mock('@/modules/users/user.service', () => ({
 
 jest.mock('./mail.repository', () => ({
 	groupSentEmailCountsByType: mockGroupSentEmailCountsByType,
+	groupSentEmailCountsByTypeAndStatus: mockGroupSentEmailCountsByTypeAndStatus,
 }));
 
 jest.mock('./mail-templates.service', () => ({
@@ -19,7 +21,12 @@ jest.mock('@/integrations/sendgrid/sendgrid-automations.integration', () => ({
 	listSendgridAutomations: mockListSendgridAutomations,
 }));
 
-import { getEmailAutomations, getEmailCatalog, getEmailCatalogDetail } from './mail-catalog.service';
+import {
+	getEmailAutomations,
+	getEmailCatalog,
+	getEmailCatalogDetail,
+	getEmailSequencesOverview,
+} from './mail-catalog.service';
 
 describe('mail catalog service', () => {
 	const originalEnv = { ...process.env };
@@ -29,6 +36,7 @@ describe('mail catalog service', () => {
 		process.env.SENDGRID_FROM_EMAIL = 'sender@example.com';
 		mockIsAdmin.mockResolvedValue({ success: true, data: true });
 		mockGroupSentEmailCountsByType.mockResolvedValue({ totals: [], problems: [] });
+		mockGroupSentEmailCountsByTypeAndStatus.mockResolvedValue([]);
 		mockRenderNotification.mockResolvedValue({ success: true, data: { subject: 'Subject', text: 'Body' } });
 		process.env.WELCOME_SEQUENCES_ENABLED = 'true';
 	});
@@ -156,6 +164,80 @@ describe('mail catalog service', () => {
 			success: false,
 			error: 'Email not found',
 			status: 404,
+		});
+	});
+
+	describe('getEmailSequencesOverview', () => {
+		test('lists every series with its steps, conditions and counts per status', async () => {
+			mockGroupSentEmailCountsByTypeAndStatus.mockResolvedValue([
+				{ type: 'newsletter-welcome-1', status: 'delivered', _count: { _all: 3 } },
+				{ type: 'newsletter-welcome-1', status: 'opened', _count: { _all: 2 } },
+				{ type: 'newsletter-welcome-1', status: 'skipped', _count: { _all: 1 } },
+				{ type: 'newsletter-welcome-2', status: 'scheduled', _count: { _all: 4 } },
+				{ type: 'newsletter-welcome-2', status: 'queued', _count: { _all: 1 } },
+				{ type: 'donor-welcome-1', status: 'failed', _count: { _all: 2 } },
+			]);
+
+			const result = await getEmailSequencesOverview('admin-1');
+
+			expect(result.success).toBe(true);
+			const overview = result.success ? result.data : null;
+			expect(overview?.enrollmentEnabled).toBe(true);
+			expect(overview?.sequences.map(({ key }) => key)).toEqual(['newsletter-welcome', 'donor-welcome']);
+
+			const [newsletter, donor] = overview?.sequences ?? [];
+			expect(newsletter).toMatchObject({
+				name: 'Newsletter welcome',
+				sender: 'Aurélie Schmiedlin (Social Income) <aurelie@socialincome.org>',
+			});
+			expect(newsletter.steps.map(({ delay }) => delay)).toEqual(['Immediately', 'Day 4', 'Day 8', 'Day 12']);
+			expect(newsletter.steps[0]).toEqual({
+				type: 'newsletter-welcome-1',
+				name: 'Newsletter welcome 1',
+				delay: 'Immediately',
+				condition: 'Has not donated: no pending or successful contribution',
+				stopsWhen: [
+					'Donates or announces a bank transfer',
+					'Unsubscribes from the SendGrid group in SENDGRID_WELCOME_GROUP_ID',
+				],
+				counts: { scheduled: 0, sent: 5, skipped: 1, failed: 0 },
+			});
+			expect(newsletter.steps[1].counts).toEqual({ scheduled: 5, sent: 0, skipped: 0, failed: 0 });
+
+			expect(donor.steps.map(({ delay }) => delay)).toEqual(['30 minutes', 'Day 2', 'Day 5', 'Day 31']);
+			expect(donor.steps[0]).toMatchObject({
+				condition: 'Has donated: at least one successful contribution',
+				counts: { scheduled: 0, sent: 0, skipped: 0, failed: 2 },
+			});
+			expect(mockGroupSentEmailCountsByTypeAndStatus).toHaveBeenCalledWith(
+				expect.arrayContaining(['newsletter-welcome-1', 'donor-welcome-4']),
+			);
+		});
+
+		test('shows that enrollment is off where the series are not enabled', async () => {
+			delete process.env.WELCOME_SEQUENCES_ENABLED;
+
+			await expect(getEmailSequencesOverview('admin-1')).resolves.toMatchObject({
+				success: true,
+				data: { enrollmentEnabled: false },
+			});
+		});
+
+		test('requires admin access', async () => {
+			mockIsAdmin.mockResolvedValue({ success: false, error: 'Permission denied' });
+
+			await expect(getEmailSequencesOverview('user-1')).resolves.toEqual({ success: false, error: 'Permission denied' });
+			expect(mockGroupSentEmailCountsByTypeAndStatus).not.toHaveBeenCalled();
+		});
+
+		test('fails with a fixed message when the log cannot be read', async () => {
+			jest.spyOn(console, 'error').mockImplementation(() => undefined);
+			mockGroupSentEmailCountsByTypeAndStatus.mockRejectedValue(new Error('Database down'));
+
+			await expect(getEmailSequencesOverview('admin-1')).resolves.toEqual({
+				success: false,
+				error: 'Could not load email series',
+			});
 		});
 	});
 

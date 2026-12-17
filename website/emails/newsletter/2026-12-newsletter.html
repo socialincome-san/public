@@ -116,27 +116,6 @@
 			}
 		</style>
 		<style>
-			.& .gradient {
-				background-image: url('https://cdn.mcauto-images-production.sendgrid.net/044784a789c4863a/00d82a80-9780-4199-a14b-74a87f4296b6/158x1673.jpeg') !important;
-				background-size: 100% 100% !important;
-				background-repeat: no-repeat !important;
-			}
-		</style>
-		<style>
-			[class~='x_gradient'] {
-				background-image: url('https://cdn.mcauto-images-production.sendgrid.net/044784a789c4863a/00d82a80-9780-4199-a14b-74a87f4296b6/158x1673.jpeg') !important;
-				background-size: 100% 100% !important;
-				background-repeat: no-repeat !important;
-			}
-		</style>
-		<style>
-			body[data-outlook-cycle] .gradient {
-				background-image: url('https://cdn.mcauto-images-production.sendgrid.net/044784a789c4863a/00d82a80-9780-4199-a14b-74a87f4296b6/158x1673.jpeg') !important;
-				background-size: 100% 100% !important;
-				background-repeat: no-repeat !important;
-			}
-		</style>
-		<style>
 			@media screen and (max-width: 600px) {
 				.wMobile {
 					width: 95% !important;
@@ -182,6 +161,14 @@
 				}
 			}
 		</style>
+		<style>
+			/* The light plate behind the logo is for phone apps that force dark mode. Wide screens do not need it. */
+			@media screen and (min-width: 1000px) {
+				.logoplate {
+					background-image: none !important;
+				}
+			}
+		</style>
 	</head>
 
 	<body id="body" bgcolor="#FDF6E8" style="background-color: #fdf6e8">
@@ -203,283 +190,292 @@
 				you.&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;
 			</div>
 
-			<div
-				class="gradient"
-				style="
-					background: rgba(253, 246, 232, 1);
-					background: linear-gradient(
-						320deg,
-						rgba(253, 246, 232, 1) 3%,
-						rgba(253, 246, 232, 1) 44%,
-						rgba(228, 238, 244, 1) 85%
-					);
-				"
-			>
-				<table height="100%" width="100%" cellpadding="0" cellspacing="0" border="0">
-					<tr>
-						<td valign="top" align="left">
-							<table cellpadding="0" cellspacing="0" border="0" role="presentation" align="center" style="width: 100%">
-								<tr>
-									<td align="center" valign="top">
-										<table
-											class="wMobile"
-											cellpadding="0"
-											cellspacing="0"
-											border="0"
-											role="presentation"
-											style="width: 600px; max-width: 600px"
-										>
-											<tr>
-												<td align="left" valign="top" style="padding: 36px 10px">
-													<a
-														clicktracking="off"
-														href="https://www.socialincome.org?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=2026-12-newsletter&amp;utm_content=header-logo"
-														target="_blank"
-														rel="noopener noreferrer"
-														style="display: inline-block"
-													>
-														<img
-															src="https://cdn.mcauto-images-production.sendgrid.net/044784a789c4863a/e142166a-3d65-4ff7-ace4-b82c008f6bd4/935x102.png"
-															alt="Social Income"
+			<!-- Dark mode: solid color on the outer div so the Gmail app can invert it. The gradient is only a see-through tint on top. -->
+			<div bgcolor="#FDF6E8" style="background-color: #fdf6e8">
+				<div
+					class="gradient"
+					style="background-image: linear-gradient(320deg, rgba(182, 223, 255, 0) 44%, rgba(182, 223, 255, 0.35) 85%)"
+				>
+					<table height="100%" width="100%" cellpadding="0" cellspacing="0" border="0">
+						<tr>
+							<td valign="top" align="left">
+								<table cellpadding="0" cellspacing="0" border="0" role="presentation" align="center" style="width: 100%">
+									<tr>
+										<td align="center" valign="top">
+											<table
+												class="wMobile"
+												cellpadding="0"
+												cellspacing="0"
+												border="0"
+												role="presentation"
+												style="width: 600px; max-width: 600px"
+											>
+												<tr>
+													<td align="left" valign="top" style="padding: 28px 0">
+														<!-- Light plate behind the logo: invisible in light mode, keeps the dark logo readable in forced dark mode -->
+														<table
+															class="logoplate"
+															role="presentation"
+															cellpadding="0"
+															cellspacing="0"
 															border="0"
-															width="250"
-															style="display: block; width: 250px; max-width: 250px; min-width: 250px"
-														/>
-													</a>
-												</td>
-											</tr>
+															style="border-radius: 10px; background-image: linear-gradient(#e4eef0, #e4eef0)"
+														>
+															<tr>
+																<td style="padding: 8px 10px">
+																	<a
+																		clicktracking="off"
+																		href="https://www.socialincome.org?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=2026-12-newsletter&amp;utm_content=header-logo"
+																		target="_blank"
+																		rel="noopener noreferrer"
+																		style="display: inline-block"
+																	>
+																		<img
+																			src="https://cdn.mcauto-images-production.sendgrid.net/044784a789c4863a/e142166a-3d65-4ff7-ace4-b82c008f6bd4/935x102.png"
+																			alt="Social Income"
+																			border="0"
+																			width="250"
+																			style="display: block; width: 250px; max-width: 250px; min-width: 250px"
+																		/>
+																	</a>
+																</td>
+															</tr>
+														</table>
+													</td>
+												</tr>
 
-											<tr>
-												<td
-													align="left"
-													style="padding: 40px 10px 20px 10px; font-family: 'Unica77', Helvetica, Arial, sans-serif"
-												>
-													<h1
-														class="feature"
-														style="
-															margin: 0 0 12px;
-															font-size: 62px;
-															font-weight: 500;
-															line-height: 68px;
-															letter-spacing: -0.015em;
-															color: #083344;
-														"
-													>
-														Forests, Firewalls and Freetown.
-													</h1>
-												</td>
-											</tr>
-
-											<tr>
-												<td align="left" valign="middle">
-													<table border="0" cellpadding="0" cellspacing="0" width="100%">
-														<tr>
-															<td valign="middle" align="left" width="37" style="padding: 0 5px 0 10px">
-																<a
-																	clicktracking="off"
-																	href="https://www.socialincome.org/person/aurelie-schmiedlin?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=2026-12-newsletter&amp;utm_content=team#team"
-																	target="_blank"
-																	rel="noopener noreferrer"
-																>
-																	<img
-																		src="https://cdn.mcauto-images-production.sendgrid.net/044784a789c4863a/6ca61542-0577-4d81-ac9e-6bff08030b5c/80x80.png"
-																		alt="Portrait Aurélie Schmiedlin"
-																		width="35"
-																	/>
-																</a>
-															</td>
-															<td width="3"></td>
-															<td valign="middle" align="left" width="420">
-																<p
-																	class="feature"
-																	style="
-																		margin: 0;
-																		font-family: 'Unica77', Helvetica, Arial, sans-serif;
-																		font-weight: 500;
-																		font-size: 18px;
-																		line-height: 28px;
-																		color: #191a19;
-																	"
-																>
-																	Aurélie Schmiedlin <span style="color: #999999; font-weight: 400"> • Dec 2026</span>
-																</p>
-															</td>
-														</tr>
-													</table>
-												</td>
-											</tr>
-											<tr>
-												<td align="left" style="padding: 40px 10px 5px 10px">
-													<p
-														class="feature"
-														style="
-															margin: 15px 0;
-															font-family: 'Unica77', Helvetica, Arial, sans-serif;
-															font-weight: 400;
-															font-size: 23px;
-															line-height: 32px;
-															color: #191a19;
-														"
-													>
-														Hi {{ insert first_name 'default=there' }},
-													</p>
-													<p
-														class="feature"
-														style="
-															margin: 15px 0;
-															font-family: 'Unica77', Helvetica, Arial, sans-serif;
-															font-weight: 400;
-															font-size: 23px;
-															line-height: 32px;
-															color: #191a19;
-														"
-													>
-														Of course we have plans for next year. And they include you.
-														<span style="color: #01579b">Fair warning.</span>
-													</p>
-												</td>
-											</tr>
-											<tr>
-												<td align="left" style="padding: 5px 10px 1px 10px">
-													<p
-														class="feature"
-														style="
-															margin: 1px 0;
-															font-family: 'Unica77', Helvetica, Arial, sans-serif;
-															font-weight: 400;
-															font-size: 23px;
-															line-height: 32px;
-															color: #191a19;
-														"
-													></p>
-													<table
-														class="glist"
-														style="
-															margin: 0;
-															padding: 0;
-															font-family: 'Unica77', Helvetica, Arial, sans-serif;
-															color: #191a19;
-															font-size: 22px;
-															line-height: 30px;
-															border-collapse: collapse;
-															width: 100%;
-															max-width: 100%;
-															table-layout: fixed;
-														"
+												<tr>
+													<td
 														align="left"
+														style="padding: 40px 10px 20px 10px; font-family: 'Unica77', Helvetica, Arial, sans-serif"
 													>
-														<tr>
-															<td style="width: 25px; text-align: center; vertical-align: top; padding-top: 1px">
-																<span style="color: #191a19; font-size: 36px; line-height: 36px">•</span>
-															</td>
-															<td style="vertical-align: top; padding-left: 5px; overflow-wrap: break-word">
-																<span style="color: #01579b">But first:</span> we tripled this year. We started with 250
-																recipients, and we’ve just passed 800. Absurd, but true, and all of it on volunteer power. So
-																don’t tell me Gen Z can’t get things done. L take!
-															</td>
-														</tr>
-														<tr>
-															<td colspan="2" style="height: 15px"></td>
-														</tr>
-														<tr>
-															<td style="width: 25px; text-align: center; vertical-align: top; padding-top: 1px">
-																<span style="color: #191a19; font-size: 36px; line-height: 36px">•</span>
-															</td>
-															<td style="vertical-align: top; padding-left: 5px; overflow-wrap: break-word">
-																<span style="color: #01579b">Now, over to you.</span> Could you make a small tax-deductible
-																donation to our new year-end campaign,
-																<a
-																	clicktracking="off"
-																	href="https://www.socialincome.org/campaigns/build-a-firewall-against-poverty-this-christmas?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=2026-12-newsletter&amp;utm_content=intro-campaign"
-																	target="_blank"
-																	rel="noopener noreferrer"
-																	style="color: #191a19; font-weight: 400; text-decoration: underline !important"
-																	>Build a Firewall Against Poverty</a
-																>? It runs until Dec 31.
-																<span style="color: #01579b"
-																	>Nothing attracts donors like other donors, so we need first movers. Are you in?</span
-																>
-															</td>
-														</tr>
-														<tr>
-															<td colspan="2" style="height: 2px"></td>
-														</tr>
-
-														<tr>
-															<td colspan="2" style="height: 2px"></td>
-														</tr>
-													</table>
-												</td>
-											</tr>
-											<tr>
-												<td
-													style="font-size: 6px; line-height: 10px; padding: 10px 10px 10px 40px"
-													valign="top"
-													align="center"
-												>
-													<a
-														clicktracking="off"
-														href="https://www.socialincome.org/campaigns/build-a-firewall-against-poverty-this-christmas?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=2026-12-newsletter&amp;utm_content=intro-campaign-share"
-														target="_blank"
-														rel="noopener noreferrer"
-														style="text-decoration: none"
-													>
-														<img
-															class="max-width"
-															border="0"
+														<h1
+															class="feature"
 															style="
-																display: block;
-																color: #000000;
-																text-decoration: none;
-																font-family: 'Unica77', Helvetica, Arial, sans-serif;
-																font-size: 16px;
-																max-width: 100% !important;
-																width: 100%;
-																height: auto !important;
-																border-radius: 12px;
+																margin: 0 0 12px;
+																font-size: 62px;
+																font-weight: 500;
+																line-height: 68px;
+																letter-spacing: -0.015em;
+																color: #083344;
 															"
-															width="600"
-															alt="Donation slider set to USD 80: go to the campaign page"
-															data-proportionally-constrained="true"
-															data-responsive="true"
-															src="https://cdn.mcauto-images-production.sendgrid.net/044784a789c4863a/e6eba9e1-0dfb-48d8-9b5b-509065f5bb2e/1200x356.png"
-														/>
-													</a>
-												</td>
-											</tr>
-											<tr>
-												<td align="left" style="padding: 5px 10px 30px 10px">
-													<p
-														class="feature"
-														style="
-															margin: 15px 0;
-															font-family: 'Unica77', Helvetica, Arial, sans-serif;
-															font-weight: 400;
-															font-size: 23px;
-															line-height: 32px;
-															color: #191a19;
-														"
+														>
+															Forests, Firewalls and Freetown.
+														</h1>
+													</td>
+												</tr>
+
+												<tr>
+													<td align="left" valign="middle">
+														<table border="0" cellpadding="0" cellspacing="0" width="100%">
+															<tr>
+																<td valign="middle" align="left" width="37" style="padding: 0 5px 0 10px">
+																	<a
+																		clicktracking="off"
+																		href="https://www.socialincome.org/person/aurelie-schmiedlin?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=2026-12-newsletter&amp;utm_content=team#team"
+																		target="_blank"
+																		rel="noopener noreferrer"
+																	>
+																		<img
+																			src="https://cdn.mcauto-images-production.sendgrid.net/044784a789c4863a/6ca61542-0577-4d81-ac9e-6bff08030b5c/80x80.png"
+																			alt="Portrait Aurélie Schmiedlin"
+																			width="35"
+																		/>
+																	</a>
+																</td>
+																<td width="3"></td>
+																<td valign="middle" align="left" width="420">
+																	<p
+																		class="feature"
+																		style="
+																			margin: 0;
+																			font-family: 'Unica77', Helvetica, Arial, sans-serif;
+																			font-weight: 500;
+																			font-size: 18px;
+																			line-height: 28px;
+																			color: #191a19;
+																		"
+																	>
+																		Aurélie Schmiedlin <span style="color: #999999; font-weight: 400"> • Dec 2026</span>
+																	</p>
+																</td>
+															</tr>
+														</table>
+													</td>
+												</tr>
+												<tr>
+													<td align="left" style="padding: 40px 10px 5px 10px">
+														<p
+															class="feature"
+															style="
+																margin: 15px 0;
+																font-family: 'Unica77', Helvetica, Arial, sans-serif;
+																font-weight: 400;
+																font-size: 23px;
+																line-height: 32px;
+																color: #191a19;
+															"
+														>
+															Hi {{ insert first_name 'default=there' }},
+														</p>
+														<p
+															class="feature"
+															style="
+																margin: 15px 0;
+																font-family: 'Unica77', Helvetica, Arial, sans-serif;
+																font-weight: 400;
+																font-size: 23px;
+																line-height: 32px;
+																color: #191a19;
+															"
+														>
+															Of course we have plans for next year. And they include you.
+															<span style="color: #01579b">Fair warning.</span>
+														</p>
+													</td>
+												</tr>
+												<tr>
+													<td align="left" style="padding: 5px 10px 1px 10px">
+														<p
+															class="feature"
+															style="
+																margin: 1px 0;
+																font-family: 'Unica77', Helvetica, Arial, sans-serif;
+																font-weight: 400;
+																font-size: 23px;
+																line-height: 32px;
+																color: #191a19;
+															"
+														></p>
+														<table
+															class="glist"
+															style="
+																margin: 0;
+																padding: 0;
+																font-family: 'Unica77', Helvetica, Arial, sans-serif;
+																color: #191a19;
+																font-size: 22px;
+																line-height: 30px;
+																border-collapse: collapse;
+																width: 100%;
+																max-width: 100%;
+																table-layout: fixed;
+															"
+															align="left"
+														>
+															<tr>
+																<td style="width: 25px; text-align: center; vertical-align: top; padding-top: 1px">
+																	<span style="color: #191a19; font-size: 36px; line-height: 36px">•</span>
+																</td>
+																<td style="vertical-align: top; padding-left: 5px; overflow-wrap: break-word">
+																	<span style="color: #01579b">But first:</span> we tripled this year. We started with 250
+																	recipients, and we’ve just passed 800. Absurd, but true, and all of it on volunteer power.
+																	So don’t tell me Gen Z can’t get things done. L take!
+																</td>
+															</tr>
+															<tr>
+																<td colspan="2" style="height: 15px"></td>
+															</tr>
+															<tr>
+																<td style="width: 25px; text-align: center; vertical-align: top; padding-top: 1px">
+																	<span style="color: #191a19; font-size: 36px; line-height: 36px">•</span>
+																</td>
+																<td style="vertical-align: top; padding-left: 5px; overflow-wrap: break-word">
+																	<span style="color: #01579b">Now, over to you.</span> Could you make a small tax-deductible
+																	donation to our new year-end campaign,
+																	<a
+																		clicktracking="off"
+																		href="https://www.socialincome.org/campaigns/build-a-firewall-against-poverty-this-christmas?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=2026-12-newsletter&amp;utm_content=intro-campaign"
+																		target="_blank"
+																		rel="noopener noreferrer"
+																		style="color: #191a19; font-weight: 400; text-decoration: underline !important"
+																		>Build a Firewall Against Poverty</a
+																	>? It runs until Dec 31.
+																	<span style="color: #01579b"
+																		>Nothing attracts donors like other donors, so we need first movers. Are you in?</span
+																	>
+																</td>
+															</tr>
+															<tr>
+																<td colspan="2" style="height: 2px"></td>
+															</tr>
+
+															<tr>
+																<td colspan="2" style="height: 2px"></td>
+															</tr>
+														</table>
+													</td>
+												</tr>
+												<tr>
+													<td
+														style="font-size: 6px; line-height: 10px; padding: 10px 10px 10px 40px"
+														valign="top"
+														align="center"
 													>
-														<span style="color: #01579b">Bonus round:</span> Think of three friends who want to be part of
-														the solution. Send them the
 														<a
 															clicktracking="off"
 															href="https://www.socialincome.org/campaigns/build-a-firewall-against-poverty-this-christmas?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=2026-12-newsletter&amp;utm_content=intro-campaign-share"
 															target="_blank"
 															rel="noopener noreferrer"
-															style="color: #191a19; font-weight: 400; text-decoration: underline !important"
-															>campaign page</a
-														>. Now onto other news:
-													</p>
-												</td>
-											</tr>
-										</table>
-									</td>
-								</tr>
-							</table>
-						</td>
-					</tr>
-				</table>
+															style="text-decoration: none"
+														>
+															<img
+																class="max-width"
+																border="0"
+																style="
+																	display: block;
+																	color: #000000;
+																	text-decoration: none;
+																	font-family: 'Unica77', Helvetica, Arial, sans-serif;
+																	font-size: 16px;
+																	max-width: 100% !important;
+																	width: 100%;
+																	height: auto !important;
+																	border-radius: 12px;
+																"
+																width="600"
+																alt="Donation slider set to USD 80: go to the campaign page"
+																data-proportionally-constrained="true"
+																data-responsive="true"
+																src="https://cdn.mcauto-images-production.sendgrid.net/044784a789c4863a/e6eba9e1-0dfb-48d8-9b5b-509065f5bb2e/1200x356.png"
+															/>
+														</a>
+													</td>
+												</tr>
+												<tr>
+													<td align="left" style="padding: 5px 10px 30px 10px">
+														<p
+															class="feature"
+															style="
+																margin: 15px 0;
+																font-family: 'Unica77', Helvetica, Arial, sans-serif;
+																font-weight: 400;
+																font-size: 23px;
+																line-height: 32px;
+																color: #191a19;
+															"
+														>
+															<span style="color: #01579b">Bonus round:</span> Think of three friends who want to be part of
+															the solution. Send them the
+															<a
+																clicktracking="off"
+																href="https://www.socialincome.org/campaigns/build-a-firewall-against-poverty-this-christmas?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=2026-12-newsletter&amp;utm_content=intro-campaign-share"
+																target="_blank"
+																rel="noopener noreferrer"
+																style="color: #191a19; font-weight: 400; text-decoration: underline !important"
+																>campaign page</a
+															>. Now onto other news:
+														</p>
+													</td>
+												</tr>
+											</table>
+										</td>
+									</tr>
+								</table>
+							</td>
+						</tr>
+					</table>
+				</div>
 			</div>
 
 			<table bgcolor="#f9f8f3" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #fdf6e8">
