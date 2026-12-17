@@ -93,6 +93,13 @@ export const groupSentEmailCountsByType = async (problemStatuses: SentEmailStatu
 	return { totals, problems };
 };
 
+export const groupSentEmailCountsByTypeAndStatus = async (types: string[]) =>
+	prisma.sentEmail.groupBy({
+		by: ['type', 'status'],
+		where: { type: { in: types } },
+		_count: { _all: true },
+	});
+
 export const findSentEmailByIdempotencyKey = async (idempotencyKey: string) =>
 	prisma.sentEmail.findUnique({
 		where: { idempotencyKey },

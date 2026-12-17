@@ -162,6 +162,56 @@ export const emailSequences = {
 
 export type EmailSequence = keyof typeof emailSequences;
 
+// Shown in the portal under Admin › Emails › Series. Keep in step with docs/email-notifications.md, section 3.6.
+export const emailSequenceDescriptions = {
+	'newsletter-welcome': {
+		name: 'Newsletter welcome',
+		starts: 'Newsletter signup with an address that is new in SendGrid.',
+		audience: 'Subscribers who have not donated',
+	},
+	'donor-welcome': {
+		name: 'Donor welcome',
+		starts:
+			'First successful contribution, from the Stripe charge webhook or the bank file import. Charges older than 14 days and contributions added in the portal start nothing.',
+		audience: 'New contributors',
+	},
+} as const satisfies Record<EmailSequence, { name: string; starts: string; audience: string }>;
+
+// Checked when enrolling and again right before each send. When it no longer holds, the rest of the series is skipped.
+export const sequenceConditionDescriptions = {
+	'has-not-donated': {
+		label: 'Has not donated: no pending or successful contribution',
+		stopsWhen: 'Donates or announces a bank transfer',
+	},
+	'has-donated': {
+		label: 'Has donated: at least one successful contribution',
+		stopsWhen: 'Has no successful contribution any more',
+	},
+} as const satisfies Record<SequenceCondition, { label: string; stopsWhen: string }>;
+
+export type EmailSequenceOverviewStep = {
+	type: NotificationType;
+	name: string;
+	delay: string;
+	condition: string;
+	stopsWhen: string[];
+	counts: Record<'scheduled' | 'sent' | 'skipped' | 'failed', number>;
+};
+
+export type EmailSequenceOverview = {
+	key: EmailSequence;
+	name: string;
+	starts: string;
+	audience: string;
+	sender: string;
+	steps: EmailSequenceOverviewStep[];
+};
+
+export type EmailSequencesOverview = {
+	enrollmentEnabled: boolean;
+	sequences: EmailSequenceOverview[];
+};
+
 type StaffNotificationType = {
 	[Type in NotificationType]: (typeof notificationTypes)[Type] extends { recipientsEnv: string } ? Type : never;
 }[NotificationType];
