@@ -29,6 +29,12 @@ export const enrollInSequence = async (
 	sequence: EmailSequence,
 	to: SequenceReceiver,
 ): Promise<Result<{ scheduled: number }>> => {
+	// Off unless set, so a release does not start the series before the go-live. Switching off only the
+	// cron would let enrollments pile up and send a whole series at once when it comes back.
+	if (process.env.WELCOME_SEQUENCES_ENABLED !== 'true') {
+		return resultOk({ scheduled: 0 });
+	}
+
 	try {
 		const receiver = await resolveSequenceReceiver(to);
 		if (!receiver) {

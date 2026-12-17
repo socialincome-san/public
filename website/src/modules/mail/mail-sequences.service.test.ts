@@ -58,6 +58,7 @@ describe('mail sequences service', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		jest.useFakeTimers().setSystemTime(now);
+		process.env.WELCOME_SEQUENCES_ENABLED = 'true';
 		mockHasContributionsByEmail.mockResolvedValue({ success: true, data: false });
 		mockHasContributionsByContactId.mockResolvedValue({ success: true, data: false });
 		mockSendScheduledNotification.mockResolvedValue({ success: true, data: 'sent' });
@@ -70,9 +71,25 @@ describe('mail sequences service', () => {
 
 	afterEach(() => {
 		jest.useRealTimers();
+		delete process.env.WELCOME_SEQUENCES_ENABLED;
 	});
 
 	describe('enrollInSequence', () => {
+		test.each([undefined, 'false', '1'])('plans nothing while WELCOME_SEQUENCES_ENABLED is %s', async (value) => {
+			if (value === undefined) {
+				delete process.env.WELCOME_SEQUENCES_ENABLED;
+			} else {
+				process.env.WELCOME_SEQUENCES_ENABLED = value;
+			}
+
+			await expect(
+				enrollInSequence('newsletter-welcome', { email: 'lea@example.com', language: 'fr', firstName: 'Lea' }),
+			).resolves.toEqual({ success: true, data: { scheduled: 0 } });
+
+			expect(mockHasContributionsByEmail).not.toHaveBeenCalled();
+			expect(mockCreateScheduledSentEmails).not.toHaveBeenCalled();
+		});
+
 		test('plans the newsletter series on day 0, 4, 8 and 12 for a subscriber who has not donated', async () => {
 			await expect(
 				enrollInSequence('newsletter-welcome', { email: 'Lea@Example.com', language: 'fr', firstName: 'Lea' }),

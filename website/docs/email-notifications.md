@@ -287,6 +287,13 @@ Who gets which series:
 - Nobody was enrolled for the time the automations were paused (24
   November 2026 until the release). See open question 13.
 
+Enrollment only runs where `WELCOME_SEQUENCES_ENABLED` is `true`.
+Without it nobody is enrolled and the cron finds nothing to send, so a
+release does not start the series. It is set for Vercel previews
+(staging included) and stays unset on production until the go-live.
+Switching off only the cron would be worse: people would still be
+enrolled, and their whole series would go out at once when it is back.
+
 A Vercel cron (`/api/v1/notifications/dispatch`, every 15 minutes,
 scheduler auth) takes up to 50 due rows and for each:
 
@@ -381,10 +388,12 @@ welcome email (see 3.5); the staff emails stay plain text for now. Of
 step 8 the sequences, the dispatch cron and both welcome series are
 built (3.6); preferences and the campaign emails are not.
 
-To do in SendGrid in the release that turns the series on (Sandino or
-Kevin): delete the three paused automations "Welcome Series (EN/DE/FR)",
-the draft "Donor Welcome Series" and the segments "Welcome Automation
-EN/DE/FR". Then remove the two catalog entries `welcome-series` and
+The series go live when `WELCOME_SEQUENCES_ENABLED=true` is set for
+production in Vercel and production is redeployed, not with a release
+alone. To do in SendGrid at that point (Sandino or Kevin): delete the
+three paused automations "Welcome Series (EN/DE/FR)", the draft "Donor
+Welcome Series" and the segments "Welcome Automation EN/DE/FR". Then
+remove the two catalog entries `welcome-series` and
 `donor-welcome-series` from `otherEmails` in `mail.types.ts`. The
 unsubscribe group "Welcome Emails" stays, the code sends through it.
 
