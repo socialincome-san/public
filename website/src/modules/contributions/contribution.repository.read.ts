@@ -175,6 +175,24 @@ export const countSucceededContributionsBefore = async (contributorId: string, b
 		where: { contributorId, status: ContributionStatus.succeeded, createdAt: { lt: before } },
 	});
 
+export const countOtherSucceededContributions = async (contributorId: string, contributionId: string) =>
+	prisma.contribution.count({
+		where: { contributorId, status: ContributionStatus.succeeded, id: { not: contributionId } },
+	});
+
+export const countContributionsByEmail = async (email: string, statuses: ContributionStatus[]) =>
+	prisma.contribution.count({
+		where: {
+			status: { in: statuses },
+			contributor: { contact: { email: { equals: email, mode: 'insensitive' } } },
+		},
+	});
+
+export const countContributionsByContactId = async (contactId: string, statuses: ContributionStatus[]) =>
+	prisma.contribution.count({
+		where: { status: { in: statuses }, contributor: { contactId } },
+	});
+
 export const findContributorContributionSummary = async (contributorId: string) => {
 	const [aggregate, firstContribution] = await Promise.all([
 		prisma.contribution.aggregate({

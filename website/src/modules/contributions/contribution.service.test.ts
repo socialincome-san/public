@@ -117,7 +117,10 @@ let getPaginatedTableView: (
 	userId: string,
 	query: ContributionTableQuery,
 ) => Promise<Result<ContributionPaginatedTableView>>;
-let hasSucceededContributionsBefore: (contributorId: string, before: Date) => Promise<Result<boolean>>;
+let hasSucceededContributionsBefore: typeof ContributionService.hasSucceededContributionsBefore;
+let hasOtherSucceededContributions: typeof ContributionService.hasOtherSucceededContributions;
+let hasContributionsByEmail: typeof ContributionService.hasContributionsByEmail;
+let hasContributionsByContactId: typeof ContributionService.hasContributionsByContactId;
 let getSucceededContributionYears: (contributorId: string) => Promise<Result<number[]>>;
 let upsertFromStripeEvent: typeof ContributionService.upsertFromStripeEvent;
 let getContributionCampaignIdByTransactionId: typeof ContributionService.getContributionCampaignIdByTransactionId;
@@ -128,6 +131,9 @@ beforeAll(async () => {
 		getSucceededContributionSourceTotals,
 		getPaginatedTableView,
 		hasSucceededContributionsBefore,
+		hasOtherSucceededContributions,
+		hasContributionsByEmail,
+		hasContributionsByContactId,
 		getSucceededContributionYears,
 		upsertFromStripeEvent,
 		getContributionCampaignIdByTransactionId,
@@ -169,6 +175,54 @@ describe('hasSucceededContributionsBefore', () => {
 		mockCount.mockResolvedValueOnce(0);
 
 		expect(expectSuccess(await hasSucceededContributionsBefore('contributor-1', before))).toBe(false);
+	});
+});
+
+describe('hasOtherSucceededContributions', () => {
+	it('counts every other succeeded contribution of the contributor, whatever its date', async () => {
+		mockCount.mockResolvedValueOnce(1);
+
+		expect(expectSuccess(await hasOtherSucceededContributions('contributor-1', 'contribution-1'))).toBe(true);
+		expect(mockCount).toHaveBeenLastCalledWith({
+			where: { contributorId: 'contributor-1', status: 'succeeded', id: { not: 'contribution-1' } },
+		});
+	});
+
+	it('is false when the given contribution is the only one', async () => {
+		mockCount.mockResolvedValueOnce(0);
+
+		expect(expectSuccess(await hasOtherSucceededContributions('contributor-1', 'contribution-1'))).toBe(false);
+	});
+});
+
+describe('hasContributionsByEmail', () => {
+	it('counts contributions in the given statuses for the address, whatever its case', async () => {
+		mockCount.mockResolvedValueOnce(1);
+
+		expect(expectSuccess(await hasContributionsByEmail('Ada@Example.com', ['pending', 'succeeded']))).toBe(true);
+		expect(mockCount).toHaveBeenLastCalledWith({
+			where: {
+				status: { in: ['pending', 'succeeded'] },
+				contributor: { contact: { email: { equals: 'Ada@Example.com', mode: 'insensitive' } } },
+			},
+		});
+	});
+
+	it('is false for an address without contributions', async () => {
+		mockCount.mockResolvedValueOnce(0);
+
+		expect(expectSuccess(await hasContributionsByEmail('ada@example.com', ['succeeded']))).toBe(false);
+	});
+});
+
+describe('hasContributionsByContactId', () => {
+	it('counts contributions in the given statuses for the contributor of the contact', async () => {
+		mockCount.mockResolvedValueOnce(1);
+
+		expect(expectSuccess(await hasContributionsByContactId('contact-1', ['succeeded']))).toBe(true);
+		expect(mockCount).toHaveBeenLastCalledWith({
+			where: { status: { in: ['succeeded'] }, contributor: { contactId: 'contact-1' } },
+		});
 	});
 });
 

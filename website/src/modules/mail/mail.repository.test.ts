@@ -1,22 +1,225 @@
 const mockFindMany = jest.fn();
 const mockCount = jest.fn();
+const mockCreateMany = jest.fn();
+const mockUpdateMany = jest.fn();
+const mockUpdateManyAndReturn = jest.fn();
+const mockContactFindFirst = jest.fn();
 
 jest.mock('@/lib/database/prisma', () => ({
 	prisma: {
+		contact: { findFirst: mockContactFindFirst },
 		sentEmail: {
 			findMany: mockFindMany,
 			count: mockCount,
+			createMany: mockCreateMany,
+			updateMany: mockUpdateMany,
+			updateManyAndReturn: mockUpdateManyAndReturn,
 		},
 	},
 }));
 
-import { findPaginatedSentEmails } from './mail.repository';
+import {
+	createScheduledSentEmails,
+	findContactIdByEmail,
+	findDueSentEmails,
+	findGivenUpSentEmails,
+	findPaginatedSentEmails,
+	updateClaimedSentEmailToFailed,
+	updateExhaustedStaleClaimsToFailed,
+	updateSentEmailForRetry,
+	updateSentEmailIfRetryable,
+	updateSentEmailsToSkipped,
+} from './mail.repository';
 
 describe('mail repository', () => {
+	const now = new Date('2026-12-10T12:00:00.000Z');
+
 	beforeEach(() => {
 		jest.clearAllMocks();
+		jest.useFakeTimers().setSystemTime(now);
 		mockFindMany.mockResolvedValue([]);
 		mockCount.mockResolvedValue(0);
+		mockCreateMany.mockResolvedValue({ count: 0 });
+		mockUpdateMany.mockResolvedValue({ count: 0 });
+	});
+
+	afterEach(() => {
+		jest.useRealTimers();
+	});
+
+	test('plans emails as scheduled rows without content and ignores ones that exist', async () => {
+		const scheduledFor = new Date('2026-12-14T09:00:00.000Z');
+		const row = {
+			toEmail: 'lea@example.com',
+			fromEmail: 'aurelie@socialincome.org',
+			language: 'fr',
+			contactId: null,
+			type: 'newsletter-welcome-2',
+			scheduledFor,
+			idempotencyKey: 'sequence:newsletter-welcome-2:lea@example.com',
+			data: { firstName: 'Lea' },
+		};
+
+		await createScheduledSentEmails([row]);
+
+		expect(mockCreateMany).toHaveBeenCalledWith({
+			data: [{ ...row, subject: '', body: '', status: 'scheduled', sentAt: scheduledFor }],
+			skipDuplicates: true,
+		});
+	});
+
+	test('finds the contact of an address whatever its case', async () => {
+		mockContactFindFirst.mockResolvedValue({ id: 'contact-1' });
+
+		await expect(findContactIdByEmail('Lea@Example.com')).resolves.toEqual({ id: 'contact-1' });
+		expect(mockContactFindFirst).toHaveBeenCalledWith({
+			where: { email: { equals: 'Lea@Example.com', mode: 'insensitive' } },
+			select: { id: true },
+		});
+	});
+
+	test('ends scheduled claims that expired after the last attempt as failed', async () => {
+		const staleQueuedBefore = new Date('2026-12-10T11:45:00.000Z');
+		mockUpdateManyAndReturn.mockResolvedValue([{ id: 'email-9' }]);
+
+		await expect(updateExhaustedStaleClaimsToFailed(staleQueuedBefore, 5)).resolves.toEqual([{ id: 'email-9' }]);
+		expect(mockUpdateManyAndReturn).toHaveBeenCalledWith({
+			where: {
+				scheduledFor: { not: null },
+				providerMessageId: null,
+				attempts: { gte: 5 },
+				status: 'queued',
+				updatedAt: { lt: staleQueuedBefore },
+			},
+			data: {
+				status: 'failed',
+				errorMessage: 'The last attempt stopped before its outcome was logged. Delivery unknown.',
+				statusUpdatedAt: now,
+			},
+			select: { id: true },
+		});
+	});
+
+	test('finds which of the given rows have failed for good', async () => {
+		await findGivenUpSentEmails(['email-1', 'email-2'], 5);
+
+		expect(mockFindMany).toHaveBeenCalledWith({
+			where: { id: { in: ['email-1', 'email-2'] }, status: 'failed', attempts: { gte: 5 } },
+			select: { id: true },
+		});
+	});
+
+	test('finds due rows that are scheduled, failed or stuck in queued, oldest first', async () => {
+		const staleQueuedBefore = new Date('2026-12-10T11:45:00.000Z');
+
+		await findDueSentEmails(now, staleQueuedBefore, 5, 50);
+
+		expect(mockFindMany).toHaveBeenCalledWith(
+			expect.objectContaining({
+				where: {
+					scheduledFor: { lte: now },
+					providerMessageId: null,
+					attempts: { lt: 5 },
+					OR: [{ status: { in: ['scheduled', 'failed'] } }, { status: 'queued', updatedAt: { lt: staleQueuedBefore } }],
+				},
+				orderBy: [{ scheduledFor: 'asc' }, { id: 'asc' }],
+				take: 50,
+			}),
+		);
+	});
+
+	const unclaimed = (staleQueuedBefore: Date) => [
+		{ status: 'scheduled' },
+		{ status: 'failed' },
+		{ status: 'queued', updatedAt: { lt: staleQueuedBefore } },
+		{ status: 'queued', updatedAt: null, createdAt: { lt: staleQueuedBefore } },
+	];
+
+	test('claims a due, unclaimed row with the attempt count it read and counts the attempt', async () => {
+		const staleQueuedBefore = new Date('2026-12-10T11:45:00.000Z');
+		const content = {
+			toEmail: 'lea@example.com',
+			fromEmail: 'aurelie@socialincome.org',
+			subject: 'Subject',
+			body: 'Body',
+			bodyHtml: null,
+			language: 'en',
+		};
+
+		await updateSentEmailIfRetryable({ id: 'email-1', attempts: 2 }, { staleQueuedBefore, now }, content);
+
+		expect(mockUpdateMany).toHaveBeenCalledWith({
+			where: {
+				id: 'email-1',
+				attempts: 2,
+				providerMessageId: null,
+				OR: unclaimed(staleQueuedBefore),
+				AND: [{ OR: [{ scheduledFor: null }, { scheduledFor: { lte: now } }] }],
+			},
+			data: { ...content, status: 'queued', attempts: 3, errorMessage: null, statusUpdatedAt: now },
+		});
+	});
+
+	test('releases a claim only for the run that holds it', async () => {
+		const scheduledFor = new Date('2026-12-10T12:30:00.000Z');
+
+		await updateClaimedSentEmailToFailed(
+			{ id: 'email-1', attempts: 3 },
+			{ errorMessage: 'Could not send email', statusUpdatedAt: now, scheduledFor },
+		);
+
+		expect(mockUpdateMany).toHaveBeenCalledWith({
+			where: { id: 'email-1', attempts: 3, status: 'queued', providerMessageId: null },
+			data: { errorMessage: 'Could not send email', statusUpdatedAt: now, scheduledFor, status: 'failed' },
+		});
+	});
+
+	test('counts a failure before the claim, unless another run claimed the row since', async () => {
+		const staleQueuedBefore = new Date('2026-12-10T11:45:00.000Z');
+		const scheduledFor = new Date('2026-12-10T12:30:00.000Z');
+
+		await updateSentEmailForRetry({ id: 'email-1', attempts: 2 }, staleQueuedBefore, {
+			scheduledFor,
+			errorMessage: 'Could not count contributions',
+		});
+
+		expect(mockUpdateMany).toHaveBeenCalledWith({
+			where: { id: 'email-1', attempts: 2, providerMessageId: null, OR: unclaimed(staleQueuedBefore) },
+			data: {
+				scheduledFor,
+				errorMessage: 'Could not count contributions',
+				status: 'failed',
+				attempts: 3,
+				statusUpdatedAt: now,
+			},
+		});
+	});
+
+	test('skips the unclaimed row and the unsent rest of the series for that address', async () => {
+		const staleQueuedBefore = new Date('2026-12-10T11:45:00.000Z');
+
+		await updateSentEmailsToSkipped(
+			{ id: 'email-1', toEmail: 'lea@example.com', attempts: 1 },
+			['newsletter-welcome-1', 'newsletter-welcome-2'],
+			'Has donated since the signup',
+			staleQueuedBefore,
+		);
+
+		expect(mockUpdateMany).toHaveBeenCalledWith({
+			where: {
+				providerMessageId: null,
+				OR: [
+					{ id: 'email-1', attempts: 1, OR: unclaimed(staleQueuedBefore) },
+					{
+						toEmail: 'lea@example.com',
+						type: { in: ['newsletter-welcome-1', 'newsletter-welcome-2'] },
+						status: { in: ['scheduled', 'failed'] },
+						scheduledFor: { not: null },
+					},
+				],
+			},
+			data: { status: 'skipped', errorMessage: 'Has donated since the signup', statusUpdatedAt: now },
+		});
 	});
 
 	test('applies pagination and the stable default sort', async () => {

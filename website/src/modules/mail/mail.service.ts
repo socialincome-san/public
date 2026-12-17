@@ -4,6 +4,7 @@ import {
 	type SendgridEventWebhookInput,
 } from '@/integrations/sendgrid/sendgrid-events.integration';
 import { sendSendgridEmail } from '@/integrations/sendgrid/sendgrid-mail.integration';
+import { isSendgridGroupSuppressed } from '@/integrations/sendgrid/sendgrid-subscription.integration';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { sendSlackAlert } from '@/lib/utils/slack-alert';
 import { parseCommaSeparatedList } from '@/lib/utils/string-utils';
@@ -15,7 +16,10 @@ import {
 	emailLanguages,
 	notificationTypes,
 	sentEmailStatusRank,
+	STALE_QUEUED_MS,
 	type EmailLanguage,
+	type NotificationContent,
+	type NotificationType,
 	type RenderedEmail,
 	type SendNotificationInput,
 	type SendNotificationResult,
@@ -38,7 +42,7 @@ type Sender = {
 
 export const sendNotification = async (input: SendNotificationInput): Promise<Result<SendNotificationResult>> => {
 	try {
-		const senderResult = resolveSender(input);
+		const senderResult = resolveSender(input.type);
 		if (!senderResult.success) {
 			return resultFail(senderResult.error);
 		}
@@ -80,6 +84,49 @@ export const sendNotification = async (input: SendNotificationInput): Promise<Re
 		});
 	} catch (error) {
 		console.error('Could not send notification', { type: input.type, error });
+
+		return resultFail('Could not send notification');
+	}
+};
+
+// Sends an email the log already holds as a scheduled row. That can be weeks after it was planned,
+// so SendGrid is asked first whether the person has unsubscribed since.
+export const sendScheduledNotification = async (
+	scheduled: ScheduledDelivery,
+	content: NotificationContent,
+	to: { email: string; language: string | null },
+): Promise<Result<'sent' | 'claimed' | 'unsubscribed'>> => {
+	const sentEmailId = scheduled.id;
+	try {
+		const senderResult = resolveSender(content.type);
+		if (!senderResult.success) {
+			return resultFail(senderResult.error);
+		}
+
+		const sender = senderResult.data;
+		const receiver: Receiver = { email: to.email, language: toEmailLanguage(to.language) };
+		if (sender.unsubscribeGroupId) {
+			const suppressedResult = await isSendgridGroupSuppressed(receiver.email, sender.unsubscribeGroupId);
+			// When the check fails the email is sent anyway: SendGrid drops it for an unsubscribed address.
+			if (suppressedResult.success && suppressedResult.data) {
+				return resultOk('unsubscribed');
+			}
+		}
+
+		const renderResult = await renderNotification(content, receiver.language, 'send');
+		if (!renderResult.success) {
+			return resultFail(renderResult.error);
+		}
+
+		const outcome = await deliver({ type: content.type, scheduled }, renderResult.data, sender, receiver);
+		if (outcome === 'failed') {
+			return resultFail('Could not send email');
+		}
+
+		// A scheduled row is only skipped when another run claimed it first.
+		return resultOk(outcome === 'skipped' ? 'claimed' : outcome);
+	} catch (error) {
+		console.error('Could not send scheduled notification', { type: content.type, sentEmailId, error });
 
 		return resultFail('Could not send notification');
 	}
@@ -172,8 +219,8 @@ export const getPaginatedSentEmailTableView = async (
 	}
 };
 
-const resolveSender = (input: SendNotificationInput): Result<Sender> => {
-	const definition = notificationTypes[input.type];
+const resolveSender = (type: NotificationType): Result<Sender> => {
+	const definition = notificationTypes[type];
 	const defaultFrom = process.env.SENDGRID_FROM_EMAIL?.trim();
 	if (!process.env.SENDGRID_API_KEY?.trim() || !defaultFrom) {
 		return resultFail('Missing required SendGrid environment variables');
@@ -185,7 +232,7 @@ const resolveSender = (input: SendNotificationInput): Result<Sender> => {
 	// Without the group, SendGrid leaves the unsubscribe links empty and ignores who unsubscribed.
 	const unsubscribeGroupId = Number(process.env[definition.unsubscribeGroupEnv]);
 	if (!Number.isInteger(unsubscribeGroupId) || unsubscribeGroupId <= 0) {
-		sendSlackAlert(`Did not send ${input.type}: ${definition.unsubscribeGroupEnv} is not a SendGrid unsubscribe group id`);
+		sendSlackAlert(`Did not send ${type}: ${definition.unsubscribeGroupEnv} is not a SendGrid unsubscribe group id`);
 
 		return resultFail('Unsubscribe group not set');
 	}
@@ -224,16 +271,22 @@ const resolveReceivers = async (input: SendNotificationInput): Promise<Result<Re
 const toEmailLanguage = (language: string | null): EmailLanguage =>
 	emailLanguages.find((candidate) => candidate === language) ?? 'en';
 
+// A scheduled email names its log row, as read by the dispatch, and when to try again after a failure.
+type ScheduledDelivery = { id: string; attempts: number; retryAt: Date };
+
 const deliver = async (
-	input: SendNotificationInput,
+	input: { type: NotificationType; idempotencyKey?: string; campaignId?: string; scheduled?: ScheduledDelivery },
 	email: RenderedEmail,
 	sender: Sender,
 	receiver: Receiver,
 ): Promise<'sent' | 'skipped' | 'failed'> => {
 	const toEmail = receiver.email;
 	const idempotencyKey = input.idempotencyKey ? `${input.idempotencyKey}:${toEmail}` : null;
-	const existing = idempotencyKey ? await mailRepository.findSentEmailByIdempotencyKey(idempotencyKey) : null;
+	const existing =
+		!input.scheduled && idempotencyKey ? await mailRepository.findSentEmailByIdempotencyKey(idempotencyKey) : null;
+	// The address is written again on a claim: a scheduled email goes to the contact's current one.
 	const logContent = {
+		toEmail,
 		fromEmail: sender.email,
 		subject: email.subject,
 		body: email.text,
@@ -241,21 +294,26 @@ const deliver = async (
 		language: receiver.language,
 	};
 
-	let sentEmailId = existing?.id;
-	if (sentEmailId) {
+	const row = input.scheduled ?? existing;
+	let sentEmailId: string;
+	// The attempt count this run holds; it fences the failure write below.
+	let claimedAttempts = 0;
+	if (row) {
+		const now = new Date();
 		const claim = await mailRepository.updateSentEmailIfRetryable(
-			sentEmailId,
-			new Date(Date.now() - staleQueuedMs),
+			row,
+			{ staleQueuedBefore: new Date(now.getTime() - STALE_QUEUED_MS), now },
 			logContent,
 		);
 		if (claim.count === 0) {
 			return 'skipped';
 		}
+		sentEmailId = row.id;
+		claimedAttempts = row.attempts + 1;
 	} else {
 		const contactId = receiver.contactId ?? (await mailRepository.findContactIdByEmail(toEmail))?.id ?? null;
 		const created = await mailRepository.createSentEmail({
 			...logContent,
-			toEmail,
 			contactId,
 			type: input.type,
 			status: 'queued',
@@ -282,11 +340,10 @@ const deliver = async (
 	});
 	const now = new Date();
 	if (!sendResult.success) {
-		await mailRepository.updateSentEmail(sentEmailId, {
-			status: 'failed',
-			errorMessage: sendResult.error,
-			statusUpdatedAt: now,
-		});
+		await mailRepository.updateClaimedSentEmailToFailed(
+			{ id: sentEmailId, attempts: claimedAttempts },
+			{ errorMessage: sendResult.error, statusUpdatedAt: now, scheduledFor: input.scheduled?.retryAt },
+		);
 
 		return 'failed';
 	}
@@ -307,10 +364,6 @@ const deliver = async (
 
 	return 'sent';
 };
-
-// A row stays queued when the process died between logging and sending;
-// after a while it no longer blocks a retry.
-const staleQueuedMs = 15 * 60 * 1000;
 
 const diagnosticStatuses: SentEmailStatus[] = ['deferred', 'bounced', 'dropped'];
 

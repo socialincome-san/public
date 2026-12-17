@@ -6,6 +6,7 @@ import { isAdmin } from '@/modules/users/user.service';
 import { renderNotification } from './mail-templates.service';
 import * as mailRepository from './mail.repository';
 import {
+	emailSequences,
 	notificationTypes,
 	otherEmails,
 	type EmailAutomationView,
@@ -102,6 +103,9 @@ const buildCatalog = async (): Promise<EmailCatalogEntry[]> => {
 
 	const live = Object.entries(notificationTypes).map(([key, definition]) => {
 		const total = totals.find((row) => row.type === key);
+		// Until the go-live the welcome series are built, but nobody is enrolled (see enrollInSequence).
+		const status: EmailCatalogEntry['status'] =
+			sequenceTypes.has(key) && process.env.WELCOME_SEQUENCES_ENABLED !== 'true' ? 'planned' : 'live';
 
 		return {
 			key,
@@ -111,7 +115,7 @@ const buildCatalog = async (): Promise<EmailCatalogEntry[]> => {
 			audience: definition.audience,
 			category: definition.category,
 			languages: [...definition.languages],
-			status: 'status' in definition ? definition.status : ('live' as const),
+			status,
 			source: 'Code',
 			sentCount: total?._count._all ?? 0,
 			problemCount30Days: problems.find((row) => row.type === key)?._count._all ?? 0,
@@ -129,6 +133,8 @@ const buildCatalog = async (): Promise<EmailCatalogEntry[]> => {
 };
 
 const isNotificationType = (key: string): key is NotificationType => Object.hasOwn(notificationTypes, key);
+
+const sequenceTypes = new Set<string>(Object.values(emailSequences).flatMap((steps) => steps.map(({ type }) => type)));
 
 const toPreview = (email: RenderedEmail, language: EmailLanguage, from: string, receivers: string[]): EmailPreview => ({
 	from,
