@@ -295,7 +295,10 @@ release does not start the series. It is set for Vercel previews
 (staging included) and stays unset on production until the go-live.
 Switching off only the cron would be worse: people would still be
 enrolled, and their whole series would go out at once when it is back.
-Until then the portal catalog lists both series as planned.
+Until then the portal catalog lists both series as planned. Admin ›
+Emails › Series shows each series with its start, steps, conditions,
+whether enrollment is on and the rows per status. Its wording lives in
+`emailSequenceDescriptions` in `mail.types.ts`.
 
 Vercel runs crons on production deployments only. On staging nobody
 sends the planned rows by itself: call the dispatch with the scheduler

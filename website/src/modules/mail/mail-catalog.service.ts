@@ -6,14 +6,19 @@ import { isAdmin } from '@/modules/users/user.service';
 import { renderNotification } from './mail-templates.service';
 import * as mailRepository from './mail.repository';
 import {
+	emailSequenceDescriptions,
 	emailSequences,
 	notificationTypes,
 	otherEmails,
+	sequenceConditionDescriptions,
 	type EmailAutomationView,
 	type EmailCatalogDetail,
 	type EmailCatalogEntry,
 	type EmailLanguage,
 	type EmailPreview,
+	type EmailSequence,
+	type EmailSequenceOverviewStep,
+	type EmailSequencesOverview,
 	type NotificationContent,
 	type NotificationType,
 	type RenderedEmail,
@@ -79,6 +84,64 @@ export const getEmailCatalogDetail = async (
 	}
 };
 
+export const getEmailSequencesOverview = async (userId: string): Promise<Result<EmailSequencesOverview>> => {
+	try {
+		const isAdminResult = await isAdmin(userId);
+		if (!isAdminResult.success) {
+			return resultFail(isAdminResult.error);
+		}
+
+		const counts = await mailRepository.groupSentEmailCountsByTypeAndStatus([...sequenceTypes]);
+		const countsFor = (type: string) => {
+			const stepCounts = { scheduled: 0, sent: 0, skipped: 0, failed: 0 };
+			for (const row of counts) {
+				if (row.type === type) {
+					stepCounts[sequenceCountStatus[row.status]] += row._count._all;
+				}
+			}
+
+			return stepCounts;
+		};
+
+		const sequences = Object.keys(emailSequences)
+			.filter(isEmailSequence)
+			.map((key) => {
+				const steps = emailSequences[key];
+				const { sender } = notificationTypes[steps[0].type];
+
+				return {
+					key,
+					...emailSequenceDescriptions[key],
+					sender: `${sender.name} <${sender.email}>`,
+					steps: steps.map((step) => {
+						const definition = notificationTypes[step.type];
+						const condition = sequenceConditionDescriptions[step.condition];
+
+						return {
+							type: step.type,
+							name: definition.name,
+							delay: formatSequenceDelay(step.delayMinutes),
+							condition: condition.label,
+							stopsWhen: [
+								condition.stopsWhen,
+								...('unsubscribeGroupEnv' in definition
+									? [`Unsubscribes from the SendGrid group in ${definition.unsubscribeGroupEnv}`]
+									: []),
+							],
+							counts: countsFor(step.type),
+						};
+					}),
+				};
+			});
+
+		return resultOk({ enrollmentEnabled: process.env.WELCOME_SEQUENCES_ENABLED === 'true', sequences });
+	} catch (error) {
+		console.error('Could not build email sequences overview', { userId, error });
+
+		return resultFail('Could not load email series');
+	}
+};
+
 // Session-free, so it can be cached: automation names and subjects are what newsletter contacts receive anyway.
 export const getEmailAutomations = async (key: string): Promise<Result<EmailAutomationView[]>> => {
 	const automationNames = otherEmails.find((email) => email.key === key)?.sendgridAutomations ?? [];
@@ -135,6 +198,39 @@ const buildCatalog = async (): Promise<EmailCatalogEntry[]> => {
 const isNotificationType = (key: string): key is NotificationType => Object.hasOwn(notificationTypes, key);
 
 const sequenceTypes = new Set<string>(Object.values(emailSequences).flatMap((steps) => steps.map(({ type }) => type)));
+
+const isEmailSequence = (key: string): key is EmailSequence => Object.hasOwn(emailSequences, key);
+
+// Every status after the hand-over to SendGrid counts as sent, bounces included: those show up in the catalog's problems.
+const sequenceCountStatus = {
+	scheduled: 'scheduled',
+	queued: 'scheduled',
+	failed: 'failed',
+	skipped: 'skipped',
+	sent: 'sent',
+	deferred: 'sent',
+	delivered: 'sent',
+	opened: 'sent',
+	bounced: 'sent',
+	dropped: 'sent',
+	spam_reported: 'sent',
+} as const satisfies Record<SentEmailStatus, keyof EmailSequenceOverviewStep['counts']>;
+
+const minutesPerDay = 24 * 60;
+
+const formatSequenceDelay = (minutes: number) => {
+	if (minutes === 0) {
+		return 'Immediately';
+	}
+	if (minutes % minutesPerDay === 0) {
+		return `Day ${minutes / minutesPerDay}`;
+	}
+	if (minutes % 60 === 0) {
+		return minutes === 60 ? '1 hour' : `${minutes / 60} hours`;
+	}
+
+	return `${minutes} minutes`;
+};
 
 const toPreview = (email: RenderedEmail, language: EmailLanguage, from: string, receivers: string[]): EmailPreview => ({
 	from,
