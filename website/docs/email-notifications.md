@@ -279,6 +279,12 @@ Who gets which series:
   donation skips what is left of it and starts the donor series.
 - A donor's first successful contribution starts the donor series. The
   30 minutes let the onboarding step store the language and first name.
+  Every older succeeded contribution of the contributor counts as given
+  before, whatever its date, and so does a newer one created more than
+  14 days ago. A newer one from the last 14 days does not: two webhooks
+  can store two donations before either checks, and each would see the
+  other. Then the older one starts the series. If the newer one started
+  it already, the idempotency key keeps it from starting twice.
 - Someone who chooses a bank transfer gets nothing until the payment
   arrives: the pending contribution blocks the newsletter series, and
   the import of the payment starts the donor series. Never paid, no
@@ -308,7 +314,8 @@ scheduler auth) takes up to 50 due rows and for each:
 1. re-checks the condition, by the linked contact if there is one, so a
    changed email address still matches, otherwise by address. If it no
    longer holds, the row and the rest of the series become `skipped`
-   with the reason;
+   with the reason. The rest of the series is matched the same way: by
+   the linked contact, otherwise by address;
 2. asks SendGrid whether the address is unsubscribed from the group of
    the type (`GET /v3/asm/suppressions/{email}`). If so, the row and the
    rest of the series become `skipped`. The email is sent anyway when
@@ -320,16 +327,21 @@ scheduler auth) takes up to 50 due rows and for each:
 4. on a failure, including a failed condition check, sets `failed`,
    counts the attempt and moves `scheduledFor` by 15 minutes times 2 to
    the power of the attempts. After 5 attempts the row stays `failed`.
-   One Slack alert per run lists the rows that gave up.
+   One Slack alert per run lists the rows that gave up. If the run fails
+   before it could confirm in the log that a row whose last attempt
+   failed is still `failed`, the alert lists that row apart as
+   unconfirmed.
 
 The cron only picks up rows with `scheduledFor`, so it does not resend
 failed emails of other types. A row that stayed `queued` for more than
-15 minutes (the function died mid-send) is picked up again, unless that
-was its fifth attempt: then it ends as `failed` with its delivery
-unknown and shows up in the Slack alert, without a sixth send. So that a
-run is not killed after SendGrid accepted an email but before it was
-logged, which would send it twice, a run stops taking rows after 4
-minutes and leaves the rest to the next one (the route allows 5).
+15 minutes is never sent again, whatever its attempt. The function died
+mid-send, or SendGrid accepted the email but storing its message ID
+failed, so a resend could deliver it twice. The row ends as `failed`
+with its delivery unknown and without `scheduledFor`, and shows up in
+the Slack alert. A later SendGrid event for it still moves it on, e.g.
+to `delivered`. So that a run is rarely killed mid-send, it stops taking
+rows after 4 minutes and leaves the rest to the next one (the route
+allows 5).
 
 `attempts` also fences parallel runs. Claiming a row for a send counts
 the attempt and only succeeds with the count the run read, so one run

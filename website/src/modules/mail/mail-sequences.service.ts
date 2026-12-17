@@ -81,13 +81,20 @@ export const enrollInSequence = async (
 };
 
 // The donor series welcomes someone after their first successful donation, so nobody who has given
-// before gets it for a later one. Any other successful donation counts, whatever its date: a bank
-// transfer announced before a card donation is only booked when its payment arrives.
+// before gets it for a later one. Every older successful donation counts, and so does a newer one created
+// before the window: a bank transfer announced before a card donation is only booked when its payment
+// arrives. A newer one inside the window does not: two webhooks can store two donations before either
+// checks, and each would see the other. Then the older one enrolls, and the contact-keyed idempotency key
+// stops a second enrollment.
 export const enrollFirstTimeDonor = async (
 	contributor: { id: string; contactId: string },
 	contribution: { id: string },
 ): Promise<Result<{ scheduled: number }>> => {
-	const otherResult = await hasOtherSucceededContributions(contributor.id, contribution.id);
+	const otherResult = await hasOtherSucceededContributions(
+		contributor.id,
+		contribution.id,
+		new Date(Date.now() - parallelSuccessWindowMs),
+	);
 	if (!otherResult.success) {
 		return resultFail(otherResult.error);
 	}
@@ -103,16 +110,15 @@ export const enrollFirstTimeDonor = async (
 export const dispatchScheduledNotifications = async (): Promise<Result<Record<DispatchOutcome, number>>> => {
 	// Kept outside the try: once failed, these rows are never picked up again, so a later error must not lose them.
 	let expired: { id: string }[] = [];
+	const lastAttemptFailedIds: string[] = [];
 	try {
 		const now = new Date();
-		const staleQueuedBefore = new Date(now.getTime() - STALE_QUEUED_MS);
-		// A run that died after claiming the last attempt left its row queued, and the due query no longer
-		// takes it. It ends as failed, never with a sixth send.
-		expired = await mailRepository.updateExhaustedStaleClaimsToFailed(staleQueuedBefore, maxAttempts);
-		const dueSentEmails = await mailRepository.findDueSentEmails(now, staleQueuedBefore, maxAttempts, batchSize);
+		// A run that died after claiming a row left it queued, maybe after SendGrid accepted the email. It ends as
+		// failed and is never sent again, so nobody gets it twice.
+		expired = await mailRepository.updateStaleClaimsToFailed(new Date(now.getTime() - STALE_QUEUED_MS));
+		const dueSentEmails = await mailRepository.findDueSentEmails(now, maxAttempts, batchSize);
 
 		const counts = { sent: 0, skipped: 0, failed: 0, claimed: 0 };
-		const lastAttemptFailedIds: string[] = [];
 		for (const sentEmail of dueSentEmails) {
 			if (Date.now() - now.getTime() > timeBudgetMs) {
 				break;
@@ -126,33 +132,49 @@ export const dispatchScheduledNotifications = async (): Promise<Result<Record<Di
 		// Only rows the log holds as failed for good: another run may have sent one in the meantime.
 		const gaveUp =
 			lastAttemptFailedIds.length > 0 ? await mailRepository.findGivenUpSentEmails(lastAttemptFailedIds, maxAttempts) : [];
-		const gaveUpIds = [...expired, ...gaveUp].map(({ id }) => id);
 		// One alert per run: when SendGrid is down, a whole batch gives up at once.
-		alertGaveUp(gaveUpIds);
+		alertGaveUp({
+			failedIds: gaveUp.map(({ id }) => id),
+			deliveryUnknownIds: expired.map(({ id }) => id),
+			unconfirmedIds: [],
+		});
 
 		return resultOk(counts);
 	} catch (error) {
 		console.error('Could not dispatch scheduled notifications', { error });
-		alertGaveUp(expired.map(({ id }) => id));
+		alertGaveUp({ failedIds: [], deliveryUnknownIds: expired.map(({ id }) => id), unconfirmedIds: lastAttemptFailedIds });
 
 		return resultFail('Could not dispatch scheduled notifications');
 	}
 };
 
-const alertGaveUp = (sentEmailIds: string[]) => {
-	if (sentEmailIds.length > 0) {
-		sendSlackAlert(`Gave up sending ${sentEmailIds.length} scheduled emails after ${maxAttempts} attempts`, {
-			sentEmailIds,
-		});
+// Unconfirmed: the last attempt failed in this run, but the error came before the log confirmed that no
+// other run has sent the email since.
+const alertGaveUp = (ids: { failedIds: string[]; deliveryUnknownIds: string[]; unconfirmedIds: string[] }) => {
+	const parts: string[] = [];
+	if (ids.failedIds.length > 0) {
+		parts.push(`${ids.failedIds.length} after ${maxAttempts} failed attempts`);
+	}
+	if (ids.deliveryUnknownIds.length > 0) {
+		parts.push(`${ids.deliveryUnknownIds.length} with unknown delivery`);
+	}
+	if (ids.unconfirmedIds.length > 0) {
+		parts.push(`maybe ${ids.unconfirmedIds.length} after ${maxAttempts} failed attempts`);
+	}
+	if (parts.length > 0) {
+		sendSlackAlert(`Gave up sending scheduled emails: ${parts.join(', ')}`, ids);
 	}
 };
 
 const maxAttempts = 5;
 const batchSize = 50;
-// Stops a minute before the route's maxDuration. A run killed after SendGrid accepted an email but before
-// it was logged leaves the row queued, and the next run would send it again.
+// Stops a minute before the route's maxDuration. A run killed mid-send leaves the row queued with its
+// delivery unknown, and such a row is never sent again.
 const timeBudgetMs = 4 * 60 * 1000;
 const retryBaseMs = 15 * 60 * 1000;
+// Two donations can succeed together although created this far apart: Stripe confirms a bank debit up to
+// 14 days after the charge was created.
+const parallelSuccessWindowMs = 14 * 24 * 60 * 60 * 1000;
 
 // The linked contact still matches after the person changes their email address. Only an address
 // without a contact is matched by email.
