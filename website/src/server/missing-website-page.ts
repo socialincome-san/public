@@ -24,6 +24,8 @@ const STATIC_PATH_TAILS = new Set([
 	'login',
 	'open-research/country-eligibility',
 	'programs',
+	// Temporary WorldMap preview; leaves together with its route before merging
+	'world-map-test',
 ]);
 const PAYBACK_PATH_SEGMENT = 'payback';
 const STATIC_FIRST_SEGMENTS = new Set(['auth', 'dashboard', PAYBACK_PATH_SEGMENT, SDG_PATH_SEGMENT, 'survey']);

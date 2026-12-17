@@ -1,0 +1,137 @@
+import { expect, test } from '@playwright/test';
+import {
+	expectNoA11yViolations,
+	expectStoryScreenshot,
+	openStory,
+	storyTestsFor,
+} from '../../../../../test/helpers/playwright';
+
+test.describe('Data Display/WorldMap', () => {
+	storyTestsFor('/world-map.stories.tsx');
+
+	test('hovering a pill opens its card', async ({ page }) => {
+		await openStory(page, 'data-display-worldmap--universities');
+		const pill = page.getByRole('link', { name: 'Harvard University, Cambridge, United States' });
+		await pill.hover();
+		const popup = page.locator('[data-popup][data-open="true"]');
+		await expect(popup).toBeVisible();
+		await expect(popup).toContainText('Harvard University');
+		await expectNoA11yViolations(page);
+		await expectStoryScreenshot(page, 'data-display-worldmap--universities-popup.png');
+	});
+
+	test('a cluster opens a list of its entries', async ({ page }) => {
+		await openStory(page, 'data-display-worldmap--volunteers-by-country');
+		const cluster = page.getByRole('button', { name: '2 people' });
+		await cluster.click();
+		const popup = page.locator('[data-popup][data-open="true"]');
+		await expect(popup).toBeVisible();
+		await expect(popup.getByRole('link')).toHaveCount(2);
+		await expectNoA11yViolations(page);
+		await expectStoryScreenshot(page, 'data-display-worldmap--volunteers-by-country-cluster.png');
+	});
+
+	test('escape closes the popup a keyboard opened', async ({ page }) => {
+		await openStory(page, 'data-display-worldmap--volunteers-by-country');
+		const cluster = page.getByRole('button', { name: '2 people' });
+		await cluster.focus();
+		await expect(page.locator('[data-popup][data-open="true"]')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.locator('[data-popup][data-open="true"]')).toHaveCount(0);
+		// Enter moves the focus into the list; Escape must hand it back without reopening the popup
+		await page.keyboard.press('Enter');
+		await expect(page.locator('[data-popup][data-open="true"]').getByRole('link').first()).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(cluster).toBeFocused();
+		await expect(page.locator('[data-popup][data-open="true"]')).toHaveCount(0);
+	});
+
+	test('a cluster opened with the keyboard keeps its popup while the focus is inside', async ({ page }) => {
+		await openStory(page, 'data-display-worldmap--volunteers-by-country');
+		const cluster = page.getByRole('button', { name: '2 people' });
+		await cluster.focus();
+		await page.keyboard.press('Enter');
+		const popup = page.locator('[data-popup][data-open="true"]');
+		await expect(popup.getByRole('link').first()).toBeFocused();
+		// The popup must survive the delayed hide that the button's blur used to schedule
+		await page.waitForTimeout(400);
+		await expect(popup).toBeVisible();
+		// Tabbing past the last entry closes it
+		await page.keyboard.press('Tab');
+		await page.keyboard.press('Tab');
+		await expect(page.locator('[data-popup][data-open="true"]')).toHaveCount(0);
+	});
+
+	test.describe('on a touch screen', () => {
+		test.use({ hasTouch: true });
+
+		test('a second tap on an open cluster closes it', async ({ page }) => {
+			await openStory(page, 'data-display-worldmap--crowded');
+			// Spain's pill sits displaced from its marker, so the open popup leaves it tappable
+			const cluster = page.locator('button[data-group="country-es"]');
+			await cluster.tap();
+			await expect(page.locator('[data-popup][data-open="true"]')).toBeVisible();
+			await cluster.tap();
+			await expect(page.locator('[data-popup][data-open="true"]')).toHaveCount(0);
+		});
+	});
+
+	test('the zoom controls crop the view', async ({ page }) => {
+		await openStory(page, 'data-display-worldmap--with-navigation');
+		await page.getByRole('button', { name: 'Zoom in' }).click();
+		await expect(page.getByRole('button', { name: 'Reset the view' })).toBeVisible();
+		await expectStoryScreenshot(page, 'data-display-worldmap--with-navigation-zoomed.png');
+		await page.getByRole('button', { name: 'Reset the view' }).click();
+		await expect(page.getByRole('button', { name: 'Reset the view' })).toHaveCount(0);
+	});
+
+	test('a double click zooms in on the clicked spot', async ({ page }) => {
+		await openStory(page, 'data-display-worldmap--with-navigation');
+		const map = page.getByRole('group', { name: 'World map of universities and volunteers' });
+		const box = await map.boundingBox();
+		if (!box) {
+			throw new Error('The map is not on the page');
+		}
+		// Open water in the south Atlantic, clear of every pill
+		await page.mouse.dblclick(box.x + box.width * 0.35, box.y + box.height * 0.8);
+		await expect(page.getByRole('button', { name: 'Reset the view' })).toBeVisible();
+		await page.getByRole('button', { name: 'Reset the view' }).click();
+		await expect(page.getByRole('button', { name: 'Reset the view' })).toHaveCount(0);
+	});
+
+	test('with country cards, hovering a country opens the card of everyone in it', async ({ page }) => {
+		await openStory(page, 'data-display-worldmap--country-cards');
+		// North-western Brazil: on the country, away from its marker at the visual centre
+		const brazil = page.locator('path[data-country="br"]');
+		const box = await brazil.boundingBox();
+		if (!box) {
+			throw new Error('Brazil is not on the map');
+		}
+		await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.35);
+		const popup = page.locator('[data-popup][data-open="true"]');
+		await expect(popup).toBeVisible();
+		await expect(popup).toContainText('João');
+	});
+
+	test('with country cards, a cluster names its country', async ({ page }) => {
+		await openStory(page, 'data-display-worldmap--country-cards');
+		await page.getByRole('button', { name: '2 people' }).click();
+		const popup = page.locator('[data-popup][data-open="true"]');
+		await expect(popup).toBeVisible();
+		await expect(popup).toContainText('Switzerland');
+		await expectNoA11yViolations(page);
+		await expectStoryScreenshot(page, 'data-display-worldmap--country-cards-cluster.png');
+	});
+
+	test('the visitor filter narrows the map to one kind of entry', async ({ page }) => {
+		await openStory(page, 'data-display-worldmap--visitor-filter');
+		await expect(page.getByRole('link', { name: 'Emma, United States' })).toBeVisible();
+		await page.getByRole('button', { name: 'Universities', exact: true }).click();
+		await expect(page.getByRole('link', { name: 'Emma, United States' })).toHaveCount(0);
+		await expect(page.getByRole('link', { name: 'Harvard University, Cambridge, United States' })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await expectStoryScreenshot(page, 'data-display-worldmap--visitor-filter-universities.png');
+		await page.getByRole('button', { name: 'All' }).click();
+		await expect(page.getByRole('link', { name: 'Emma, United States' })).toBeVisible();
+	});
+});
