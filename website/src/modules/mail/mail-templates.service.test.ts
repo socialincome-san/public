@@ -158,7 +158,16 @@ describe('renderNotification', () => {
 		expect(email?.html).toContain(messages.title);
 		expect(email?.html).toContain(emailMessages[language]['welcome-letter'].greeting.replace('{name}', 'Lea'));
 		expect(email?.html).toContain(`alt="${messages['video-alt']}"`);
+		expect(email?.html).toContain(emailMessages[language]['welcome-letter'].step.replace('{step}', '1'));
 		expect(email?.text).toContain(messages.quote);
+	});
+
+	test('keeps the welcome header readable when the Gmail app forces dark mode', async () => {
+		const result = await renderNotification({ type: 'donor-welcome-1', data: { firstName: 'Lea' } }, 'en', 'preview');
+
+		const html = result.success ? result.data.html : null;
+		expect(html).toContain('<div style="background-color:#fdf6e8"><div style="background-image:linear-gradient(');
+		expect(html).toContain('class="letter-logo-plate"');
 	});
 
 	test('greets newsletter subscribers without a first name', async () => {
