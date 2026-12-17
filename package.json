@@ -29,6 +29,7 @@
 		"@vercel/cli-config": {
 			"zod": "4.6.7"
 		},
+		"glob@10": "14.0.9",
 		"qs": "6.17.2",
 		"style-to-object": {
 			"inline-style-parser": "0.2.9"
