@@ -24,6 +24,14 @@
 		"protobufjs": "8.8.1",
 		"uuid": "14.0.3",
 		"tabbable": "6.5.3",
-		"nanoid": "6.0.2"
+		"nanoid": "6.0.2",
+		"@grpc/grpc-js": "1.14.7",
+		"@vercel/cli-config": {
+			"zod": "4.6.7"
+		},
+		"qs": "6.17.2",
+		"style-to-object": {
+			"inline-style-parser": "0.2.9"
+		}
 	}
 }
