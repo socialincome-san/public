@@ -233,19 +233,18 @@ const retryAt = (sentEmail: DueSentEmail) => new Date(Date.now() + retryBaseMs *
 
 // A failure before the claim counts as an attempt too, so a lasting error ends in the alert.
 // After a claim the send itself has written the failure, and this changes nothing.
-const scheduleRetry = async (sentEmail: DueSentEmail, staleQueuedBefore: Date, errorMessage: string) => {
-	await mailRepository.updateSentEmailForRetry(sentEmail, staleQueuedBefore, {
+const scheduleRetry = async (sentEmail: DueSentEmail, errorMessage: string) => {
+	await mailRepository.updateSentEmailForRetry(sentEmail, {
 		scheduledFor: retryAt(sentEmail),
 		errorMessage,
 	});
 };
 
 const dispatch = async (sentEmail: DueSentEmail): Promise<DispatchOutcome> => {
-	const staleQueuedBefore = new Date(Date.now() - STALE_QUEUED_MS);
 	try {
 		const sequenceStep = findSequenceStep(sentEmail.type);
 		if (!sequenceStep) {
-			await mailRepository.updateSentEmailsToSkipped(sentEmail, [], 'Not part of a sequence', staleQueuedBefore);
+			await mailRepository.updateSentEmailsToSkipped(sentEmail, [], 'Not part of a sequence');
 
 			return 'skipped';
 		}
@@ -253,12 +252,12 @@ const dispatch = async (sentEmail: DueSentEmail): Promise<DispatchOutcome> => {
 		const { step, types } = sequenceStep;
 		const conditionResult = await sequenceConditions[step.condition](sentEmail);
 		if (!conditionResult.success) {
-			await scheduleRetry(sentEmail, staleQueuedBefore, conditionResult.error);
+			await scheduleRetry(sentEmail, conditionResult.error);
 
 			return 'failed';
 		}
 		if (!conditionResult.data) {
-			await mailRepository.updateSentEmailsToSkipped(sentEmail, types, skipReasons[step.condition], staleQueuedBefore);
+			await mailRepository.updateSentEmailsToSkipped(sentEmail, types, skipReasons[step.condition]);
 
 			return 'skipped';
 		}
@@ -277,12 +276,12 @@ const dispatch = async (sentEmail: DueSentEmail): Promise<DispatchOutcome> => {
 			},
 		);
 		if (!sendResult.success) {
-			await scheduleRetry(sentEmail, staleQueuedBefore, sendResult.error);
+			await scheduleRetry(sentEmail, sendResult.error);
 
 			return 'failed';
 		}
 		if (sendResult.data === 'unsubscribed') {
-			await mailRepository.updateSentEmailsToSkipped(sentEmail, types, 'Unsubscribed from these emails', staleQueuedBefore);
+			await mailRepository.updateSentEmailsToSkipped(sentEmail, types, 'Unsubscribed from these emails');
 
 			return 'skipped';
 		}
@@ -291,7 +290,7 @@ const dispatch = async (sentEmail: DueSentEmail): Promise<DispatchOutcome> => {
 	} catch (error) {
 		console.error('Could not dispatch scheduled notification', { sentEmailId: sentEmail.id, error });
 		try {
-			await scheduleRetry(sentEmail, staleQueuedBefore, 'Could not dispatch scheduled notification');
+			await scheduleRetry(sentEmail, 'Could not dispatch scheduled notification');
 		} catch (retryError) {
 			console.error('Could not schedule a retry', { sentEmailId: sentEmail.id, error: retryError });
 		}

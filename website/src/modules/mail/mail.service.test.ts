@@ -9,6 +9,7 @@ const mockCreateSentEmail = jest.fn();
 const mockUpdateSentEmailIfRetryable = jest.fn();
 const mockUpdateSentEmail = jest.fn();
 const mockUpdateClaimedSentEmailToFailed = jest.fn();
+const mockUpdateStaleClaimToFailed = jest.fn();
 const mockUpdateSentEmailStatusIfIn = jest.fn();
 const mockRenderNotification = jest.fn();
 const mockSendSlackAlert = jest.fn();
@@ -47,6 +48,7 @@ jest.mock('./mail.repository', () => ({
 	updateSentEmailIfRetryable: mockUpdateSentEmailIfRetryable,
 	updateSentEmail: mockUpdateSentEmail,
 	updateClaimedSentEmailToFailed: mockUpdateClaimedSentEmailToFailed,
+	updateStaleClaimToFailed: mockUpdateStaleClaimToFailed,
 	updateSentEmailStatusIfIn: mockUpdateSentEmailStatusIfIn,
 }));
 
@@ -82,6 +84,7 @@ describe('mail service', () => {
 		mockFindSentEmailByIdempotencyKey.mockResolvedValue(null);
 		mockCreateSentEmail.mockResolvedValue({ kind: 'created', id: 'email-1' });
 		mockUpdateSentEmailIfRetryable.mockResolvedValue({ count: 0 });
+		mockUpdateStaleClaimToFailed.mockResolvedValue({ count: 0 });
 		mockUpdateSentEmail.mockResolvedValue({ id: 'email-1' });
 		mockUpdateSentEmailStatusIfIn.mockResolvedValue({ count: 1 });
 		mockRenderNotification.mockResolvedValue({ success: true, data: { subject: 'Subject', text: 'Body' } });
@@ -199,7 +202,7 @@ describe('mail service', () => {
 			expect(mockSendSendgridEmail).not.toHaveBeenCalled();
 		});
 
-		test('retries a failed or stuck email on the same log row once it claimed the row', async () => {
+		test('retries a failed email on the same log row once it claimed the row', async () => {
 			jest.useFakeTimers({ now: new Date('2026-12-01T12:00:00.000Z') });
 			mockFindSentEmailByIdempotencyKey.mockResolvedValue({ id: 'email-7', attempts: 1 });
 			mockUpdateSentEmailIfRetryable.mockResolvedValue({ count: 1 });
@@ -212,7 +215,7 @@ describe('mail service', () => {
 			expect(mockCreateSentEmail).not.toHaveBeenCalled();
 			expect(mockUpdateSentEmailIfRetryable).toHaveBeenCalledWith(
 				{ id: 'email-7', attempts: 1 },
-				{ staleQueuedBefore: new Date('2026-12-01T11:45:00.000Z'), now: new Date('2026-12-01T12:00:00.000Z') },
+				new Date('2026-12-01T12:00:00.000Z'),
 				{
 					toEmail: 'one@example.com',
 					fromEmail: 'sender@example.com',
@@ -226,6 +229,28 @@ describe('mail service', () => {
 				'email-7',
 				['queued', 'failed'],
 				expect.objectContaining({ status: 'sent' }),
+			);
+		});
+
+		test('never resends an email whose earlier attempt stopped mid-send, and alerts', async () => {
+			jest.useFakeTimers({ now: new Date('2026-12-01T12:00:00.000Z') });
+			mockFindSentEmailByIdempotencyKey.mockResolvedValue({ id: 'email-7', attempts: 1 });
+			mockUpdateStaleClaimToFailed.mockResolvedValue({ count: 1 });
+
+			await expect(sendNotification({ ...input, idempotencyKey: 'campaign-edited:1' })).resolves.toEqual({
+				success: false,
+				error: 'Could not send notification',
+			});
+			jest.useRealTimers();
+			expect(mockUpdateStaleClaimToFailed).toHaveBeenCalledWith(
+				{ id: 'email-7', attempts: 1 },
+				new Date('2026-12-01T11:45:00.000Z'),
+			);
+			expect(mockUpdateSentEmailIfRetryable).not.toHaveBeenCalled();
+			expect(mockSendSendgridEmail).not.toHaveBeenCalled();
+			expect(mockSendSlackAlert).toHaveBeenCalledWith(
+				'Did not resend campaign-edited: an earlier attempt stopped mid-send. Delivery unknown.',
+				{ sentEmailId: 'email-7' },
 			);
 		});
 
@@ -419,7 +444,7 @@ describe('mail service', () => {
 			expect(mockRenderNotification).toHaveBeenCalledWith(content, 'fr', 'send');
 			expect(mockUpdateSentEmailIfRetryable).toHaveBeenCalledWith(
 				{ id: 'email-7', attempts: 2, retryAt },
-				{ staleQueuedBefore: new Date('2026-12-10T11:45:00.000Z'), now: new Date('2026-12-10T12:00:00.000Z') },
+				new Date('2026-12-10T12:00:00.000Z'),
 				{
 					toEmail: 'lea@example.com',
 					fromEmail: 'aurelie@socialincome.org',
@@ -431,6 +456,7 @@ describe('mail service', () => {
 			);
 			expect(mockCreateSentEmail).not.toHaveBeenCalled();
 			expect(mockFindSentEmailByIdempotencyKey).not.toHaveBeenCalled();
+			expect(mockUpdateStaleClaimToFailed).not.toHaveBeenCalled();
 			expect(mockSendSendgridEmail).toHaveBeenCalledWith(
 				expect.objectContaining({
 					to: 'lea@example.com',
