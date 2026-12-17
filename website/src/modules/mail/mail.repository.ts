@@ -106,12 +106,11 @@ export const findSentEmailByIdempotencyKey = async (idempotencyKey: string) =>
 		select: { id: true, attempts: true },
 	});
 
-const unclaimedStatuses = (staleQueuedBefore: Date): Prisma.SentEmailWhereInput[] => [
+// A queued row is never claimed again: its run may still be sending, or died after SendGrid accepted the email.
+const unclaimedStatuses: Prisma.SentEmailWhereInput[] = [
 	{ status: 'scheduled' },
 	// A plain `not` would also exclude rows without an error message.
 	{ status: 'failed', OR: [{ errorMessage: null }, { errorMessage: { not: DELIVERY_UNKNOWN_MESSAGE } }] },
-	{ status: 'queued', updatedAt: { lt: staleQueuedBefore } },
-	{ status: 'queued', updatedAt: null, createdAt: { lt: staleQueuedBefore } },
 ];
 
 // Each claim counts one attempt, and only a run that read the current count can claim, so parallel runs
@@ -119,7 +118,7 @@ const unclaimedStatuses = (staleQueuedBefore: Date): Prisma.SentEmailWhereInput[
 // A provider message ID means SendGrid accepted the email, so it is never sent again.
 export const updateSentEmailIfRetryable = async (
 	row: { id: string; attempts: number },
-	claim: { staleQueuedBefore: Date; now: Date },
+	now: Date,
 	data: { toEmail: string; fromEmail: string; subject: string; body: string; bodyHtml: string | null; language: string },
 ) =>
 	prisma.sentEmail.updateMany({
@@ -127,15 +126,15 @@ export const updateSentEmailIfRetryable = async (
 			id: row.id,
 			attempts: row.attempts,
 			providerMessageId: null,
-			OR: unclaimedStatuses(claim.staleQueuedBefore),
-			AND: [{ OR: [{ scheduledFor: null }, { scheduledFor: { lte: claim.now } }] }],
+			OR: unclaimedStatuses,
+			AND: [{ OR: [{ scheduledFor: null }, { scheduledFor: { lte: now } }] }],
 		},
 		data: {
 			...data,
 			status: 'queued',
 			attempts: row.attempts + 1,
 			errorMessage: null,
-			statusUpdatedAt: claim.now,
+			statusUpdatedAt: now,
 		},
 	});
 
@@ -264,11 +263,10 @@ export const findDueSentEmails = async (now: Date, maxAttempts: number, take: nu
 // For a failure before the claim. When another run has claimed the row since it was read, nothing changes.
 export const updateSentEmailForRetry = async (
 	row: { id: string; attempts: number },
-	staleQueuedBefore: Date,
 	data: { scheduledFor: Date; errorMessage: string },
 ) =>
 	prisma.sentEmail.updateMany({
-		where: { id: row.id, attempts: row.attempts, providerMessageId: null, OR: unclaimedStatuses(staleQueuedBefore) },
+		where: { id: row.id, attempts: row.attempts, providerMessageId: null, OR: unclaimedStatuses },
 		data: { ...data, status: 'failed', attempts: row.attempts + 1, statusUpdatedAt: new Date() },
 	});
 
@@ -279,13 +277,12 @@ export const updateSentEmailsToSkipped = async (
 	row: { id: string; toEmail: string; contactId: string | null; attempts: number },
 	types: string[],
 	reason: string,
-	staleQueuedBefore: Date,
 ) =>
 	prisma.sentEmail.updateMany({
 		where: {
 			providerMessageId: null,
 			OR: [
-				{ id: row.id, attempts: row.attempts, OR: unclaimedStatuses(staleQueuedBefore) },
+				{ id: row.id, attempts: row.attempts, OR: unclaimedStatuses },
 				{
 					...(row.contactId ? { contactId: row.contactId } : { toEmail: row.toEmail }),
 					type: { in: types },

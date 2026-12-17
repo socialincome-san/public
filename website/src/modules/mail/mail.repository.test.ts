@@ -127,7 +127,7 @@ describe('mail repository', () => {
 		);
 	});
 
-	const unclaimed = (staleQueuedBefore: Date) => [
+	const unclaimed = [
 		{ status: 'scheduled' },
 		{
 			status: 'failed',
@@ -136,12 +136,9 @@ describe('mail repository', () => {
 				{ errorMessage: { not: 'The attempt stopped before its outcome was logged. Delivery unknown.' } },
 			],
 		},
-		{ status: 'queued', updatedAt: { lt: staleQueuedBefore } },
-		{ status: 'queued', updatedAt: null, createdAt: { lt: staleQueuedBefore } },
 	];
 
-	test('claims a due, unclaimed row with the attempt count it read and counts the attempt', async () => {
-		const staleQueuedBefore = new Date('2026-12-10T11:45:00.000Z');
+	test('claims a due, unclaimed row with the attempt count it read and counts the attempt, never a queued one', async () => {
 		const content = {
 			toEmail: 'lea@example.com',
 			fromEmail: 'aurelie@socialincome.org',
@@ -151,14 +148,14 @@ describe('mail repository', () => {
 			language: 'en',
 		};
 
-		await updateSentEmailIfRetryable({ id: 'email-1', attempts: 2 }, { staleQueuedBefore, now }, content);
+		await updateSentEmailIfRetryable({ id: 'email-1', attempts: 2 }, now, content);
 
 		expect(mockUpdateMany).toHaveBeenCalledWith({
 			where: {
 				id: 'email-1',
 				attempts: 2,
 				providerMessageId: null,
-				OR: unclaimed(staleQueuedBefore),
+				OR: unclaimed,
 				AND: [{ OR: [{ scheduledFor: null }, { scheduledFor: { lte: now } }] }],
 			},
 			data: { ...content, status: 'queued', attempts: 3, errorMessage: null, statusUpdatedAt: now },
@@ -201,16 +198,18 @@ describe('mail repository', () => {
 	});
 
 	test('counts a failure before the claim, unless another run claimed the row since', async () => {
-		const staleQueuedBefore = new Date('2026-12-10T11:45:00.000Z');
 		const scheduledFor = new Date('2026-12-10T12:30:00.000Z');
 
-		await updateSentEmailForRetry({ id: 'email-1', attempts: 2 }, staleQueuedBefore, {
-			scheduledFor,
-			errorMessage: 'Could not count contributions',
-		});
+		await updateSentEmailForRetry(
+			{ id: 'email-1', attempts: 2 },
+			{
+				scheduledFor,
+				errorMessage: 'Could not count contributions',
+			},
+		);
 
 		expect(mockUpdateMany).toHaveBeenCalledWith({
-			where: { id: 'email-1', attempts: 2, providerMessageId: null, OR: unclaimed(staleQueuedBefore) },
+			where: { id: 'email-1', attempts: 2, providerMessageId: null, OR: unclaimed },
 			data: {
 				scheduledFor,
 				errorMessage: 'Could not count contributions',
@@ -222,20 +221,17 @@ describe('mail repository', () => {
 	});
 
 	test('skips the unclaimed row and the unsent rest of the series for an address without a contact', async () => {
-		const staleQueuedBefore = new Date('2026-12-10T11:45:00.000Z');
-
 		await updateSentEmailsToSkipped(
 			{ id: 'email-1', toEmail: 'lea@example.com', contactId: null, attempts: 1 },
 			['newsletter-welcome-1', 'newsletter-welcome-2'],
 			'Has donated since the signup',
-			staleQueuedBefore,
 		);
 
 		expect(mockUpdateMany).toHaveBeenCalledWith({
 			where: {
 				providerMessageId: null,
 				OR: [
-					{ id: 'email-1', attempts: 1, OR: unclaimed(staleQueuedBefore) },
+					{ id: 'email-1', attempts: 1, OR: unclaimed },
 					{
 						toEmail: 'lea@example.com',
 						type: { in: ['newsletter-welcome-1', 'newsletter-welcome-2'] },
@@ -249,20 +245,17 @@ describe('mail repository', () => {
 	});
 
 	test('skips the rest of the series by the linked contact, whatever address its rows still hold', async () => {
-		const staleQueuedBefore = new Date('2026-12-10T11:45:00.000Z');
-
 		await updateSentEmailsToSkipped(
 			{ id: 'email-1', toEmail: 'new@example.com', contactId: 'contact-1', attempts: 2 },
 			['donor-welcome-1', 'donor-welcome-2'],
 			'Unsubscribed from these emails',
-			staleQueuedBefore,
 		);
 
 		expect(mockUpdateMany).toHaveBeenCalledWith({
 			where: {
 				providerMessageId: null,
 				OR: [
-					{ id: 'email-1', attempts: 2, OR: unclaimed(staleQueuedBefore) },
+					{ id: 'email-1', attempts: 2, OR: unclaimed },
 					{
 						contactId: 'contact-1',
 						type: { in: ['donor-welcome-1', 'donor-welcome-2'] },

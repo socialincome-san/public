@@ -215,7 +215,7 @@ describe('mail service', () => {
 			expect(mockCreateSentEmail).not.toHaveBeenCalled();
 			expect(mockUpdateSentEmailIfRetryable).toHaveBeenCalledWith(
 				{ id: 'email-7', attempts: 1 },
-				{ staleQueuedBefore: new Date('2026-12-01T11:45:00.000Z'), now: new Date('2026-12-01T12:00:00.000Z') },
+				new Date('2026-12-01T12:00:00.000Z'),
 				{
 					toEmail: 'one@example.com',
 					fromEmail: 'sender@example.com',
@@ -444,7 +444,7 @@ describe('mail service', () => {
 			expect(mockRenderNotification).toHaveBeenCalledWith(content, 'fr', 'send');
 			expect(mockUpdateSentEmailIfRetryable).toHaveBeenCalledWith(
 				{ id: 'email-7', attempts: 2, retryAt },
-				{ staleQueuedBefore: new Date('2026-12-10T11:45:00.000Z'), now: new Date('2026-12-10T12:00:00.000Z') },
+				new Date('2026-12-10T12:00:00.000Z'),
 				{
 					toEmail: 'lea@example.com',
 					fromEmail: 'aurelie@socialincome.org',
