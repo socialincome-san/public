@@ -77,4 +77,28 @@ describe('RichTextRenderer', () => {
 		expect(html).toContain('<h2 class="text-2xl');
 		expect(html).toContain('<h3 class="text-xl');
 	});
+
+	it('renders an embedded video', () => {
+		const document: unknown = {
+			type: 'doc',
+			content: [
+				{
+					type: 'blok',
+					attrs: {
+						id: 'video',
+						body: [{ _uid: 'video', component: 'embeddedVideo', muxPlaybackId: 'abc123', caption: 'Meet the team' }],
+					},
+				},
+			],
+		};
+
+		if (!isRichTextDoc(document)) {
+			throw new Error('Invalid rich text document');
+		}
+		const html = renderToStaticMarkup(<RichTextRenderer richTextDocument={document} />);
+
+		expect(html).toContain('<video poster="https://image.mux.com/abc123/thumbnail.webp?width=1280"');
+		expect(html).not.toContain('player.mux.com');
+		expect(html).toContain('Meet the team');
+	});
 });
