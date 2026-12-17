@@ -9,6 +9,7 @@
 		"greeting-without-name": "Hi there,",
 		"sign-off": "From Geneva with 💙",
 		"signer-role": "Communication",
+		"step": "{step} of 4",
 		"series-note": "<b>Welcome Series:</b> This is the first of four emails outlining our work and impact. <link>Opt out anytime</link>"
 	},
 	"newsletter-welcome-1": {
