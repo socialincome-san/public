@@ -166,7 +166,7 @@ describe('renderNotification', () => {
 		const result = await renderNotification({ type: 'donor-welcome-1', data: { firstName: 'Lea' } }, 'en', 'preview');
 
 		const html = result.success ? result.data.html : null;
-		expect(html).toContain('<div style="background-color:#fdf6e8"><div style="background-image:linear-gradient(');
+		expect(html).toContain('<div style="background-color:#fdf6e8"><div style="background-image:radial-gradient(');
 		expect(html).toContain('class="letter-logo-plate"');
 	});
 

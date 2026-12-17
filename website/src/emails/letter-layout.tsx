@@ -40,13 +40,16 @@ export const imageBaseUrl = 'https://www.socialincome.org/assets/email';
 export const websiteUrl = 'https://www.socialincome.org';
 
 // The Gmail app forces dark mode by recoloring text and background colors but
-// leaves gradients alone. So the header keeps a solid color the app can invert
+// leaves gradients alone. So the letter keeps a solid color the app can invert
 // and the gradient is only a see-through tint on top. The logo plate is a
 // gradient for the same reason: it stays light behind the dark logo.
-const headerTint = 'linear-gradient(320deg, rgba(182, 223, 255, 0) 44%, rgba(182, 223, 255, 0.35) 85%)';
+// As in the SendGrid template, the tint sits behind the title and fades out in
+// the first paragraphs. A fixed-size ellipse keeps it there on every screen
+// width and never leaves an edge.
+const tint = 'radial-gradient(1000px 650px at 30% 0, rgba(182, 223, 255, 0.45) 0%, rgba(182, 223, 255, 0) 100%)';
 const mediaQueries = `
 @media screen and (max-width: 600px) {
-	.letter-title { font-size: 46px !important; line-height: 50px !important; }
+	.letter-title { font-size: 40px !important; line-height: 46px !important; }
 }
 @media screen and (min-width: 1000px) {
 	.letter-logo-plate { background-image: none !important; }
@@ -111,8 +114,8 @@ export const LetterLayout = ({
 		</Head>
 		<Preview>{preview}</Preview>
 		<Body style={styles.body}>
-			<div style={styles.headerBackground}>
-				<div style={styles.headerTint}>
+			<div style={styles.background}>
+				<div style={styles.tint}>
 					<Container style={styles.headerContainer}>
 						<table
 							role="presentation"
@@ -154,56 +157,56 @@ export const LetterLayout = ({
 							</Section>
 						) : null}
 					</Container>
+					<Container style={styles.container}>
+						{children}
+						<Section style={styles.signer}>
+							<Row>
+								<Column style={styles.signerPortraitColumn}>
+									<Link href={signer.profileUrl}>
+										<Img src={signer.portraitUrl} width={120} height={120} alt={signer.name} style={styles.portrait} />
+									</Link>
+								</Column>
+								<Column>
+									<Text style={styles.signerText}>{signer.signOff}</Text>
+									<Img src={signer.signatureUrl} width={200} alt="" style={styles.signature} />
+									<Text style={styles.signerText}>
+										<Link href={signer.profileUrl} style={styles.link}>
+											{signer.name}
+										</Link>
+										<br />
+										{signer.role}
+									</Text>
+								</Column>
+							</Row>
+						</Section>
+						<Hr style={styles.footerDivider} />
+						<Section style={styles.footer}>
+							<Row>
+								<Column style={styles.footerLogoColumn}>
+									<Link href={websiteUrl}>
+										<Img src={`${imageBaseUrl}/logo-mark.png`} width={80} alt="Social Income" />
+									</Link>
+								</Column>
+								<Column style={styles.footerTextColumn}>
+									<Text style={styles.footerText}>
+										Social Income
+										<br />
+										{footer.address}
+										<br />
+										<Link href={footer.preferencesUrl} style={styles.footerLink}>
+											{footer.preferencesLabel}
+										</Link>
+										{' / '}
+										<Link href={footer.unsubscribeUrl} style={styles.footerLink}>
+											{footer.unsubscribeLabel}
+										</Link>
+									</Text>
+								</Column>
+							</Row>
+						</Section>
+					</Container>
 				</div>
 			</div>
-			<Container style={styles.container}>
-				{children}
-				<Section style={styles.signer}>
-					<Row>
-						<Column style={styles.signerPortraitColumn}>
-							<Link href={signer.profileUrl}>
-								<Img src={signer.portraitUrl} width={120} height={120} alt={signer.name} style={styles.portrait} />
-							</Link>
-						</Column>
-						<Column>
-							<Text style={styles.signerText}>{signer.signOff}</Text>
-							<Img src={signer.signatureUrl} width={200} alt="" style={styles.signature} />
-							<Text style={styles.signerText}>
-								<Link href={signer.profileUrl} style={styles.link}>
-									{signer.name}
-								</Link>
-								<br />
-								{signer.role}
-							</Text>
-						</Column>
-					</Row>
-				</Section>
-				<Hr style={styles.footerDivider} />
-				<Section style={styles.footer}>
-					<Row>
-						<Column style={styles.footerLogoColumn}>
-							<Link href={websiteUrl}>
-								<Img src={`${imageBaseUrl}/logo-mark.png`} width={80} alt="Social Income" />
-							</Link>
-						</Column>
-						<Column style={styles.footerTextColumn}>
-							<Text style={styles.footerText}>
-								Social Income
-								<br />
-								{footer.address}
-								<br />
-								<Link href={footer.preferencesUrl} style={styles.footerLink}>
-									{footer.preferencesLabel}
-								</Link>
-								{' / '}
-								<Link href={footer.unsubscribeUrl} style={styles.footerLink}>
-									{footer.unsubscribeLabel}
-								</Link>
-							</Text>
-						</Column>
-					</Row>
-				</Section>
-			</Container>
 		</Body>
 	</Html>
 );
@@ -304,36 +307,36 @@ export const LetterButton = ({
 const paragraph: CSSProperties = {
 	margin: '10px 0',
 	fontFamily,
-	fontSize: '22px',
+	fontSize: '20px',
 	lineHeight: '30px',
 	color: colors.text,
 };
 
 const secondaryText: CSSProperties = {
 	...paragraph,
-	fontSize: '18px',
-	lineHeight: '26px',
+	fontSize: '17px',
+	lineHeight: '25px',
 	color: colors.secondary,
 };
 
 const styles = {
 	body: { margin: 0, backgroundColor: colors.background, fontFamily },
-	headerBackground: { backgroundColor: colors.background },
-	headerTint: { backgroundImage: headerTint },
+	background: { backgroundColor: colors.background },
+	tint: { backgroundImage: tint },
 	headerContainer: { maxWidth: '600px', padding: '28px 10px 20px' },
 	logoPlate: { borderRadius: '10px', backgroundImage: `linear-gradient(${colors.logoPlate}, ${colors.logoPlate})` },
 	logoPlateCell: { padding: '8px 10px' },
 	title: {
 		margin: '40px 0 12px',
 		fontFamily,
-		fontSize: '62px',
-		lineHeight: '68px',
+		fontSize: '54px',
+		lineHeight: '60px',
 		fontWeight: 500,
 		letterSpacing: '-0.015em',
 		color: colors.title,
 	},
 	bylinePortraitColumn: { width: '43px' },
-	byline: { ...paragraph, margin: 0, fontSize: '18px', lineHeight: '28px', fontWeight: 500 },
+	byline: { ...paragraph, margin: 0, fontSize: '17px', lineHeight: '26px', fontWeight: 500 },
 	bylineNote: { fontWeight: 400, color: colors.muted },
 	notice: { marginTop: '30px', padding: '16px 24px', borderRadius: '16px', backgroundColor: colors.card },
 	noticeText: { ...secondaryText, margin: 0 },
@@ -342,13 +345,13 @@ const styles = {
 	subheading: {
 		margin: '40px 0 12px',
 		fontFamily,
-		fontSize: '30px',
-		lineHeight: '38px',
+		fontSize: '27px',
+		lineHeight: '34px',
 		fontWeight: 500,
 		color: colors.title,
 	},
 	list: { margin: '10px 0', paddingLeft: '24px' },
-	listItem: { ...paragraph, margin: '0 0 12px' },
+	listItem: { ...paragraph, margin: '0 0 10px' },
 	link: { color: colors.text, textDecoration: 'underline' },
 	strong: { fontWeight: 500, color: colors.link },
 	highlight: { color: colors.link },
@@ -383,11 +386,11 @@ const styles = {
 	buttonRow: { padding: '20px 0 10px', textAlign: 'center' },
 	button: {
 		display: 'inline-block',
-		padding: '18px 50px',
+		padding: '16px 44px',
 		borderRadius: '50px',
 		backgroundColor: colors.link,
 		fontFamily,
-		fontSize: '22px',
+		fontSize: '20px',
 		color: colors.buttonText,
 		verticalAlign: 'middle',
 	},
