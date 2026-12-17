@@ -407,9 +407,12 @@ export type RenderedEmail = {
 	template?: { id: string; data: Record<string, unknown> };
 };
 
-// A row stays queued when the process died between logging and sending;
-// after a while it no longer blocks a retry.
+// A row that stays queued this long was left by a run that died during or after the SendGrid call,
+// or SendGrid accepted the email but its message ID could not be stored.
 export const STALE_QUEUED_MS = 15 * 60 * 1000;
+
+// Marks a failed row that may have reached the person already, so it is never sent again.
+export const DELIVERY_UNKNOWN_MESSAGE = 'The attempt stopped before its outcome was logged. Delivery unknown.';
 
 // SendGrid events arrive out of order; a status only replaces one with a lower rank.
 export const sentEmailStatusRank = {

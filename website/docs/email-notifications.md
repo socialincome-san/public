@@ -198,16 +198,22 @@ columns, backwards compatible:
 | `campaignId`, `contributionId`, …             | related entity, so the campaign view can query by foreign key                                                                                                                                                                        |
 | `bodyHtml`, `errorMessage`, `statusUpdatedAt` | preview and troubleshooting                                                                                                                                                                                                          |
 
-Delivery is at least once. The idempotency key stops a second send once
-the row has a provider message ID or is sent or further along, and while
-it has been queued for less than 15 minutes. A failed row is sent again.
-Two gaps remain: SendGrid accepts an email but the request fails anyway
-(a timeout), and the database write after a send fails. The first marks
-the row failed and a retry sends it again. The second leaves the row
-queued without a provider message ID, but reports the email as sent, so
-nobody reruns it, and the next webhook event moves the row on. SendGrid
-has no idempotency key of its own to close these gaps, so contributor
-emails such as receipts must tolerate a rare duplicate.
+The idempotency key stops a second send once the row has a provider
+message ID, is sent or further along, or is `queued`. A failed row is
+sent again, unless its delivery is unknown. A row that stays `queued`
+was claimed by a run that died during or after the SendGrid call, or
+SendGrid accepted the email but storing its message ID failed. It is
+never sent again: when a send reuses its key after more than 15 minutes,
+e.g. a manual rerun of the monthly summary, the row ends as `failed`
+with its delivery unknown, the send reports a failure and a Slack alert
+names the row. Later sends with the same key skip it. A later SendGrid
+event still moves it on, e.g. to `delivered`. Check SendGrid's activity
+feed before sending such an email by hand.
+
+One gap remains: SendGrid accepts an email but the request fails anyway
+(a timeout). That marks the row failed and a retry sends it again.
+SendGrid has no idempotency key of its own to close this gap, so
+contributor emails such as receipts must tolerate a rare duplicate.
 
 `contactId` is passed by the caller; matching by address stays the
 fallback. Writes go through a `*.repository.write.ts` only if the table

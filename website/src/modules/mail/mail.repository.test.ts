@@ -29,6 +29,7 @@ import {
 	updateSentEmailIfRetryable,
 	updateSentEmailsToSkipped,
 	updateStaleClaimsToFailed,
+	updateStaleClaimToFailed,
 } from './mail.repository';
 
 describe('mail repository', () => {
@@ -128,7 +129,13 @@ describe('mail repository', () => {
 
 	const unclaimed = (staleQueuedBefore: Date) => [
 		{ status: 'scheduled' },
-		{ status: 'failed' },
+		{
+			status: 'failed',
+			OR: [
+				{ errorMessage: null },
+				{ errorMessage: { not: 'The attempt stopped before its outcome was logged. Delivery unknown.' } },
+			],
+		},
 		{ status: 'queued', updatedAt: { lt: staleQueuedBefore } },
 		{ status: 'queued', updatedAt: null, createdAt: { lt: staleQueuedBefore } },
 	];
@@ -155,6 +162,27 @@ describe('mail repository', () => {
 				AND: [{ OR: [{ scheduledFor: null }, { scheduledFor: { lte: now } }] }],
 			},
 			data: { ...content, status: 'queued', attempts: 3, errorMessage: null, statusUpdatedAt: now },
+		});
+	});
+
+	test('ends a stale claim of a reused row as failed with its delivery unknown, unless another run claimed it since', async () => {
+		const staleQueuedBefore = new Date('2026-12-10T11:45:00.000Z');
+
+		await updateStaleClaimToFailed({ id: 'email-1', attempts: 2 }, staleQueuedBefore);
+
+		expect(mockUpdateMany).toHaveBeenCalledWith({
+			where: {
+				id: 'email-1',
+				attempts: 2,
+				providerMessageId: null,
+				status: 'queued',
+				OR: [{ updatedAt: { lt: staleQueuedBefore } }, { updatedAt: null, createdAt: { lt: staleQueuedBefore } }],
+			},
+			data: {
+				status: 'failed',
+				errorMessage: 'The attempt stopped before its outcome was logged. Delivery unknown.',
+				statusUpdatedAt: now,
+			},
 		});
 	});
 

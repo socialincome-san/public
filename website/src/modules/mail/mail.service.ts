@@ -300,11 +300,19 @@ const deliver = async (
 	let claimedAttempts = 0;
 	if (row) {
 		const now = new Date();
-		const claim = await mailRepository.updateSentEmailIfRetryable(
-			row,
-			{ staleQueuedBefore: new Date(now.getTime() - STALE_QUEUED_MS), now },
-			logContent,
-		);
+		const staleQueuedBefore = new Date(now.getTime() - STALE_QUEUED_MS);
+		// The dispatch already ends stale scheduled rows. A rerun with the same key must not send this one twice.
+		if (existing) {
+			const expired = await mailRepository.updateStaleClaimToFailed(existing, staleQueuedBefore);
+			if (expired.count > 0) {
+				sendSlackAlert(`Did not resend ${input.type}: an earlier attempt stopped mid-send. Delivery unknown.`, {
+					sentEmailId: existing.id,
+				});
+
+				return 'failed';
+			}
+		}
+		const claim = await mailRepository.updateSentEmailIfRetryable(row, { staleQueuedBefore, now }, logContent);
 		if (claim.count === 0) {
 			return 'skipped';
 		}
