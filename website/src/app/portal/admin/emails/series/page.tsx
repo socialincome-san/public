@@ -38,7 +38,8 @@ const EmailSeriesDataLoader = async () => {
 						<Alert>
 							<AlertTitle>Enrollment is off in this environment</AlertTitle>
 							<AlertDescription>
-								WELCOME_SEQUENCES_ENABLED is not true, so nobody is enrolled and the cron finds nothing new to send.
+								WELCOME_SEQUENCES_ENABLED is not true, so nobody new is enrolled. Emails scheduled before it was turned off
+								are still sent or retried by the cron.
 							</AlertDescription>
 						</Alert>
 					)}
