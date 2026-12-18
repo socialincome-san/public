@@ -1,6 +1,7 @@
 import { generateFirebaseSignInLink, isFirebaseAuthEmulated } from '@/integrations/firebase/firebase-auth.integration';
 import { getWebsiteBasePath, type WebsiteLanguage } from '@/lib/i18n/utils';
 import { resultFail, resultOk, type Result } from '@/lib/result';
+import { sendSlackAlert } from '@/lib/utils/slack-alert';
 import { countRecentNotifications, sendNotification } from '@/modules/mail/mail.service';
 import type { EmailLanguage } from '@/modules/mail/mail.types';
 import type { SendLoginLinkInput } from './auth.schemas';
@@ -29,8 +30,11 @@ export const sendLoginLink = async (input: SendLoginLinkInput, origin: string): 
 			return resultOk(undefined);
 		}
 
+		// The login form tells the person the link is on its way whatever happens, so only the alert shows a failure.
 		const linkResult = await generateFirebaseSignInLink(input.email, buildContinueUrl(input, origin));
 		if (!linkResult.success) {
+			sendSlackAlert('Could not create a login link', { error: linkResult.error });
+
 			return resultFail(linkResult.error);
 		}
 
@@ -47,7 +51,13 @@ export const sendLoginLink = async (input: SendLoginLinkInput, origin: string): 
 			to: { email: input.email, language: emailLanguages[input.websiteBasePath.lang] },
 		});
 
-		return sendResult.success ? resultOk(undefined) : resultFail(sendResult.error);
+		if (!sendResult.success) {
+			sendSlackAlert('Could not send a login link email', { error: sendResult.error });
+
+			return resultFail(sendResult.error);
+		}
+
+		return resultOk(undefined);
 	} catch (error) {
 		console.error('Could not send login link', { error });
 

@@ -6,6 +6,7 @@ const mockGenerateFirebaseSignInLink = jest.fn<Promise<unknown>, [string, string
 const mockIsFirebaseAuthEmulated = jest.fn();
 const mockCountRecentNotifications = jest.fn();
 const mockSendNotification = jest.fn();
+const mockSendSlackAlert = jest.fn<void, [string, Record<string, unknown>?]>();
 
 jest.mock('@/integrations/firebase/firebase-auth.integration', () => ({
 	generateFirebaseSignInLink: (email: string, continueUrl: string): unknown =>
@@ -16,6 +17,10 @@ jest.mock('@/integrations/firebase/firebase-auth.integration', () => ({
 jest.mock('@/modules/mail/mail.service', () => ({
 	countRecentNotifications: (...args: unknown[]): unknown => mockCountRecentNotifications(...args),
 	sendNotification: (...args: unknown[]): unknown => mockSendNotification(...args),
+}));
+
+jest.mock('@/lib/utils/slack-alert', () => ({
+	sendSlackAlert: (message: string, context?: Record<string, unknown>): void => mockSendSlackAlert(message, context),
 }));
 
 const origin = 'https://socialincome.org';
@@ -51,6 +56,7 @@ test('sends a link that leads back to the page it was requested on, in its langu
 		data: { loginUrl },
 		to: { email: 'ada@example.com', language: 'de' },
 	});
+	expect(mockSendSlackAlert).not.toHaveBeenCalled();
 });
 
 test('keeps the return path and the pending campaigns in the link', async () => {
@@ -97,6 +103,7 @@ test('reports success above the limit without creating or sending a link', async
 	expect(await sendLoginLink(input(), origin)).toEqual(resultOk(undefined));
 	expect(mockGenerateFirebaseSignInLink).not.toHaveBeenCalled();
 	expect(mockSendNotification).not.toHaveBeenCalled();
+	expect(mockSendSlackAlert).not.toHaveBeenCalled();
 });
 
 test('sends nothing when the limit cannot be checked', async () => {
@@ -106,21 +113,28 @@ test('sends nothing when the limit cannot be checked', async () => {
 	expect(mockGenerateFirebaseSignInLink).not.toHaveBeenCalled();
 });
 
-test('fails without an email when Firebase creates no link', async () => {
+test('fails without an email and alerts when Firebase creates no link', async () => {
 	mockGenerateFirebaseSignInLink.mockResolvedValue(resultFail('Could not generate sign-in link'));
 
 	expect(await sendLoginLink(input(), origin)).toEqual(resultFail('Could not generate sign-in link'));
 	expect(mockSendNotification).not.toHaveBeenCalled();
+	expect(mockSendSlackAlert).toHaveBeenCalledWith('Could not create a login link', {
+		error: 'Could not generate sign-in link',
+	});
 });
 
-test('fails when the email could not be sent, without logging the link', async () => {
+test('fails and alerts when the email could not be sent, without logging the link', async () => {
 	const spies = consoleSpies();
 	mockSendNotification.mockResolvedValue(resultFail('Could not send notification'));
 
 	expect(await sendLoginLink(input(), origin)).toEqual(resultFail('Could not send notification'));
-	expect(JSON.stringify(spies.flatMap((spy) => spy.mock.calls))).not.toContain('one-time-code');
+	expect(mockSendSlackAlert).toHaveBeenCalledWith('Could not send a login link email', {
+		error: 'Could not send notification',
+	});
+	const logged = [...spies.flatMap((spy) => spy.mock.calls), ...mockSendSlackAlert.mock.calls];
+	expect(JSON.stringify(logged)).not.toContain('one-time-code');
+	expect(JSON.stringify(logged)).not.toContain('ada@example.com');
 });
-
 test('fails without throwing when the origin is no URL', async () => {
 	consoleSpies();
 
