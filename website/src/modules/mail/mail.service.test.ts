@@ -169,7 +169,6 @@ describe('mail service', () => {
 				subject: 'Subject',
 				text: 'Body',
 				html: undefined,
-				template: undefined,
 				categories: ['internal', 'campaign-edited'],
 				customArgs: { sent_email_id: 'email-1' },
 			});
@@ -256,11 +255,11 @@ describe('mail service', () => {
 		});
 
 		test('returns the render error without sending', async () => {
-			mockRenderNotification.mockResolvedValue({ success: false, error: 'Missing monthly summary SendGrid template' });
+			mockRenderNotification.mockResolvedValue({ success: false, error: 'Could not render email' });
 
 			await expect(sendNotification(input)).resolves.toEqual({
 				success: false,
-				error: 'Missing monthly summary SendGrid template',
+				error: 'Could not render email',
 			});
 			expect(mockRenderNotification).toHaveBeenCalledWith(input, 'en', 'send');
 			expect(mockCreateSentEmail).not.toHaveBeenCalled();
@@ -550,7 +549,6 @@ describe('mail service', () => {
 				subject: '[Test] Hallo Lea',
 				text: 'Text',
 				html: '<html lang="de"></html>',
-				template: undefined,
 				categories: ['marketing', 'newsletter-welcome-2', 'test'],
 				customArgs: {},
 				unsubscribeGroupId: 45640,

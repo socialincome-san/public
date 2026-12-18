@@ -58,10 +58,12 @@ export const WelcomeLetter = ({
 			}}
 			footer={{
 				address: t('layout.address'),
-				preferencesLabel: t('layout.preferences'),
-				preferencesUrl: unsubscribe.preferencesUrl,
-				unsubscribeLabel: t('layout.unsubscribe'),
-				unsubscribeUrl: unsubscribe.unsubscribeUrl,
+				unsubscribe: {
+					preferencesLabel: t('layout.preferences'),
+					preferencesUrl: unsubscribe.preferencesUrl,
+					unsubscribeLabel: t('layout.unsubscribe'),
+					unsubscribeUrl: unsubscribe.unsubscribeUrl,
+				},
 			}}
 		>
 			<LetterParagraph>
