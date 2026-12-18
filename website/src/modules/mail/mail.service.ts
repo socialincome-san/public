@@ -173,7 +173,6 @@ export const sendTestNotification = async (
 	}
 };
 
-// Lets a caller cap how often one address gets an email anyone can request.
 export const countRecentNotifications = async (
 	type: NotificationType,
 	toEmail: string,

@@ -24,7 +24,7 @@ export const sendLoginLink = async (input: SendLoginLinkInput, origin: string): 
 			return resultFail(recentResult.error);
 		}
 		if (recentResult.data >= LOGIN_LINK_LIMIT) {
-			console.warn('Login link limit reached', { email: input.email });
+			console.warn('Login link limit reached');
 
 			return resultOk(undefined);
 		}
