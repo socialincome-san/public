@@ -100,6 +100,12 @@ export const groupSentEmailCountsByTypeAndStatus = async (types: string[]) =>
 		_count: { _all: true },
 	});
 
+// Counts every attempt, failed ones included. Filters on sentAt because that column is indexed.
+export const countSentEmailsSince = async (type: string, toEmail: string, since: Date) =>
+	prisma.sentEmail.count({
+		where: { type, toEmail: { equals: toEmail, mode: 'insensitive' }, sentAt: { gte: since } },
+	});
+
 export const findSentEmailByIdempotencyKey = async (idempotencyKey: string) =>
 	prisma.sentEmail.findUnique({
 		where: { idempotencyKey },

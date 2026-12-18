@@ -12,6 +12,14 @@
 		"step": "{step} of 4",
 		"series-note": "<b>Welcome Series:</b> This is the first of four emails outlining our work and impact. <link>Opt out anytime</link>"
 	},
+	"login-link": {
+		"subject": "Your login link for Social Income",
+		"preview": "Sign in to Social Income with one click.",
+		"title": "Your <highlight>login link</highlight>",
+		"intro": "Click the button to sign in to Social Income.",
+		"button": "Sign in",
+		"note": "The link works once. If you didn’t request it, you can ignore this email."
+	},
 	"newsletter-welcome-1": {
 		"subject": "Welcome {name} | Social Income",
 		"subject-without-name": "Welcome to Social Income",

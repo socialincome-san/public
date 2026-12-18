@@ -173,6 +173,21 @@ export const sendTestNotification = async (
 	}
 };
 
+// Lets a caller cap how often one address gets an email anyone can request.
+export const countRecentNotifications = async (
+	type: NotificationType,
+	toEmail: string,
+	since: Date,
+): Promise<Result<number>> => {
+	try {
+		return resultOk(await mailRepository.countSentEmailsSince(type, toEmail, since));
+	} catch (error) {
+		console.error('Could not count sent notifications', { type, error });
+
+		return resultFail('Could not count sent emails');
+	}
+};
+
 export const handleSendgridEvents = async (input: SendgridEventWebhookInput): Promise<Result<{ updated: number }>> => {
 	const verifyResult = verifySendgridEventWebhook(input);
 	if (!verifyResult.success) {
@@ -330,8 +345,8 @@ const deliver = async (
 		toEmail,
 		fromEmail: sender.email,
 		subject: email.subject,
-		body: email.text,
-		bodyHtml: email.html ?? null,
+		body: email.logged?.text ?? email.text,
+		bodyHtml: email.logged?.html ?? email.html ?? null,
 		language: receiver.language,
 	};
 
@@ -384,6 +399,7 @@ const deliver = async (
 		categories: [notificationTypes[input.type].category, input.type],
 		customArgs: { sent_email_id: sentEmailId },
 		unsubscribeGroupId: sender.unsubscribeGroupId,
+		clickTracking: notificationTypes[input.type].category === 'auth' ? false : undefined,
 	});
 	const now = new Date();
 	if (!sendResult.success) {
