@@ -37,7 +37,9 @@ export const SiteAccountMenu = ({ firstName, lastName, links, signOutLabel, onSi
 					</AvatarFallback>
 				</Avatar>
 
-				<span className="text-sm font-medium">
+				{/* Below xl the header has little room to spare, so a long name is cut instead of pushing into the menu;
+				    while long menu labels leave it short of room, the header shows the avatar alone */}
+				<span data-header-extra className="truncate text-sm font-medium max-xl:max-w-36">
 					{firstName} {lastName}
 				</span>
 			</Button>

@@ -126,6 +126,14 @@ export const LoggedOut: Story = {
 	},
 };
 
+// Short labels leave room for the login icon at every width; with long ones it only shows from 1168px on
+export const ShortLabels: Story = {
+	args: {
+		...LoggedOut.args,
+		menuLabels: 'short',
+	},
+};
+
 export const LoggedIn: Story = {
 	args: {
 		...LoggedOut.args,

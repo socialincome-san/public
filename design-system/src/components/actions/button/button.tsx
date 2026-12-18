@@ -33,7 +33,8 @@ const buttonVariants = cva(
 				default: 'px-6 py-3 text-center whitespace-normal sm:whitespace-nowrap',
 				sm: 'h-8 px-3 text-xs whitespace-nowrap',
 				md: 'h-10 px-4 whitespace-nowrap',
-				nav: 'h-9 px-3 whitespace-nowrap',
+				// Gives up padding while the site header is short of room
+				nav: 'h-9 px-[calc(0.75rem-var(--site-header-squeeze,0px))] whitespace-nowrap',
 				// Like md, but a round icon button on phones, for labels hidden there
 				'md-icon-on-phone': 'h-10 px-4 whitespace-nowrap max-sm:w-10 max-sm:px-0',
 				lg: 'h-10 px-8 whitespace-nowrap',
