@@ -1,5 +1,6 @@
 import { getSessionAuditContext } from '@/lib/audit/audit-context';
 import { resultFail, resultOk, type Result } from '@/lib/result';
+import { now } from '@/lib/utils/now';
 import {
 	createFirebaseUserByEmail,
 	deleteFirebaseUserByUidIfExists,
@@ -7,6 +8,7 @@ import {
 	updateFirebaseUserByUid,
 } from '@/modules/auth/auth.service';
 import type { Session } from '@/modules/auth/auth.types';
+import { getRecipientLifecycleStatus } from '@/modules/recipients/recipient-lifecycle.service';
 import { isSurveyLoginEmail } from '@/modules/surveys/survey-login.service';
 import { isAdmin } from '@/modules/users/user.service';
 import type { UserSession } from '@/modules/users/user.types';
@@ -54,13 +56,35 @@ export const getPublicLocalPartnerOverviewStatsBySlugs = async (
 	try {
 		const partners = await localPartnerRepository.findLocalPartnersBySlugs(normalizedSlugs);
 		const partnerIds = partners.map(({ id }) => id);
-		const [statsResult, runningPartners] = await Promise.all([
+		const [statsResult, recipients] = await Promise.all([
 			getPublicLocalPartnerStatsByIds(partnerIds),
-			localPartnerRepository.findLocalPartnerIdsInRunningPrograms(partnerIds),
+			localPartnerRepository.findAssignedRecipientsByLocalPartner(partnerIds),
 		]);
-		const runningPartnerIds = new Set(runningPartners.map(({ localPartnerId }) => localPartnerId));
 		if (!statsResult.success) {
 			return resultFail(statsResult.error);
+		}
+
+		const nowDate = now();
+		const activePartnerIds = new Set<string>();
+		for (const recipient of recipients) {
+			if (!recipient.program || activePartnerIds.has(recipient.localPartnerId)) {
+				continue;
+			}
+			const status = getRecipientLifecycleStatus({
+				startDate: recipient.startDate,
+				suspendedAt: recipient.suspendedAt,
+				interruptedAt: recipient.interruptedAt,
+				paidOrConfirmedCount: recipient._count.payouts,
+				programDurationInMonths: recipient.program.programDurationInMonths,
+				payoutInterval: recipient.program.payoutInterval,
+				nowDate,
+			});
+			if (!status.success) {
+				return resultFail(status.error);
+			}
+			if (status.data === 'active' || status.data === 'future') {
+				activePartnerIds.add(recipient.localPartnerId);
+			}
 		}
 
 		return resultOk(
@@ -73,7 +97,7 @@ export const getPublicLocalPartnerOverviewStatsBySlugs = async (
 						{
 							recipientsCount: stats?.assignedRecipientsCount ?? 0,
 							candidatesCount: stats?.waitingRecipientsCount ?? 0,
-							isConcluded: (stats?.assignedRecipientsCount ?? 0) > 0 && !runningPartnerIds.has(id),
+							isConcluded: (stats?.assignedRecipientsCount ?? 0) > 0 && !activePartnerIds.has(id),
 						},
 					];
 				}),

@@ -71,7 +71,11 @@ describe('localPartnerMatchesGridFilter', () => {
 });
 
 describe('hasActiveRecipients', () => {
-	it('needs recipients in a running program', () => {
+	it('excludes a concluded partner even when it still has assigned recipients', () => {
+		expect(hasActiveRecipients(baobab, stats)).toBe(false);
+	});
+
+	it('includes only partners with active or future recipients', () => {
 		expect(slugs(localPartners.filter((localPartner) => hasActiveRecipients(localPartner, stats)))).toEqual(['aurora']);
 	});
 });
