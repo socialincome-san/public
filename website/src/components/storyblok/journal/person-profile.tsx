@@ -8,7 +8,8 @@ import { PersonUniversities } from '@/components/storyblok/journal/person-univer
 import { PersonCarousel } from '@/components/storyblok/shared/person-carousel';
 import type { University } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency } from '@/lib/i18n/utils';
-import { getBioSegments } from '@/lib/storyblok/person-bio';
+import { getWebsiteBasePath } from '@/lib/i18n/utils';
+import { getBioDocument } from '@/lib/storyblok/person-bio';
 import { getPersonAvatarSrc, getPersonDisplayName, getPersonFirstName } from '@/lib/storyblok/storyblok-utils';
 import type { JournalPersonPageData } from '@/modules/journal/journal.types';
 import { ShowMoreToggle } from '@socialincome/design-system/actions/show-more-toggle/show-more-toggle';
@@ -84,8 +85,9 @@ export const PersonProfile = ({
 	const universities = (person.content.universities ?? []).filter(
 		(university): university is ISbStoryData<University> => typeof university !== 'string',
 	);
+	const bio = getBioDocument(person.content.bio);
 	// A line separates each section from the one before it, so the first section on the page has none
-	const hasIntro = getBioSegments(person.content.bio).length > 0 || universities.length > 0;
+	const hasIntro = bio !== undefined || universities.length > 0;
 	const personName = getPersonDisplayName(person);
 	const contributionPerson = () => (
 		<ContributionCardPerson name={shortName} fullName={personName} imageSrc={getPersonAvatarSrc(person)} />
@@ -117,10 +119,14 @@ export const PersonProfile = ({
 			<JournalPageShell>
 				<PersonBio
 					label={t('person.about', { name: shortName })}
-					bio={person.content.bio}
+					bio={bio}
 					footer={
 						universities.length > 0 ? (
-							<PersonUniversities universities={universities} volunteerCounts={universityVolunteerCounts} />
+							<PersonUniversities
+								universities={universities}
+								volunteerCounts={universityVolunteerCounts}
+								overviewHref={`${getWebsiteBasePath(lang, currency)}/universities`}
+							/>
 						) : undefined
 					}
 				/>
