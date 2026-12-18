@@ -194,7 +194,7 @@ const buildCatalog = async (): Promise<EmailCatalogEntry[]> => {
 			key,
 			name: definition.name,
 			description: definition.description,
-			trigger: definition.trigger,
+			trigger: sequenceTriggers.get(key) ?? ('trigger' in definition ? definition.trigger : ''),
 			audience: definition.audience,
 			category: definition.category,
 			languages: [...definition.languages],
@@ -251,6 +251,36 @@ const formatSequenceDelay = (minutes: number) => {
 
 	return `${minutes} minutes`;
 };
+
+const formatSequenceTrigger = (minutes: number, startEvent: string) => {
+	if (minutes === 0) {
+		return `Right after ${startEvent}`;
+	}
+	const [amount, unit] = (() => {
+		if (minutes % minutesPerDay === 0) {
+			return [minutes / minutesPerDay, 'day'];
+		}
+		if (minutes % 60 === 0) {
+			return [minutes / 60, 'hour'];
+		}
+
+		return [minutes, 'minute'];
+	})();
+
+	return `${amount} ${unit}${amount === 1 ? '' : 's'} after ${startEvent}`;
+};
+
+// Built from the delays, so the catalog always shows when each email of a series really goes out.
+const sequenceTriggers = new Map<string, string>(
+	Object.keys(emailSequences)
+		.filter(isEmailSequence)
+		.flatMap((key) =>
+			emailSequences[key].map((step) => [
+				step.type,
+				formatSequenceTrigger(step.delayMinutes, emailSequenceDescriptions[key].startEvent),
+			]),
+		),
+);
 
 const toPreview = (email: RenderedEmail, language: EmailLanguage, from: string, receivers: string[]): EmailPreview => ({
 	from,
