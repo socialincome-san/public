@@ -33,26 +33,23 @@ const welcomeSeriesEmail = {
 
 const newsletterWelcomeEmail = {
 	...welcomeSeriesEmail,
-	trigger:
-		'Series on day 0, 4, 8 and 12 after a new newsletter signup, sent by a Vercel cron every 15 minutes. Stops when the person donates or unsubscribes.',
 	audience: 'subscriber',
 } as const;
 
 const donorWelcomeEmail = {
 	...welcomeSeriesEmail,
-	trigger:
-		'Series 30 minutes, 2, 5 and 31 days after the first successful donation by card or bank transfer, sent by a Vercel cron every 15 minutes. Stops when the person unsubscribes.',
 	audience: 'contributor',
 } as const;
 
 // Every email the code sends is registered here and shown in the portal
 // under Admin › Emails. Staff receivers come from the named comma-separated
 // environment variable; every other type is sent to one person, given by the caller.
+// Emails in a series have no trigger: the catalog builds it from their delay in emailSequences.
 export const notificationTypes = {
 	'monthly-summary': {
 		name: 'Monthly summary',
 		description: 'Money in and out, new contributors, campaigns, programs and recipients, payouts per country and partner.',
-		trigger: 'Vercel cron on the 1st of every month at 08:00 UTC, for the previous month.',
+		trigger: '1st of every month, for the previous month.',
 		audience: 'staff',
 		category: 'internal',
 		languages: ['en'],
@@ -126,7 +123,8 @@ export const notificationTypes = {
 	},
 } as const satisfies Record<
 	string,
-	EmailDescription & {
+	Omit<EmailDescription, 'trigger'> & {
+		trigger?: string;
 		recipientsEnv?: string;
 		sender?: EmailSender;
 		unsubscribeGroupEnv?: string;
@@ -167,15 +165,17 @@ export const emailSequenceDescriptions = {
 	'newsletter-welcome': {
 		name: 'Newsletter welcome',
 		starts: 'Newsletter signup with an address that is new in SendGrid.',
+		startEvent: 'the newsletter signup',
 		audience: 'Subscribers who have not donated',
 	},
 	'donor-welcome': {
 		name: 'Donor welcome',
 		starts:
 			'First successful contribution, from the Stripe charge webhook or the bank file import. Charges older than 14 days and contributions added in the portal start nothing.',
+		startEvent: 'the first donation',
 		audience: 'New contributors',
 	},
-} as const satisfies Record<EmailSequence, { name: string; starts: string; audience: string }>;
+} as const satisfies Record<EmailSequence, { name: string; starts: string; startEvent: string; audience: string }>;
 
 // Checked when enrolling and again right before each send. When it no longer holds, the rest of the series is skipped.
 export const sequenceConditionDescriptions = {

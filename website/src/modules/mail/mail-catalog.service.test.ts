@@ -83,6 +83,18 @@ describe('mail catalog service', () => {
 		expect(entries.find((entry) => entry.key === 'campaign-edited')).toMatchObject({ status: 'live' });
 	});
 
+	test('says when each email of a series goes out, from its delay', async () => {
+		const result = await getEmailCatalog('admin-1');
+
+		const entries = result.success ? result.data : [];
+		const triggerOf = (key: string) => entries.find((entry) => entry.key === key)?.trigger;
+		expect(triggerOf('newsletter-welcome-1')).toBe('Right after the newsletter signup');
+		expect(triggerOf('newsletter-welcome-2')).toBe('4 days after the newsletter signup');
+		expect(triggerOf('donor-welcome-1')).toBe('30 minutes after the first donation');
+		expect(triggerOf('donor-welcome-4')).toBe('31 days after the first donation');
+		expect(entries.every((entry) => entry.trigger.length > 0)).toBe(true);
+	});
+
 	test('requires admin access', async () => {
 		mockIsAdmin.mockResolvedValue({ success: false, error: 'Permission denied' });
 
