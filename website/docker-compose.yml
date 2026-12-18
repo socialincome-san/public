@@ -38,7 +38,7 @@ services:
   playwright-browser:
     profiles: ["e2e"]
     image: mcr.microsoft.com/playwright:v1.66.0-jammy@sha256:41b22a30d6840075a1293dca2774c05b79d3fa3449459b3797c655e1c72f8904
-    command: npx -y playwright@1.65.1 run-server --port 3910 --host 0.0.0.0
+    command: npx -y playwright@1.66.0 run-server --port 3910 --host 0.0.0.0
     init: true
     ipc: host
     ports:
