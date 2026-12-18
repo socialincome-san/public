@@ -5,11 +5,15 @@ import { ArrowRight, ChevronLeft, ChevronRight, Menu, X } from 'lucide-react';
 import NextLink from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { cn } from '../../../cn';
+import { useMediaQuery } from '../../../use-media-query';
 import { SocialIncomeLogo } from '../../brand/logo/logo';
 import { CountryFlag } from '../../data-display/country-flag/country-flag';
 import { currentLineStyles, entryContainsCurrent, isCurrentHref, type SiteMenuEntry } from './site-header';
 
 type DropdownEntry = Extract<SiteMenuEntry, { type: 'dropdown' }>;
+
+// The `lg` breakpoint, from where the full menu replaces this one
+const FULL_MENU_QUERY = '(width >= 64rem)';
 
 export type SiteMenuMobileLabels = {
 	openMenu: string;
@@ -89,14 +93,20 @@ export const SiteMenuMobile = ({
 
 	const closeMenu = () => handleOpenChange(false);
 
+	// CSS only hides the dialog there: left open, it would keep the focus trapped and the page behind it blocked
+	const showsFullMenu = useMediaQuery(FULL_MENU_QUERY, false);
+	if (showsFullMenu && open) {
+		closeMenu();
+	}
+
 	return (
 		<Dialog.Root open={open} onOpenChange={handleOpenChange}>
 			{open ? (
-				<Dialog.Close className="lg:mr-4 xl:hidden" aria-label={labels.closeMenu}>
+				<Dialog.Close className="lg:mr-4 lg:hidden" aria-label={labels.closeMenu}>
 					<X className="size-6" />
 				</Dialog.Close>
 			) : (
-				<Dialog.Trigger className="lg:mr-4 xl:hidden" aria-label={labels.openMenu}>
+				<Dialog.Trigger className="lg:mr-4 lg:hidden" aria-label={labels.openMenu}>
 					<Menu className="size-6" />
 				</Dialog.Trigger>
 			)}
@@ -107,7 +117,7 @@ export const SiteMenuMobile = ({
 				    share one duration, so closing does not cut the panel's slide short. */}
 				<Dialog.Overlay
 					className={cn(
-						'text-foreground bg-background sm:bg-foreground/55 fixed inset-0 z-100 overflow-y-auto sm:backdrop-blur-[2px] xl:hidden',
+						'text-foreground bg-background sm:bg-foreground/55 fixed inset-0 z-100 overflow-y-auto sm:backdrop-blur-[2px] lg:hidden',
 						'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 duration-200 ease-out motion-reduce:animate-none sm:duration-300',
 						'max-sm:data-[state=open]:slide-in-from-top-2 max-sm:data-[state=closed]:slide-out-to-top-2',
 					)}

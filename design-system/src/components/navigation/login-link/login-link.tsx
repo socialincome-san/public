@@ -13,7 +13,8 @@ type LoginLinkProps = {
 export const LoginLink = ({ href, label, variant = 'nav' }: LoginLinkProps) => (
 	<Button asChild variant={variant} size={variant === 'nav' ? 'nav' : 'md-icon-on-phone'}>
 		<NextLink href={href} prefetch={false} data-testid="login-button">
-			<UserRound />
+			{/* The site header leaves the icon out while long menu labels leave it short of room */}
+			<UserRound data-header-extra />
 			{/* On phones only the icon shows, so the mobile menu's bottom bar fits next to the donate button and the
 			    language switcher; screen readers still get the label */}
 			<span className="max-sm:sr-only">{label}</span>
