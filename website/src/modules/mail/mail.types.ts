@@ -73,6 +73,14 @@ export const notificationTypes = {
 		languages: ['en'],
 		recipientsEnv: 'CAMPAIGN_NOTIFICATION_RECIPIENTS',
 	},
+	'magic-login-link': {
+		name: 'Login link',
+		description: 'One-time sign-in link for the dashboard, portal and partner space. The log keeps it without the link.',
+		trigger: 'Someone requests a login link: on the login page, after submitting a campaign or in the donation form.',
+		audience: 'contributor',
+		category: 'auth',
+		languages: ['de', 'en', 'fr', 'it'],
+	},
 	'newsletter-welcome-1': {
 		...newsletterWelcomeEmail,
 		name: 'Newsletter welcome 1',
@@ -266,17 +274,6 @@ export const otherEmails: OtherEmail[] = [
 		source: 'SendGrid Single Send',
 	},
 	{
-		key: 'magic-login-link',
-		name: 'Login link',
-		description: 'Sign-in link for the dashboard, portal and partner space, with Firebase default copy.',
-		trigger: 'Someone requests a login link on the login page.',
-		audience: 'contributor',
-		category: 'auth',
-		languages: ['en'],
-		status: 'external',
-		source: 'Firebase Auth',
-	},
-	{
 		key: 'stripe-receipts',
 		name: 'Stripe receipts and payment emails',
 		description: 'Payment receipts, failed payments and expiring cards, if enabled in the Stripe dashboard.',
@@ -367,6 +364,10 @@ export type CampaignEditedEmailData = {
 	hadUnpublishedChanges: boolean;
 };
 
+type LoginLinkEmailData = {
+	loginUrl: string;
+};
+
 type WelcomeEmailData = {
 	firstName: string | null;
 };
@@ -375,6 +376,7 @@ type NotificationDataByType = {
 	'monthly-summary': MonthlySummary;
 	'campaign-created': CampaignCreatedEmailData;
 	'campaign-edited': CampaignEditedEmailData;
+	'magic-login-link': LoginLinkEmailData;
 	'newsletter-welcome-1': WelcomeEmailData;
 	'newsletter-welcome-2': WelcomeEmailData;
 	'newsletter-welcome-3': WelcomeEmailData;
@@ -403,6 +405,8 @@ export type RenderedEmail = {
 	subject: string;
 	text: string;
 	html?: string;
+	// What the log keeps instead, for an email whose content must not be stored, such as a one-time link.
+	logged?: { text: string; html: string };
 };
 
 // A row that stays queued this long was left by a run that died during or after the SendGrid call,

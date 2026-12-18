@@ -6,7 +6,6 @@ import {
 	connectAuthEmulator,
 	getAuth,
 	isSignInWithEmailLink,
-	sendSignInLinkToEmail,
 	signInWithEmailAndPassword,
 	signInWithEmailLink,
 	signOut,
@@ -93,22 +92,6 @@ export const signInFirebaseWithEmailAndPassword = async (
 		console.error('Could not sign in to Firebase with email and password', { error });
 
 		return resultFail('Could not sign in');
-	}
-};
-
-export const sendFirebaseSignInLink = async (
-	auth: FirebaseClientAuth,
-	email: string,
-	url: string,
-): Promise<Result<void>> => {
-	try {
-		await sendSignInLinkToEmail(auth, email, { url, handleCodeInApp: true });
-
-		return resultOk(undefined);
-	} catch (error) {
-		console.error('Could not send Firebase sign-in link', { error });
-
-		return resultFail('Could not send sign-in link');
 	}
 };
 

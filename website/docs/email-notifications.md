@@ -425,7 +425,12 @@ variables stay until a settings page replaces them). Certificate ready
 started: receivers with a language, the letter layout and the first
 welcome email (see 3.5), and the staff emails use the letter design. Of
 step 8 the sequences, the dispatch cron and both welcome series are
-built (3.6); preferences and the campaign emails are not.
+built (3.6); preferences and the campaign emails are not. Step 7 is
+built: the server creates the Firebase sign-in link and sends it through
+`sendNotification` in the letter design (`src/emails/login-link.tsx`),
+at most three per address in 15 minutes. The log keeps the email without
+the link, and SendGrid click tracking is off for it. A limit per IP
+address is not built.
 
 The series go live when `WELCOME_SEQUENCES_ENABLED=true` is set for
 production in Vercel and production is redeployed, not with a release

@@ -3,6 +3,7 @@ import { renderDonorWelcome1 } from '@/emails/donor-welcome-1';
 import { renderDonorWelcome2 } from '@/emails/donor-welcome-2';
 import { renderDonorWelcome3 } from '@/emails/donor-welcome-3';
 import { renderDonorWelcome4 } from '@/emails/donor-welcome-4';
+import { renderLoginLink } from '@/emails/login-link';
 import { renderMonthlySummary } from '@/emails/monthly-summary';
 import { renderNewsletterWelcome1 } from '@/emails/newsletter-welcome-1';
 import { renderNewsletterWelcome2 } from '@/emails/newsletter-welcome-2';
@@ -43,6 +44,13 @@ const renderContent = async (
 			return renderCampaignCreated(content.data, campaignLinks(content.data));
 		case 'campaign-edited':
 			return renderCampaignEdited(content.data, campaignLinks(content.data));
+		case 'magic-login-link': {
+			const messages = await loadMessages(language);
+			const email = await renderLoginLink({ language, messages, loginUrl: content.data.loginUrl });
+			const logged = await renderLoginLink({ language, messages, loginUrl: redactedLoginUrl });
+
+			return { ...email, logged: { text: logged.text, html: logged.html } };
+		}
 		case 'newsletter-welcome-1':
 		case 'newsletter-welcome-2':
 		case 'newsletter-welcome-3':
@@ -88,6 +96,9 @@ const withSendgridUnsubscribeLinks = (content: string) =>
 	content
 		.replaceAll(sendgridUnsubscribeMarkers.preferencesUrl, '<%asm_preferences_raw_url%>')
 		.replaceAll(sendgridUnsubscribeMarkers.unsubscribeUrl, '<%asm_group_unsubscribe_raw_url%>');
+
+// Stands in for the one-time link in the copy the log keeps.
+const redactedLoginUrl = 'https://login-link.invalid/redacted';
 
 const campaignLinks = (campaign: { slug: string; storyId: number }) => {
 	const baseUrl = process.env.BASE_URL?.replace(TRAILING_SLASHES_REGEX, '') ?? '';
