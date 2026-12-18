@@ -48,6 +48,8 @@ export const test = base.extend<Fixtures>({
 			/js\.stripe\.com\/|^\[Stripe\.js\] /,
 			// Forms log the rejected submissions they show to the user
 			/ Form Error \{error: |^dynamic form validation errors: /,
+			// Trace snapshots inject a script into every frame, which the sandboxed email preview blocks
+			/^Blocked script execution in 'about:(srcdoc|blank)' because the document's frame is sandboxed/,
 		],
 		// localhost: the Firebase emulators
 		allowHosts: [

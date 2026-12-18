@@ -401,10 +401,8 @@ export type SendNotificationInput = {
 
 export type RenderedEmail = {
 	subject: string;
-	// Stored as the sent email body; SendGrid renders the template instead when one is given.
 	text: string;
 	html?: string;
-	template?: { id: string; data: Record<string, unknown> };
 };
 
 // A row that stays queued this long was left by a run that died during or after the SendGrid call,
@@ -446,7 +444,6 @@ export type EmailPreview = {
 	body: string;
 	html: string | null;
 	language: EmailLanguage;
-	sendgridTemplateId: string | null;
 };
 
 export type EmailAutomationView = {

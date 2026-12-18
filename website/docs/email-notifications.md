@@ -423,7 +423,7 @@ first pull request (only staff types so far; the per-type receiver
 variables stay until a settings page replaces them). Certificate ready
 (#3346) moves onto the new path when that PR is rebased. Step 4 has
 started: receivers with a language, the letter layout and the first
-welcome email (see 3.5); the staff emails stay plain text for now. Of
+welcome email (see 3.5), and the staff emails use the letter design. Of
 step 8 the sequences, the dispatch cron and both welcome series are
 built (3.6); preferences and the campaign emails are not.
 

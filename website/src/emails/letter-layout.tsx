@@ -67,10 +67,12 @@ type LetterSigner = {
 
 type LetterFooter = {
 	address: string;
-	preferencesLabel: string;
-	preferencesUrl: string;
-	unsubscribeLabel: string;
-	unsubscribeUrl: string;
+	unsubscribe?: {
+		preferencesLabel: string;
+		preferencesUrl: string;
+		unsubscribeLabel: string;
+		unsubscribeUrl: string;
+	};
 };
 
 type LetterLayoutProps = {
@@ -79,7 +81,7 @@ type LetterLayoutProps = {
 	title: ReactNode;
 	bylineNote?: string;
 	notice?: ReactNode;
-	signer: LetterSigner;
+	signer?: LetterSigner;
 	footer: LetterFooter;
 	children: ReactNode;
 };
@@ -138,19 +140,21 @@ export const LetterLayout = ({
 						<Heading as="h1" className="letter-title" style={styles.title}>
 							{title}
 						</Heading>
-						<Row>
-							<Column style={styles.bylinePortraitColumn}>
-								<Link href={signer.profileUrl}>
-									<Img src={signer.portraitUrl} width={35} height={35} alt={signer.name} style={styles.portrait} />
-								</Link>
-							</Column>
-							<Column>
-								<Text style={styles.byline}>
-									{signer.name}
-									{bylineNote ? <span style={styles.bylineNote}> • {bylineNote}</span> : null}
-								</Text>
-							</Column>
-						</Row>
+						{signer ? (
+							<Row>
+								<Column style={styles.bylinePortraitColumn}>
+									<Link href={signer.profileUrl}>
+										<Img src={signer.portraitUrl} width={35} height={35} alt={signer.name} style={styles.portrait} />
+									</Link>
+								</Column>
+								<Column>
+									<Text style={styles.byline}>
+										{signer.name}
+										{bylineNote ? <span style={styles.bylineNote}> • {bylineNote}</span> : null}
+									</Text>
+								</Column>
+							</Row>
+						) : null}
 						{notice ? (
 							<Section style={styles.notice}>
 								<Text style={styles.noticeText}>{notice}</Text>
@@ -159,26 +163,28 @@ export const LetterLayout = ({
 					</Container>
 					<Container style={styles.container}>
 						{children}
-						<Section style={styles.signer}>
-							<Row>
-								<Column style={styles.signerPortraitColumn}>
-									<Link href={signer.profileUrl}>
-										<Img src={signer.portraitUrl} width={120} height={120} alt={signer.name} style={styles.portrait} />
-									</Link>
-								</Column>
-								<Column>
-									<Text style={styles.signerText}>{signer.signOff}</Text>
-									<Img src={signer.signatureUrl} width={200} alt="" style={styles.signature} />
-									<Text style={styles.signerText}>
-										<Link href={signer.profileUrl} style={styles.link}>
-											{signer.name}
+						{signer ? (
+							<Section style={styles.signer}>
+								<Row>
+									<Column style={styles.signerPortraitColumn}>
+										<Link href={signer.profileUrl}>
+											<Img src={signer.portraitUrl} width={120} height={120} alt={signer.name} style={styles.portrait} />
 										</Link>
-										<br />
-										{signer.role}
-									</Text>
-								</Column>
-							</Row>
-						</Section>
+									</Column>
+									<Column>
+										<Text style={styles.signerText}>{signer.signOff}</Text>
+										<Img src={signer.signatureUrl} width={200} alt="" style={styles.signature} />
+										<Text style={styles.signerText}>
+											<Link href={signer.profileUrl} style={styles.link}>
+												{signer.name}
+											</Link>
+											<br />
+											{signer.role}
+										</Text>
+									</Column>
+								</Row>
+							</Section>
+						) : null}
 						<Hr style={styles.footerDivider} />
 						<Section style={styles.footer}>
 							<Row>
@@ -192,14 +198,18 @@ export const LetterLayout = ({
 										Social Income
 										<br />
 										{footer.address}
-										<br />
-										<Link href={footer.preferencesUrl} style={styles.footerLink}>
-											{footer.preferencesLabel}
-										</Link>
-										{' / '}
-										<Link href={footer.unsubscribeUrl} style={styles.footerLink}>
-											{footer.unsubscribeLabel}
-										</Link>
+										{footer.unsubscribe ? (
+											<>
+												<br />
+												<Link href={footer.unsubscribe.preferencesUrl} style={styles.footerLink}>
+													{footer.unsubscribe.preferencesLabel}
+												</Link>
+												{' / '}
+												<Link href={footer.unsubscribe.unsubscribeUrl} style={styles.footerLink}>
+													{footer.unsubscribe.unsubscribeLabel}
+												</Link>
+											</>
+										) : null}
 									</Text>
 								</Column>
 							</Row>

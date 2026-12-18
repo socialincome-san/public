@@ -132,11 +132,7 @@ const EmailDetailSection = ({ email, automations, automationsError, adminEmail }
 					]}
 					body={preview.body}
 					html={preview.html ? { document: preview.html, title: `Email: ${preview.subject}` } : undefined}
-					footnote={
-						preview.sendgridTemplateId
-							? `SendGrid renders the dynamic template ${preview.sendgridTemplateId} with the same data; this is the plain-text version stored in the log.`
-							: `Rendered with sample data in ${languageNames.of(preview.language) ?? preview.language}.`
-					}
+					footnote={`Rendered with sample data in ${languageNames.of(preview.language) ?? preview.language}.`}
 				/>
 			</div>
 		);

@@ -289,7 +289,6 @@ const toPreview = (email: RenderedEmail, language: EmailLanguage, from: string, 
 	body: email.text,
 	html: email.html ?? null,
 	language,
-	sendgridTemplateId: email.template?.id ?? null,
 });
 
 const toAutomationView = (automation: SendgridAutomation): EmailAutomationView => ({
