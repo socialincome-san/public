@@ -5,11 +5,15 @@ import { ArrowRight, ChevronLeft, ChevronRight, Menu, X } from 'lucide-react';
 import NextLink from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { cn } from '../../../cn';
+import { useMediaQuery } from '../../../use-media-query';
 import { SocialIncomeLogo } from '../../brand/logo/logo';
 import { CountryFlag } from '../../data-display/country-flag/country-flag';
 import { currentLineStyles, entryContainsCurrent, isCurrentHref, type SiteMenuEntry } from './site-header';
 
 type DropdownEntry = Extract<SiteMenuEntry, { type: 'dropdown' }>;
+
+// The `lg` breakpoint, from where the full menu replaces this one
+const FULL_MENU_QUERY = '(width >= 64rem)';
 
 export type SiteMenuMobileLabels = {
 	openMenu: string;
@@ -88,6 +92,12 @@ export const SiteMenuMobile = ({
 	};
 
 	const closeMenu = () => handleOpenChange(false);
+
+	// CSS only hides the dialog there: left open, it would keep the focus trapped and the page behind it blocked
+	const showsFullMenu = useMediaQuery(FULL_MENU_QUERY, false);
+	if (showsFullMenu && open) {
+		closeMenu();
+	}
 
 	return (
 		<Dialog.Root open={open} onOpenChange={handleOpenChange}>

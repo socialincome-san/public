@@ -32,4 +32,22 @@ test.describe('Navigation/SiteHeader', () => {
 			expect((await loginIcon.boundingBox())?.width).toBe(16);
 		});
 	}
+
+	test('closes the open menu when the window grows to the full menu', async ({ page }) => {
+		// Not by role: hidden by CSS, a dialog that is still mounted has none
+		const dialog = page.locator('[role="dialog"]');
+
+		await page.setViewportSize({ width: 1000, height: 720 });
+		await openStory(page, 'navigation-siteheader--logged-out');
+		await page.getByRole('button', { name: 'Open menu' }).click();
+		await expect(dialog).toBeVisible();
+
+		await page.setViewportSize({ width: 1100, height: 720 });
+		await expect(dialog).toHaveCount(0);
+		await expect(page.locator('body')).not.toHaveCSS('pointer-events', 'none');
+
+		await page.setViewportSize({ width: 1000, height: 720 });
+		await expect(page.getByRole('button', { name: 'Open menu' })).toBeVisible();
+		await expect(dialog).toHaveCount(0);
+	});
 });
