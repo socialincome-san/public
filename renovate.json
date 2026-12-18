@@ -12,6 +12,16 @@
 	"automergeType": "pr",
 	"platformAutomerge": false,
 	"updateNotScheduled": false,
+	"customManagers": [
+		{
+			"description": "Playwright CLI pinned in `npx -y playwright@x.y.z` commands: it must match @playwright/test, or the Docker browser server refuses the client",
+			"customType": "regex",
+			"managerFilePatterns": ["/(^|/)docker-compose\\.ya?ml$/", "/^\\.github/workflows/.+\\.ya?ml$/"],
+			"matchStrings": ["npx -y playwright@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+			"depNameTemplate": "playwright",
+			"datasourceTemplate": "npm"
+		}
+	],
 	"packageRules": [
 		{
 			"description": "The flakiness.io reporters and action run in CI jobs that hold the E2E secrets, so their updates get reviewed by hand",
