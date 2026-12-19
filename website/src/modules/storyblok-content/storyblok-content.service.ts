@@ -302,6 +302,9 @@ const fetchStoriesWithTranslations = async <T extends { uuid: string }>(
 
 const MOBILE_MONEY_PROVIDERS_PREFIX = `${STORYBLOK_MOBILE_MONEY_PROVIDERS_FOLDER}/`;
 
+// The preview route of the providers overview has this path, so a provider with this slug could not be reached
+const MOBILE_MONEY_PROVIDERS_PREVIEW_SEGMENT = 'preview';
+
 const fetchMobileMoneyProviders = async (language: string) =>
 	fetchStoryblokStories<ISbStoryData<MobileMoneyProvider>>({
 		...(await getStoryParams(language)),
@@ -315,9 +318,11 @@ export const getMobileMoneyProviders = async (language: string): Promise<Result<
 
 	return result.success
 		? resultOk(
-				result.data.filter(
-					({ full_slug }) => !normalizeStoryblokSlug(full_slug).slice(MOBILE_MONEY_PROVIDERS_PREFIX.length).includes('/'),
-				),
+				result.data.filter(({ full_slug }) => {
+					const providerSlug = normalizeStoryblokSlug(full_slug).slice(MOBILE_MONEY_PROVIDERS_PREFIX.length);
+
+					return !providerSlug.includes('/') && providerSlug !== MOBILE_MONEY_PROVIDERS_PREVIEW_SEGMENT;
+				}),
 			)
 		: result;
 };

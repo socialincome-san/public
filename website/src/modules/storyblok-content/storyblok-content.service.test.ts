@@ -336,6 +336,12 @@ describe('getMobileMoneyProviders', () => {
 		expect(await listed('en')).toEqual(['wave']);
 	});
 
+	test('leaves out a provider whose slug is the path of the overview preview', async () => {
+		mockPublished({ en: [provider('wave', 'wave'), provider('preview', 'preview')] });
+
+		expect(await listed('en')).toEqual(['wave']);
+	});
+
 	test('lists what is published in the default language, translated where a translation is published', async () => {
 		mockPublished({
 			en: [provider('a', 'wave', 'Wave'), provider('b', 'm-pesa', 'M-Pesa')],
