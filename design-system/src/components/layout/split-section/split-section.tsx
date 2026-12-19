@@ -31,23 +31,36 @@ export const SplitSection = ({
 	children,
 }: SplitSectionProps) => {
 	const Heading = headingLevel === 1 ? 'h1' : 'h2';
+	// The eyebrow gets a row of its own, so the content starts level with the headline however many lines the eyebrow takes
+	const hasEyebrowRow = contentAlign === 'headline' && Boolean(eyebrow);
 
 	return (
-		<section className="grid gap-8 py-6 sm:grid-cols-2 sm:items-start sm:gap-12 md:gap-20 md:py-10">
-			<div className="flex max-w-3xl flex-col gap-3 sm:pt-8">
+		<section
+			className={cn(
+				'grid gap-8 py-6 sm:grid-cols-2 sm:items-start sm:gap-12 md:gap-20 md:py-10',
+				hasEyebrowRow && 'sm:gap-y-3 md:gap-y-3',
+			)}
+		>
+			<div
+				className={cn(
+					'flex max-w-3xl flex-col gap-3 sm:pt-8',
+					hasEyebrowRow && 'sm:row-span-2 sm:grid sm:grid-rows-subgrid',
+				)}
+			>
 				{eyebrow ? <p className="text-foreground text-sm font-medium">{eyebrow}</p> : null}
-				<Heading className="text-foreground text-4xl leading-tight font-normal md:text-5xl md:leading-[54px] [&_strong]:font-bold">
-					{headline}
-				</Heading>
-				{description ? <p className="text-foreground mt-2 text-lg leading-7 whitespace-pre-line">{description}</p> : null}
-				{body ? <div className="text-foreground mt-2 text-lg leading-7">{body}</div> : null}
-				{intro ? <div className="mt-4">{intro}</div> : null}
+				<div className="flex flex-col gap-3">
+					<Heading className="text-foreground text-4xl leading-tight font-normal md:text-5xl md:leading-[54px] [&_strong]:font-bold">
+						{headline}
+					</Heading>
+					{description ? <p className="text-foreground mt-2 text-lg leading-7 whitespace-pre-line">{description}</p> : null}
+					{body ? <div className="text-foreground mt-2 text-lg leading-7">{body}</div> : null}
+					{intro ? <div className="mt-4">{intro}</div> : null}
+				</div>
 			</div>
 			<div
 				className={cn(
 					'flex flex-col gap-4',
-					// The statement's top padding, plus the eyebrow's line and the gap below it
-					contentAlign === 'headline' && (eyebrow ? 'sm:pt-16' : 'sm:pt-8'),
+					contentAlign === 'headline' && (hasEyebrowRow ? 'sm:col-start-2 sm:row-start-2' : 'sm:pt-8'),
 				)}
 			>
 				{children}

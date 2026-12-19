@@ -26,7 +26,8 @@ export default async function PreviewMobileMoneyProviderPage({ params, searchPar
 			loadStory={async (path, language) => {
 				const storyResult = await getStoryWithFallbackAction<MobileMoneyProviderStory>({ storyPath: path, language });
 
-				return storyResult.success ? storyResult.data : null;
+				// The folder also holds the overview page, which is no provider
+				return storyResult.success && storyResult.data.content.component === 'mobileMoneyProvider' ? storyResult.data : null;
 			}}
 			renderStory={(story) => (
 				<MobileMoneyProviderDetail

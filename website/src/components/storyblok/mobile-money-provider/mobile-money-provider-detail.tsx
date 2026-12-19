@@ -145,7 +145,7 @@ const ProviderCountries = async ({
 				// Without a country profile the map still shows where the service is
 				<BlockWrapper>
 					<div className="flex justify-center">
-						<MapBubble isoCode={selectedCode} countryName={selectedName} />
+						<MapBubble key={selectedCode} isoCode={selectedCode} countryName={selectedName} />
 					</div>
 				</BlockWrapper>
 			) : null}

@@ -77,7 +77,9 @@ const MobileMoneyProvidersOverview = async ({ lang, currency, searchParams }: Om
 		.map(({ code, name }) => ({ value: code, label: name }))
 		.toSorted((a, b) => a.label.localeCompare(b.label, lang));
 	const countryQuery = getQueryValue(query, COUNTRY_QUERY_KEY).toUpperCase();
-	const selectedCountryCode = countryOptions.some((option) => option.value === countryQuery) ? countryQuery : undefined;
+	// A single country gets no dropdown, so its filter could not be cleared again
+	const selectedCountryCode =
+		countryOptions.length > 1 && countryOptions.some((option) => option.value === countryQuery) ? countryQuery : undefined;
 	const activeOnly = getQueryValue(query, STATUS_QUERY_KEY) === ACTIVE_STATUS;
 	const sort: MobileMoneyProviderSort = getQueryValue(query, SORT_QUERY_KEY) === 'countries' ? 'countries' : DEFAULT_SORT;
 	const searchQuery = getSearchQuery(query);

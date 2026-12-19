@@ -45,11 +45,12 @@ const tabVariants = cva('flex items-center text-center text-sm font-medium trans
 		},
 	},
 	compoundVariants: [
-		{ variant: 'pills', active: true, className: 'bg-primary text-primary-foreground' },
+		// scheme-dark lets an icon colored with light-dark() adapt to the dark fill
+		{ variant: 'pills', active: true, className: 'bg-primary text-primary-foreground scheme-dark' },
 		{ variant: 'pills', active: false, className: 'hover:bg-accent' },
 		{ variant: 'segmented', active: true, className: 'bg-background shadow-xs' },
 		{ variant: 'segmented', active: false, className: 'hover:bg-background/60' },
-		{ variant: 'chips', active: true, className: 'border-primary bg-primary text-primary-foreground' },
+		{ variant: 'chips', active: true, className: 'border-primary bg-primary text-primary-foreground scheme-dark' },
 		{
 			variant: 'chips',
 			active: false,

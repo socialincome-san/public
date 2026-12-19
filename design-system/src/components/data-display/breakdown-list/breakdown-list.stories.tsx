@@ -43,8 +43,18 @@ export const WithMarkers: Story = {
 	args: {
 		children: (
 			<>
-				<BreakdownRow label="Individuals" value="68%" description="Monthly contributions" markerColor="#0d9488" />
-				<BreakdownRow label="Institutions" value="32%" description="Foundations and companies" markerColor="#f59e0b" />
+				<BreakdownRow
+					label="Individuals"
+					value="68%"
+					description="Monthly contributions"
+					markerColor="hsl(var(--chart-1))"
+				/>
+				<BreakdownRow
+					label="Institutions"
+					value="32%"
+					description="Foundations and companies"
+					markerColor="hsl(var(--chart-2))"
+				/>
 			</>
 		),
 	},
