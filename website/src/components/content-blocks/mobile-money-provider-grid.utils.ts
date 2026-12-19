@@ -1,7 +1,7 @@
 import type { WebsiteLanguage } from '@/lib/i18n/utils';
 import { normalizeSearchText } from '@/lib/utils/string-utils';
 
-export type MobileMoneyProviderSort = 'name' | 'countries';
+export type MobileMoneyProviderSort = 'active' | 'name' | 'countries';
 
 export type MobileMoneyProviderGridItem = {
 	id: string;
@@ -43,8 +43,8 @@ export const filterMobileMoneyProviders = (
 	);
 };
 
-// By name, the providers Social Income pays out through lead: they are what most visitors come for. By countries,
-// the count alone decides, or the list would not read as sorted
+// Active first is the default: the providers Social Income pays out through are what most visitors come for. By
+// countries, the count decides before that, or the list would not read as sorted
 export const sortMobileMoneyProviders = (
 	providers: MobileMoneyProviderGridItem[],
 	sort: MobileMoneyProviderSort,
@@ -53,7 +53,7 @@ export const sortMobileMoneyProviders = (
 	providers.toSorted(
 		(a, b) =>
 			(sort === 'countries' ? b.countries.length - a.countries.length : 0) ||
-			Number(isActiveProvider(b)) - Number(isActiveProvider(a)) ||
+			(sort === 'name' ? 0 : Number(isActiveProvider(b)) - Number(isActiveProvider(a))) ||
 			a.name.localeCompare(b.name, lang),
 	);
 

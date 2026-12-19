@@ -33,7 +33,8 @@ const STATUS_QUERY_KEY = 'status';
 const ALL_STATUS = 'all';
 const ACTIVE_STATUS = 'active';
 const SORT_QUERY_KEY = 'sort';
-const DEFAULT_SORT: MobileMoneyProviderSort = 'name';
+const DEFAULT_SORT: MobileMoneyProviderSort = 'active';
+const SORTS: MobileMoneyProviderSort[] = [DEFAULT_SORT, 'name', 'countries'];
 
 type Props = {
 	blok: MobileMoneyProviderGrid;
@@ -81,7 +82,8 @@ const MobileMoneyProvidersOverview = async ({ lang, currency, searchParams }: Om
 	const selectedCountryCode =
 		countryOptions.length > 1 && countryOptions.some((option) => option.value === countryQuery) ? countryQuery : undefined;
 	const activeOnly = getQueryValue(query, STATUS_QUERY_KEY) === ACTIVE_STATUS;
-	const sort: MobileMoneyProviderSort = getQueryValue(query, SORT_QUERY_KEY) === 'countries' ? 'countries' : DEFAULT_SORT;
+	const sortQuery = getQueryValue(query, SORT_QUERY_KEY);
+	const sort = SORTS.find((value) => value === sortQuery) ?? DEFAULT_SORT;
 	const searchQuery = getSearchQuery(query);
 	const visibleProviders = sortMobileMoneyProviders(
 		filterMobileMoneyProviders(providers, { countryCode: selectedCountryCode, activeOnly, searchQuery }),
@@ -114,10 +116,7 @@ const MobileMoneyProvidersOverview = async ({ lang, currency, searchParams }: Om
 						selectedValue={selectedCountryCode}
 					/>
 					<FilterDropdown
-						options={[
-							{ value: 'name', label: t('mobile-money-providers.sort-name') },
-							{ value: 'countries', label: t('mobile-money-providers.sort-countries') },
-						]}
+						options={SORTS.map((value) => ({ value, label: t(`mobile-money-providers.sort-${value}`) }))}
 						queryKey={SORT_QUERY_KEY}
 						selectedValue={sort}
 						clearValue={DEFAULT_SORT}

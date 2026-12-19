@@ -736,6 +736,7 @@
 		"all-countries": "All countries ({count})",
 		"active": "Active",
 		"active-filter": "Used for our payouts ({count})",
+		"sort-active": "Active first",
 		"sort-name": "Name A–Z",
 		"sort-countries": "Most countries",
 		"country-count": "{count, plural, =0 {No countries} one {# country} other {# countries}}"

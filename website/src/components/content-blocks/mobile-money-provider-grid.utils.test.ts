@@ -88,8 +88,12 @@ describe('filterMobileMoneyProviders', () => {
 });
 
 describe('sortMobileMoneyProviders', () => {
-	it('sorts by name, the active providers first', () => {
-		expect(sortMobileMoneyProviders(providers, 'name', 'en')).toEqual([orangeMoney, mPesa, telebirr, wave]);
+	it('puts the active providers first, then sorts by name', () => {
+		expect(sortMobileMoneyProviders(providers, 'active', 'en')).toEqual([orangeMoney, mPesa, telebirr, wave]);
+	});
+
+	it('sorts by name alone', () => {
+		expect(sortMobileMoneyProviders(providers, 'name', 'en')).toEqual([mPesa, orangeMoney, telebirr, wave]);
 	});
 
 	it('sorts by number of countries, with ties led by the active providers and then by name', () => {

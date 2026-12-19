@@ -736,6 +736,7 @@
 		"all-countries": "Tous les pays ({count})",
 		"active": "Actif",
 		"active-filter": "Utilisés pour nos versements ({count})",
+		"sort-active": "Actifs d’abord",
 		"sort-name": "Nom A–Z",
 		"sort-countries": "Le plus de pays",
 		"country-count": "{count, plural, =0 {Aucun pays} one {# pays} other {# pays}}"
