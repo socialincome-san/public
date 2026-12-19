@@ -44,16 +44,18 @@ export const filterMobileMoneyProviders = (
 };
 
 // Active first is the default: the providers Social Income pays out through are what most visitors come for. By
-// countries, the count decides before that, or the list would not read as sorted
+// countries, the count decides before that, or the list would not read as sorted. With a country, active means
+// active there, like the badge on the card
 export const sortMobileMoneyProviders = (
 	providers: MobileMoneyProviderGridItem[],
 	sort: MobileMoneyProviderSort,
 	lang: WebsiteLanguage,
+	countryCode?: string,
 ) =>
 	providers.toSorted(
 		(a, b) =>
 			(sort === 'countries' ? b.countries.length - a.countries.length : 0) ||
-			(sort === 'name' ? 0 : Number(isActiveProvider(b)) - Number(isActiveProvider(a))) ||
+			(sort === 'name' ? 0 : Number(isActiveProvider(b, countryCode)) - Number(isActiveProvider(a, countryCode))) ||
 			a.name.localeCompare(b.name, lang),
 	);
 

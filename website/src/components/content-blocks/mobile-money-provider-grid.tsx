@@ -89,6 +89,7 @@ const MobileMoneyProvidersOverview = async ({ lang, currency, searchParams }: Om
 		filterMobileMoneyProviders(providers, { countryCode: selectedCountryCode, activeOnly, searchQuery }),
 		sort,
 		lang,
+		selectedCountryCode,
 	);
 
 	return (

@@ -92,6 +92,21 @@ describe('sortMobileMoneyProviders', () => {
 		expect(sortMobileMoneyProviders(providers, 'active', 'en')).toEqual([orangeMoney, mPesa, telebirr, wave]);
 	});
 
+	it('puts first the providers that are active in the selected country', () => {
+		const afrimoney = createProvider({
+			name: 'Afrimoney',
+			countries: [countries.SN, countries.SL],
+			payoutCountryCodes: ['SL'],
+		});
+		const wavePayingOut = createProvider({ name: 'Wave', countries: [countries.SN], payoutCountryCodes: ['SN'] });
+
+		expect(sortMobileMoneyProviders([wavePayingOut, orangeMoney, afrimoney], 'active', 'en', 'SN')).toEqual([
+			wavePayingOut,
+			afrimoney,
+			orangeMoney,
+		]);
+	});
+
 	it('sorts by name alone', () => {
 		expect(sortMobileMoneyProviders(providers, 'name', 'en')).toEqual([mPesa, orangeMoney, telebirr, wave]);
 	});
