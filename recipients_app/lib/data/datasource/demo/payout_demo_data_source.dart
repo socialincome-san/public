@@ -57,7 +57,7 @@ class PayoutDemoDataSource implements PayoutDataSource {
     for (int i = 0; i < confirmedPaymentsCount + notConfirmedPaymentsCount; i++) {
       final currentDateTime = DateTime(
         nowDate.year,
-        nowDate.month - (monthToSubtract-1) + (i * intervalInMonths),
+        nowDate.month - (monthToSubtract - 1) + (i * intervalInMonths),
         15,
       );
 

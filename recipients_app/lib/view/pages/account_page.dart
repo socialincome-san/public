@@ -134,8 +134,7 @@ class AccountPageState extends State<AccountPage> {
             message: context.l10n.offlineMutationError,
             type: FlushbarType.error,
           );
-        } else if (state.status == AuthStatus.updateRecipientFailure &&
-            state.exception is! OfflineMutationException) {
+        } else if (state.status == AuthStatus.updateRecipientFailure && state.exception is! OfflineMutationException) {
           FlushbarHelper.showFlushbar(
             context,
             message: context.l10n.profileUpdateError,
