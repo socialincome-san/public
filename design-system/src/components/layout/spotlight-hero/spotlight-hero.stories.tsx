@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import NextImage from 'next/image';
+import { Card } from '../../data-display/card/card';
 import { SdgBadge } from '../../data-display/sdg-badge/sdg-badge';
 import { PersonNav } from '../../navigation/person-nav/person-nav';
 import { SpotlightHero } from './spotlight-hero';
@@ -14,7 +16,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'A dark hero that puts one subject in the spotlight, in the frame of the landing page hero: an eyebrow, the title and a description, a few numbers, a call to action with external links, a large visual and a footer such as `PersonNav`. `PersonHero` is this hero for a person. Every part but the title and the visual is optional.',
+					'A dark hero that puts one subject in the spotlight, in the frame of the landing page hero: an eyebrow, the title and a description with an optional visual such as a logo in front, a few numbers, a call to action with external links, a large visual and a footer such as `PersonNav`. `PersonHero` is this hero for a person. Every part but the title and the visual is optional.',
 			},
 		},
 	},
@@ -67,6 +69,27 @@ export const Default: Story = {};
 export const WithStatus: Story = {
 	args: {
 		eyebrow: { label: 'Active campaign', status: 'active' },
+	},
+};
+
+export const WithTitleVisual: Story = {
+	args: {
+		eyebrow: { label: 'Certification' },
+		title: 'Zewo',
+		description: 'Swiss seal of approval for charities',
+		titleVisual: (
+			<div className="w-20 lg:w-24">
+				<Card padding="sm" elevation="raised">
+					<NextImage
+						src="/assets/storybook/zewo.svg"
+						alt="Zewo logo"
+						width={96}
+						height={96}
+						className="aspect-square w-full object-contain"
+					/>
+				</Card>
+			</div>
+		),
 	},
 };
 

@@ -24,6 +24,8 @@ export type SpotlightHeroProps = {
 	eyebrow?: { label: string; status?: 'active' | 'inactive' };
 	// The page's h1. Words in <strong> are bold
 	title: ReactNode;
+	// In front of the title and description on large screens and above them on small ones, e.g. a logo
+	titleVisual?: ReactNode;
 	// Below the title, e.g. a role or what a goal stands for
 	description?: string;
 	// Next to the description, e.g. a country Badge
@@ -80,6 +82,7 @@ const SpotlightHeroEyebrow = ({ label, status }: NonNullable<SpotlightHeroProps[
 export const SpotlightHero = ({
 	eyebrow,
 	title,
+	titleVisual,
 	description,
 	tags,
 	stats = [],
@@ -95,13 +98,18 @@ export const SpotlightHero = ({
 			<div className="grid gap-8 lg:grid-cols-[fit-content(36rem)_minmax(0,1fr)] lg:grid-rows-[1fr_auto_auto_1fr] lg:gap-x-12 lg:gap-y-8">
 				<div className="flex flex-col items-center gap-4 text-center lg:col-start-1 lg:row-start-2 lg:items-start lg:text-left">
 					{eyebrow ? <SpotlightHeroEyebrow {...eyebrow} /> : null}
-					<h1 className={cn(heroTitleVariants({ variant: 'light' }), 'text-balance')}>{title}</h1>
-					{description || tags ? (
-						<div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 lg:justify-start">
-							{description ? <p className={heroDescriptionVariants({ variant: 'light' })}>{description}</p> : null}
-							{tags}
+					<div className="flex flex-col items-center gap-4 lg:flex-row lg:gap-6">
+						{titleVisual ? <div className="shrink-0">{titleVisual}</div> : null}
+						<div className="flex min-w-0 flex-col items-center gap-4 lg:items-start">
+							<h1 className={cn(heroTitleVariants({ variant: 'light' }), 'text-balance')}>{title}</h1>
+							{description || tags ? (
+								<div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 lg:justify-start">
+									{description ? <p className={heroDescriptionVariants({ variant: 'light' })}>{description}</p> : null}
+									{tags}
+								</div>
+							) : null}
 						</div>
-					) : null}
+					</div>
 				</div>
 
 				<div className="relative mx-auto w-full max-w-[34rem] self-center lg:col-start-2 lg:row-span-4 lg:row-start-1">

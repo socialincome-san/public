@@ -34,3 +34,21 @@ export const WithLink: Story = {
 		),
 	},
 };
+
+export const OnDarkSurface: Story = {
+	args: {
+		surface: 'dark',
+		children: (
+			<>
+				Questions first? <PersonNoteLink href="#">Marc Werner</PersonNoteLink> is glad to help.
+			</>
+		),
+	},
+	decorators: [
+		(Story) => (
+			<div className="bg-accent-foreground rounded-3xl p-6 scheme-dark">
+				<Story />
+			</div>
+		),
+	],
+};
