@@ -721,5 +721,71 @@
 			"total": "Total Surveys",
 			"total-info": "Total surveys counts all surveys linked to recipients in this program."
 		}
+	},
+	"mobile-money-providers": {
+		"title": "Mobile money providers",
+		"empty": "No mobile money providers yet.",
+		"no-results": "No providers match the selected filters.",
+		"loading": "Loading mobile money providers…",
+		"load-error": "Could not load the mobile money providers.",
+		"search-label": "Search mobile money providers",
+		"search-placeholder": "Search",
+		"search-placeholder-count": "Search {count, plural, one {# provider} other {# providers}}",
+		"provider-count": "{count, plural, one {# provider} other {# providers}}",
+		"all-providers": "All providers ({count})",
+		"all-countries": "All countries ({count})",
+		"active": "Active",
+		"active-filter": "Used for our payouts ({count})",
+		"sort-name": "Name A–Z",
+		"sort-countries": "Most countries",
+		"country-count": "{count, plural, =0 {No countries} one {# country} other {# countries}}"
+	},
+	"mobile-money-provider": {
+		"eyebrow": "Mobile money provider",
+		"eyebrow-active": "Active payout provider",
+		"action": "Start a program",
+		"website": "{name} website",
+		"opens-in-new-tab": "(opens in a new tab)",
+		"map-label": "Countries in which {name} operates",
+		"map-payout-detail": "Social Income pays out here",
+		"logo-alt": "{name} logo",
+		"about": "About {name}",
+		"payout-label": "Social Income pays out via {name} in:",
+		"stats": {
+			"countries": "{count, plural, one {country} other {countries}}",
+			"countries-description": "African countries in which {name} offers mobile money",
+			"payout-countries": "{count, plural, one {payout country} other {payout countries}}",
+			"payout-countries-description": "Social Income pays recipients in {countries} through {name}"
+		},
+		"nav": {
+			"label": "Mobile money providers",
+			"previous": "Previous",
+			"next": "Next",
+			"all": "All providers"
+		},
+		"countries": {
+			"title": "{count, plural, one {{name} in <strong>{country}</strong>} other {Where <strong>{name}</strong> operates}}",
+			"intro": "{name} runs mobile money services in {count} countries. Select one to learn more.",
+			"nav-label": "Countries of {name}",
+			"about": "About {country}",
+			"loading": "Loading countries…"
+		},
+		"statistics": {
+			"eyebrow": "In numbers",
+			"title": "<strong>{name}</strong> in numbers",
+			"description": "Published by the provider, regulators or industry bodies. The figures show how widely the service is used.",
+			"card-title": "Key figures"
+		},
+		"interoperability": {
+			"eyebrow": "Interoperability",
+			"title": "We pay with <strong>{name}</strong> to other wallets too",
+			"description": "{name} is interoperable: a payout sent through it also arrives in the wallets of other providers. In {countries}, we pay with {name} to the following mobile money wallets."
+		},
+		"cta": {
+			"title": "Start a program where people already have a wallet",
+			"description": "Social Income sends unconditional cash straight to mobile money accounts. If {name} reaches the people you want to support, you can set up your own program in a few steps.",
+			"action": "Start a program",
+			"contact": "Questions first? <link>{name}</link> is glad to help."
+		}
 	}
 }

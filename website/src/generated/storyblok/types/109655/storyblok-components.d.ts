@@ -290,6 +290,15 @@ export interface CountryOverview {
   [k: string]: unknown;
 }
 
+export interface CountryProfile {
+  isoCode: number | string;
+  description: StoryblokRichTextDoc;
+  component: "countryProfile";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
 export interface CtaBanner {
   title: string;
   description?: string;
@@ -753,6 +762,37 @@ export interface MenuItemGroup {
   [k: string]: unknown;
 }
 
+export interface MobileMoneyProvider {
+  title: string;
+  operator?: string;
+  description?: string;
+  logo?: StoryblokAsset;
+  logoIcon?: StoryblokAsset;
+  url?: Exclude<StoryblokMultilink, {linktype?: "email"} | {linktype?: "asset"}>;
+  countries?: (number | string)[];
+  payoutCountries?: (number | string)[];
+  interoperable?: boolean;
+  headquartersCity?: string;
+  headquartersCountry?: number | string;
+  headquartersLatitude?: string;
+  headquartersLongitude?: string;
+  statistics?: Statistic[];
+  hideFooterDonationForm?: boolean;
+  component: "mobileMoneyProvider";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
+export interface MobileMoneyProviderGrid {
+  marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  component: "mobileMoneyProviderGrid";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
 export interface ModalCard {
   heading: string;
   image: StoryblokAsset;
@@ -895,6 +935,7 @@ export interface Page {
     | GalleryBlock
     | UniversityGrid
     | VolunteerOpportunityGrid
+    | MobileMoneyProviderGrid
   )[];
   communityEnabled?: boolean;
   communityContributors?: CommunityContributorGroup[];
@@ -1251,6 +1292,18 @@ export interface SelectionFunnelStep {
 export interface Spacer {
   size: "xs" | "s" | "m" | "l" | "xl";
   component: "spacer";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
+export interface Statistic {
+  value: string;
+  label: string;
+  year?: string;
+  sourceName?: string;
+  sourceUrl?: Exclude<StoryblokMultilink, {linktype?: "email"} | {linktype?: "asset"}>;
+  component: "statistic";
   _uid: string;
   _editable?: string | undefined;
   [k: string]: unknown;
@@ -1626,6 +1679,7 @@ export type ContentType =
   | CommunityGlobals
   | Country
   | CountryOverview
+  | CountryProfile
   | Document
   | Faq
   | Focus
@@ -1634,6 +1688,7 @@ export type ContentType =
   | Layout
   | LocalPartner
   | LocalPartnersOverview
+  | MobileMoneyProvider
   | Page
   | Partnership
   | Person

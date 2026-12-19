@@ -22,6 +22,8 @@ import {
 	getLatestArticlesByArticleType,
 	getLatestArticlesByAuthor,
 	getLatestArticlesByTag,
+	getMobileMoneyProvider,
+	getMobileMoneyProviders,
 	getPagelessFolderName,
 	getPublishedPageLinks,
 	getStoryWithFallback,
@@ -309,6 +311,67 @@ describe('getVolunteerOpportunity', () => {
 		mockFetchStoryblokStory.mockResolvedValue({ success: true, data: story });
 
 		expect(await getVolunteerOpportunity('frontend-engineer', 'en')).toEqual({ success: true, data: story });
+	});
+});
+
+describe('getMobileMoneyProviders', () => {
+	const provider = (uuid: string, slug: string, title = uuid) => ({
+		uuid,
+		full_slug: `pages/mobile-money-providers/${slug}`,
+		content: { component: 'mobileMoneyProvider', title },
+	});
+	const mockPublished = (byLanguage: Record<string, ReturnType<typeof provider>[]>) =>
+		mockFetchStoryblokStories.mockImplementation(({ language }: { language: string }) =>
+			Promise.resolve({ success: true, data: byLanguage[language] ?? [] }),
+		);
+	const listed = async (language: string) => {
+		const result = await getMobileMoneyProviders(language);
+
+		return result.success ? result.data.map(({ content }) => content.title) : undefined;
+	};
+
+	test('leaves out providers in a subfolder, which have no page', async () => {
+		mockPublished({ en: [provider('wave', 'wave'), provider('archived', 'archive/old-provider')] });
+
+		expect(await listed('en')).toEqual(['wave']);
+	});
+
+	test('lists what is published in the default language, translated where a translation is published', async () => {
+		mockPublished({
+			en: [provider('a', 'wave', 'Wave'), provider('b', 'm-pesa', 'M-Pesa')],
+			de: [
+				{ ...provider('b', 'm-pesa', 'M-Pesa (de)'), full_slug: 'de/pages/mobile-money-providers/m-pesa' },
+				provider('taken-down', 'old', 'Alt'),
+			],
+		});
+
+		expect(await listed('de')).toEqual(['Wave', 'M-Pesa (de)']);
+	});
+});
+
+describe('getMobileMoneyProvider', () => {
+	test('does not take the overview page of the folder for a provider', async () => {
+		mockFetchStoryblokStory.mockResolvedValue({ success: true, data: { uuid: 'overview', content: { component: 'page' } } });
+
+		expect(await getMobileMoneyProvider('mobile-money-providers', 'en')).toMatchObject({ success: false, status: 404 });
+	});
+
+	test('does not fetch a path below the folder', async () => {
+		mockFetchStoryblokStory.mockClear();
+
+		expect(await getMobileMoneyProvider('archive/old-provider', 'en')).toMatchObject({ success: false, status: 404 });
+		expect(mockFetchStoryblokStory).not.toHaveBeenCalled();
+	});
+
+	test('finds a provider', async () => {
+		const story = { uuid: 'orange', content: { component: 'mobileMoneyProvider', title: 'Orange Money' } };
+		mockFetchStoryblokStory.mockResolvedValue({ success: true, data: story });
+
+		expect(await getMobileMoneyProvider('orange-money', 'en')).toEqual({ success: true, data: story });
+		expect(mockFetchStoryblokStory).toHaveBeenLastCalledWith(
+			'pages/mobile-money-providers/orange-money',
+			expect.objectContaining({ language: 'en' }),
+		);
 	});
 });
 

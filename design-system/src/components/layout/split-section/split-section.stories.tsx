@@ -49,6 +49,37 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+export const ContentLevelWithHeadline: Story = {
+	args: {
+		contentAlign: 'headline',
+		eyebrow: 'In numbers',
+		headline: (
+			<>
+				<strong>Mobile money</strong> in numbers
+			</>
+		),
+		intro: undefined,
+		children: (
+			<SplitSectionCard title="Key figures">
+				<BreakdownList ariaLabel="Key figures">
+					<BreakdownRow
+						label="People using the service every month"
+						value="45 million+"
+						figures="proportional"
+						description="Annual report, 2025"
+					/>
+					<BreakdownRow
+						label="Share of all mobile money accounts"
+						value="31.9%"
+						figures="proportional"
+						description="Regulator, 2026"
+					/>
+				</BreakdownList>
+			</SplitSectionCard>
+		),
+	},
+};
+
 export const PageOpening: Story = {
 	args: {
 		eyebrow: undefined,

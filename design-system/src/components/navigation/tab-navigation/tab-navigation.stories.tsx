@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 
+import { CountryFlag } from '../../data-display/country-flag/country-flag';
 import { TabNavigation } from './tab-navigation';
 
 const meta = {
@@ -18,7 +19,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Links between sibling pages, highlighting the current one. `segmented` looks like `Tabs` but navigates, e.g. between the audience pages of "Get involved"; it keeps the scroll position.',
+					'Links between sibling pages, highlighting the current one. `segmented` looks like `Tabs` but navigates, e.g. between the audience pages of "Get involved"; it keeps the scroll position. `chips` are outlined, take an icon and wrap around the center, for picking one of many.',
 			},
 		},
 	},
@@ -39,5 +40,29 @@ export const Segmented: Story = {
 			{ href: '/get-involved/companies', label: 'Companies', active: false },
 			{ href: '/get-involved/ngos', label: 'NGOs', active: false },
 		],
+	},
+};
+
+const chipCountries = [
+	{ code: 'SL', name: 'Sierra Leone' },
+	{ code: 'LR', name: 'Liberia' },
+	{ code: 'BF', name: 'Burkina Faso' },
+	{ code: 'CM', name: 'Cameroon' },
+	{ code: 'CD', name: 'Democratic Republic of the Congo' },
+	{ code: 'GN', name: 'Guinea' },
+	{ code: 'MG', name: 'Madagascar' },
+	{ code: 'SN', name: 'Senegal' },
+];
+
+export const Chips: Story = {
+	args: {
+		variant: 'chips',
+		label: 'Countries',
+		links: chipCountries.map(({ code, name }, index) => ({
+			href: `?country=${code.toLowerCase()}`,
+			label: name,
+			active: index === 0,
+			icon: <CountryFlag country={code} size="sm" decorative />,
+		})),
 	},
 };

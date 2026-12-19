@@ -721,5 +721,71 @@
 			"total": "Total des enquêtes",
 			"total-info": "Compte toutes les enquêtes liées aux bénéficiaires de ce programme."
 		}
+	},
+	"mobile-money-providers": {
+		"title": "Opérateurs de mobile money",
+		"empty": "Pas encore d'opérateurs de mobile money.",
+		"no-results": "Aucun opérateur ne correspond aux filtres sélectionnés.",
+		"loading": "Chargement des opérateurs de mobile money…",
+		"load-error": "Impossible de charger les opérateurs de mobile money.",
+		"search-label": "Rechercher des opérateurs de mobile money",
+		"search-placeholder": "Rechercher",
+		"search-placeholder-count": "Rechercher parmi {count, plural, one {# opérateur} other {# opérateurs}}",
+		"provider-count": "{count, plural, one {# opérateur} other {# opérateurs}}",
+		"all-providers": "Tous les opérateurs ({count})",
+		"all-countries": "Tous les pays ({count})",
+		"active": "Actif",
+		"active-filter": "Utilisés pour nos versements ({count})",
+		"sort-name": "Nom A–Z",
+		"sort-countries": "Le plus de pays",
+		"country-count": "{count, plural, =0 {Aucun pays} one {# pays} other {# pays}}"
+	},
+	"mobile-money-provider": {
+		"eyebrow": "Opérateur de mobile money",
+		"eyebrow-active": "Opérateur de versement actif",
+		"action": "Lancer un programme",
+		"website": "Site web de {name}",
+		"opens-in-new-tab": "(s'ouvre dans un nouvel onglet)",
+		"map-label": "Pays dans lesquels {name} est présent",
+		"map-payout-detail": "Social Income verse ici",
+		"logo-alt": "Logo de {name}",
+		"about": "À propos de {name}",
+		"payout-label": "Pays où Social Income verse via {name} :",
+		"stats": {
+			"countries": "{count, plural, one {pays} other {pays}}",
+			"countries-description": "Pays africains dans lesquels {name} propose le mobile money",
+			"payout-countries": "{count, plural, one {pays de versement} other {pays de versement}}",
+			"payout-countries-description": "Social Income verse les revenus via {name} dans ces pays : {countries}"
+		},
+		"nav": {
+			"label": "Opérateurs de mobile money",
+			"previous": "Précédent",
+			"next": "Suivant",
+			"all": "Tous les opérateurs"
+		},
+		"countries": {
+			"title": "{count, plural, one {{name} : <strong>{country}</strong>} other {Où <strong>{name}</strong> est présent}}",
+			"intro": "{name} propose des services de mobile money dans {count} pays. Choisissez-en un pour en savoir plus.",
+			"nav-label": "Pays de {name}",
+			"about": "À propos : {country}",
+			"loading": "Chargement des pays…"
+		},
+		"statistics": {
+			"eyebrow": "En chiffres",
+			"title": "<strong>{name}</strong> en chiffres",
+			"description": "Publiés par l'opérateur, les régulateurs ou les organismes du secteur. Les chiffres montrent à quel point le service est utilisé.",
+			"card-title": "Chiffres clés"
+		},
+		"interoperability": {
+			"eyebrow": "Interopérabilité",
+			"title": "Avec <strong>{name}</strong>, nous payons aussi vers d’autres portefeuilles",
+			"description": "{name} est interopérable : un versement effectué par ce service arrive aussi dans les portefeuilles d’autres fournisseurs. Avec {name}, nous payons vers les portefeuilles de mobile money suivants ({countries})."
+		},
+		"cta": {
+			"title": "Lancez un programme là où les gens ont déjà un portefeuille mobile",
+			"description": "Social Income verse de l'argent sans condition directement sur des comptes mobile money. Si {name} atteint les personnes que vous souhaitez soutenir, vous pouvez créer votre propre programme en quelques étapes.",
+			"action": "Lancer un programme",
+			"contact": "Des questions d'abord ? <link>{name}</link> vous répond volontiers."
+		}
 	}
 }

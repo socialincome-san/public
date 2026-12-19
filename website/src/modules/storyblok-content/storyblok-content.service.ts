@@ -5,10 +5,12 @@ import type {
 	CampaignGlobals,
 	CommunityGlobals,
 	Country,
+	CountryProfile,
 	Document,
 	Focus,
 	Gallery,
 	LocalPartner,
+	MobileMoneyProvider,
 	Page,
 	Person,
 	Program,
@@ -36,6 +38,7 @@ import {
 	getJournalArticleStoryPath,
 	getJournalArticleTypeStoryPath,
 	getJournalTagStoryPath,
+	getMobileMoneyProviderStoryPath,
 	getPersonStoryPath,
 	getProgramStoryPath,
 	getVolunteerOpportunitySlugFromStoryblokSlug,
@@ -48,6 +51,7 @@ import {
 	STORYBLOK_COUNTRIES_FOLDER,
 	STORYBLOK_FOCUSES_FOLDER,
 	STORYBLOK_LOCAL_PARTNERS_FOLDER,
+	STORYBLOK_MOBILE_MONEY_PROVIDERS_FOLDER,
 	STORYBLOK_PAGES_FOLDER,
 	STORYBLOK_VOLUNTEER_OPPORTUNITIES_FOLDER,
 } from '@/lib/storyblok/storyblok-paths';
@@ -70,10 +74,12 @@ const CONTENT_TYPE = {
 	articleType: 'articleType',
 	campaign: 'Campaign',
 	country: 'Country',
+	countryProfile: 'countryProfile',
 	document: 'document',
 	focus: 'Focus',
 	gallery: 'gallery',
 	localPartner: 'Local Partner',
+	mobileMoneyProvider: 'mobileMoneyProvider',
 	person: 'person',
 	tag: 'tag',
 	university: 'university',
@@ -274,6 +280,74 @@ export const getUniversities = async (language: string): Promise<Result<ISbStory
 		...(await getStoryParams(language)),
 		content_type: CONTENT_TYPE.university,
 	});
+
+// A page exists for what is published in the default language, so a list follows that language and takes each
+// translation that is published
+const fetchStoriesWithTranslations = async <T extends { uuid: string }>(
+	language: string,
+	fetchStories: (language: string) => Promise<Result<T[]>>,
+): Promise<Result<T[]>> => {
+	const result = await fetchStories(defaultLanguage);
+	if (!result.success || language === defaultLanguage) {
+		return result;
+	}
+	const translatedResult = await fetchStories(language);
+	if (!translatedResult.success) {
+		return translatedResult;
+	}
+	const translations = new Map(translatedResult.data.map((story) => [story.uuid, story]));
+
+	return resultOk(result.data.map((story) => translations.get(story.uuid) ?? story));
+};
+
+const MOBILE_MONEY_PROVIDERS_PREFIX = `${STORYBLOK_MOBILE_MONEY_PROVIDERS_FOLDER}/`;
+
+const fetchMobileMoneyProviders = async (language: string) =>
+	fetchStoryblokStories<ISbStoryData<MobileMoneyProvider>>({
+		...(await getStoryParams(language)),
+		content_type: CONTENT_TYPE.mobileMoneyProvider,
+		starts_with: MOBILE_MONEY_PROVIDERS_PREFIX,
+	});
+
+/** The providers that have a page: those directly in the folder, not in a subfolder such as an archive. */
+export const getMobileMoneyProviders = async (language: string): Promise<Result<ISbStoryData<MobileMoneyProvider>[]>> => {
+	const result = await fetchStoriesWithTranslations(language, fetchMobileMoneyProviders);
+
+	return result.success
+		? resultOk(
+				result.data.filter(
+					({ full_slug }) => !normalizeStoryblokSlug(full_slug).slice(MOBILE_MONEY_PROVIDERS_PREFIX.length).includes('/'),
+				),
+			)
+		: result;
+};
+
+export const getMobileMoneyProvider = async (
+	slug: string,
+	language: string,
+): Promise<Result<ISbStoryData<MobileMoneyProvider>>> => {
+	// A decoded route segment can hold a slash, which would reach a story in a subfolder
+	if (slug.includes('/')) {
+		return resultFail('Mobile money provider not found', 404);
+	}
+	const result = await fetchStoryWithLanguageFallback<unknown>(getMobileMoneyProviderStoryPath(slug), language);
+	if (!result.success) {
+		return result;
+	}
+
+	// The folder also holds the overview page, which is no provider
+	return isMobileMoneyProviderStory(result.data)
+		? resultOk(result.data)
+		: resultFail('Mobile money provider not found', 404);
+};
+
+export const getCountryProfiles = async (language: string): Promise<Result<ISbStoryData<CountryProfile>[]>> =>
+	fetchStoriesWithTranslations(language, async (storyLanguage) =>
+		fetchStoryblokStories<ISbStoryData<CountryProfile>>({
+			...(await getStoryParams(storyLanguage)),
+			content_type: CONTENT_TYPE.countryProfile,
+		}),
+	);
 
 export const getDocuments = async (language: string): Promise<Result<ISbStoryData<Document>[]>> =>
 	fetchStoryblokStories<ISbStoryData<Document>>({
@@ -843,6 +917,9 @@ const isStoryWithComponent = (story: unknown, component: string): story is ISbSt
 
 const isVolunteerOpportunityStory = (story: unknown): story is ISbStoryData<VolunteerOpportunity> =>
 	isStoryWithComponent(story, CONTENT_TYPE.volunteerOpportunity);
+
+const isMobileMoneyProviderStory = (story: unknown): story is ISbStoryData<MobileMoneyProvider> =>
+	isStoryWithComponent(story, CONTENT_TYPE.mobileMoneyProvider);
 
 const isCountryStory = (story: unknown): story is ISbStoryData<Country> => isStoryWithComponent(story, CONTENT_TYPE.country);
 

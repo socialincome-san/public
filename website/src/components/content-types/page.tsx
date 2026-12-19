@@ -29,6 +29,7 @@ import { JournalTeasersBlock } from '@/components/content-blocks/journal-teasers
 import { LinkCardsBlock } from '@/components/content-blocks/link-cards';
 import { LocalPartnerGridBlock } from '@/components/content-blocks/local-partner-grid';
 import { LottieBlock } from '@/components/content-blocks/lottie';
+import { MobileMoneyProviderGridBlock } from '@/components/content-blocks/mobile-money-provider-grid';
 import { ModalCardsBlock } from '@/components/content-blocks/modal-cards';
 import { OpenSourceContributorsBlock } from '@/components/content-blocks/open-source-contributors';
 import { OpenSourceIssuesBlock } from '@/components/content-blocks/open-source-issues';
@@ -158,6 +159,8 @@ const renderPageBlock = (
 			return <LinkCardsBlock blok={block} lang={lang} currency={currency} />;
 		case 'lottie':
 			return <LottieBlock blok={block} />;
+		case 'mobileMoneyProviderGrid':
+			return <MobileMoneyProviderGridBlock blok={block} lang={lang} currency={currency} searchParams={searchParams} />;
 		case 'modalCards':
 			return <ModalCardsBlock blok={block} />;
 		case 'newsletterForm':

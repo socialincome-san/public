@@ -1,5 +1,6 @@
 import NextLink from 'next/link';
 import { type ReactNode } from 'react';
+import { cn } from '../../../cn';
 import { AvatarStack } from '../avatar-stack/avatar-stack';
 
 type PersonNoteProps = {
@@ -7,12 +8,14 @@ type PersonNoteProps = {
 	imageSrc?: string;
 	/** One short sentence, usually starting with the person's name; link words with PersonNoteLink */
 	children: ReactNode;
+	// The surface behind the note: on a dark one the text is light
+	surface?: 'light' | 'dark';
 };
 
-export const PersonNote = ({ name, imageSrc, children }: PersonNoteProps) => (
+export const PersonNote = ({ name, imageSrc, children, surface = 'light' }: PersonNoteProps) => (
 	<div className="flex items-center gap-3">
 		<AvatarStack people={[{ name, imageSrc }]} size="lg" />
-		<p className="text-foreground min-w-0 text-sm">{children}</p>
+		<p className={cn('min-w-0 text-sm', surface === 'dark' ? 'text-primary-foreground' : 'text-foreground')}>{children}</p>
 	</div>
 );
 

@@ -1,4 +1,5 @@
 import { type ReactNode, type Ref } from 'react';
+import { cn } from '../../../cn';
 
 type BreakdownListProps = {
 	children: ReactNode;
@@ -15,14 +16,24 @@ export const BreakdownList = ({ children, ariaLabel, ref }: BreakdownListProps) 
 type BreakdownRowProps = {
 	label: string;
 	value: string;
-	description: string;
+	// proportional: for a value read as text and not compared digit by digit with the rows around it, e.g. "45 million"
+	figures?: 'tabular' | 'proportional';
+	// Text, or e.g. a linked source
+	description: ReactNode;
 	// A colour dot that links the row to a chart segment
 	markerColor?: string;
 	// Below the text, e.g. a progress bar
 	children?: ReactNode;
 };
 
-export const BreakdownRow = ({ label, value, description, markerColor, children }: BreakdownRowProps) => (
+export const BreakdownRow = ({
+	label,
+	value,
+	figures = 'tabular',
+	description,
+	markerColor,
+	children,
+}: BreakdownRowProps) => (
 	<li className="flex w-full flex-col gap-2">
 		<div className="flex flex-col gap-1">
 			<div className="flex items-baseline justify-between gap-4">
@@ -32,7 +43,11 @@ export const BreakdownRow = ({ label, value, description, markerColor, children 
 					) : null}
 					{label}
 				</span>
-				<span className="text-foreground shrink-0 text-base leading-6 font-medium tabular-nums">{value}</span>
+				<span
+					className={cn('text-foreground shrink-0 text-base leading-6 font-medium', figures === 'tabular' && 'tabular-nums')}
+				>
+					{value}
+				</span>
 			</div>
 			<p className="text-muted-foreground text-sm leading-5">{description}</p>
 		</div>

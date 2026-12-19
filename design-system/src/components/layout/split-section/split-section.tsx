@@ -15,6 +15,8 @@ type SplitSectionProps = {
 	body?: ReactNode;
 	// Below the headline, e.g. a video link or a certification
 	intro?: ReactNode;
+	// headline: beside the statement, the content starts level with the headline instead of above it
+	contentAlign?: 'top' | 'headline';
 	children: ReactNode;
 };
 
@@ -25,6 +27,7 @@ export const SplitSection = ({
 	description,
 	body,
 	intro,
+	contentAlign = 'top',
 	children,
 }: SplitSectionProps) => {
 	const Heading = headingLevel === 1 ? 'h1' : 'h2';
@@ -40,7 +43,15 @@ export const SplitSection = ({
 				{body ? <div className="text-foreground mt-2 text-lg leading-7">{body}</div> : null}
 				{intro ? <div className="mt-4">{intro}</div> : null}
 			</div>
-			<div className="flex flex-col gap-4">{children}</div>
+			<div
+				className={cn(
+					'flex flex-col gap-4',
+					// The statement's top padding, plus the eyebrow's line and the gap below it
+					contentAlign === 'headline' && (eyebrow ? 'sm:pt-16' : 'sm:pt-8'),
+				)}
+			>
+				{children}
+			</div>
 		</section>
 	);
 };

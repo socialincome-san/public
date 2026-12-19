@@ -83,6 +83,16 @@ export const getCampaignsOverviewStoryPath = () => `${STORYBLOK_CAMPAIGNS_FOLDER
 
 export const getCampaignStoryPath = (campaignSlug: string) => `${STORYBLOK_CAMPAIGNS_FOLDER}/${campaignSlug}`;
 
+export const STORYBLOK_MOBILE_MONEY_PROVIDERS_FOLDER = `${STORYBLOK_PAGES_FOLDER}/mobile-money-providers`;
+
+export const WEBSITE_MOBILE_MONEY_PROVIDERS_PATH = 'mobile-money-providers';
+
+export const getMobileMoneyProvidersOverviewStoryPath = () =>
+	`${STORYBLOK_MOBILE_MONEY_PROVIDERS_FOLDER}/${WEBSITE_MOBILE_MONEY_PROVIDERS_PATH}`;
+
+export const getMobileMoneyProviderStoryPath = (providerSlug: string) =>
+	`${STORYBLOK_MOBILE_MONEY_PROVIDERS_FOLDER}/${providerSlug}`;
+
 const STORYBLOK_CIRCLES_FOLDER = `${STORYBLOK_PAGES_FOLDER}/circle`;
 
 export const WEBSITE_CIRCLE_PATH_SEGMENT = 'circle';
@@ -409,6 +419,7 @@ const DEDICATED_ROUTE_FOLDERS = [
 	STORYBLOK_FOCUSES_FOLDER,
 	STORYBLOK_COUNTRIES_FOLDER,
 	STORYBLOK_CAMPAIGNS_FOLDER,
+	STORYBLOK_MOBILE_MONEY_PROVIDERS_FOLDER,
 	STORYBLOK_CIRCLES_FOLDER,
 	STORYBLOK_PERSONS_FOLDER,
 	STORYBLOK_JOURNAL_FOLDER,
