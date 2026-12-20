@@ -601,7 +601,7 @@
 	},
 	"volunteering": {
 		"eyebrow": "Mission bénévole",
-		"title-circle": "Devenir bénévole dans le {circle}",
+		"title-circle": "Devenir bénévole dans le {circle} Circle",
 		"title-person": "Travailler avec {name}",
 		"title-country-office": "Travailler avec le bureau national",
 		"empty": "Aucune mission n’est ouverte pour le moment.",

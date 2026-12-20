@@ -38,8 +38,12 @@ const getFilterTitle = async (
 	const t = await getTranslations('website-common');
 
 	switch (filter.by) {
-		case 'circle':
-			return t('volunteering.title-circle', { circle: getCircleLabel(filter.circle, circleLabels) });
+		case 'circle': {
+			// A label comes with the word ("Communication Circle") or without it ("Kommunikation"); the title adds it
+			const name = getCircleLabel(filter.circle, circleLabels).replace(/\s+Circle$/, '');
+
+			return t('volunteering.title-circle', { circle: name });
+		}
 		case 'person': {
 			const personsResult = await getPersonsByUuidsAction({ language: lang, values: [filter.personUuid] });
 			const person = personsResult.success ? personsResult.data[0] : undefined;
