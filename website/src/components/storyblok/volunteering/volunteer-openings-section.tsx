@@ -73,12 +73,7 @@ export const VolunteerOpeningsSection = async ({
 	if (!opportunitiesResult.success) {
 		return null;
 	}
-	// TEMP-OPENINGS-CHECK: gives every opening the Sierra Leone office locally, remove before committing
-	const checkData =
-		process.env.NODE_ENV === 'development'
-			? opportunitiesResult.data.map((story) => ({ ...story, content: { ...story.content, countryOffice: 'sl' } }))
-			: opportunitiesResult.data;
-	const openings = getOpenVolunteerOpportunities(checkData, todayMs, filter);
+	const openings = getOpenVolunteerOpportunities(opportunitiesResult.data, todayMs, filter);
 	const isPageSubject = !filter && placement === 'page';
 	// Only the page that lists every role says that there is none
 	if (!isPageSubject && openings.length === 0) {

@@ -49,26 +49,7 @@ const isServerBlok = (blok: unknown): blok is ServerBlok =>
 
 export const ArticleDetailBody = async ({ story, slug, lang, currency }: Props) => {
 	const [t, tCommon] = await Promise.all([getTranslations('website-journal'), getTranslations('common')]);
-	// TEMP-OPENINGS-CHECK: puts the openings block into every article locally, remove before committing
-	const checkBlok = (uid: string, fields: object) => ({
-		type: 'blok' as const,
-		attrs: { id: uid, body: [{ _uid: uid, component: 'volunteerOpportunityGrid', ...fields }] },
-	});
-	const article =
-		process.env.NODE_ENV === 'development'
-			? {
-					...story.content,
-					content: {
-						...story.content.content,
-						content: [
-							checkBlok('check-all', { title: 'Open roles' }),
-							checkBlok('check-circle', { filterBy: 'circle', filterCircle: 'Communication' }),
-							checkBlok('check-none', { filterBy: 'circle', filterCircle: 'Finance' }),
-							...(story.content.content.content ?? []),
-						],
-					},
-				}
-			: story.content;
+	const article = story.content;
 	// The rich text renders on the client, but these blocks load their data on the server
 	const renderServerBlok = (blok: ServerBlok) => {
 		switch (blok.component) {
