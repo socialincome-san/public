@@ -26,6 +26,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Left: Story = {};
 
+export const Slowest: Story = {
+	args: { speed: 'slowest' },
+};
+
 export const RightFast: Story = {
 	args: { direction: 'right', speed: 'fast' },
 };

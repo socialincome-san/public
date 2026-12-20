@@ -18,11 +18,22 @@ type PersonPillProps = {
 	sublineLabel?: string;
 	image?: PersonPillImage | null;
 	href?: string;
+	// Opens the link in a new tab
+	external?: boolean;
 };
 
 const pillClassName = 'bg-card shadow-card inline-flex min-h-11 max-w-full items-center gap-3 rounded-full p-1.5 pr-5';
 
-export const PersonPill = ({ firstName, lastName, subline, sublineSuffix, sublineLabel, image, href }: PersonPillProps) => {
+export const PersonPill = ({
+	firstName,
+	lastName,
+	subline,
+	sublineSuffix,
+	sublineLabel,
+	image,
+	href,
+	external = false,
+}: PersonPillProps) => {
 	const initials = `${firstName.trim().charAt(0)}${lastName?.trim().charAt(0) ?? ''}`.toUpperCase();
 	const content = (
 		<>
@@ -58,6 +69,8 @@ export const PersonPill = ({ firstName, lastName, subline, sublineSuffix, sublin
 	return (
 		<NextLink
 			href={href}
+			target={external ? '_blank' : undefined}
+			rel={external ? 'noopener noreferrer' : undefined}
 			className={cn(
 				pillClassName,
 				'hover:shadow-raised focus-visible:ring-ring transition-shadow focus-visible:ring-1 focus-visible:outline-hidden',

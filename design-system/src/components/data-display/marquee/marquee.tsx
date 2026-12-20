@@ -3,7 +3,7 @@ import { cn } from '../../../cn';
 
 type Props = PropsWithChildren<{
 	direction?: 'left' | 'right';
-	speed?: 'slow' | 'regular' | 'fast';
+	speed?: 'slowest' | 'slow' | 'regular' | 'fast';
 }>;
 
 const animationClassMap = {
@@ -12,25 +12,29 @@ const animationClassMap = {
 };
 
 const speedClassMap = {
+	slowest: '[animation-duration:80s]',
 	slow: '[animation-duration:55s]',
 	regular: '[animation-duration:45s]',
 	fast: '[animation-duration:35s]',
 };
 
-// -mx-4 with px-4 keeps item shadows from being clipped
+// The negative margins with matching padding keep item shadows from being clipped. The rows of a stack then
+// overlap, so only the moving track takes the pointer; `flow-root` keeps the margins from collapsing.
 export const Marquee = ({ children, direction = 'left', speed = 'regular' }: Props) => (
-	<div className="group -mx-4 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)] px-4 py-1 [contain-intrinsic-size:auto_300px] [content-visibility:auto]">
-		<div
-			className={cn(
-				'flex w-max will-change-transform group-hover:[animation-play-state:paused] motion-reduce:w-full motion-reduce:animate-none',
-				animationClassMap[direction],
-				speedClassMap[speed],
-			)}
-		>
-			<div className="flex shrink-0 motion-reduce:w-full">{children}</div>
+	<div className="flow-root">
+		<div className="group pointer-events-none -mx-4 -my-6 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)] px-4 py-7">
+			<div
+				className={cn(
+					'pointer-events-auto flex w-max will-change-transform group-focus-within:[animation-play-state:paused] group-hover:[animation-play-state:paused] motion-reduce:w-full motion-reduce:animate-none',
+					animationClassMap[direction],
+					speedClassMap[speed],
+				)}
+			>
+				<div className="flex shrink-0 motion-reduce:w-full">{children}</div>
 
-			<div className="flex shrink-0 motion-reduce:hidden" aria-hidden="true" inert>
-				{children}
+				<div className="flex shrink-0 motion-reduce:hidden" aria-hidden="true" inert>
+					{children}
+				</div>
 			</div>
 		</div>
 	</div>
