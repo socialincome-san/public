@@ -603,6 +603,7 @@
 		"eyebrow": "Mission bénévole",
 		"title-circle": "Devenir bénévole dans le {circle} Circle",
 		"title-person": "Travailler avec {name}",
+		"title-person-unknown": "Travailler avec nous",
 		"title-country-office": "Travailler avec le bureau national",
 		"empty": "Aucune mission n’est ouverte pour le moment.",
 		"hours": "{hours} heures par semaine",

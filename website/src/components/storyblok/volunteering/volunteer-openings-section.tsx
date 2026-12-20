@@ -48,7 +48,10 @@ const getFilterTitle = async (
 			const personsResult = await getPersonsByUuidsAction({ language: lang, values: [filter.personUuid] });
 			const person = personsResult.success ? personsResult.data[0] : undefined;
 
-			return person ? t('volunteering.title-person', { name: getPersonFirstName(person) }) : undefined;
+			// An unpublished person still has openings, so they keep a heading
+			return person
+				? t('volunteering.title-person', { name: getPersonFirstName(person) })
+				: t('volunteering.title-person-unknown');
 		}
 		case 'countryOffice':
 			return t('volunteering.title-country-office');

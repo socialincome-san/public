@@ -603,6 +603,7 @@
 		"eyebrow": "Freiwilligeneinsatz",
 		"title-circle": "Im Circle {circle} mitmachen",
 		"title-person": "Mit {name} zusammenarbeiten",
+		"title-person-unknown": "Mit uns zusammenarbeiten",
 		"title-country-office": "Im Länderbüro mitarbeiten",
 		"empty": "Zurzeit sind keine Einsätze offen.",
 		"hours": "{hours} Stunden pro Woche",

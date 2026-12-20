@@ -603,6 +603,7 @@
 		"eyebrow": "Incarico di volontariato",
 		"title-circle": "Fai volontariato nel {circle} Circle",
 		"title-person": "Lavora con {name}",
+		"title-person-unknown": "Lavora con noi",
 		"title-country-office": "Lavora con l’ufficio nazionale",
 		"empty": "Al momento non ci sono incarichi aperti.",
 		"hours": "{hours} ore a settimana",
