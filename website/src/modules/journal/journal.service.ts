@@ -15,6 +15,7 @@ import {
 	getArticleTypeLabel,
 	getPersonAvatarSrc,
 	getPersonDisplayName,
+	getRelationUuid,
 	groupVolunteersByUniversity,
 	toStringArray,
 } from '@/lib/storyblok/storyblok-utils';
@@ -273,6 +274,7 @@ export const getJournalPersonPageData = async (
 			assessmentsResult,
 			codeContributionsResult,
 			documentsResult,
+			volunteerOpportunitiesResult,
 		] = await Promise.all([
 			storyblokContent.getArticlesByAuthor(person.uuid, lang),
 			storyblokContent.getPrimaryRoleLabels(lang),
@@ -284,6 +286,7 @@ export const getJournalPersonPageData = async (
 			community.getPersonAssessments(person.uuid, lang, currency),
 			githubName ? github.getPullRequestContributions(githubName) : null,
 			community.getPersonDocuments(person.uuid, lang),
+			storyblokContent.getVolunteerOpportunities(lang),
 		]);
 		const articles = articlesResult.success ? articlesResult.data : [];
 		const roleLabels = roleLabelsResult.success ? roleLabelsResult.data : {};
@@ -292,6 +295,11 @@ export const getJournalPersonPageData = async (
 			storyblokContent.getArticleCountByAuthorForDefaultLang(person.uuid),
 		);
 		const persons = personsResult.success ? personsResult.data : [];
+		// Nobody can work with someone who left
+		const volunteerOpportunities =
+			volunteerOpportunitiesResult.success && person.content.volunteerStatus !== 'inactive'
+				? volunteerOpportunitiesResult.data.filter(({ content }) => getRelationUuid(content.directColleague) === person.uuid)
+				: [];
 		// Previous and next step through the same people the "See all" count covers
 		const navigablePersons = persons.filter(
 			(other) => other.uuid === person.uuid || other.content.volunteerStatus === 'active',
@@ -313,6 +321,7 @@ export const getJournalPersonPageData = async (
 			codeContributions: codeContributionsResult?.success ? codeContributionsResult.data : { total: 0, items: [] },
 			documents: documentsResult.success ? documentsResult.data : [],
 			otherPersons: pickOtherPersons(person, persons),
+			volunteerOpportunities,
 			universityVolunteerCounts: Object.fromEntries(
 				Object.entries(groupVolunteersByUniversity(persons)).map(([uuid, volunteers]) => [uuid, volunteers.length]),
 			),

@@ -7,6 +7,7 @@ import { DonationForm } from '@/components/donation-wizard/donation-form';
 import { CountryOfficeSection } from '@/components/storyblok/shared/country-office-section';
 import { HeroHeader } from '@/components/storyblok/shared/hero-header';
 import { buildRecipientStatusBreakdown } from '@/components/storyblok/shared/recipient-status-breakdown';
+import { VolunteerOpeningsSection } from '@/components/storyblok/volunteering/volunteer-openings-section';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import type { CommunityPanelData } from '@/modules/community/community.types';
 import { type CountryPageStats } from '@/modules/countries/country.types';
@@ -108,6 +109,7 @@ export const CountryDetail = async ({ country, lang, currency, pageStats, commun
 				description={country.content.countryOfficeDescription}
 				lang={lang}
 			/>
+			<VolunteerOpeningsSection filter={{ by: 'countryOffice', isoCode }} lang={lang} currency={currency} />
 			<CountryPayoutsTotal country={country} lang={lang} currency={currency} />
 			{isoCode !== '-' && (
 				<Suspense fallback={<CountryStatisticsSkeleton />}>

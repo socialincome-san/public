@@ -518,15 +518,15 @@
 		"label": "Sezioni"
 	},
 	"circles": {
-		"title": "Circoli",
-		"empty": "Ancora nessun circolo.",
+		"title": "Circles",
+		"empty": "Ancora nessun Circle.",
 		"projects-empty": "Ancora nessun progetto.",
 		"active-count": "{count, plural, one {# Membro} other {# Membri}}",
 		"interested-count": "{count} Follower",
-		"legend-active": "Membri del circolo",
-		"legend-active-info": "I membri portano avanti il lavoro del circolo e ne sono responsabili.",
+		"legend-active": "Membri del Circle",
+		"legend-active-info": "I membri portano avanti il lavoro del Circle e ne sono responsabili.",
 		"legend-interested": "Follower",
-		"legend-interested-info": "I follower sono invitati alle riunioni del circolo e sono i primi a cui chiediamo aiuto quando un compito richiede più persone."
+		"legend-interested-info": "I follower sono invitati alle riunioni del Circle e sono i primi a cui chiediamo aiuto quando un compito richiede più persone."
 	},
 	"task-cards": {
 		"show-all": "Mostra tutte le {count} attività",
@@ -596,11 +596,14 @@
 	},
 	"people-pill": {
 		"volunteer-since": "Volontariato dal {date}",
-		"circle-more": "{circle} e {count, plural, one {# altro circolo} other {altri # circoli}}",
+		"circle-more": "{circle} e {count, plural, one {# altro Circle} other {altri # Circles}}",
 		"project-more": "{project} e {count, plural, one {# altro progetto} other {altri # progetti}}"
 	},
 	"volunteering": {
 		"eyebrow": "Incarico di volontariato",
+		"title-circle": "Fai volontariato nel {circle}",
+		"title-person": "Lavora con {name}",
+		"title-country-office": "Lavora con l’ufficio nazionale",
 		"empty": "Al momento non ci sono incarichi aperti.",
 		"hours": "{hours} ore a settimana",
 		"open": "Aperto alle candidature",
@@ -608,7 +611,7 @@
 		"opens-on": "Candidature da: {date}",
 		"closed": "Questo incarico non è più aperto",
 		"facts-title": "In breve",
-		"circle": "Circolo",
+		"circle": "Circle",
 		"hours-label": "Ore a settimana",
 		"onboarding": "Introduzione a cura di",
 		"contacts-title": "Con chi lavori",

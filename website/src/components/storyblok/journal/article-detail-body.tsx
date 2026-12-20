@@ -4,6 +4,7 @@ import { GalleryBlock } from '@/components/content-blocks/gallery';
 import { JournalTeasersBlock } from '@/components/content-blocks/journal-teasers';
 import { PeoplePillBlock } from '@/components/content-blocks/people-pill';
 import { SelectionFunnelBlock } from '@/components/content-blocks/selection-funnel';
+import { VolunteerOpportunityGridBlock } from '@/components/content-blocks/volunteer-opportunity-grid';
 import { DonationForm } from '@/components/donation-wizard/donation-form';
 import { ArticleRichText } from '@/components/storyblok/journal/article-rich-text';
 import { OriginalLanguageLink } from '@/components/storyblok/journal/original-language-link';
@@ -14,6 +15,7 @@ import type {
 	JournalTeasers,
 	PeoplePill,
 	SelectionFunnel,
+	VolunteerOpportunityGrid,
 } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import { getRichTextBloks } from '@/lib/storyblok/storyblok-richtext';
@@ -28,7 +30,8 @@ type Props = {
 	currency: WebsiteCurrency;
 };
 
-type ServerBlok = AfricaMap | CountryReadinessBlok | GalleryBlok | JournalTeasers | PeoplePill | SelectionFunnel;
+type ServerBlok =
+	AfricaMap | CountryReadinessBlok | GalleryBlok | JournalTeasers | PeoplePill | SelectionFunnel | VolunteerOpportunityGrid;
 
 const isServerBlok = (blok: unknown): blok is ServerBlok =>
 	typeof blok === 'object' &&
@@ -39,13 +42,33 @@ const isServerBlok = (blok: unknown): blok is ServerBlok =>
 		blok.component === 'galleryBlock' ||
 		blok.component === 'journalTeasers' ||
 		blok.component === 'peoplePill' ||
-		blok.component === 'selectionFunnel') &&
+		blok.component === 'selectionFunnel' ||
+		blok.component === 'volunteerOpportunityGrid') &&
 	'_uid' in blok &&
 	typeof blok._uid === 'string';
 
 export const ArticleDetailBody = async ({ story, slug, lang, currency }: Props) => {
 	const [t, tCommon] = await Promise.all([getTranslations('website-journal'), getTranslations('common')]);
-	const article = story.content;
+	// TEMP-OPENINGS-CHECK: puts the openings block into every article locally, remove before committing
+	const checkBlok = (uid: string, fields: object) => ({
+		type: 'blok' as const,
+		attrs: { id: uid, body: [{ _uid: uid, component: 'volunteerOpportunityGrid', ...fields }] },
+	});
+	const article =
+		process.env.NODE_ENV === 'development'
+			? {
+					...story.content,
+					content: {
+						...story.content.content,
+						content: [
+							checkBlok('check-all', { title: 'Open roles' }),
+							checkBlok('check-circle', { filterBy: 'circle', filterCircle: 'Communication' }),
+							checkBlok('check-none', { filterBy: 'circle', filterCircle: 'Finance' }),
+							...(story.content.content.content ?? []),
+						],
+					},
+				}
+			: story.content;
 	// The rich text renders on the client, but these blocks load their data on the server
 	const renderServerBlok = (blok: ServerBlok) => {
 		switch (blok.component) {
@@ -69,6 +92,8 @@ export const ArticleDetailBody = async ({ story, slug, lang, currency }: Props) 
 				return <PeoplePillBlock blok={blok} lang={lang} currency={currency} placement="article" />;
 			case 'selectionFunnel':
 				return <SelectionFunnelBlock blok={blok} lang={lang} currency={currency} placement="article" />;
+			case 'volunteerOpportunityGrid':
+				return <VolunteerOpportunityGridBlock blok={blok} lang={lang} currency={currency} placement="article" />;
 		}
 	};
 	const serverBloks = Object.fromEntries(

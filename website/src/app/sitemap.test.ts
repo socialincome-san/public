@@ -72,7 +72,7 @@ const opening = (slug: string, content: Pick<VolunteerOpportunity, 'postingStart
 	createStoryFixture<VolunteerOpportunity>({
 		slug,
 		full_slug: `globals/volunteer-opportunities/${slug}`,
-		content: { title: slug, component: 'volunteerOpportunity', _uid: slug, ...content },
+		content: { title: slug, circle: 'Technology', component: 'volunteerOpportunity', _uid: slug, ...content },
 	});
 
 const openings = [

@@ -699,7 +699,8 @@ export const getRelativeArticles = async (
 
 const getStoryParams = async (language: string): Promise<ISbStoriesParams> => ({
 	language,
-	version: (await draftMode()).isEnabled ? 'draft' : 'published',
+	// TEMP-OPENINGS-CHECK: local look at the openings sections, remove before committing
+	version: (await draftMode()).isEnabled || process.env.NODE_ENV === 'development' ? 'draft' : 'published',
 });
 
 const fetchStoryWithOptionalLanguageFallback = async <T>(

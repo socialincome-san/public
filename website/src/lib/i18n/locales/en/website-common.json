@@ -601,6 +601,9 @@
 	},
 	"volunteering": {
 		"eyebrow": "Volunteer opening",
+		"title-circle": "Volunteer with the {circle}",
+		"title-person": "Work with {name}",
+		"title-country-office": "Work with the country office",
 		"empty": "There are no open roles right now.",
 		"hours": "{hours} hours a week",
 		"open": "Open for applications",

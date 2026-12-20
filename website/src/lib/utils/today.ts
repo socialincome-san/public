@@ -9,7 +9,8 @@ import { nowMs } from './now';
  */
 export const getTodayMs = async () => {
 	'use cache';
-	const time = nowMs();
+	// TEMP-OPENINGS-CHECK: local look at the openings sections, remove before committing
+	const time = process.env.NODE_ENV === 'development' ? Date.parse('2026-12-20T12:00:00.000Z') : nowMs();
 	// Dates in the CMS are whole days in the time zone of the space
 	const nextDay = DateTime.fromMillis(time, { zone: STORYBLOK_SPACE_TIMEZONE }).plus({ days: 1 }).startOf('day');
 	const secondsLeft = Math.max(Math.ceil((nextDay.toMillis() - time) / 1000), 60);

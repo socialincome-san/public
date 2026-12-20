@@ -518,15 +518,15 @@
 		"label": "Bereiche"
 	},
 	"circles": {
-		"title": "Kreise",
-		"empty": "Noch keine Kreise.",
+		"title": "Circles",
+		"empty": "Noch keine Circles.",
 		"projects-empty": "Noch keine Projekte.",
 		"active-count": "{count, plural, one {# Mitglied} other {# Mitglieder}}",
 		"interested-count": "{count} Follower",
-		"legend-active": "Kreismitglieder",
-		"legend-active-info": "Mitglieder tragen die Arbeit des Kreises und sind dafür verantwortlich.",
+		"legend-active": "Circle-Mitglieder",
+		"legend-active-info": "Mitglieder tragen die Arbeit des Circles und sind dafür verantwortlich.",
 		"legend-interested": "Follower",
-		"legend-interested-info": "Follower werden zu den Treffen des Kreises eingeladen und als Erste gefragt, wenn eine Aufgabe mehr Hände braucht."
+		"legend-interested-info": "Follower werden zu den Treffen des Circles eingeladen und als Erste gefragt, wenn eine Aufgabe mehr Hände braucht."
 	},
 	"task-cards": {
 		"show-all": "Alle {count} Aufgaben anzeigen",
@@ -596,11 +596,14 @@
 	},
 	"people-pill": {
 		"volunteer-since": "Freiwillig seit {date}",
-		"circle-more": "{circle} und {count, plural, one {# weiterer Kreis} other {# weitere Kreise}}",
+		"circle-more": "{circle} und {count, plural, one {# weiterer Circle} other {# weitere Circles}}",
 		"project-more": "{project} und {count, plural, one {# weiteres Projekt} other {# weitere Projekte}}"
 	},
 	"volunteering": {
 		"eyebrow": "Freiwilligeneinsatz",
+		"title-circle": "Im Circle {circle} mitmachen",
+		"title-person": "Mit {name} zusammenarbeiten",
+		"title-country-office": "Im Länderbüro mitarbeiten",
 		"empty": "Zurzeit sind keine Einsätze offen.",
 		"hours": "{hours} Stunden pro Woche",
 		"open": "Offen für Bewerbungen",
@@ -608,7 +611,7 @@
 		"opens-on": "Offen ab {date}",
 		"closed": "Dieser Einsatz ist nicht mehr offen",
 		"facts-title": "Auf einen Blick",
-		"circle": "Kreis",
+		"circle": "Circle",
 		"hours-label": "Stunden pro Woche",
 		"onboarding": "Einführung durch",
 		"contacts-title": "Mit wem du arbeitest",
