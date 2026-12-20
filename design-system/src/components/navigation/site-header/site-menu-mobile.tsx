@@ -3,7 +3,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { ArrowRight, ChevronLeft, ChevronRight, Menu, X } from 'lucide-react';
 import NextLink from 'next/link';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { cn } from '../../../cn';
 import { useMediaQuery } from '../../../use-media-query';
 import { SocialIncomeLogo } from '../../brand/logo/logo';
@@ -98,6 +98,7 @@ export const SiteMenuMobile = ({
 	if (showsFullMenu && open) {
 		closeMenu();
 	}
+	const triggerRef = useRef<HTMLButtonElement>(null);
 
 	return (
 		<Dialog.Root open={open} onOpenChange={handleOpenChange}>
@@ -106,7 +107,7 @@ export const SiteMenuMobile = ({
 					<X className="size-6" />
 				</Dialog.Close>
 			) : (
-				<Dialog.Trigger className="lg:mr-4 lg:hidden" aria-label={labels.openMenu}>
+				<Dialog.Trigger ref={triggerRef} className="lg:mr-4 lg:hidden" aria-label={labels.openMenu}>
 					<Menu className="size-6" />
 				</Dialog.Trigger>
 			)}
@@ -123,6 +124,14 @@ export const SiteMenuMobile = ({
 					)}
 				>
 					<Dialog.Content
+						onCloseAutoFocus={(event) => {
+							// The menu button is hidden then and cannot take the focus back, which would be lost to the page.
+							// It goes to the first link of the header around the button instead.
+							if (showsFullMenu) {
+								event.preventDefault();
+								triggerRef.current?.closest('nav')?.querySelector('a')?.focus();
+							}
+						}}
 						className={cn(
 							'bg-background sm:shadow-overlay flex min-h-full flex-col sm:ml-auto sm:max-w-md',
 							'sm:data-[state=open]:animate-in sm:data-[state=open]:slide-in-from-right sm:data-[state=closed]:animate-out sm:data-[state=closed]:slide-out-to-right duration-300 ease-out motion-reduce:animate-none',

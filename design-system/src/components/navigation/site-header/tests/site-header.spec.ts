@@ -45,6 +45,8 @@ test.describe('Navigation/SiteHeader', () => {
 		await page.setViewportSize({ width: 1100, height: 720 });
 		await expect(dialog).toHaveCount(0);
 		await expect(page.locator('body')).not.toHaveCSS('pointer-events', 'none');
+		// The menu button is hidden here, so the focus cannot return to it
+		await expect(page.getByRole('link', { name: 'Social Income home' })).toBeFocused();
 
 		await page.setViewportSize({ width: 1000, height: 720 });
 		await expect(page.getByRole('button', { name: 'Open menu' })).toBeVisible();
