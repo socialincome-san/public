@@ -174,6 +174,14 @@ describe('renderNotification', () => {
 		expect(html).toContain('class="letter-logo-plate"');
 	});
 
+	test('fills the screen in iOS Mail instead of framing the letter', async () => {
+		const result = await renderNotification({ type: 'newsletter-welcome-1', data: { firstName: 'Lea' } }, 'en', 'preview');
+
+		const html = result.success ? result.data.html : null;
+		expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1"/>');
+		expect(html).toContain('body { margin: 0 !important; padding: 0 !important; width: 100% !important; }');
+	});
+
 	test('greets newsletter subscribers without a first name', async () => {
 		const result = await renderNotification({ type: 'newsletter-welcome-1', data: { firstName: null } }, 'it', 'preview');
 
