@@ -415,7 +415,8 @@ const styles = {
 	signerPortraitColumn: { width: '140px', verticalAlign: 'middle' },
 	portrait: { borderRadius: '50%' },
 	signerText: { ...paragraph, margin: 0 },
-	signature: { margin: '12px 0 8px' },
+	// A percentage width lets the table column shrink on 320px screens. max-width alone does not.
+	signature: { margin: '12px 0 8px', width: '100%', maxWidth: '200px', height: 'auto' },
 	divider: { borderColor: colors.divider, margin: '40px 0 30px' },
 	footerDivider: { borderColor: colors.divider, margin: '30px 0 40px' },
 	footer: { padding: '0 0 24px' },
