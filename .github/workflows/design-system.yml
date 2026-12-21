@@ -105,7 +105,7 @@ jobs:
       matrix:
         shard: [1, 2, 3]
     container:
-      image: mcr.microsoft.com/playwright:v1.66.0-jammy@sha256:41b22a30d6840075a1293dca2774c05b79d3fa3449459b3797c655e1c72f8904
+      image: mcr.microsoft.com/playwright:v1.66.1-jammy@sha256:5998689d6e9096a1dcf8340e960a35fe4369b933bc0746d0e1ec83348e084673
     env:
       HOME: /root
       SKIP_SNAPSHOT_UPDATE: ${{ github.event_name != 'pull_request' || github.actor == 'renovate[bot]' || github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.full_name != github.repository }}
@@ -169,13 +169,13 @@ jobs:
       - story-tests-shard
     if: ${{ !cancelled() }}
     container:
-      image: mcr.microsoft.com/playwright:v1.66.0-jammy@sha256:41b22a30d6840075a1293dca2774c05b79d3fa3449459b3797c655e1c72f8904
+      image: mcr.microsoft.com/playwright:v1.66.1-jammy@sha256:5998689d6e9096a1dcf8340e960a35fe4369b933bc0746d0e1ec83348e084673
     env:
       HOME: /root
       SKIP_SNAPSHOT_UPDATE: ${{ github.event_name != 'pull_request' || github.actor == 'renovate[bot]' || github.actor == 'dependabot[bot]' || github.event.pull_request.head.repo.full_name != github.repository }}
     steps:
       # Pushes with the CI app token trigger the checks again; pushes with GITHUB_TOKEN don't
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: app-token
         if: env.SKIP_SNAPSHOT_UPDATE != 'true'
         with:
@@ -196,7 +196,7 @@ jobs:
           merge-multiple: true
 
       - name: Merge reports
-        run: npx -y playwright@1.66.0 merge-reports --reporter html ./blob-reports
+        run: npx -y playwright@1.66.1 merge-reports --reporter html ./blob-reports
 
       - name: Upload Test Report (only if failure)
         if: needs.story-tests-shard.result != 'success'

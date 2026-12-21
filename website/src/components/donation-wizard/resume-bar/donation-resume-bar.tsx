@@ -41,7 +41,7 @@ export const DonationResumeBar = () => {
 	const cadence = walletDonation?.cadence ?? 'monthly';
 	// The wizard always shows two decimals; the bar keeps whole amounts short.
 	const amountLabel = `${currency} ${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
-	const isWalletChecked = wallet !== null && wallet.donationKey === donationKey;
+	const isWalletChecked = wallet?.donationKey === donationKey;
 	const hasWallet = isWalletChecked && wallet.available;
 	// Waits for the wallet check, so the bar appears with its final button instead of switching after a moment.
 	const visible = donation !== null && !isOpen && !isFormInView && isWalletChecked;
