@@ -166,6 +166,8 @@ describe('mail catalog service', () => {
 	});
 
 	test('opens a welcome email in English and names its sender and unsubscribe group', async () => {
+		process.env.SENDGRID_WELCOME_GROUP_ID = '52';
+
 		const result = await getEmailCatalogDetail('admin-1', 'newsletter-welcome-1');
 
 		expect(mockRenderNotification).toHaveBeenCalledWith(expect.anything(), 'en', 'preview');
@@ -174,8 +176,17 @@ describe('mail catalog service', () => {
 			data: {
 				languages: ['en', 'de', 'fr', 'it'],
 				from: 'Aurélie Schmiedlin (Social Income) <aurelie@socialincome.org>',
-				unsubscribeGroup: 'Welcome Series',
+				unsubscribeGroup: 'Welcome Emails (id 52)',
 			},
+		});
+	});
+
+	test('says when the unsubscribe group of a welcome email is not set', async () => {
+		delete process.env.SENDGRID_WELCOME_GROUP_ID;
+
+		await expect(getEmailCatalogDetail('admin-1', 'newsletter-welcome-1')).resolves.toMatchObject({
+			success: true,
+			data: { unsubscribeGroup: 'Welcome Emails (SENDGRID_WELCOME_GROUP_ID not set)' },
 		});
 	});
 

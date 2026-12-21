@@ -26,7 +26,7 @@ export const welcomeSender = {
 
 // Names as people see them on the SendGrid unsubscribe page, by the environment variable that holds the group id.
 export const unsubscribeGroupNames = {
-	SENDGRID_WELCOME_GROUP_ID: 'Welcome Series',
+	SENDGRID_WELCOME_GROUP_ID: 'Welcome Emails',
 } as const;
 
 // Marketing emails go through the SendGrid unsubscribe group whose id is in the named environment variable.

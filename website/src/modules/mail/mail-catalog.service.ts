@@ -75,7 +75,8 @@ export const getEmailCatalogDetail = async (
 		return resultOk({
 			...entry,
 			from: from || null,
-			unsubscribeGroup: 'unsubscribeGroupEnv' in definition ? unsubscribeGroupNames[definition.unsubscribeGroupEnv] : 'None',
+			unsubscribeGroup:
+				'unsubscribeGroupEnv' in definition ? describeUnsubscribeGroup(definition.unsubscribeGroupEnv) : 'None',
 			receivers,
 			preview: renderResult.success
 				? toPreview(renderResult.data, previewLanguage, from, isStaffEmail ? receivers : [sampleReceiver])
@@ -220,6 +221,15 @@ const buildCatalog = async (): Promise<EmailCatalogEntry[]> => {
 };
 
 const isNotificationType = (key: string): key is NotificationType => Object.hasOwn(notificationTypes, key);
+
+// The email goes through the group whose id is in the environment, so show that id or that it is missing.
+const describeUnsubscribeGroup = (env: keyof typeof unsubscribeGroupNames) => {
+	const groupId = Number(process.env[env]);
+
+	return Number.isInteger(groupId) && groupId > 0
+		? `${unsubscribeGroupNames[env]} (id ${groupId})`
+		: `${unsubscribeGroupNames[env]} (${env} not set)`;
+};
 
 // The team reviews in English, so the admin lists it first and opens the preview in it.
 const englishFirst = (languages: readonly string[]) =>
