@@ -47,7 +47,11 @@ export const websiteUrl = 'https://www.socialincome.org';
 // the first paragraphs. A fixed-size ellipse keeps it there on every screen
 // width and never leaves an edge.
 const tint = 'radial-gradient(1000px 650px at 30% 0, rgba(182, 223, 255, 0.45) 0%, rgba(182, 223, 255, 0) 100%)';
-const mediaQueries = `
+// Without the viewport meta tag and this body reset, iOS Mail sets the letter
+// in from the edges and the background color shows as a frame around the tint.
+// The monthly newsletter has both and fills the screen.
+const headStyles = `
+body { margin: 0 !important; padding: 0 !important; width: 100% !important; }
 @media screen and (max-width: 600px) {
 	.letter-title { font-size: 40px !important; line-height: 46px !important; }
 }
@@ -98,6 +102,7 @@ export const LetterLayout = ({
 }: LetterLayoutProps) => (
 	<Html lang={language}>
 		<Head>
+			<meta name="viewport" content="width=device-width, initial-scale=1" />
 			<Font
 				fontFamily="Unica77"
 				fallbackFontFamily={['Helvetica', 'Arial', 'sans-serif']}
@@ -112,7 +117,7 @@ export const LetterLayout = ({
 				fontWeight={500}
 				fontStyle="normal"
 			/>
-			<style>{mediaQueries}</style>
+			<style>{headStyles}</style>
 		</Head>
 		<Preview>{preview}</Preview>
 		<Body style={styles.body}>
