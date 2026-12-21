@@ -24,6 +24,11 @@ export const welcomeSender = {
 	email: 'aurelie@socialincome.org',
 } as const satisfies EmailSender;
 
+// Names as people see them on the SendGrid unsubscribe page, by the environment variable that holds the group id.
+export const unsubscribeGroupNames = {
+	SENDGRID_WELCOME_GROUP_ID: 'Welcome Series',
+} as const;
+
 // Marketing emails go through the SendGrid unsubscribe group whose id is in the named environment variable.
 const welcomeSeriesEmail = {
 	category: 'marketing',
@@ -127,7 +132,7 @@ export const notificationTypes = {
 		trigger?: string;
 		recipientsEnv?: string;
 		sender?: EmailSender;
-		unsubscribeGroupEnv?: string;
+		unsubscribeGroupEnv?: keyof typeof unsubscribeGroupNames;
 	}
 >;
 
@@ -453,6 +458,9 @@ export type EmailAutomationView = {
 };
 
 export type EmailCatalogDetail = EmailCatalogEntry & {
+	// Null for emails other systems send.
+	from: string | null;
+	unsubscribeGroup: string | null;
 	receivers: string[];
 	preview: EmailPreview | null;
 	previewError: string | null;

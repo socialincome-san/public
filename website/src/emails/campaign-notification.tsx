@@ -13,15 +13,15 @@ export const renderCampaignCreated = (
 		`Campaign created: ${campaign.title}`,
 		<StaffLetter preview={`${campaign.creatorName} created a campaign.`} title={`New campaign: ${campaign.title}`}>
 			<LetterParagraph>
-				{`${campaign.creatorName} created the campaign "${campaign.title}". The campaign page is live. ${
+				{`${campaign.creatorName} created the ${campaign.public ? 'public' : 'private'} campaign "${campaign.title}". The campaign page is live. ${
 					campaign.public
 						? 'It appears in the public campaign list once it is approved in Storyblok.'
-						: 'It is private and will not be listed.'
+						: 'It will not be listed.'
 				}`}
 			</LetterParagraph>
 			<LetterList>
 				<LetterListItem>{`Goal: ${campaign.goal === null ? 'none' : `${campaign.currency} ${campaign.goal}`}`}</LetterListItem>
-				<LetterListItem>{`Ends: ${campaign.endDate.toISOString().slice(0, 10)}`}</LetterListItem>
+				<LetterListItem>{`Ends: ${formatEndDate(campaign.endDate)}`}</LetterListItem>
 			</LetterList>
 			{campaign.hasAccount ? null : (
 				<LetterParagraph>The creator has no account yet. The campaign is linked once they sign in.</LetterParagraph>
@@ -53,9 +53,19 @@ export const renderCampaignEdited = (
 
 const CampaignActions = ({ campaignUrl, storyblokUrl }: CampaignLinks) => (
 	<>
-		<LetterButton href={storyblokUrl}>Open in Storyblok</LetterButton>
+		<LetterButton href={campaignUrl}>View campaign</LetterButton>
 		<LetterParagraph>
-			<LetterLink href={campaignUrl}>View the campaign page</LetterLink>
+			<LetterLink href={storyblokUrl}>Open in Storyblok</LetterLink>
 		</LetterParagraph>
 	</>
 );
+
+// Written out, because in some countries 2027-03-04 reads as 3 April.
+const endDateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+const dayMs = 24 * 60 * 60 * 1000;
+
+const formatEndDate = (endDate: Date) => {
+	const days = Math.ceil((endDate.getTime() - Date.now()) / dayMs);
+
+	return `${endDateFormat.format(endDate)} (${days} ${days === 1 ? 'day' : 'days'})`;
+};

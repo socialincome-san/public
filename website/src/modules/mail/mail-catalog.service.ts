@@ -13,6 +13,7 @@ import {
 	notificationTypes,
 	otherEmails,
 	sequenceConditionDescriptions,
+	unsubscribeGroupNames,
 	type EmailAutomationView,
 	type EmailCatalogDetail,
 	type EmailCatalogEntry,
@@ -58,13 +59,13 @@ export const getEmailCatalogDetail = async (
 		}
 
 		if (!isNotificationType(key)) {
-			return resultOk({ ...entry, receivers: [], preview: null, previewError: null });
+			return resultOk({ ...entry, from: null, unsubscribeGroup: null, receivers: [], preview: null, previewError: null });
 		}
 
 		const definition = notificationTypes[key];
 		const isStaffEmail = 'recipientsEnv' in definition;
 		const receivers = isStaffEmail ? parseCommaSeparatedList(process.env[definition.recipientsEnv]) : [];
-		const previewLanguage = definition.languages.find((candidate) => candidate === language) ?? definition.languages[0];
+		const previewLanguage = pickLanguage(definition.languages, language);
 		const renderResult = await renderNotification(notificationSamples[key], previewLanguage, 'preview');
 		const from =
 			'sender' in definition
@@ -73,6 +74,8 @@ export const getEmailCatalogDetail = async (
 
 		return resultOk({
 			...entry,
+			from: from || null,
+			unsubscribeGroup: 'unsubscribeGroupEnv' in definition ? unsubscribeGroupNames[definition.unsubscribeGroupEnv] : 'None',
 			receivers,
 			preview: renderResult.success
 				? toPreview(renderResult.data, previewLanguage, from, isStaffEmail ? receivers : [sampleReceiver])
@@ -97,7 +100,7 @@ export const sendTestEmail = async (userId: string, input: SendTestEmailInput): 
 	}
 
 	const definition = notificationTypes[input.key];
-	const language = definition.languages.find((candidate) => candidate === input.language) ?? definition.languages[0];
+	const language = pickLanguage(definition.languages, input.language);
 	// Logged before sending, so an email SendGrid accepted is attributed even if the request dies right after.
 	console.info('Sending test email', { userId, key: input.key, language, toEmail: input.email });
 
@@ -197,7 +200,7 @@ const buildCatalog = async (): Promise<EmailCatalogEntry[]> => {
 			trigger: sequenceTriggers.get(key) ?? ('trigger' in definition ? definition.trigger : ''),
 			audience: definition.audience,
 			category: definition.category,
-			languages: [...definition.languages],
+			languages: englishFirst(definition.languages),
 			status,
 			source: 'Code',
 			sentCount: total?._count._all ?? 0,
@@ -207,6 +210,7 @@ const buildCatalog = async (): Promise<EmailCatalogEntry[]> => {
 	});
 	const other = otherEmails.map((email) => ({
 		...email,
+		languages: englishFirst(email.languages),
 		sentCount: null,
 		problemCount30Days: null,
 		lastSentAt: null,
@@ -216,6 +220,18 @@ const buildCatalog = async (): Promise<EmailCatalogEntry[]> => {
 };
 
 const isNotificationType = (key: string): key is NotificationType => Object.hasOwn(notificationTypes, key);
+
+// The team reviews in English, so the admin lists it first and opens the preview in it.
+const englishFirst = (languages: readonly string[]) =>
+	[...languages].sort((a, b) => Number(b === 'en') - Number(a === 'en'));
+
+const pickLanguage = <Language extends EmailLanguage>(
+	languages: readonly [Language, ...Language[]],
+	requested?: string,
+): Language =>
+	languages.find((candidate) => candidate === requested) ??
+	languages.find((candidate) => candidate === 'en') ??
+	languages[0];
 
 const sequenceTypes = new Set<string>(Object.values(emailSequences).flatMap((steps) => steps.map(({ type }) => type)));
 
@@ -352,7 +368,8 @@ const notificationSamples: { [Type in NotificationType]: Extract<NotificationCon
 			creatorName: 'Alex Creator',
 			goal: 5000,
 			currency: 'CHF',
-			endDate: new Date('2027-03-31T00:00:00.000Z'),
+			// The email counts the days left, so a fixed date would run into the past.
+			endDate: new Date(Date.now() + 100 * 24 * 60 * 60 * 1000),
 			public: true,
 			hasAccount: false,
 		},

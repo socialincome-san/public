@@ -50,6 +50,11 @@ export const SendTestEmailForm = ({ emailKey, language, defaultEmail }: SendTest
 						id="test-email-address"
 						type="email"
 						required
+						// Password managers ignore autoComplete="off" and need their own opt-out
+						autoComplete="off"
+						data-1p-ignore
+						data-lpignore="true"
+						data-bwignore
 						value={email}
 						onChange={(event) => setEmail(event.target.value)}
 						disabled={isPending}
