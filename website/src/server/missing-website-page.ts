@@ -22,6 +22,7 @@ const STATIC_PATH_TAILS = new Set([
 	'journal/rss.xml',
 	'local-partners',
 	'login',
+	'mobile-money-providers',
 	'open-research/country-eligibility',
 	'programs',
 ]);

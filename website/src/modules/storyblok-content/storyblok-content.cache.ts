@@ -5,10 +5,12 @@ import type {
 	CampaignGlobals,
 	CommunityGlobals,
 	Country,
+	CountryProfile,
 	Document,
 	Focus,
 	Gallery,
 	LocalPartner,
+	MobileMoneyProvider,
 	Page,
 	Person,
 	Program,
@@ -139,6 +141,27 @@ export const getUniversities = async (language: string): Promise<Result<ISbStory
 	'use cache';
 
 	return withStoryblokCache(service.getUniversities(language));
+};
+
+export const getMobileMoneyProviders = async (language: string): Promise<Result<ISbStoryData<MobileMoneyProvider>[]>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getMobileMoneyProviders(language));
+};
+
+export const getMobileMoneyProvider = async (
+	slug: string,
+	language: string,
+): Promise<Result<ISbStoryData<MobileMoneyProvider>>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getMobileMoneyProvider(slug, language));
+};
+
+export const getCountryProfiles = async (language: string): Promise<Result<ISbStoryData<CountryProfile>[]>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getCountryProfiles(language));
 };
 
 export const getDocuments = async (language: string): Promise<Result<ISbStoryData<Document>[]>> => {

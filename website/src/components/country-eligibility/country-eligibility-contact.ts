@@ -7,11 +7,12 @@ const DATA_CONTACT_SLUG = 'marc-werner';
 
 export type CountryEligibilityContact = { name: string; href: string; imageSrc?: string };
 
-export const getCountryEligibilityContact = async (
+export const getPersonContact = async (
+	slug: string,
 	lang: WebsiteLanguage,
 	currency: WebsiteCurrency,
 ): Promise<CountryEligibilityContact | undefined> => {
-	const result = await getPersonAction({ slug: DATA_CONTACT_SLUG, language: lang });
+	const result = await getPersonAction({ slug, language: lang });
 
 	return result.success
 		? {
@@ -21,3 +22,6 @@ export const getCountryEligibilityContact = async (
 			}
 		: undefined;
 };
+
+export const getCountryEligibilityContact = (lang: WebsiteLanguage, currency: WebsiteCurrency) =>
+	getPersonContact(DATA_CONTACT_SLUG, lang, currency);

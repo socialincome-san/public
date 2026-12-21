@@ -17,6 +17,8 @@ import {
 	getJournalTagWebsitePathTail,
 	getLocalPartnerStoryPath,
 	getLocalPartnersOverviewStoryPath,
+	getMobileMoneyProviderStoryPath,
+	getMobileMoneyProvidersOverviewStoryPath,
 	getPageStoryPath,
 	getParentFolderOverviewStoryPath,
 	getPersonStoryPath,
@@ -121,6 +123,17 @@ describe('storyblok-paths', () => {
 	it('builds country story paths under pages/countries', () => {
 		expect(getCountriesOverviewStoryPath()).toBe('pages/countries/countries');
 		expect(getCountryStoryPath('sierra-leone')).toBe('pages/countries/sierra-leone');
+	});
+
+	it('gives mobile money providers pages of their own below their overview', () => {
+		expect(getMobileMoneyProvidersOverviewStoryPath()).toBe('pages/mobile-money-providers/mobile-money-providers');
+		expect(getMobileMoneyProviderStoryPath('orange-money')).toBe('pages/mobile-money-providers/orange-money');
+		expect(getWebsitePathTailFromStoryblokSlug(getMobileMoneyProvidersOverviewStoryPath())).toBe('mobile-money-providers');
+		expect(getWebsitePathTailFromStoryblokSlug('pages/mobile-money-providers/orange-money')).toBe(
+			'mobile-money-providers/orange-money',
+		);
+		expect(isContentPageStoryblokSlug('pages/mobile-money-providers/orange-money')).toBe(false);
+		expect(isAllowedStoryblokPreviewSlug('pages/mobile-money-providers/orange-money')).toBe(true);
 	});
 
 	it('builds local partner story paths under pages/local-partners', () => {

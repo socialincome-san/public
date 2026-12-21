@@ -3,9 +3,11 @@
 import type {
 	Campaign,
 	Country,
+	CountryProfile,
 	Focus,
 	Gallery,
 	LocalPartner,
+	MobileMoneyProvider,
 	Person,
 	Program,
 	University,
@@ -23,10 +25,12 @@ import {
 	getCircleLabels,
 	getCountries,
 	getCountryByIsoCode,
+	getCountryProfiles,
 	getFocusBySlug,
 	getFocuses,
 	getGalleriesByUuids,
 	getLocalPartners,
+	getMobileMoneyProviders,
 	getPagelessFolderName,
 	getPathsWithoutFooterDonationForm,
 	getPerson,
@@ -184,6 +188,20 @@ export const getUniversitiesAction = async (input: unknown): Promise<Result<ISbS
 	const parsed = storyblokLanguageSchema.safeParse(input);
 
 	return parsed.success ? getUniversities(parsed.data) : resultFail('Invalid Storyblok language');
+};
+
+export const getMobileMoneyProvidersAction = async (
+	input: unknown,
+): Promise<Result<ISbStoryData<MobileMoneyProvider>[]>> => {
+	const parsed = storyblokLanguageSchema.safeParse(input);
+
+	return parsed.success ? getMobileMoneyProviders(parsed.data) : resultFail('Invalid Storyblok language');
+};
+
+export const getCountryProfilesAction = async (input: unknown): Promise<Result<ISbStoryData<CountryProfile>[]>> => {
+	const parsed = storyblokLanguageSchema.safeParse(input);
+
+	return parsed.success ? getCountryProfiles(parsed.data) : resultFail('Invalid Storyblok language');
 };
 
 export const getVolunteerOpportunitiesAction = async (

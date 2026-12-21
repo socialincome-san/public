@@ -721,5 +721,72 @@
 			"total": "Umfragen gesamt",
 			"total-info": "Zählt alle Umfragen der Empfänger:\u200binnen dieses Programms."
 		}
+	},
+	"mobile-money-providers": {
+		"title": "Mobile-Money-Anbieter",
+		"empty": "Noch keine Mobile-Money-Anbieter.",
+		"no-results": "Kein Anbieter entspricht den gewählten Filtern.",
+		"loading": "Mobile-Money-Anbieter werden geladen…",
+		"load-error": "Die Mobile-Money-Anbieter konnten nicht geladen werden.",
+		"search-label": "Mobile-Money-Anbieter suchen",
+		"search-placeholder": "Suchen",
+		"search-placeholder-count": "{count, plural, one {# Anbieter} other {# Anbieter}} durchsuchen",
+		"provider-count": "{count, plural, one {# Anbieter} other {# Anbieter}}",
+		"all-providers": "Alle Anbieter ({count})",
+		"all-countries": "Alle Länder ({count})",
+		"active": "Aktiv",
+		"active-filter": "Für unsere Auszahlungen genutzt ({count})",
+		"sort-active": "Aktive zuerst",
+		"sort-name": "Name A–Z",
+		"sort-countries": "Meiste Länder",
+		"country-count": "{count, plural, =0 {Keine Länder} one {# Land} other {# Länder}}"
+	},
+	"mobile-money-provider": {
+		"eyebrow": "Mobile-Money-Anbieter",
+		"eyebrow-active": "Aktiver Auszahlungsanbieter",
+		"action": "Programm starten",
+		"website": "Website von {name}",
+		"opens-in-new-tab": "(öffnet in einem neuen Tab)",
+		"map-label": "Länder, in denen {name} tätig ist",
+		"map-payout-detail": "Social Income zahlt hier aus",
+		"logo-alt": "Logo von {name}",
+		"about": "Über {name}",
+		"payout-label": "Social Income zahlt über {name} aus in:",
+		"stats": {
+			"countries": "{count, plural, one {Land} other {Länder}}",
+			"countries-description": "Afrikanische Länder, in denen {name} Mobile Money anbietet",
+			"payout-countries": "{count, plural, one {Auszahlungsland} other {Auszahlungsländer}}",
+			"payout-countries-description": "Social Income zahlt in {countries} über {name} aus"
+		},
+		"nav": {
+			"label": "Mobile-Money-Anbieter",
+			"previous": "Zurück",
+			"next": "Weiter",
+			"all": "Alle Anbieter"
+		},
+		"countries": {
+			"title": "{count, plural, one {{name} in <strong>{country}</strong>} other {Wo <strong>{name}</strong> tätig ist}}",
+			"intro": "{name} betreibt Mobile-Money-Dienste in {count} Ländern. Wähle eines aus, um mehr zu erfahren.",
+			"nav-label": "Länder von {name}",
+			"about": "Über {country}",
+			"loading": "Länder werden geladen…"
+		},
+		"statistics": {
+			"eyebrow": "In Zahlen",
+			"title": "<strong>{name}</strong> in Zahlen",
+			"description": "Veröffentlicht vom Anbieter, von Aufsichtsbehörden oder Branchenverbänden. Die Zahlen zeigen, wie verbreitet der Dienst ist.",
+			"card-title": "Kennzahlen"
+		},
+		"interoperability": {
+			"eyebrow": "Interoperabilität",
+			"title": "Mit <strong>{name}</strong> zahlen wir auch auf andere Wallets aus",
+			"description": "{name} ist interoperabel: Eine Auszahlung über diesen Dienst kommt auch in den Wallets anderer Anbieter an. Mit {name} zahlen wir auf folgende Mobile-Money-Wallets aus ({countries})."
+		},
+		"cta": {
+			"title": "Starte ein Programm dort, wo Menschen bereits ein Wallet haben",
+			"description": "Social Income überweist bedingungsloses Geld direkt auf Mobile-Money-Konten. Wenn {name} die Menschen erreicht, die du unterstützen möchtest, richtest du dein eigenes Programm in wenigen Schritten ein.",
+			"action": "Programm starten",
+			"contact": "Erst noch Fragen? <link>{name}</link> hilft gerne weiter."
+		}
 	}
 }

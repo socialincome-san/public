@@ -13,6 +13,7 @@ import {
 	getWebsitePathTailFromStoryblokSlug,
 	getWebsitePublicPath,
 	WEBSITE_CIRCLE_PATH_SEGMENT,
+	WEBSITE_MOBILE_MONEY_PROVIDERS_PATH,
 	WEBSITE_PEOPLE_PATH_SEGMENT,
 	WEBSITE_PERSON_PATH_SEGMENT,
 	WEBSITE_VOLUNTEER_OPENINGS_PATH,
@@ -406,6 +407,12 @@ export const createWebsitePeoplePath = (language: string, currency: WebsiteCurre
 
 export const createWebsiteVolunteerOpeningLink = (slug: string, language: string, currency: WebsiteCurrency) =>
 	createWebsitePath(language, currency, WEBSITE_VOLUNTEER_OPENINGS_PATH, slug);
+
+export const createWebsiteMobileMoneyProviderLink = (slug: string, language: string, currency: WebsiteCurrency) =>
+	createWebsitePath(language, currency, WEBSITE_MOBILE_MONEY_PROVIDERS_PATH, slug);
+
+export const createWebsiteMobileMoneyProvidersPath = (language: string, currency: WebsiteCurrency) =>
+	createWebsitePath(language, currency, WEBSITE_MOBILE_MONEY_PROVIDERS_PATH);
 
 export const resolveStoryblokLink = (
 	link: StoryblokMultilink | undefined,
