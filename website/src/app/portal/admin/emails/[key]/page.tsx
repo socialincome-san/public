@@ -75,6 +75,8 @@ const EmailDataLoader = async ({ params, searchParams }: EmailPageProps) => {
 					{ label: 'Receivers', value: receiversLabel(email) },
 					{ label: 'Sent', value: email.sentCount ?? 'Not tracked' },
 					{ label: 'Last sent', value: email.lastSentAt ? dateFormat.format(email.lastSentAt) : '—' },
+					{ label: 'From', value: email.from ?? '—' },
+					{ label: 'Unsubscribe group', value: email.unsubscribeGroup ?? '—' },
 				]}
 				section={{
 					title: sectionTitle(email, automations),
