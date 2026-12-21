@@ -1,4 +1,9 @@
-import { fetchGithubData, fetchGithubGraphql, GITHUB_REPOSITORY } from '@/integrations/github/github.integration';
+import {
+	fetchGithubData,
+	fetchGithubGraphql,
+	GITHUB_REPOSITORY,
+	GITHUB_STAR_MEDIA_TYPE,
+} from '@/integrations/github/github.integration';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { now } from '@/lib/utils/now';
 import {
@@ -18,6 +23,13 @@ const HIDDEN_CONTRIBUTOR_LOGINS = new Set(['renovate[bot]', 'dependabot[bot]', '
 const DEPENDENCY_UPDATE_APPS = ['renovate', 'dependabot'];
 const GITHUB_USERNAME_PATTERN = /^[a-z\d](?:[a-z\d-]{0,38})$/i;
 const PULL_REQUEST_CONTRIBUTIONS_LIMIT = 100;
+const PAGE_SIZE = 100;
+// "The last 12 months" of the stats: whole weeks, so every bar of the commit chart covers seven days
+const RECENT_WEEKS = 52;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const WEEK_MS = 7 * DAY_MS;
+
+type Period = { since: Date; until: Date };
 
 // Both searches in one request. GraphQL counts it against the hourly limit of the token, while the REST search
 // allows 30 requests per minute, too few for a build that renders every person.
@@ -43,6 +55,9 @@ const PULL_REQUEST_CONTRIBUTIONS_QUERY = `
 `;
 
 export const getOpenSourceStats = async (): Promise<Result<GithubRepoStats>> => {
+	const until = now();
+	const period = { since: new Date(until.getTime() - RECENT_WEEKS * WEEK_MS), until };
+
 	const repoResult = await fetchGithubData('');
 	if (!repoResult.success) {
 		return resultFail(repoResult.error);
@@ -50,20 +65,36 @@ export const getOpenSourceStats = async (): Promise<Result<GithubRepoStats>> => 
 	if (!isRepoResponse(repoResult.data.data)) {
 		return resultFail('GitHub repository data is invalid');
 	}
+	const { stargazers_count: totalStars, forks_count: totalForks } = repoResult.data.data;
 
-	const [commitsResult, forksResult] = await Promise.all([loadCommitStats(), countRecentForks()]);
-	if (!commitsResult.success) {
-		return resultFail(commitsResult.error);
+	const [totalCommits, weeklyCommits, recentStars, recentForks] = await Promise.all([
+		countCommits(),
+		loadWeeklyCommits(period),
+		countRecentStars(period, totalStars),
+		countRecentForks(period),
+	]);
+	if (!totalCommits.success) {
+		return resultFail(totalCommits.error);
 	}
-	if (!forksResult.success) {
-		return resultFail(forksResult.error);
+	if (!weeklyCommits.success) {
+		return resultFail(weeklyCommits.error);
+	}
+	if (!recentForks.success) {
+		return resultFail(recentForks.error);
 	}
 
 	return resultOk({
-		...commitsResult.data,
-		totalStars: repoResult.data.data.stargazers_count,
-		totalForks: repoResult.data.data.forks_count,
-		newForks: forksResult.data,
+		totalCommits: totalCommits.data,
+		totalStars,
+		totalForks,
+		recent: {
+			since: period.since.toISOString(),
+			until: period.until.toISOString(),
+			weeklyCommits: weeklyCommits.data,
+			// GitHub lists stargazers only with a token. The other numbers are still worth showing without this one.
+			stars: recentStars.success ? recentStars.data : null,
+			forks: recentForks.data,
+		},
 	});
 };
 
@@ -215,41 +246,86 @@ export const getPullRequestContributions = async (username: string): Promise<Res
 	});
 };
 
-const loadCommitStats = async (): Promise<Result<{ totalCommits: number; newCommits: number }>> => {
-	const endDate = now().toISOString();
-	const startDate = now();
-	startDate.setDate(startDate.getDate() - 30);
-
-	const recentResult = await fetchGithubData(`/commits?since=${startDate.toISOString()}&until=${endDate}`);
-	if (!recentResult.success) {
-		return resultFail(recentResult.error);
+const countCommits = async (): Promise<Result<number>> => {
+	const result = await fetchGithubData('/commits?per_page=1');
+	if (!result.success) {
+		return resultFail(result.error);
 	}
-	if (!Array.isArray(recentResult.data.data)) {
+	if (!Array.isArray(result.data.data)) {
 		return resultFail('GitHub commit data is invalid');
 	}
 
-	const totalResult = await fetchGithubData('/commits?per_page=1');
-	if (!totalResult.success) {
-		return resultFail(totalResult.error);
-	}
+	// With one commit per page the number of the last page is the number of commits. One page has no such link.
+	const lastPage = result.data.linkHeader?.match(/[?&]page=(\d+)>; rel="last"/)?.[1];
 
-	const lastPage = totalResult.data.linkHeader?.match(/&page=(\d+)>; rel="last"/)?.[1];
-
-	return resultOk({
-		totalCommits: lastPage ? Number.parseInt(lastPage, 10) : 1,
-		newCommits: recentResult.data.data.length,
-	});
+	return resultOk(lastPage ? Number.parseInt(lastPage, 10) : result.data.data.length);
 };
 
-const countRecentForks = async (): Promise<Result<number>> => {
-	const since = now();
-	since.setDate(since.getDate() - 30);
+const loadWeeklyCommits = async ({ since, until }: Period): Promise<Result<number[]>> => {
+	const weeklyCommits = Array.from({ length: RECENT_WEEKS }, () => 0);
+	// Asked in whole days: an address with the current millisecond would never repeat, so the fetch cache could not
+	// answer it. The commits of the two partial days are sorted out below.
+	const wholeDay = (date: Date, round: (days: number) => number) =>
+		new Date(round(date.getTime() / DAY_MS) * DAY_MS).toISOString();
+	const days = `since=${wholeDay(since, Math.floor)}&until=${wholeDay(until, Math.ceil)}`;
+	let page = 1;
+	let hasMore = true;
 
+	while (hasMore) {
+		const result = await fetchGithubData(`/commits?${days}&per_page=${PAGE_SIZE}&page=${page}`);
+		if (!result.success) {
+			return resultFail(result.error);
+		}
+		if (!isCommitResponse(result.data.data)) {
+			return resultFail('GitHub commit data is invalid');
+		}
+
+		for (const { commit } of result.data.data) {
+			const committed = new Date(commit.committer.date);
+			if (committed >= since && committed <= until) {
+				const week = Math.floor((committed.getTime() - since.getTime()) / WEEK_MS);
+				// A commit of the very last moment belongs to the last week, so the weeks add up to all commits
+				weeklyCommits[Math.min(week, RECENT_WEEKS - 1)] += 1;
+			}
+		}
+		hasMore = result.data.data.length === PAGE_SIZE;
+		page++;
+	}
+
+	return resultOk(weeklyCommits);
+};
+
+const countRecentStars = async (period: Period, totalStars: number): Promise<Result<number>> => {
+	let newStars = 0;
+	// Stargazers are listed oldest first, so the recent ones are on the last pages
+	let page = Math.max(1, Math.ceil(totalStars / PAGE_SIZE));
+	let reachedOlder = false;
+
+	while (page >= 1 && !reachedOlder) {
+		const result = await fetchGithubData(`/stargazers?per_page=${PAGE_SIZE}&page=${page}`, GITHUB_STAR_MEDIA_TYPE);
+		if (!result.success) {
+			return resultFail(result.error);
+		}
+		if (!isStargazerResponse(result.data.data)) {
+			return resultFail('GitHub stargazer data is invalid');
+		}
+
+		const dates = result.data.data.map(({ starred_at: starredAt }) => new Date(starredAt));
+		newStars += countWithin(dates, period);
+		reachedOlder = dates.some((date) => date < period.since);
+		page--;
+	}
+
+	return resultOk(newStars);
+};
+
+const countRecentForks = async (period: Period): Promise<Result<number>> => {
 	let newForks = 0;
 	let page = 1;
 	let hasMore = true;
+
 	while (hasMore) {
-		const result = await fetchGithubData(`/forks?per_page=100&page=${page}`);
+		const result = await fetchGithubData(`/forks?sort=newest&per_page=${PAGE_SIZE}&page=${page}`);
 		if (!result.success) {
 			return resultFail(result.error);
 		}
@@ -257,13 +333,19 @@ const countRecentForks = async (): Promise<Result<number>> => {
 			return resultFail('GitHub fork data is invalid');
 		}
 
-		newForks += result.data.data.filter(({ created_at: createdAt }) => new Date(createdAt) >= since).length;
-		hasMore = result.data.data.length === 100;
+		const dates = result.data.data.map(({ created_at: createdAt }) => new Date(createdAt));
+		newForks += countWithin(dates, period);
+		// Newest first: after the first fork from before the period only older ones follow
+		hasMore = dates.length === PAGE_SIZE && !dates.some((date) => date < period.since);
 		page++;
 	}
 
 	return resultOk(newForks);
 };
+
+// Also bounded at the end: the clock can be pinned to the past (NEXT_PUBLIC_FIXED_TIME)
+const countWithin = (dates: Date[], { since, until }: Period): number =>
+	dates.filter((date) => date >= since && date <= until).length;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -309,6 +391,19 @@ const isIssueResponse = (
 
 const isForkResponse = (value: unknown): value is { created_at: string }[] =>
 	Array.isArray(value) && value.every((item) => isRecord(item) && typeof item.created_at === 'string');
+
+const isStargazerResponse = (value: unknown): value is { starred_at: string }[] =>
+	Array.isArray(value) && value.every((item) => isRecord(item) && typeof item.starred_at === 'string');
+
+const isCommitResponse = (value: unknown): value is { commit: { committer: { date: string } } }[] =>
+	Array.isArray(value) &&
+	value.every(
+		(item) =>
+			isRecord(item) &&
+			isRecord(item.commit) &&
+			isRecord(item.commit.committer) &&
+			typeof item.commit.committer.date === 'string',
+	);
 
 type PullRequestSearch = { issueCount: number; nodes: unknown[] };
 

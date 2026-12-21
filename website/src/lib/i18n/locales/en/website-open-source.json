@@ -3,16 +3,16 @@
 		"title": "Open-Source Insights"
 	},
 	"overview": {
+		"period": "in the last 12 months",
 		"commits": {
 			"title": "Commits",
-			"time": "in the last 12 months"
+			"chart": "Commits per week in the last 12 months"
 		},
 		"stars": {
 			"title": "Stars"
 		},
 		"forks": {
-			"title": "Forks",
-			"time": "in the last 12 months"
+			"title": "Forks"
 		}
 	},
 	"contributors": {

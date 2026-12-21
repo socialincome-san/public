@@ -1,9 +1,18 @@
 export type GithubRepoStats = {
 	totalCommits: number;
-	newCommits: number;
 	totalStars: number;
 	totalForks: number;
-	newForks: number;
+	/** What the last 52 weeks added */
+	recent: {
+		/** ISO dates the 52 weeks start and end at */
+		since: string;
+		until: string;
+		/** Commits per week, oldest week first. Their sum is the number of new commits */
+		weeklyCommits: number[];
+		/** null when GitHub did not return the stargazers */
+		stars: number | null;
+		forks: number;
+	};
 };
 
 export type GithubContributor = {
@@ -44,14 +53,6 @@ export type GithubPullRequestContributions = {
 	// All merged pull requests the person wrote or reviewed; `items` holds only the latest of them
 	total: number;
 	items: GithubPullRequestContribution[];
-};
-
-export const EMPTY_GITHUB_REPO_STATS: GithubRepoStats = {
-	totalCommits: 0,
-	newCommits: 0,
-	totalStars: 0,
-	totalForks: 0,
-	newForks: 0,
 };
 
 export const EMPTY_GITHUB_OPEN_SOURCE_ISSUES_DATA: GithubOpenSourceIssuesData = {

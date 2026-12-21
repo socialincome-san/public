@@ -19,9 +19,15 @@ type GithubResponse = {
 	linkHeader: string | null;
 };
 
-export const fetchGithubData = async (path: string): Promise<Result<GithubResponse>> => {
+// Lists stargazers together with the time each of them starred
+export const GITHUB_STAR_MEDIA_TYPE = 'application/vnd.github.star+json';
+
+export const fetchGithubData = async (
+	path: string,
+	accept = 'application/vnd.github+json',
+): Promise<Result<GithubResponse>> => {
 	const headers: Record<string, string> = {
-		Accept: 'application/vnd.github+json',
+		Accept: accept,
 	};
 
 	if (process.env.GITHUB_PAT) {

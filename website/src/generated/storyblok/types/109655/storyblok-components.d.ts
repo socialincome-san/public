@@ -823,6 +823,8 @@ export interface OpenSourceIssues {
 }
 
 export interface OpenSourceStats {
+  marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
   component: "openSourceStats";
   _uid: string;
   _editable?: string | undefined;
