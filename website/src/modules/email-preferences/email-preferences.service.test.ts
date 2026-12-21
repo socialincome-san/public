@@ -89,12 +89,12 @@ describe('email preferences service', () => {
 		});
 
 		test.each([
-			['not-started', { started: false, sent: 0, pending: 0 }, []],
-			['completed', { sent: 4, pending: 0 }, []],
-			['stopped', { pending: 0 }, []],
-			// Unsubscribed through the link in an email, before the dispatch skipped the rest
-			['stopped', {}, [52]],
-		])('shows the welcome series as %s', async (state, overrides, suppressed) => {
+			['not-started', 'nothing was planned', { started: false, sent: 0, pending: 0 }, []],
+			['completed', 'every email was sent', { sent: 4, pending: 0 }, []],
+			['stopped', 'the rest was skipped', { pending: 0 }, []],
+			// Before the dispatch skipped the rest
+			['stopped', 'an email link unsubscribed', {}, [52]],
+		])('shows the welcome series as %s when %s', async (state, _case, overrides, suppressed) => {
 			mockGetProgress.mockResolvedValue(progress(overrides));
 			mockGetSuppressedGroupIds.mockResolvedValue(resultOk(suppressed));
 
