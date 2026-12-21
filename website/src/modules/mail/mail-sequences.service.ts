@@ -1,4 +1,4 @@
-import { ContributionStatus } from '@/generated/prisma/enums';
+import { ContributionStatus, type SentEmailStatus } from '@/generated/prisma/enums';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { sendSlackAlert } from '@/lib/utils/slack-alert';
 import {
@@ -16,6 +16,7 @@ import {
 	type EmailLanguage,
 	type EmailSequence,
 	type SequenceCondition,
+	type SequenceProgress,
 } from './mail.types';
 
 type SequenceReceiver = { contactId: string } | { email: string; language: EmailLanguage; firstName: string | null };
@@ -32,7 +33,7 @@ export const enrollInSequence = async (
 ): Promise<Result<{ scheduled: number }>> => {
 	// Off unless set, so a release does not start the series before the go-live. Switching off only the
 	// cron would let enrollments pile up and send a whole series at once when it comes back.
-	if (process.env.WELCOME_SEQUENCES_ENABLED !== 'true') {
+	if (!sequencesEnabled()) {
 		return resultOk({ scheduled: 0 });
 	}
 
@@ -105,6 +106,106 @@ export const enrollFirstTimeDonor = async (
 	return enrollInSequence('donor-welcome', { contactId: contributor.contactId });
 };
 
+export const getContributorSequenceProgress = async (
+	sequence: EmailSequence,
+	contributorId: string,
+): Promise<Result<SequenceProgress>> => {
+	try {
+		const steps = emailSequences[sequence];
+		const rows = await mailRepository.findSentEmailsOfContributor(
+			contributorId,
+			steps.map((step) => step.type),
+		);
+
+		return resultOk({
+			enabled: sequencesEnabled(),
+			total: steps.length,
+			started: rows.length > 0,
+			sent: rows.filter((row) => row.status !== 'skipped' && !pendingStatuses.has(row.status)).length,
+			pending: rows.filter((row) => pendingStatuses.has(row.status)).length,
+		});
+	} catch (error) {
+		console.error('Could not get sequence progress', { sequence, contributorId, error });
+
+		return resultFail('Could not get sequence progress');
+	}
+};
+
+export const startContributorSequence = async (
+	sequence: EmailSequence,
+	contributorId: string,
+): Promise<Result<{ scheduled: number }>> => {
+	try {
+		const contact = await mailRepository.findContactIdOfContributor(contributorId);
+		if (!contact) {
+			return resultFail('Contributor not found');
+		}
+
+		return enrollInSequence(sequence, { contactId: contact.id });
+	} catch (error) {
+		console.error('Could not start sequence', { sequence, contributorId, error });
+
+		return resultFail('Could not start sequence');
+	}
+};
+
+export const stopContributorSequence = async (sequence: EmailSequence, contributorId: string): Promise<Result<void>> => {
+	try {
+		await mailRepository.updateScheduledSentEmailsOfContributorToSkipped(
+			contributorId,
+			emailSequences[sequence].map((step) => step.type),
+			'Stopped in the dashboard',
+		);
+
+		return resultOk(undefined);
+	} catch (error) {
+		console.error('Could not stop sequence', { sequence, contributorId, error });
+
+		return resultFail('Could not stop sequence');
+	}
+};
+
+// The emails not sent yet start again from now, with the same gaps between them as before.
+export const resumeContributorSequence = async (
+	sequence: EmailSequence,
+	contributorId: string,
+): Promise<Result<{ scheduled: number }>> => {
+	if (!sequencesEnabled()) {
+		return resultOk({ scheduled: 0 });
+	}
+
+	try {
+		const steps = emailSequences[sequence];
+		const rows = await mailRepository.findSentEmailsOfContributor(
+			contributorId,
+			steps.map((step) => step.type),
+		);
+		const remaining = steps.flatMap((step) => {
+			const row = rows.find((candidate) => candidate.type === step.type);
+
+			return row?.status === 'skipped' ? [{ id: row.id, step }] : [];
+		});
+		if (remaining.length === 0) {
+			return resultOk({ scheduled: 0 });
+		}
+
+		const now = Date.now();
+		const firstDelay = remaining[0].step.delayMinutes;
+		const updated = await mailRepository.updateSkippedSentEmailsToScheduled(
+			remaining.map(({ id, step }) => ({
+				id,
+				scheduledFor: new Date(now + (step.delayMinutes - firstDelay) * 60 * 1000),
+			})),
+		);
+
+		return resultOk({ scheduled: updated.reduce((sum, result) => sum + result.count, 0) });
+	} catch (error) {
+		console.error('Could not resume sequence', { sequence, contributorId, error });
+
+		return resultFail('Could not resume sequence');
+	}
+};
+
 // Sends what is due, skips what no longer applies and retries what failed. Safe to run in parallel:
 // each row is claimed before it is sent.
 export const dispatchScheduledNotifications = async (): Promise<Result<Record<DispatchOutcome, number>>> => {
@@ -165,6 +266,11 @@ const alertGaveUp = (ids: { failedIds: string[]; deliveryUnknownIds: string[]; u
 		sendSlackAlert(`Gave up sending scheduled emails: ${parts.join(', ')}`, ids);
 	}
 };
+
+const sequencesEnabled = () => process.env.WELCOME_SEQUENCES_ENABLED === 'true';
+
+// Rows the dispatch will still send. A failed row is retried until it runs out of attempts.
+const pendingStatuses = new Set<SentEmailStatus>(['scheduled', 'queued', 'failed']);
 
 const maxAttempts = 5;
 const batchSize = 50;

@@ -1,0 +1,205 @@
+import { resultFail, resultOk } from '@/lib/result';
+import type { ContributorSession } from '@/modules/contributors/contributor.types';
+
+const mockGetSuppressedGroupIds = jest.fn();
+const mockSetGroupSuppression = jest.fn();
+const mockGetProgress = jest.fn();
+const mockStartSequence = jest.fn();
+const mockStopSequence = jest.fn();
+const mockResumeSequence = jest.fn();
+const mockGetNewsletter = jest.fn();
+const mockSubscribeToNewsletter = jest.fn();
+const mockUnsubscribeFromNewsletter = jest.fn();
+
+jest.mock('@/integrations/sendgrid/sendgrid-subscription.integration', () => ({
+	getSendgridSuppressedGroupIds: mockGetSuppressedGroupIds,
+	setSendgridGroupSuppression: mockSetGroupSuppression,
+}));
+
+jest.mock('@/modules/mail/mail-sequences.service', () => ({
+	getContributorSequenceProgress: mockGetProgress,
+	startContributorSequence: mockStartSequence,
+	stopContributorSequence: mockStopSequence,
+	resumeContributorSequence: mockResumeSequence,
+}));
+
+jest.mock('@/modules/newsletter/newsletter.service', () => ({
+	getActiveNewsletterSubscription: mockGetNewsletter,
+	subscribeToNewsletter: mockSubscribeToNewsletter,
+	unsubscribeFromNewsletter: mockUnsubscribeFromNewsletter,
+	toNewsletterLanguage: (language: string | null) => language ?? 'en',
+}));
+
+import { changeEmailPreference, getEmailPreferences } from './email-preferences.service';
+
+const contributor: ContributorSession = {
+	type: 'contributor',
+	id: 'contributor-1',
+	gender: null,
+	referral: 'other',
+	email: 'lea@example.com',
+	firstName: 'Lea',
+	lastName: '',
+	language: 'fr',
+	street: null,
+	number: null,
+	city: null,
+	zip: null,
+	country: 'CH',
+	stripeCustomerId: null,
+};
+
+const progress = (overrides: Record<string, unknown> = {}) =>
+	resultOk({ enabled: true, total: 4, started: true, sent: 2, pending: 2, ...overrides });
+
+describe('email preferences service', () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+		process.env.SENDGRID_WELCOME_GROUP_ID = '52';
+		process.env.SENDGRID_DONATIONS_GROUP_ID = '53';
+		mockGetNewsletter.mockResolvedValue(resultOk({ email: 'lea@example.com', status: 'subscribed' }));
+		mockGetSuppressedGroupIds.mockResolvedValue(resultOk([]));
+		mockGetProgress.mockResolvedValue(progress());
+		mockSetGroupSuppression.mockResolvedValue(resultOk(undefined));
+		mockStartSequence.mockResolvedValue(resultOk({ scheduled: 4 }));
+		mockStopSequence.mockResolvedValue(resultOk(undefined));
+		mockResumeSequence.mockResolvedValue(resultOk({ scheduled: 2 }));
+		mockSubscribeToNewsletter.mockResolvedValue(resultOk(undefined));
+		mockUnsubscribeFromNewsletter.mockResolvedValue(resultOk(undefined));
+	});
+
+	afterEach(() => {
+		delete process.env.SENDGRID_WELCOME_GROUP_ID;
+		delete process.env.SENDGRID_DONATIONS_GROUP_ID;
+	});
+
+	describe('getEmailPreferences', () => {
+		test('combines the newsletter, the welcome series and the donations group', async () => {
+			mockGetSuppressedGroupIds.mockResolvedValue(resultOk([53]));
+
+			await expect(getEmailPreferences(contributor)).resolves.toEqual(
+				resultOk({
+					email: 'lea@example.com',
+					newsletter: { subscribed: true },
+					welcome: { state: 'running', received: 2, total: 4 },
+					donations: { subscribed: false },
+				}),
+			);
+			expect(mockGetProgress).toHaveBeenCalledWith('donor-welcome', 'contributor-1');
+		});
+
+		test.each([
+			['not-started', { started: false, sent: 0, pending: 0 }, []],
+			['completed', { sent: 4, pending: 0 }, []],
+			['stopped', { pending: 0 }, []],
+			// Unsubscribed through the link in an email, before the dispatch skipped the rest
+			['stopped', {}, [52]],
+		])('shows the welcome series as %s', async (state, overrides, suppressed) => {
+			mockGetProgress.mockResolvedValue(progress(overrides));
+			mockGetSuppressedGroupIds.mockResolvedValue(resultOk(suppressed));
+
+			const result = await getEmailPreferences(contributor);
+
+			expect(result.success && result.data.welcome?.state).toBe(state);
+		});
+
+		test('leaves out what is not set up or not live yet', async () => {
+			delete process.env.SENDGRID_DONATIONS_GROUP_ID;
+			mockGetProgress.mockResolvedValue(progress({ enabled: false }));
+
+			const result = await getEmailPreferences(contributor);
+
+			expect(result.success && result.data).toMatchObject({ welcome: null, donations: null });
+		});
+
+		test('asks SendGrid for no groups when none is set up', async () => {
+			delete process.env.SENDGRID_WELCOME_GROUP_ID;
+			delete process.env.SENDGRID_DONATIONS_GROUP_ID;
+
+			await getEmailPreferences(contributor);
+
+			expect(mockGetSuppressedGroupIds).not.toHaveBeenCalled();
+		});
+
+		test('fails when SendGrid cannot be read', async () => {
+			mockGetSuppressedGroupIds.mockResolvedValue(resultFail('Could not get unsubscribe status'));
+
+			await expect(getEmailPreferences(contributor)).resolves.toEqual(resultFail('Could not get email preferences'));
+		});
+	});
+
+	describe('changeEmailPreference', () => {
+		test('subscribes to the newsletter without the newsletter welcome series', async () => {
+			await changeEmailPreference(contributor, 'subscribe-newsletter');
+
+			expect(mockSubscribeToNewsletter).toHaveBeenCalledWith(
+				{
+					email: 'lea@example.com',
+					firstname: 'Lea',
+					lastname: undefined,
+					language: 'fr',
+					country: 'CH',
+					isContributor: true,
+				},
+				{ welcome: false },
+			);
+		});
+
+		test('stops the welcome series in its group, then skips the rest', async () => {
+			await expect(changeEmailPreference(contributor, 'stop-welcome')).resolves.toEqual(resultOk(undefined));
+
+			expect(mockSetGroupSuppression).toHaveBeenCalledWith('lea@example.com', 52, true);
+			expect(mockStopSequence).toHaveBeenCalledWith('donor-welcome', 'contributor-1');
+		});
+
+		test('resubscribes to the group before resuming or starting the series', async () => {
+			await changeEmailPreference(contributor, 'resume-welcome');
+			await changeEmailPreference(contributor, 'start-welcome');
+
+			expect(mockSetGroupSuppression).toHaveBeenCalledTimes(2);
+			expect(mockSetGroupSuppression).toHaveBeenCalledWith('lea@example.com', 52, false);
+			expect(mockResumeSequence).toHaveBeenCalledWith('donor-welcome', 'contributor-1');
+			expect(mockStartSequence).toHaveBeenCalledWith('donor-welcome', 'contributor-1');
+		});
+
+		test('leaves the series alone when the group cannot be changed', async () => {
+			mockSetGroupSuppression.mockResolvedValue(resultFail('Could not update unsubscribe status'));
+
+			await expect(changeEmailPreference(contributor, 'stop-welcome')).resolves.toEqual(
+				resultFail('Could not update unsubscribe status'),
+			);
+			expect(mockStopSequence).not.toHaveBeenCalled();
+		});
+
+		test('changes the donations group', async () => {
+			await changeEmailPreference(contributor, 'unsubscribe-donations');
+
+			expect(mockSetGroupSuppression).toHaveBeenCalledWith('lea@example.com', 53, true);
+		});
+
+		test('unsubscribes from everything that is set up', async () => {
+			await expect(changeEmailPreference(contributor, 'unsubscribe-all')).resolves.toEqual(resultOk(undefined));
+
+			expect(mockUnsubscribeFromNewsletter).toHaveBeenCalledWith(contributor);
+			expect(mockSetGroupSuppression).toHaveBeenCalledWith('lea@example.com', 52, true);
+			expect(mockStopSequence).toHaveBeenCalled();
+			expect(mockSetGroupSuppression).toHaveBeenCalledWith('lea@example.com', 53, true);
+		});
+
+		test('adds nobody to the newsletter list when unsubscribing from everything', async () => {
+			mockGetNewsletter.mockResolvedValue(resultOk(null));
+			delete process.env.SENDGRID_DONATIONS_GROUP_ID;
+
+			await changeEmailPreference(contributor, 'unsubscribe-all');
+
+			expect(mockUnsubscribeFromNewsletter).not.toHaveBeenCalled();
+			expect(mockSetGroupSuppression).toHaveBeenCalledTimes(1);
+		});
+
+		test('fails without an email address', async () => {
+			await expect(changeEmailPreference({ ...contributor, email: null }, 'stop-welcome')).resolves.toEqual(
+				resultFail('Email missing in contributor'),
+			);
+		});
+	});
+});

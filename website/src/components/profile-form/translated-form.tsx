@@ -36,7 +36,6 @@ export type ProfileFormTranslations = {
 	updateError: string;
 	userUpdatedToast: string;
 	countries: Partial<Record<CountryCode, string>>;
-	newsletterLabel: string;
 	language: string;
 	name: string;
 	focuses: string;
@@ -46,11 +45,10 @@ export type ProfileFormTranslations = {
 
 type Props = {
 	session: ContributorSession | LocalPartnerSession | UserSession;
-	isNewsletterSubscribed?: boolean;
 	focusOptions?: FocusOption[];
 };
 
-export const TranslatedProfileForm = async ({ session, isNewsletterSubscribed, focusOptions }: Props) => {
+export const TranslatedProfileForm = async ({ session, focusOptions }: Props) => {
 	const [t, tCountries] = await Promise.all([getTranslations('website-me'), getTranslations('countries')]);
 
 	const translatedCountries: ProfileFormTranslations['countries'] = Object.fromEntries(
@@ -86,7 +84,6 @@ export const TranslatedProfileForm = async ({ session, isNewsletterSubscribed, f
 		updateError: t('profile.form.update-error'),
 		userUpdatedToast: t('profile.form.user-updated-toast'),
 		countries: translatedCountries,
-		newsletterLabel: t('personal-info.newsletter-switch'),
 		language: t('profile.form.language'),
 		name: t('profile.form.name'),
 		focuses: t('profile.form.focuses'),
@@ -94,12 +91,5 @@ export const TranslatedProfileForm = async ({ session, isNewsletterSubscribed, f
 		invalidEmail: t('profile.form.validation.invalid-email'),
 	};
 
-	return (
-		<ProfileForm
-			session={session}
-			translations={translations}
-			isNewsletterSubscribed={isNewsletterSubscribed}
-			focusOptions={focusOptions}
-		/>
-	);
+	return <ProfileForm session={session} translations={translations} focusOptions={focusOptions} />;
 };

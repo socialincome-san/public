@@ -57,7 +57,8 @@
 			"subscriptions": "Souscriptions",
 			"donation-certificates-long": "Attestations de don"
 		},
-		"campaigns": "Campagnes"
+		"campaigns": "Campagnes",
+		"email-preferences": "Préférences e-mail"
 	},
 	"donate-now": "Faire un don",
 	"contributions": {
@@ -204,8 +205,43 @@
 			"button_close": "Fermer"
 		}
 	},
-	"personal-info": {
-		"newsletter-switch": "Je souhaite recevoir la newsletter"
+	"email-preferences": {
+		"title": "Préférences e-mail",
+		"intro": "Choisis les e-mails que tu reçois à l'adresse {email}.",
+		"newsletter": {
+			"title": "Newsletter mensuelle",
+			"description": "Histoires et nouvelles de Social Income, une fois par mois."
+		},
+		"welcome": {
+			"title": "Série de bienvenue",
+			"description": "Une courte série qui te présente Social Income."
+		},
+		"donations": {
+			"title": "Dons & impact",
+			"description": "Des nouvelles sur l'impact de tes dons et de nouvelles campagnes à soutenir."
+		},
+		"status": {
+			"subscribed": "Abonné·e",
+			"not-subscribed": "Pas abonné·e",
+			"not-started": "Pas commencée",
+			"running": "{received} e-mails sur {total} reçus",
+			"stopped": "Arrêtée après {received} e-mails sur {total}",
+			"completed": "Terminée"
+		},
+		"actions": {
+			"subscribe": "S'abonner",
+			"unsubscribe": "Se désabonner",
+			"start": "Commencer la série",
+			"stop": "Arrêter la série",
+			"resume": "Reprendre la série",
+			"unsubscribe-all": "Se désabonner de tous les e-mails facultatifs"
+		},
+		"essential": {
+			"title": "E-mails essentiels",
+			"description": "Tu continueras à recevoir les reçus de don, les liens de connexion et les alertes de sécurité si nécessaire."
+		},
+		"load-error": "Impossible de charger tes préférences e-mail. Réessaie plus tard.",
+		"update-error": "Ta modification n'a pas pu être enregistrée. Réessaie."
 	},
 	"security": {
 		"sign-out": {

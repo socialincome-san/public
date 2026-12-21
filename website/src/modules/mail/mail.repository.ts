@@ -294,6 +294,52 @@ export const updateSentEmailsToSkipped = async (
 		data: { status: 'skipped', errorMessage: reason, statusUpdatedAt: new Date() },
 	});
 
+export const findContactIdOfContributor = async (contributorId: string) =>
+	prisma.contact.findFirst({
+		where: { contributor: { id: contributorId } },
+		select: { id: true },
+	});
+
+export const findSentEmailsOfContributor = async (contributorId: string, types: string[]) =>
+	prisma.sentEmail.findMany({
+		where: { contact: { contributor: { id: contributorId } }, type: { in: types } },
+		select: { id: true, type: true, status: true },
+	});
+
+export const updateScheduledSentEmailsOfContributorToSkipped = async (
+	contributorId: string,
+	types: string[],
+	reason: string,
+) =>
+	prisma.sentEmail.updateMany({
+		where: {
+			contact: { contributor: { id: contributorId } },
+			type: { in: types },
+			providerMessageId: null,
+			status: { in: ['scheduled', 'failed'] },
+			scheduledFor: { not: null },
+		},
+		data: { status: 'skipped', errorMessage: reason, statusUpdatedAt: new Date() },
+	});
+
+// Only rows that are still skipped come back, so a row sent or rescheduled in the meantime stays as it is.
+export const updateSkippedSentEmailsToScheduled = async (rows: { id: string; scheduledFor: Date }[]) =>
+	prisma.$transaction(
+		rows.map((row) =>
+			prisma.sentEmail.updateMany({
+				where: { id: row.id, status: 'skipped', providerMessageId: null },
+				data: {
+					status: 'scheduled',
+					scheduledFor: row.scheduledFor,
+					sentAt: row.scheduledFor,
+					attempts: 0,
+					errorMessage: null,
+					statusUpdatedAt: new Date(),
+				},
+			}),
+		),
+	);
+
 export const updateSentEmail = async (
 	id: string,
 	data:
