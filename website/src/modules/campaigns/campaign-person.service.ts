@@ -69,6 +69,9 @@ export const getPersonCampaigns = async (
 					Number(b.campaign.isActive) - Number(a.campaign.isActive) ||
 					b.campaign.endDate.getTime() - a.campaign.endDate.getTime(),
 			);
+		if (owned.length === 0) {
+			return resultOk({ raisedAmount: 0, items: [] });
+		}
 
 		const raisedResult = await getRaisedAmount(
 			owned.map(({ campaign }) => campaign.id),

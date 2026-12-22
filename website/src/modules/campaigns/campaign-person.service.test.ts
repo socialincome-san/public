@@ -81,6 +81,22 @@ describe('getPersonCampaigns', () => {
 		expect(mockGetCampaignsForCmsJoin).not.toHaveBeenCalled();
 	});
 
+	it('needs no exchange rate when none of the owned campaigns are in the database', async () => {
+		mockGetCampaignsForCmsJoin.mockResolvedValue({ success: true, data: [] });
+		mockGetLatestRateForCurrency.mockResolvedValue({ success: false, error: 'No exchange rate found' });
+
+		expect(await getPersonCampaigns('lea', 'en', 'EUR')).toEqual({
+			success: true,
+			data: { raisedAmount: 0, items: [] },
+		});
+	});
+
+	it('fails when Storyblok cannot be reached', async () => {
+		mockGetCampaigns.mockResolvedValue({ success: false, error: 'Could not fetch Storyblok stories' });
+
+		expect((await getPersonCampaigns('lea', 'en', 'CHF')).success).toBe(false);
+	});
+
 	it('fails without an exchange rate instead of showing a wrong amount', async () => {
 		mockGetLatestRateForCurrency.mockResolvedValue({ success: false, error: 'No exchange rate found' });
 
