@@ -16,7 +16,7 @@ import type { PayoutProcessRecipient } from '@/modules/recipients/recipient.type
 import type { UserSession } from '@/modules/users/user.types';
 import { endOfDay, format, isSameMonth } from 'date-fns';
 import type { OrangeMoneyPayoutProcessInput, PayoutProcessDateInput } from './payout-process.schemas';
-import type { PreviewPayout } from './payout-process.types';
+import type { PayoutRecipientCount, PreviewPayout, StoppedPayoutRecipient } from './payout-process.types';
 
 type PayoutRecipients = {
 	ready: PayoutProcessRecipient[];
@@ -173,13 +173,13 @@ export const generateTelecelCurrentMonthPayouts = async (
 export const getPayoutRecipientCounts = async (
 	userId: string,
 	input: PayoutProcessDateInput,
-): Promise<Result<Record<string, number>>> => {
+): Promise<Result<Record<string, PayoutRecipientCount>>> => {
 	const optionsResult = await getPayoutProcessOverviewOptions();
 	if (!optionsResult.success) {
 		return resultFail(optionsResult.error);
 	}
 
-	const counts: Record<string, number> = {};
+	const counts: Record<string, PayoutRecipientCount> = {};
 	for (const option of optionsResult.data) {
 		const recipientsResult =
 			option.kind === 'telecel_csv'
@@ -189,7 +189,11 @@ export const getPayoutRecipientCounts = async (
 			return resultFail(recipientsResult.error);
 		}
 
-		counts[option.id] = withoutCurrentMonthPayout(recipientsResult.data.ready, input.selectedDate).length;
+		const { ready, stopped } = recipientsResult.data;
+		counts[option.id] = {
+			ready: withoutCurrentMonthPayout(ready, input.selectedDate).length,
+			stopped: withoutCurrentMonthPayout(stopped, input.selectedDate).map(toStoppedPayoutRecipient),
+		};
 	}
 
 	return resultOk(counts);
@@ -366,15 +370,18 @@ const generateCurrentMonthPayouts = async (
 	);
 };
 
+const toStoppedPayoutRecipient = ({ id, contact, paymentInformation }: PayoutProcessRecipient): StoppedPayoutRecipient => ({
+	id,
+	name: `${contact.firstName} ${contact.lastName}`,
+	phoneNumber: paymentInformation?.phone?.number ?? 'NO_PHONE',
+});
+
 const buildStoppedNotice = (recipients: PayoutProcessRecipient[]): string => {
 	if (recipients.length === 0) {
 		return '';
 	}
 
-	const lines = recipients.map(
-		({ contact, paymentInformation }) =>
-			`- ${contact.firstName} ${contact.lastName} (${paymentInformation?.phone?.number ?? 'NO_PHONE'})`,
-	);
+	const lines = recipients.map(toStoppedPayoutRecipient).map(({ name, phoneNumber }) => `- ${name} (${phoneNumber})`);
 
 	return [
 		'',

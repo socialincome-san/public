@@ -2,7 +2,7 @@
 
 import { resultFail, type Result } from '@/lib/result';
 import { getSessionByType } from '@/modules/auth/session.service';
-import type { PreviewPayout } from '@/modules/payout-processes/payout-process.types';
+import type { PayoutRecipientCount, PreviewPayout } from '@/modules/payout-processes/payout-process.types';
 import { revalidatePath } from 'next/cache';
 import { orangeMoneyPayoutProcessSchema, payoutProcessDateSchema } from './payout-process.schemas';
 import {
@@ -124,7 +124,9 @@ export const generateTelecelCurrentMonthPayoutsAction = async (input: unknown): 
 	return result;
 };
 
-export const getPayoutRecipientCountsAction = async (input: unknown): Promise<Result<Record<string, number>>> => {
+export const getPayoutRecipientCountsAction = async (
+	input: unknown,
+): Promise<Result<Record<string, PayoutRecipientCount>>> => {
 	const sessionResult = await getSessionByType('user');
 	if (!sessionResult.success) {
 		return sessionResult;

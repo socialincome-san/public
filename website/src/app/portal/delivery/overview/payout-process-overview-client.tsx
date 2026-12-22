@@ -4,11 +4,13 @@ import { formatPayoutProcessLabel } from '@/lib/payout-process-options';
 import { now } from '@/lib/utils/now';
 import type { PayoutProcessOverviewOption } from '@/modules/mobile-money-providers/mobile-money-provider.types';
 import { getPayoutRecipientCountsAction } from '@/modules/payout-processes/payout-process.actions';
+import type { PayoutRecipientCount } from '@/modules/payout-processes/payout-process.types';
 import { Button } from '@socialincome/design-system/actions/button/button';
 import { cn } from '@socialincome/design-system/cn';
 import { DatePicker, normalizeToNoon } from '@socialincome/design-system/forms/date-picker/date-picker';
+import { Popover, PopoverContent, PopoverTrigger } from '@socialincome/design-system/overlays/popover/popover';
 import { format } from 'date-fns';
-import { CalendarIcon, CircleDollarSignIcon, FileSpreadsheet } from 'lucide-react';
+import { CalendarIcon, ChevronDownIcon, CircleDollarSignIcon, FileSpreadsheet } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { StartPayoutProcessDialog } from './start-payout-process-dialog';
 
@@ -37,7 +39,7 @@ const PayoutProcessGrid = ({
 	selectedMonthLabel: string;
 	onStartOption: (option: PayoutProcessOverviewOption) => void;
 }) => {
-	const [recipientCounts, setRecipientCounts] = useState<Record<string, number>>({});
+	const [recipientCounts, setRecipientCounts] = useState<Record<string, PayoutRecipientCount>>({});
 	const [countsError, setCountsError] = useState<string | null>(null);
 	const requestKey = `${format(selectedDate, 'yyyy-MM')}-${options.map((option) => option.id).join(',')}`;
 	const [loadedRequestKey, setLoadedRequestKey] = useState<string | null>(null);
@@ -92,8 +94,11 @@ const PayoutProcessGrid = ({
 
 						<ul className={cn('grid list-none gap-4 p-0', 'sm:grid-cols-2', processOptions.length >= 3 && 'xl:grid-cols-3')}>
 							{processOptions.map((option) => {
-								const recipientCount = recipientCounts[option.id] ?? 0;
-								const canStartProcess = !loading && recipientCount > 0;
+								const { ready: recipientCount, stopped } = recipientCounts[option.id] ?? {
+									ready: 0,
+									stopped: 0,
+								};
+								const canStartProcess = !loading && (recipientCount > 0 || stopped.length > 0);
 
 								return (
 									<li key={option.id}>
@@ -107,6 +112,30 @@ const PayoutProcessGrid = ({
 														? 'Loading recipient count…'
 														: `${recipientCount} recipient${recipientCount === 1 ? '' : 's'} would receive a payout in ${selectedMonthLabel}`}
 												</p>
+												{!loading && stopped.length > 0 && (
+													<Popover>
+														<PopoverTrigger asChild>
+															<Button variant="link" size="inline" data-testid={`payout-stopped-trigger-${option.id}`}>
+																{stopped.length} {stopped.length === 1 ? 'person' : 'people'} left out
+																<ChevronDownIcon aria-hidden />
+															</Button>
+														</PopoverTrigger>
+														<PopoverContent align="start" aria-label="People left out">
+															<p className="text-muted-foreground text-sm">
+																Suspended or interrupted after {format(selectedDate, 'dd.MM.yyyy')}, so no longer on this or
+																future payout lists.
+															</p>
+															<ul className="mt-3 max-h-60 space-y-2 overflow-y-auto text-sm">
+																{stopped.map(({ id, name, phoneNumber }) => (
+																	<li key={id} className="wrap-anywhere">
+																		<p className="font-medium">{name}</p>
+																		<p className="text-muted-foreground">{phoneNumber}</p>
+																	</li>
+																))}
+															</ul>
+														</PopoverContent>
+													</Popover>
+												)}
 											</div>
 											<Button
 												data-testid={`start-payout-process-${option.id}`}

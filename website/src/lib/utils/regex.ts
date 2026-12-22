@@ -12,6 +12,7 @@ export const DATA_TABLE_FETCH_PREFIX_REGEX = /^Could not fetch [^:]+:\s*/i;
 
 export const CSV_DOUBLE_QUOTES_REGEX = /"/g;
 export const CSV_NEEDS_QUOTES_REGEX = /[",\n]/;
+export const CSV_QUOTED_TEXT_REGEX = /"[^"]*"/g;
 // Country code plus subscriber number; shorter numbers are local and must stay untouched
 export const CSV_PHONE_WITHOUT_PLUS_REGEX = /^[1-9]\d{9,14}$/;
 

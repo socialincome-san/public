@@ -203,9 +203,50 @@ describe('payout process orchestration', () => {
 
 		await expect(getPayoutRecipientCounts('user-1', { selectedDate })).resolves.toEqual({
 			success: true,
-			data: { 'orange-1': 1 },
+			data: { 'orange-1': { ready: 1, stopped: [] } },
 			status: undefined,
 		});
+	});
+
+	it('counts recipients stopped since the selected date separately', async () => {
+		jest.mocked(getPayoutProcessOverviewOptions).mockResolvedValue({
+			success: true,
+			data: [
+				{
+					kind: 'mobile_money_provider',
+					id: 'orange-1',
+					name: 'Orange Money',
+					payoutProcess: PayoutProcess.orange_money_csv,
+				},
+			],
+		});
+		const suspendedAt = new Date('2026-12-01T12:00:00.000Z');
+		const stopped = { ...createRecipient(CountryCode.SL, '+23231000001'), suspendedAt };
+		jest.mocked(getPayoutProcessRecipients).mockResolvedValue({
+			success: true,
+			data: [
+				stopped,
+				{
+					...createRecipient(CountryCode.SL, '+23231000002', [
+						{ paymentAt: new Date('2026-11-15T12:00:00.000Z'), status: PayoutStatus.paid },
+					]),
+					suspendedAt,
+				},
+			],
+		});
+
+		await expect(
+			getPayoutRecipientCounts('user-1', { selectedDate: new Date('2026-11-15T12:00:00.000Z') }),
+		).resolves.toEqual(
+			expect.objectContaining({
+				data: {
+					'orange-1': {
+						ready: 0,
+						stopped: [{ id: stopped.id, name: 'Amie Kamara', phoneNumber: '+23231000001' }],
+					},
+				},
+			}),
+		);
 	});
 
 	it('selects the same recipients for the registration and payout CSV on the selected date', async () => {

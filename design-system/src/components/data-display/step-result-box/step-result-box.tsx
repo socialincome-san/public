@@ -8,10 +8,11 @@ type Props = {
 	id: number;
 	value: string | object | string[] | null;
 	filename: string;
+	summary?: string;
 	onClear: () => void;
 };
 
-export const StepResultBox = ({ id, value, filename, onClear }: Props) => {
+export const StepResultBox = ({ id, value, filename, summary, onClear }: Props) => {
 	const { copied, copy } = useCopyToClipboard(1200);
 
 	if (!value) {
@@ -32,8 +33,10 @@ export const StepResultBox = ({ id, value, filename, onClear }: Props) => {
 	};
 
 	return (
-		<div className="bg-muted border-border max-w-[540px] rounded-lg border p-2 text-xs">
-			<div className="mb-1 flex items-center justify-end gap-1">
+		<div className="bg-muted border-border w-full min-w-0 overflow-hidden rounded-lg border text-xs">
+			<div className="bg-background border-border flex items-center justify-end gap-1 border-b px-2 py-1">
+				{summary && <p className="text-foreground mr-auto pl-1 text-sm font-medium">{summary}</p>}
+
 				<Button size="icon" variant="ghost" onClick={() => copy(text)} title="Copy to clipboard">
 					{copied ? <CheckIcon className="text-confirm h-3 w-3" /> : <CopyIcon className="h-3 w-3" />}
 				</Button>
@@ -47,7 +50,7 @@ export const StepResultBox = ({ id, value, filename, onClear }: Props) => {
 				</Button>
 			</div>
 
-			<pre data-testid={`step-result-box-${id}`} className="max-h-[240px] overflow-auto whitespace-pre">
+			<pre data-testid={`step-result-box-${id}`} className="max-h-[240px] overflow-auto p-3 whitespace-pre">
 				{text}
 			</pre>
 		</div>
