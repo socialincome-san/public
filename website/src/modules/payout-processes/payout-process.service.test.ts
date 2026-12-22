@@ -5,24 +5,31 @@ import {
 	PayoutProcess,
 	PayoutStatus,
 	ProgramPermission,
+	UserRole,
 } from '@/generated/prisma/enums';
 import { getLatestRates } from '@/modules/exchange-rates/exchange-rate.service';
 import {
 	getMobileMoneyProviderPayoutProcess,
 	getPayoutProcessOverviewOptions,
 } from '@/modules/mobile-money-providers/mobile-money-provider.service';
+import { createPayoutProcessPayouts } from '@/modules/payouts/payout.service';
 import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
 import { isReadyForFirstPayoutInterval } from '@/modules/programs/program-stats.service';
 import { getPayoutProcessRecipients, recipientStatusService } from '@/modules/recipients/recipient.service';
 import type { PayoutProcessRecipient } from '@/modules/recipients/recipient.types';
+import type { UserSession } from '@/modules/users/user.types';
 import {
 	buildOrangePayoutCsv,
 	buildOrangeRegistrationCsv,
 	buildTelecelPayoutCsv,
+	generateOrangeCurrentMonthPayouts,
+	generateOrangePayoutCsv,
+	generateOrangeRegistrationCsv,
 	getPayoutRecipientCounts,
 	previewOrangeCurrentMonthPayouts,
 } from './payout-process.service';
 
+jest.mock('@/lib/utils/now', () => ({ now: () => new Date('2026-12-08T08:00:00.000Z') }));
 jest.mock('@/modules/exchange-rates/exchange-rate.service', () => ({
 	getLatestRates: jest.fn(),
 }));
@@ -47,6 +54,26 @@ jest.mock('@/modules/recipients/recipient.service', () => ({
 		isRecipientEligibleForPayout: jest.fn(),
 	},
 }));
+
+const user: UserSession = {
+	type: 'user',
+	id: 'user-1',
+	gender: null,
+	email: null,
+	firstName: 'Max',
+	lastName: 'Operator',
+	language: null,
+	street: null,
+	number: null,
+	city: null,
+	zip: null,
+	country: null,
+	role: UserRole.user,
+	activeOrganization: null,
+	organizations: [],
+	programs: [],
+	hasAnyOperatorProgramAccess: true,
+};
 
 const createRecipient = (
 	payoutCountryCode: CountryCode,
@@ -179,6 +206,118 @@ describe('payout process orchestration', () => {
 			data: { 'orange-1': 1 },
 			status: undefined,
 		});
+	});
+
+	it('selects the same recipients for the registration and payout CSV on the selected date', async () => {
+		const selectedDate = new Date('2026-12-15T12:00:00.000Z');
+		const startsBeforePayout = {
+			...createRecipient(CountryCode.SL, '+23231000001'),
+			startDate: new Date('2026-12-10T12:00:00.000Z'),
+		};
+		const startsAfterPayout = {
+			...createRecipient(CountryCode.SL, '+23231000002'),
+			startDate: new Date('2026-12-20T12:00:00.000Z'),
+		};
+		jest.mocked(getPayoutProcessRecipients).mockResolvedValue({
+			success: true,
+			data: [startsBeforePayout, startsAfterPayout],
+		});
+		jest
+			.mocked(recipientStatusService.isRecipientEligibleForPayout)
+			.mockImplementation(({ startDate, nowDate }) => ({ success: true, data: startDate !== null && startDate < nowDate }));
+
+		const input = { mobileMoneyProviderId: 'orange-1', selectedDate };
+		const registrationResult = await generateOrangeRegistrationCsv('user-1', input);
+		const payoutResult = await generateOrangePayoutCsv('user-1', input);
+
+		expect(registrationResult).toEqual(expect.objectContaining({ success: true }));
+		expect(payoutResult).toEqual(expect.objectContaining({ success: true }));
+		if (registrationResult.success && payoutResult.success) {
+			const getPhones = (csv: string) =>
+				csv
+					.split('\n')
+					.slice(1)
+					.map((line) => line.split(',')[0]);
+			expect(getPhones(registrationResult.data)).toEqual(['31000001']);
+			expect(getPhones(payoutResult.data)).toEqual(['31000001']);
+		}
+	});
+
+	it.each([
+		['suspendedAt', '2026-12-01T12:00:00.000Z'],
+		['interruptedAt', '2026-12-01T12:00:00.000Z'],
+		['suspendedAt', '2026-12-08T12:00:00.000Z'],
+	] as const)(
+		'excludes recipients whose %s (%s) is after the selected date but not after today',
+		async (field, stoppedAt) => {
+			const active = createRecipient(CountryCode.SL, '+23231000001');
+			const stopped = {
+				...createRecipient(CountryCode.SL, '+23231000002'),
+				[field]: new Date(stoppedAt),
+			};
+			jest.mocked(getPayoutProcessRecipients).mockResolvedValue({ success: true, data: [active, stopped] });
+			jest.mocked(getLatestRates).mockResolvedValue({
+				success: true,
+				data: { [Currency.LRD]: 200, [Currency.CHF]: 1 },
+			});
+
+			const input = { mobileMoneyProviderId: 'orange-1', selectedDate: new Date('2026-11-15T12:00:00.000Z') };
+			const registrationResult = await generateOrangeRegistrationCsv('user-1', input);
+			const payoutResult = await generateOrangePayoutCsv('user-1', input);
+			const previewResult = await previewOrangeCurrentMonthPayouts('user-1', input);
+
+			expect(registrationResult).toEqual(expect.objectContaining({ success: true }));
+			expect(payoutResult).toEqual(expect.objectContaining({ success: true }));
+			expect(previewResult).toEqual(expect.objectContaining({ success: true }));
+			if (registrationResult.success && payoutResult.success && previewResult.success) {
+				expect(registrationResult.data).toContain('31000001');
+				expect(registrationResult.data).not.toContain('31000002');
+				expect(payoutResult.data).toContain('31000001');
+				expect(payoutResult.data).not.toContain('31000002');
+				expect(previewResult.data.map(({ recipientId }) => recipientId)).toEqual([active.id]);
+			}
+		},
+	);
+
+	it('names recipients stopped since the selected date instead of recording their payout', async () => {
+		const active = createRecipient(CountryCode.SL, '+23231000001');
+		const stopped = {
+			...createRecipient(CountryCode.SL, '+23231000002'),
+			suspendedAt: new Date('2026-12-01T12:00:00.000Z'),
+		};
+		const stoppedAndRecorded = {
+			...createRecipient(CountryCode.SL, '+23231000003', [
+				{ paymentAt: new Date('2026-11-15T12:00:00.000Z'), status: PayoutStatus.paid },
+			]),
+			suspendedAt: new Date('2026-12-01T12:00:00.000Z'),
+		};
+		jest.mocked(getPayoutProcessRecipients).mockResolvedValue({
+			success: true,
+			data: [active, stopped, stoppedAndRecorded],
+		});
+		jest.mocked(getLatestRates).mockResolvedValue({
+			success: true,
+			data: { [Currency.LRD]: 200, [Currency.CHF]: 1 },
+		});
+		jest.mocked(createPayoutProcessPayouts).mockResolvedValue({
+			success: true,
+			data: { createdCount: 1, skippedCount: 0 },
+		});
+
+		const selectedDate = new Date('2026-11-15T12:00:00.000Z');
+		const result = await generateOrangeCurrentMonthPayouts(user, { mobileMoneyProviderId: 'orange-1', selectedDate });
+
+		expect(createPayoutProcessPayouts).toHaveBeenCalledWith(
+			user,
+			[expect.objectContaining({ recipientId: active.id })],
+			selectedDate,
+		);
+		expect(result).toEqual(expect.objectContaining({ success: true }));
+		if (result.success) {
+			expect(result.data).toContain('Created 1 payouts for 2026-11.');
+			expect(result.data).toContain('Amie Kamara (+23231000002)');
+			expect(result.data).not.toContain('+23231000003');
+		}
 	});
 
 	it('converts preview amounts to CHF using the latest rates', async () => {

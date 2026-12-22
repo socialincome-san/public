@@ -56,10 +56,10 @@ export const OrangeMoneyCsvPayoutProcessDialog = ({
 			id: 1,
 			title: 'Generate registration CSV',
 			label: 'Generate registration CSV',
-			description: 'Shows the CSV for recipients in programs ready for payouts (others are excluded) — no changes yet.',
+			description: `Shows the CSV for the same recipients as the ${selectedMonthLabel} payout CSV — no changes yet.`,
 			icon: <TableIcon className="h-4 w-4" />,
 			variant: 'outline' as const,
-			run: () => run(() => generateOrangeRegistrationCsvAction({ mobileMoneyProviderId }), 1),
+			run: () => run(() => generateOrangeRegistrationCsvAction({ mobileMoneyProviderId, selectedDate }), 1),
 			filename: `registration-${providerSlug}-${monthKey}.csv`,
 		},
 		{

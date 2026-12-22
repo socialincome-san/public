@@ -4,11 +4,7 @@ import { resultFail, type Result } from '@/lib/result';
 import { getSessionByType } from '@/modules/auth/session.service';
 import type { PreviewPayout } from '@/modules/payout-processes/payout-process.types';
 import { revalidatePath } from 'next/cache';
-import {
-	orangeMoneyPayoutProcessSchema,
-	orangeMoneyRegistrationPayoutProcessSchema,
-	payoutProcessDateSchema,
-} from './payout-process.schemas';
+import { orangeMoneyPayoutProcessSchema, payoutProcessDateSchema } from './payout-process.schemas';
 import {
 	generateOrangeCurrentMonthPayouts,
 	generateOrangePayoutCsv,
@@ -26,7 +22,7 @@ export const generateOrangeRegistrationCsvAction = async (input: unknown): Promi
 		return sessionResult;
 	}
 
-	const inputResult = orangeMoneyRegistrationPayoutProcessSchema.safeParse(input);
+	const inputResult = orangeMoneyPayoutProcessSchema.safeParse(input);
 	if (!inputResult.success) {
 		return resultFail('Invalid payout process input.');
 	}
