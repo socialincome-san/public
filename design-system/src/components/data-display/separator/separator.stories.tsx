@@ -9,7 +9,8 @@ const meta = {
 	parameters: {
 		docs: {
 			description: {
-				component: 'A thin horizontal or vertical line. A horizontal separator can carry a short label in its middle.',
+				component:
+					'A thin horizontal or vertical line. A horizontal separator can carry a label in its middle: a few words, or a short sentence with a link, which wraps where the space is narrow.',
 			},
 		},
 	},
@@ -31,6 +32,20 @@ export const WithLabel: Story = {
 	render: () => (
 		<div className="w-80">
 			<Separator label="Or choose your own amount" />
+		</div>
+	),
+};
+
+export const WithSentence: Story = {
+	render: () => (
+		<div className="w-80">
+			<Separator
+				label={
+					<>
+						From 30 commits, you can <a href="mailto:hello@example.org">request</a> your own profile page.
+					</>
+				}
+			/>
 		</div>
 	),
 };

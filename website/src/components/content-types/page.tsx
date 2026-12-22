@@ -167,7 +167,7 @@ const renderPageBlock = (
 		case 'openSourceStats':
 			return <OpenSourceStatsBlock blok={block} lang={lang} />;
 		case 'openSourceContributors':
-			return <OpenSourceContributorsBlock blok={block} />;
+			return <OpenSourceContributorsBlock blok={block} lang={lang} currency={currency} />;
 		case 'openSourceIssues':
 			return <OpenSourceIssuesBlock blok={block} lang={lang} currency={currency} />;
 		case 'outflows':

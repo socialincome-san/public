@@ -14,6 +14,7 @@ const avatarVariants = cva('relative flex shrink-0 overflow-hidden rounded-full'
 			default: 'size-8 text-sm',
 			lg: 'size-9 text-sm',
 			xl: 'size-11 text-base',
+			'2xl': 'size-16 text-xl',
 		},
 	},
 	defaultVariants: {

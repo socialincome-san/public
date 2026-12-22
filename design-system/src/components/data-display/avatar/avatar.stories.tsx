@@ -50,7 +50,7 @@ export const MutedFallback: Story = {
 export const Sizes: Story = {
 	render: () => (
 		<div className="flex items-center gap-3">
-			{(['xs', 'sm', 'default', 'lg', 'xl'] as const).map((size) => (
+			{(['xs', 'sm', 'default', 'lg', 'xl', '2xl'] as const).map((size) => (
 				<Avatar key={size} size={size}>
 					<AvatarFallback>AB</AvatarFallback>
 				</Avatar>

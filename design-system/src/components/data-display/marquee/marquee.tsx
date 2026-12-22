@@ -4,6 +4,9 @@ import { cn } from '../../../cn';
 type Props = PropsWithChildren<{
 	direction?: 'left' | 'right';
 	speed?: 'slowest' | 'slow' | 'regular' | 'fast';
+	// For rows of buttons: the copy that closes the loop takes clicks too. It stays hidden from screen readers,
+	// so every control in the row has to be out of the tab order (`tabIndex={-1}`)
+	interactive?: boolean;
 }>;
 
 const animationClassMap = {
@@ -20,19 +23,20 @@ const speedClassMap = {
 
 // The negative margins with matching padding keep item shadows from being clipped. The rows of a stack then
 // overlap, so only the moving track takes the pointer; `flow-root` keeps the margins from collapsing.
-export const Marquee = ({ children, direction = 'left', speed = 'regular' }: Props) => (
+// `overflow-clip`, because a hidden overflow can be scrolled: focus or find-in-page would shift the row for good.
+export const Marquee = ({ children, direction = 'left', speed = 'regular', interactive = false }: Props) => (
 	<div className="flow-root">
-		<div className="group pointer-events-none -mx-4 -my-6 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)] px-4 py-7">
+		<div className="group pointer-events-none -mx-4 -my-6 overflow-clip [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)] px-4 py-7">
 			<div
 				className={cn(
-					'pointer-events-auto flex w-max will-change-transform group-focus-within:[animation-play-state:paused] group-hover:[animation-play-state:paused] motion-reduce:w-full motion-reduce:animate-none',
+					'pointer-events-auto flex w-max will-change-transform group-hover:[animation-play-state:paused] motion-reduce:w-full motion-reduce:animate-none',
 					animationClassMap[direction],
 					speedClassMap[speed],
 				)}
 			>
 				<div className="flex shrink-0 motion-reduce:w-full">{children}</div>
 
-				<div className="flex shrink-0 motion-reduce:hidden" aria-hidden="true" inert>
+				<div className="flex shrink-0 motion-reduce:hidden" aria-hidden="true" inert={!interactive}>
 					{children}
 				</div>
 			</div>

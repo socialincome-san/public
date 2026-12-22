@@ -30,6 +30,21 @@ export const Slowest: Story = {
 	args: { speed: 'slowest' },
 };
 
+export const Interactive: Story = {
+	args: {
+		interactive: true,
+		children: (
+			<div className="flex gap-4 pr-4">
+				{['Partner A', 'Partner B', 'Partner C', 'Partner D', 'Partner E', 'Partner F'].map((name) => (
+					<button key={name} type="button" tabIndex={-1} className="cursor-pointer">
+						<Badge size="lg">{name}</Badge>
+					</button>
+				))}
+			</div>
+		),
+	},
+};
+
 export const RightFast: Story = {
 	args: { direction: 'right', speed: 'fast' },
 };
