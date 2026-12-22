@@ -114,13 +114,15 @@ describe('string-utils', () => {
 			expect(formatCurrencyLocale(3788, 'CHF', 'de-CH')).toBe("CHF\u00a03'788");
 		});
 
-		test('writes other currencies the way of the language', () => {
-			expect(formatCurrencyLocale(3788, 'USD', 'de')).toBe('3.788\u00a0$');
-			expect(formatCurrencyLocale(3788, 'USD', 'en')).toBe('$3,788');
+		test('writes other currencies with their code, placed the way of the language', () => {
+			expect(formatCurrencyLocale(3788, 'USD', 'de')).toBe('3.788\u00a0USD');
+			expect(formatCurrencyLocale(3788, 'USD', 'en')).toBe('USD\u00a03,788');
+			expect(formatCurrencyLocale(3788, 'EUR', 'en')).toBe('EUR\u00a03,788');
+			expect(formatCurrencyLocale(3788, 'EUR', 'de')).toBe('3.788\u00a0EUR');
 		});
 
 		test('uses a visible no-break space instead of the narrow one', () => {
-			expect(formatCurrencyLocale(3788, 'EUR', 'fr')).toBe('3\u00a0788\u00a0€');
+			expect(formatCurrencyLocale(3788, 'EUR', 'fr')).toBe('3\u00a0788\u00a0EUR');
 		});
 
 		test('keeps the given fraction digits', () => {
@@ -136,6 +138,11 @@ describe('string-utils', () => {
 
 		test('uses compact currency format when threshold is reached', () => {
 			expect(formatCurrencyLocale(294_104_200, 'CHF', 'de-CH', { compactThreshold: 1_000_000 })).toBe('CHF\u00a0294.1M');
+		});
+
+		test('writes the currency code in compact format too', () => {
+			expect(formatCurrencyLocale(12_300_000, 'USD', 'en', { compactThreshold: 1_000_000 })).toBe('USD\u00a012.3M');
+			expect(formatCurrencyLocale(12_300_000, 'EUR', 'en', { compactThreshold: 1_000_000 })).toBe('EUR\u00a012.3M');
 		});
 
 		test('keeps regular currency format when below compact threshold', () => {
