@@ -210,3 +210,13 @@ test('is narrow unless set to wide, on a page as in the text column of an articl
 	expect(await render({}, 'article')).toContain('<div class="not-prose my-10 leading-normal">');
 	expect(await render({ wide: true }, 'article')).toContain('lg:max-w-[800px]');
 });
+
+test('leaves out countries outside Africa, on the card and among the alternatives', async () => {
+	jest.mocked(getCountryEligibilityAction).mockResolvedValue(resultOk([row('CH', true), row('KE', false), row('SL', true)]));
+
+	expect(await render({ country: 'ch' })).toBeNull();
+
+	const markup = await render({ country: 'ke' });
+	expect(markup).toContain('data-country="SL"');
+	expect(markup).not.toContain('data-country="CH"');
+});
