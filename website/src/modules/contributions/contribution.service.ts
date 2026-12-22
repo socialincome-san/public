@@ -212,16 +212,21 @@ export const getPaginatedTableView = async (
 	query: ContributionTableQuery,
 ): Promise<Result<ContributionPaginatedTableView>> => {
 	try {
-		const accessResult = await getAccessiblePrograms(userId);
-		if (!accessResult.success) {
-			return resultFail(accessResult.error);
-		}
 		const selectedCampaignId = emptyToUndefined(query.campaignId);
-		const adminProgramIdsResult = await getAdminCampaignProgramIds(userId, selectedCampaignId);
+		const [accessResult, adminProgramIdsResult] = await Promise.all([
+			getAccessiblePrograms(userId),
+			getAdminCampaignProgramIds(userId, selectedCampaignId),
+		]);
 		if (!adminProgramIdsResult.success) {
 			return resultFail(adminProgramIdsResult.error);
 		}
-		if (!canListContributions(accessResult.data) && adminProgramIdsResult.data.length === 0) {
+		const adminProgramIds = adminProgramIdsResult.data;
+		// Admins may have no active organization
+		if (!accessResult.success && adminProgramIds.length === 0) {
+			return resultFail(accessResult.error);
+		}
+		const programAccesses = accessResult.success ? accessResult.data : [];
+		if (!canListContributions(programAccesses) && adminProgramIds.length === 0) {
 			return resultOk({
 				tableRows: [],
 				totalCount: 0,
@@ -229,12 +234,12 @@ export const getPaginatedTableView = async (
 			});
 		}
 
-		const accessibleProgramIds = uniqueProgramIds([
-			...accessResult.data
+		const operatedProgramIds = uniqueProgramIds(
+			programAccesses
 				.filter((program) => program.permission === ProgramPermission.operator)
 				.map((program) => program.programId),
-			...adminProgramIdsResult.data,
-		]);
+		);
+		const accessibleProgramIds = uniqueProgramIds([...operatedProgramIds, ...adminProgramIds]);
 		if (accessibleProgramIds.length === 0) {
 			return resultOk({
 				tableRows: [],
@@ -251,7 +256,7 @@ export const getPaginatedTableView = async (
 		const [campaignStories, campaigns, contributorOptionResult] = await Promise.all([
 			getCampaignStories(),
 			contributionRepository.findCampaignsByProgramIds(accessibleProgramIds),
-			requestedContributorId ? getContributorFilterOption(requestedContributorId, accessibleProgramIds) : resultOk(null),
+			requestedContributorId ? getContributorFilterOption(requestedContributorId, operatedProgramIds) : resultOk(null),
 		]);
 		if (!contributorOptionResult.success) {
 			return resultFail(contributorOptionResult.error);

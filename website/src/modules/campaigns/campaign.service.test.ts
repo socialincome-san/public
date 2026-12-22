@@ -12,7 +12,7 @@ jest.mock('@/modules/exchange-rates/exchange-rate.service', () => ({
 jest.mock('@/modules/program-access/program-access.service', () => ({
 	getAccessiblePrograms: jest.fn(),
 }));
-jest.mock('@/modules/users/user.service', () => ({ isAdmin: jest.fn() }));
+jest.mock('@/modules/users/user.service', () => ({ getUserRole: jest.fn(), isAdmin: jest.fn() }));
 jest.mock('@/integrations/storyblok/storyblok-campaign.integration', () => ({
 	fetchStoryblokListedCampaigns: jest.fn(),
 }));
@@ -24,11 +24,11 @@ jest.mock('@/lib/utils/now', () => ({
 	nowMs: () => new Date('2025-06-15T12:00:00.000Z').getTime(),
 }));
 
-import { ProgramPermission, type Currency } from '@/generated/prisma/enums';
+import { ProgramPermission, UserRole, type Currency } from '@/generated/prisma/enums';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { getLatestRateForCurrency } from '@/modules/exchange-rates/exchange-rate.service';
 import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
-import { isAdmin } from '@/modules/users/user.service';
+import { getUserRole, isAdmin } from '@/modules/users/user.service';
 import { Decimal } from '@prisma/client/runtime/client';
 import * as campaignRepository from './campaign.repository.read';
 import {
@@ -45,6 +45,7 @@ const mockFindCampaignsForPublicStats = jest.mocked(campaignRepository.findCampa
 const mockFindCampaignTableEntries = jest.mocked(campaignRepository.findCampaignTableEntries);
 const mockFindAdminCampaignTableEntries = jest.mocked(campaignRepository.findAdminCampaignTableEntries);
 const mockFindCampaignProgramId = jest.mocked(campaignRepository.findCampaignProgramId);
+const mockGetUserRole = jest.mocked(getUserRole);
 const mockIsAdmin = jest.mocked(isAdmin);
 const mockGetLatestRateForCurrency = jest.mocked(getLatestRateForCurrency);
 const mockGetAccessiblePrograms = jest.mocked(getAccessiblePrograms);
@@ -480,16 +481,22 @@ describe('getAdminCampaignProgramIds', () => {
 	});
 
 	test('returns the program of the campaign to admins', async () => {
-		mockIsAdmin.mockResolvedValue(resultOk(true));
+		mockGetUserRole.mockResolvedValue(resultOk(UserRole.admin));
 
 		await expect(getAdminCampaignProgramIds('user-1', 'campaign-1')).resolves.toEqual(resultOk(['program-1']));
 	});
 
 	test('returns nothing to other users', async () => {
-		mockIsAdmin.mockResolvedValue(resultFail('Permission denied'));
+		mockGetUserRole.mockResolvedValue(resultOk(UserRole.user));
 
 		await expect(getAdminCampaignProgramIds('user-1', 'campaign-1')).resolves.toEqual(resultOk([]));
 		expect(mockFindCampaignProgramId).not.toHaveBeenCalled();
+	});
+
+	test('fails when the role cannot be read', async () => {
+		mockGetUserRole.mockResolvedValue(resultFail('Could not get user role'));
+
+		await expect(getAdminCampaignProgramIds('user-1', 'campaign-1')).resolves.toEqual(resultFail('Could not get user role'));
 	});
 });
 

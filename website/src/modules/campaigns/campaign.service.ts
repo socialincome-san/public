@@ -1,4 +1,4 @@
-import { Currency } from '@/generated/prisma/enums';
+import { Currency, UserRole } from '@/generated/prisma/enums';
 import { fetchStoryblokListedCampaigns } from '@/integrations/storyblok/storyblok-campaign.integration';
 import { listCampaignDefaultImages } from '@/integrations/storyblok/storyblok-management.integration';
 import type { AuditContext } from '@/lib/audit/audit-types';
@@ -9,7 +9,7 @@ import { formatStoryblokUrl } from '@/lib/storyblok/storyblok-utils';
 import { nowMs } from '@/lib/utils/now';
 import { getLatestRateForCurrency } from '@/modules/exchange-rates/exchange-rate.service';
 import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
-import { isAdmin } from '@/modules/users/user.service';
+import { getUserRole, isAdmin } from '@/modules/users/user.service';
 import { canListProgramCampaigns } from './campaign.permissions';
 import * as campaignRepository from './campaign.repository.read';
 import * as campaignWriteRepository from './campaign.repository.write';
@@ -289,8 +289,11 @@ export const getAdminCampaignProgramIds = async (
 	}
 
 	try {
-		const isAdminResult = await isAdmin(userId);
-		if (!isAdminResult.success) {
+		const roleResult = await getUserRole(userId);
+		if (!roleResult.success) {
+			return resultFail(roleResult.error);
+		}
+		if (roleResult.data !== UserRole.admin) {
 			return resultOk([]);
 		}
 		const campaign = await campaignRepository.findCampaignProgramId(campaignId);

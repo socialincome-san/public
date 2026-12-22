@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/database/prisma';
+import { expectNoA11yViolations } from '../../../a11y';
 import { expect, test } from '../../../test';
 import { shownCampaignTitle } from '../../../utils';
 
@@ -26,6 +27,8 @@ test('admin campaigns: lists campaigns of all programs with author and amount ra
 	await expect(row.getByRole('cell').first().getByRole('img')).toBeVisible();
 	await expect(row).toContainText(author.contact.email ?? '');
 	await expect(row).toContainText(/CHF\s12.345\.50/);
+
+	await expectNoA11yViolations(page);
 
 	await row.click();
 	const dialog = page.getByRole('dialog');

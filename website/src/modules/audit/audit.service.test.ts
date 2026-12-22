@@ -220,4 +220,16 @@ describe('getEntityAuditTableView', () => {
 		expect(mockGetCampaignFilterOption).toHaveBeenCalledWith('campaign-1', ['program-1', 'program-3']);
 		expect(mockFindAuditEventHistory).not.toHaveBeenCalled();
 	});
+
+	test('shows campaigns to admins without an active organization', async () => {
+		mockGetAccessiblePrograms.mockResolvedValue({ success: false, error: 'User has no active organization' });
+		mockGetAdminCampaignProgramIds.mockResolvedValue({ success: true, data: ['program-3'] });
+		mockGetCampaignFilterOption.mockResolvedValue({ success: true, data: { id: 'campaign-1', name: 'campaign' } });
+		mockFindAuditEventHistory.mockResolvedValue([]);
+
+		await expect(
+			getEntityAuditTableView(session, { ...entityQuery, entityType: 'campaign', entityId: 'campaign-1' }),
+		).resolves.toMatchObject({ success: true });
+		expect(mockGetCampaignFilterOption).toHaveBeenCalledWith('campaign-1', ['program-3']);
+	});
 });

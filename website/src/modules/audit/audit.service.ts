@@ -82,16 +82,19 @@ const readEntity: Record<EntityAuditType, (session: UserSession, entityId: strin
 	contributor: (session, id) => getContributor(session.id, id),
 	contribution: (session, id) => getContribution(session.id, id),
 	campaign: async (session, id) => {
-		const accessResult = await getAccessiblePrograms(session.id);
-		if (!accessResult.success) {
-			return accessResult;
-		}
-		const adminProgramIdsResult = await getAdminCampaignProgramIds(session.id, id);
+		const [accessResult, adminProgramIdsResult] = await Promise.all([
+			getAccessiblePrograms(session.id),
+			getAdminCampaignProgramIds(session.id, id),
+		]);
 		if (!adminProgramIdsResult.success) {
 			return adminProgramIdsResult;
 		}
+		// Admins may have no active organization
+		if (!accessResult.success && adminProgramIdsResult.data.length === 0) {
+			return accessResult;
+		}
 		const programIds = [
-			...accessResult.data
+			...(accessResult.success ? accessResult.data : [])
 				.filter(({ permission }) => permission === ProgramPermission.operator)
 				.map(({ programId }) => programId),
 			...adminProgramIdsResult.data,

@@ -496,6 +496,17 @@ describe('getPaginatedTableView contributor filter', () => {
 		expect(mockFindContributionTableSource).toHaveBeenCalledWith(expect.objectContaining({ campaignIds: ['campaign-2'] }));
 	});
 
+	test('lets admins without an active organization read a campaign, without offering its contributors', async () => {
+		mockGetAccessiblePrograms.mockResolvedValue({ success: false, error: 'User has no active organization' });
+		mockGetAdminCampaignProgramIds.mockResolvedValue({ success: true, data: ['program-1'] });
+		mockGetContributorFilterOption.mockResolvedValue({ success: true, data: null });
+
+		expectSuccess(await getPaginatedTableView('user-1', { ...query, campaignId: 'campaign-1' }));
+
+		expect(mockGetContributorFilterOption).toHaveBeenCalledWith('contributor-1', []);
+		expect(mockFindContributionTableSource).toHaveBeenCalledWith(expect.objectContaining({ campaignIds: ['campaign-1'] }));
+	});
+
 	test('returns no contributions without operator access', async () => {
 		mockGetAccessiblePrograms.mockResolvedValue({
 			success: true,

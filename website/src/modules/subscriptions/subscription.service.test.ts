@@ -423,6 +423,29 @@ describe('getPaginatedTableView', () => {
 		);
 	});
 
+	it('lets admins without an active organization read a campaign', async () => {
+		setupPortal({ accessError: 'User has no active organization' });
+		mockGetAdminCampaignProgramIds.mockResolvedValue({ success: true, data: ['program-2'] });
+		mockGetCampaignFilterOption.mockResolvedValue({ success: true, data: { id: 'campaign-2', name: 'other-campaign' } });
+		mockFindSubscriptionTableSource.mockResolvedValue({ subscriptions: [], totalCount: 0 });
+
+		expectSuccess(await getPaginatedTableView('user-1', { ...defaultTableQuery, campaignId: 'campaign-2' }));
+
+		expect(mockFindSubscriptionTableSource).toHaveBeenCalledWith(
+			expect.objectContaining({ accessibleProgramIds: ['program-2'], campaignId: 'campaign-2' }),
+		);
+	});
+
+	it('fails instead of listing other campaigns when the admin access cannot be checked', async () => {
+		setupPortal({ subscriptions: [stripeTableSubscription] });
+		mockGetAdminCampaignProgramIds.mockResolvedValue({ success: false, error: 'Could not get user role' });
+
+		const result = await getPaginatedTableView('user-1', { ...defaultTableQuery, campaignId: 'campaign-2' });
+
+		expect(result.success).toBe(false);
+		expect(mockFindSubscriptionTableSource).not.toHaveBeenCalled();
+	});
+
 	it('ignores a contributor outside the operated programs', async () => {
 		setupPortal({ subscriptions: [stripeTableSubscription] });
 		mockGetContributorFilterOption.mockResolvedValue({ success: true, data: null });
