@@ -1,7 +1,7 @@
 import { ProgramPermission } from '@/generated/prisma/enums';
 import { diffSnapshots } from '@/lib/audit/audit-diff';
 import { resultFail, resultOk, type Result } from '@/lib/result';
-import { getCampaignFilterOption } from '@/modules/campaigns/campaign.service';
+import { getAdminCampaignProgramIds, getCampaignFilterOption } from '@/modules/campaigns/campaign.service';
 import { getCandidate } from '@/modules/candidates/candidate.service';
 import { getContribution } from '@/modules/contributions/contribution.service';
 import { getContributor } from '@/modules/contributors/contributor.service';
@@ -86,9 +86,16 @@ const readEntity: Record<EntityAuditType, (session: UserSession, entityId: strin
 		if (!accessResult.success) {
 			return accessResult;
 		}
-		const programIds = accessResult.data
-			.filter(({ permission }) => permission === ProgramPermission.operator)
-			.map(({ programId }) => programId);
+		const adminProgramIdsResult = await getAdminCampaignProgramIds(session.id, id);
+		if (!adminProgramIdsResult.success) {
+			return adminProgramIdsResult;
+		}
+		const programIds = [
+			...accessResult.data
+				.filter(({ permission }) => permission === ProgramPermission.operator)
+				.map(({ programId }) => programId),
+			...adminProgramIdsResult.data,
+		];
 		const campaignResult = await getCampaignFilterOption(id, programIds);
 		if (!campaignResult.success) {
 			return campaignResult;

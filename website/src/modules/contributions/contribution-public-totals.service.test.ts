@@ -3,6 +3,7 @@ import type { CountryCode } from '@/generated/prisma/enums';
 const mockFindSucceededContributionTotal = jest.fn();
 const mockFindSucceededContributionsByContributorCountry = jest.fn();
 
+jest.mock('@/modules/campaigns/campaign.service', () => ({}));
 jest.mock('./contribution.repository.write', () => ({}));
 jest.mock('./contribution.repository.read', () => ({
 	findSucceededContributionTotal: mockFindSucceededContributionTotal,

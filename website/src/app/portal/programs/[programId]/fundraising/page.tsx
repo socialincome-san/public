@@ -1,6 +1,6 @@
 import type { SearchParamsPageProps } from '@/app/page-props';
-import CampaignsTable from '@/app/portal/management/campaigns/campaigns-table';
-import { getCampaignTableView } from '@/app/portal/management/campaigns/campaigns-table.server';
+import CampaignsTable from '@/app/portal/admin/campaigns/campaigns-table';
+import { getCampaignTableView } from '@/app/portal/admin/campaigns/campaigns-table.server';
 import { programCampaignsTableConfig } from '@/components/data-table/configs/campaigns-table.config';
 import { tableQueryFromSearchParams } from '@/components/data-table/query-state';
 import { defaultLanguage } from '@/lib/i18n/utils';

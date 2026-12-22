@@ -7,7 +7,7 @@ import {
 import type { AuditContext } from '@/lib/audit/audit-types';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { now } from '@/lib/utils/now';
-import { getCampaignFilterOption } from '@/modules/campaigns/campaign.service';
+import { getAdminCampaignProgramIds, getCampaignFilterOption } from '@/modules/campaigns/campaign.service';
 import { getContributorContributionSummary } from '@/modules/contributions/contribution.service';
 import { getContributorFilterOption } from '@/modules/contributors/contributor.service';
 import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
@@ -66,17 +66,23 @@ export const getPaginatedTableView = async (
 		if (!accessResult.success) {
 			return resultFail(accessResult.error);
 		}
-		if (!canListSubscriptions(accessResult.data)) {
+		const requestedCampaignId = query.campaignId?.trim();
+		const adminProgramIdsResult = await getAdminCampaignProgramIds(userId, requestedCampaignId);
+		if (!adminProgramIdsResult.success) {
+			return resultFail(adminProgramIdsResult.error);
+		}
+		if (!canListSubscriptions(accessResult.data) && adminProgramIdsResult.data.length === 0) {
 			return resultOk({ tableRows: [], totalCount: 0, contributorFilterOptions: [], campaignFilterOptions: [] });
 		}
 
-		const accessibleProgramIds = uniqueOperatorProgramIds(accessResult.data);
+		const accessibleProgramIds = [
+			...new Set([...uniqueOperatorProgramIds(accessResult.data), ...adminProgramIdsResult.data]),
+		];
 		if (accessibleProgramIds.length === 0) {
 			return resultOk({ tableRows: [], totalCount: 0, contributorFilterOptions: [], campaignFilterOptions: [] });
 		}
 
 		const requestedContributorId = query.contributorId?.trim();
-		const requestedCampaignId = query.campaignId?.trim();
 		// Unknown or inaccessible records are ignored, so a filter never hides rows behind an invisible value
 		const [contributorOptionResult, campaignOptionResult] = await Promise.all([
 			requestedContributorId ? getContributorFilterOption(requestedContributorId, accessibleProgramIds) : resultOk(null),

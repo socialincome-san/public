@@ -18,6 +18,10 @@ const AREAS: { path: string; outcomes: Record<Visitor, Outcome> }[] = [
 		outcomes: { anonymous: 'login', contributor: 'home', partner: 'home', member: 'not found', user: 'page' },
 	},
 	{
+		path: '/portal/admin/campaigns',
+		outcomes: { anonymous: 'login', contributor: 'home', partner: 'home', member: 'not found', user: 'page' },
+	},
+	{
 		path: '/portal/admin/audit-log',
 		outcomes: { anonymous: 'login', contributor: 'home', partner: 'home', member: 'not found', user: 'page' },
 	},

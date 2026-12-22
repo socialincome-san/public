@@ -6,7 +6,7 @@ import {
 	SubscriptionStatus,
 } from '@/generated/prisma/enums';
 import type { Result } from '@/lib/result';
-import { getCampaignFilterOption } from '@/modules/campaigns/campaign.service';
+import { getAdminCampaignProgramIds, getCampaignFilterOption } from '@/modules/campaigns/campaign.service';
 import { getContributorContributionSummary } from '@/modules/contributions/contribution.service';
 import { getContributorFilterOption } from '@/modules/contributors/contributor.service';
 import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
@@ -55,6 +55,7 @@ jest.mock('@/modules/contributors/contributor.service', () => ({
 }));
 
 jest.mock('@/modules/campaigns/campaign.service', () => ({
+	getAdminCampaignProgramIds: jest.fn(),
 	getCampaignFilterOption: jest.fn(),
 }));
 
@@ -93,6 +94,7 @@ const mockGetContributorContributionSummary = jest.mocked(getContributorContribu
 const mockGetSubscriptionStripeDetails = jest.mocked(getSubscriptionStripeDetails);
 const mockGetAccessiblePrograms = jest.mocked(getAccessiblePrograms);
 const mockGetContributorFilterOption = jest.mocked(getContributorFilterOption);
+const mockGetAdminCampaignProgramIds = jest.mocked(getAdminCampaignProgramIds);
 const mockGetCampaignFilterOption = jest.mocked(getCampaignFilterOption);
 
 const expectSuccess = <T>(result: Result<T>) => {
@@ -332,6 +334,7 @@ const stripeTableSubscription = {
 describe('getPaginatedTableView', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
+		mockGetAdminCampaignProgramIds.mockResolvedValue({ success: true, data: [] });
 	});
 
 	it('returns empty rows when the user has no operator program access', async () => {
@@ -405,6 +408,19 @@ describe('getPaginatedTableView', () => {
 		expect(mockGetCampaignFilterOption).toHaveBeenCalledWith('campaign-1', ['program-1']);
 		expect(mockFindSubscriptionTableSource).toHaveBeenCalledWith(expect.objectContaining({ campaignId: 'campaign-1' }));
 		expect(data.campaignFilterOptions).toEqual([{ id: 'campaign-1', name: 'core-campaign' }]);
+	});
+
+	it('lets admins read a campaign outside the operated programs', async () => {
+		setupPortal({ subscriptions: [stripeTableSubscription] });
+		mockGetAdminCampaignProgramIds.mockResolvedValue({ success: true, data: ['program-2'] });
+		mockGetCampaignFilterOption.mockResolvedValue({ success: true, data: { id: 'campaign-2', name: 'other-campaign' } });
+
+		expectSuccess(await getPaginatedTableView('user-1', { ...defaultTableQuery, campaignId: 'campaign-2' }));
+
+		expect(mockGetCampaignFilterOption).toHaveBeenCalledWith('campaign-2', ['program-1', 'program-2']);
+		expect(mockFindSubscriptionTableSource).toHaveBeenCalledWith(
+			expect.objectContaining({ accessibleProgramIds: ['program-1', 'program-2'], campaignId: 'campaign-2' }),
+		);
 	});
 
 	it('ignores a contributor outside the operated programs', async () => {

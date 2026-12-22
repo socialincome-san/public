@@ -1,4 +1,4 @@
-import { Currency, ProgramPermission } from '@/generated/prisma/enums';
+import { Currency } from '@/generated/prisma/enums';
 import { fetchStoryblokListedCampaigns } from '@/integrations/storyblok/storyblok-campaign.integration';
 import { listCampaignDefaultImages } from '@/integrations/storyblok/storyblok-management.integration';
 import type { AuditContext } from '@/lib/audit/audit-types';
@@ -9,7 +9,8 @@ import { formatStoryblokUrl } from '@/lib/storyblok/storyblok-utils';
 import { nowMs } from '@/lib/utils/now';
 import { getLatestRateForCurrency } from '@/modules/exchange-rates/exchange-rate.service';
 import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
-import { canListCampaigns, canListProgramCampaigns } from './campaign.permissions';
+import { isAdmin } from '@/modules/users/user.service';
+import { canListProgramCampaigns } from './campaign.permissions';
 import * as campaignRepository from './campaign.repository.read';
 import * as campaignWriteRepository from './campaign.repository.write';
 import {
@@ -223,7 +224,9 @@ export const getCampaignFilterOption = async (
 };
 
 const toCampaignTableEntries = async (
-	campaigns: Awaited<ReturnType<typeof campaignRepository.findCampaignTableEntries>>,
+	campaigns: (Awaited<ReturnType<typeof campaignRepository.findCampaignTableEntries>>[number] & {
+		contributor?: { contact: { email: string | null } } | null;
+	})[],
 ): Promise<CampaignTableEntry[]> => {
 	const exchangeRateCache = new Map<Currency, number | null>();
 	const entries: CampaignTableEntry[] = [];
@@ -240,14 +243,18 @@ const toCampaignTableEntries = async (
 		entries.push({
 			id: campaign.id,
 			slug: slug?.length ? slug : null,
+			authorEmail: campaign.contributor?.contact.email ?? null,
 			currency: campaign.currency,
+			amountCollected,
 			endDate: campaign.endDate,
 			isActive: isCampaignActive({
 				endDate: campaign.endDate,
 				goal: campaign.goal,
 				amountCollected,
 			}),
+			programId: campaign.programId,
 			programName: campaign.program?.name ?? null,
+			country: campaign.program?.country.isoCode ?? null,
 			programPortalSlug: campaign.program?.slug ?? null,
 			createdAt: campaign.createdAt,
 		});
@@ -256,30 +263,43 @@ const toCampaignTableEntries = async (
 	return entries;
 };
 
+/** Every campaign with its author. Admins only. */
 export const getCampaignTableEntries = async (userId: string): Promise<Result<CampaignTableEntry[]>> => {
 	try {
-		const accessibleProgramsResult = await getAccessiblePrograms(userId);
-		if (!accessibleProgramsResult.success) {
-			return resultFail(accessibleProgramsResult.error);
-		}
-		if (!canListCampaigns(accessibleProgramsResult.data)) {
-			return resultOk([]);
+		const isAdminResult = await isAdmin(userId);
+		if (!isAdminResult.success) {
+			return resultFail(isAdminResult.error);
 		}
 
-		const programIds = uniqueIds(
-			accessibleProgramsResult.data
-				.filter((access) => access.permission === ProgramPermission.operator)
-				.map((access) => access.programId),
-		);
-		if (programIds.length === 0) {
-			return resultOk([]);
-		}
-
-		return resultOk(await toCampaignTableEntries(await campaignRepository.findCampaignTableEntries(programIds)));
+		return resultOk(await toCampaignTableEntries(await campaignRepository.findAdminCampaignTableEntries()));
 	} catch (error) {
-		console.error(error);
+		console.error('Could not fetch campaigns', { userId, error });
 
 		return resultFail('Could not fetch campaigns');
+	}
+};
+
+/** The program of the given campaign for admins, who may read campaigns of programs they don't operate. Empty for others. */
+export const getAdminCampaignProgramIds = async (
+	userId: string,
+	campaignId: string | undefined,
+): Promise<Result<string[]>> => {
+	if (!campaignId) {
+		return resultOk([]);
+	}
+
+	try {
+		const isAdminResult = await isAdmin(userId);
+		if (!isAdminResult.success) {
+			return resultOk([]);
+		}
+		const campaign = await campaignRepository.findCampaignProgramId(campaignId);
+
+		return resultOk(campaign ? [campaign.programId] : []);
+	} catch (error) {
+		console.error('Could not fetch campaign program', { userId, campaignId, error });
+
+		return resultFail('Could not fetch campaign program');
 	}
 };
 
@@ -528,5 +548,3 @@ const computeCollectedAmount = async (
 
 	return { amountCollected, percentageCollected };
 };
-
-const uniqueIds = (ids: string[]): string[] => Array.from(new Set(ids));

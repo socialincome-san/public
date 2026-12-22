@@ -14,6 +14,7 @@ import { resultFail, resultOk, type Result } from '@/lib/result';
 import { getCountryNameByCode, isValidCountryCode } from '@/lib/types/country';
 import { now } from '@/lib/utils/now';
 import { START_CHARACTER_REGEX, UNDERSCORE_REGEX } from '@/lib/utils/regex';
+import { getAdminCampaignProgramIds } from '@/modules/campaigns/campaign.service';
 import {
 	findContributorById,
 	getContributorFilterOption,
@@ -215,7 +216,12 @@ export const getPaginatedTableView = async (
 		if (!accessResult.success) {
 			return resultFail(accessResult.error);
 		}
-		if (!canListContributions(accessResult.data)) {
+		const selectedCampaignId = emptyToUndefined(query.campaignId);
+		const adminProgramIdsResult = await getAdminCampaignProgramIds(userId, selectedCampaignId);
+		if (!adminProgramIdsResult.success) {
+			return resultFail(adminProgramIdsResult.error);
+		}
+		if (!canListContributions(accessResult.data) && adminProgramIdsResult.data.length === 0) {
 			return resultOk({
 				tableRows: [],
 				totalCount: 0,
@@ -223,11 +229,12 @@ export const getPaginatedTableView = async (
 			});
 		}
 
-		const accessibleProgramIds = uniqueProgramIds(
-			accessResult.data
+		const accessibleProgramIds = uniqueProgramIds([
+			...accessResult.data
 				.filter((program) => program.permission === ProgramPermission.operator)
 				.map((program) => program.programId),
-		);
+			...adminProgramIdsResult.data,
+		]);
 		if (accessibleProgramIds.length === 0) {
 			return resultOk({
 				tableRows: [],
@@ -238,7 +245,6 @@ export const getPaginatedTableView = async (
 
 		const search = query.search.trim();
 		const selectedProgramId = emptyToUndefined(query.programId);
-		const selectedCampaignId = emptyToUndefined(query.campaignId);
 		const selectedPaymentEventType = parsePaymentEventType(emptyToUndefined(query.paymentEventType));
 		const requestedContributorId = emptyToUndefined(query.contributorId);
 		// Unknown or inaccessible contributors are ignored, so the filter never hides rows behind an invisible value

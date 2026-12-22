@@ -24,6 +24,7 @@ export type TableQueryState = {
 	currency?: string;
 	gender?: string;
 	campaignId?: string;
+	campaignStatus?: string;
 	paymentEventType?: string;
 	payoutStatus?: string;
 	recipientStatus?: string;
@@ -57,6 +58,7 @@ type TableQueryInput = {
 	currency?: QueryValue;
 	gender?: QueryValue;
 	campaignId?: QueryValue;
+	campaignStatus?: QueryValue;
 	paymentEventType?: QueryValue;
 	payoutStatus?: QueryValue;
 	recipientStatus?: QueryValue;
@@ -130,6 +132,7 @@ const normalizeTableQuery = (input: TableQueryInput): TableQueryState => {
 	const currency = normalizeToken(input.currency, MAX_QUERY_TOKEN_LENGTH);
 	const gender = normalizeToken(input.gender, MAX_QUERY_TOKEN_LENGTH);
 	const campaignId = normalizeToken(input.campaignId, MAX_QUERY_TOKEN_LENGTH);
+	const campaignStatus = normalizeToken(input.campaignStatus, MAX_QUERY_TOKEN_LENGTH);
 	const paymentEventType = normalizeToken(input.paymentEventType, MAX_QUERY_TOKEN_LENGTH);
 	const payoutStatus = normalizeToken(input.payoutStatus, MAX_QUERY_TOKEN_LENGTH);
 	const recipientStatus = normalizeToken(input.recipientStatus, MAX_QUERY_TOKEN_LENGTH);
@@ -160,6 +163,7 @@ const normalizeTableQuery = (input: TableQueryInput): TableQueryState => {
 		currency: currency || undefined,
 		gender: gender || undefined,
 		campaignId: campaignId || undefined,
+		campaignStatus: campaignStatus || undefined,
 		paymentEventType: paymentEventType || undefined,
 		payoutStatus: payoutStatus || undefined,
 		recipientStatus: recipientStatus || undefined,
@@ -193,6 +197,7 @@ export const tableQueryFromSearchParams = (searchParams: Record<string, string |
 		currency: searchParams.currency,
 		gender: searchParams.gender,
 		campaignId: searchParams.campaignId,
+		campaignStatus: searchParams.campaignStatus,
 		paymentEventType: searchParams.paymentEventType,
 		payoutStatus: searchParams.payoutStatus,
 		recipientStatus: searchParams.recipientStatus,
@@ -231,6 +236,7 @@ export const applyTableQueryPatch = (
 		currency: hasPatchKey('currency') ? patch.currency : currentSearchParams.get('currency'),
 		gender: hasPatchKey('gender') ? patch.gender : currentSearchParams.get('gender'),
 		campaignId: hasPatchKey('campaignId') ? patch.campaignId : currentSearchParams.get('campaignId'),
+		campaignStatus: hasPatchKey('campaignStatus') ? patch.campaignStatus : currentSearchParams.get('campaignStatus'),
 		paymentEventType: hasPatchKey('paymentEventType') ? patch.paymentEventType : currentSearchParams.get('paymentEventType'),
 		payoutStatus: hasPatchKey('payoutStatus') ? patch.payoutStatus : currentSearchParams.get('payoutStatus'),
 		recipientStatus: hasPatchKey('recipientStatus') ? patch.recipientStatus : currentSearchParams.get('recipientStatus'),
@@ -317,6 +323,11 @@ export const applyTableQueryPatch = (
 		nextParams.set('campaignId', nextQuery.campaignId);
 	} else {
 		nextParams.delete('campaignId');
+	}
+	if (nextQuery.campaignStatus) {
+		nextParams.set('campaignStatus', nextQuery.campaignStatus);
+	} else {
+		nextParams.delete('campaignStatus');
 	}
 	if (nextQuery.paymentEventType) {
 		nextParams.set('paymentEventType', nextQuery.paymentEventType);

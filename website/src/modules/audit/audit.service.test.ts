@@ -4,12 +4,16 @@ const mockFindAuditEventHistory = jest.fn();
 const mockGetRecipientById = jest.fn();
 const mockGetAccessiblePrograms = jest.fn();
 const mockGetCampaignFilterOption = jest.fn();
+const mockGetAdminCampaignProgramIds = jest.fn();
 const mockGetCandidate = jest.fn();
 
 jest.mock('@/modules/users/user.service', () => ({ isAdmin: mockIsAdmin, getUser: jest.fn() }));
 jest.mock('@/modules/recipients/recipient.service', () => ({ getRecipientById: mockGetRecipientById }));
 jest.mock('@/modules/program-access/program-access.service', () => ({ getAccessiblePrograms: mockGetAccessiblePrograms }));
-jest.mock('@/modules/campaigns/campaign.service', () => ({ getCampaignFilterOption: mockGetCampaignFilterOption }));
+jest.mock('@/modules/campaigns/campaign.service', () => ({
+	getAdminCampaignProgramIds: mockGetAdminCampaignProgramIds,
+	getCampaignFilterOption: mockGetCampaignFilterOption,
+}));
 jest.mock('@/modules/candidates/candidate.service', () => ({ getCandidate: mockGetCandidate }));
 jest.mock('@/modules/contributions/contribution.service', () => ({ getContribution: jest.fn() }));
 jest.mock('@/modules/contributors/contributor.service', () => ({ getContributor: jest.fn() }));
@@ -199,7 +203,8 @@ describe('getEntityAuditTableView', () => {
 		});
 	});
 
-	test('shows campaigns only to operators of their program', async () => {
+	test('shows campaigns to admins and operators of their program', async () => {
+		mockGetAdminCampaignProgramIds.mockResolvedValue({ success: true, data: ['program-3'] });
 		mockGetAccessiblePrograms.mockResolvedValue({
 			success: true,
 			data: [
@@ -212,7 +217,7 @@ describe('getEntityAuditTableView', () => {
 		await expect(
 			getEntityAuditTableView(session, { ...entityQuery, entityType: 'campaign', entityId: 'campaign-1' }),
 		).resolves.toMatchObject({ success: false });
-		expect(mockGetCampaignFilterOption).toHaveBeenCalledWith('campaign-1', ['program-1']);
+		expect(mockGetCampaignFilterOption).toHaveBeenCalledWith('campaign-1', ['program-1', 'program-3']);
 		expect(mockFindAuditEventHistory).not.toHaveBeenCalled();
 	});
 });
