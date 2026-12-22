@@ -86,4 +86,10 @@ describe('getPersonCampaigns', () => {
 
 		expect((await getPersonCampaigns('lea', 'en', 'EUR')).success).toBe(false);
 	});
+
+	it.each([0, -1, Number.NaN])('fails with the invalid exchange rate %s', async (rate) => {
+		mockGetLatestRateForCurrency.mockResolvedValue({ success: true, data: { currency: 'USD', rate } });
+
+		expect((await getPersonCampaigns('lea', 'en', 'USD')).success).toBe(false);
+	});
 });

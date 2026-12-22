@@ -146,7 +146,7 @@ export const ContributionCard = ({
 								<span
 									ref={index === focusIndex ? focusWhenAttached : undefined}
 									tabIndex={index === focusIndex ? -1 : undefined}
-									className="text-foreground min-w-0 text-base font-medium wrap-anywhere focus-visible:outline-hidden sm:text-lg"
+									className="text-foreground focus-visible:ring-ring min-w-0 rounded-sm text-base font-medium wrap-anywhere focus-visible:ring-2 focus-visible:outline-hidden sm:text-lg"
 								>
 									{item.title}
 								</span>

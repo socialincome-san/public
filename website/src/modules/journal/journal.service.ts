@@ -316,6 +316,7 @@ export const getJournalPersonPageData = async (
 			codeContributions: codeContributionsResult?.success ? codeContributionsResult.data : { total: 0, items: [] },
 			documents: documentsResult.success ? documentsResult.data : [],
 			campaigns: campaignsResult.success ? campaignsResult.data : { raisedAmount: 0, items: [] },
+			campaignsUnavailable: !campaignsResult.success,
 			otherPersons: pickOtherPersons(person, persons),
 			universityVolunteerCounts: Object.fromEntries(
 				Object.entries(groupVolunteersByUniversity(persons)).map(([uuid, volunteers]) => [uuid, volunteers.length]),

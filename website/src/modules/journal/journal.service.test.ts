@@ -375,6 +375,7 @@ describe('getJournalPersonPageData campaigns', () => {
 
 		expect(mockGetPersonCampaigns).toHaveBeenCalledWith('author-1', 'en', 'USD');
 		expect(result.success && result.data.campaigns).toEqual(campaigns);
+		expect(result.success && result.data.campaignsUnavailable).toBe(false);
 	});
 
 	test('renders the page without campaigns when they cannot be loaded', async () => {
@@ -383,6 +384,7 @@ describe('getJournalPersonPageData campaigns', () => {
 		const result = await getJournalPersonPageData(request);
 
 		expect(result.success && result.data.campaigns).toEqual({ raisedAmount: 0, items: [] });
+		expect(result.success && result.data.campaignsUnavailable).toBe(true);
 	});
 });
 

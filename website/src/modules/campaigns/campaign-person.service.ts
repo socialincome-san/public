@@ -23,6 +23,10 @@ const getRaisedAmount = async (campaignIds: string[], currency: WebsiteCurrency)
 	if (!rateResult.success) {
 		return rateResult;
 	}
+	const { rate } = rateResult.data;
+	if (!Number.isFinite(rate) || rate <= 0) {
+		return resultFail('Invalid exchange rate.');
+	}
 	const raisedChf = campaigns
 		.flatMap(({ contributions, additionalAmountChf }) => [
 			Number(additionalAmountChf ?? 0),
@@ -30,7 +34,7 @@ const getRaisedAmount = async (campaignIds: string[], currency: WebsiteCurrency)
 		])
 		.reduce((sum, amount) => sum + amount, 0);
 
-	return resultOk(raisedChf * rateResult.data.rate);
+	return resultOk(raisedChf * rate);
 };
 
 /** The listed campaigns a person owns, running ones first, and what they raised together in the given currency. */

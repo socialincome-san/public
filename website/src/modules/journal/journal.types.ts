@@ -98,6 +98,8 @@ export type JournalPersonPageData = {
 	codeContributions: GithubPullRequestContributions;
 	documents: PersonDocument[];
 	campaigns: PersonCampaigns;
+	// The campaigns could not be loaded, so the page must not stay cached for long
+	campaignsUnavailable: boolean;
 	otherPersons: ISbStoryData<Person>[];
 	// By university uuid: the active and former volunteers linked to it
 	universityVolunteerCounts: Record<string, number>;
