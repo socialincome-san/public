@@ -58,7 +58,8 @@ export const StatsOverview = async ({ stats, lang }: Props) => {
 					label={t('overview.stars.title')}
 					value={formatNumberLocale(stats.totalStars, lang)}
 					icon={<StarIcon />}
-					href={`${REPOSITORY_URL}/stargazers`}
+					// Not /stargazers: GitHub answers visitors who are not logged in with a 404
+					href={REPOSITORY_URL}
 					{...growth(recent.stars)}
 				/>
 			</li>
