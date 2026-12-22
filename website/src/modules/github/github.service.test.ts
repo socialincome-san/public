@@ -19,7 +19,11 @@ describe('getOpenSourceStats', () => {
 	});
 
 	afterEach(() => {
-		process.env.NEXT_PUBLIC_FIXED_TIME = fixedTime;
+		if (fixedTime === undefined) {
+			delete process.env.NEXT_PUBLIC_FIXED_TIME;
+		} else {
+			process.env.NEXT_PUBLIC_FIXED_TIME = fixedTime;
+		}
 		jest.restoreAllMocks();
 	});
 
@@ -71,6 +75,9 @@ describe('getOpenSourceStats', () => {
 				data: path.endsWith('&page=2')
 					? [{ starred_at: daysAgo(200) }, { starred_at: daysAgo(5) }]
 					: [{ starred_at: daysAgo(900) }, { starred_at: daysAgo(300) }],
+				link: path.endsWith('&page=1')
+					? '<https://api.github.com/repositories/1/stargazers?per_page=100&page=2>; rel="next", <https://api.github.com/repositories/1/stargazers?per_page=100&page=2>; rel="last"'
+					: undefined,
 			};
 		}
 		if (path.startsWith('/forks')) {
@@ -119,11 +126,17 @@ describe('getOpenSourceStats', () => {
 			'/commits?since=2025-06-16T00:00:00.000Z&until=2026-06-16T00:00:00.000Z&per_page=100&page=1',
 			'/commits?since=2025-06-16T00:00:00.000Z&until=2026-06-16T00:00:00.000Z&per_page=100&page=2',
 		]);
-		// From the last page back to the first star from before the period
+		// The first page names the last one, and is not requested again when the count gets back to it
 		expect(requested.filter((path) => path.startsWith('/stargazers'))).toEqual([
-			'/stargazers?per_page=100&page=2',
 			'/stargazers?per_page=100&page=1',
+			'/stargazers?per_page=100&page=2',
 		]);
+	});
+
+	it('counts new stars on a page the total of the repository does not know yet', async () => {
+		mockGithub((path) => (path === '' ? { data: { stargazers_count: 100, forks_count: 71 } } : answers(path)));
+
+		expect(await getOpenSourceStats()).toMatchObject({ success: true, data: { recent: { stars: 3 } } });
 	});
 
 	it('counts a repository whose commits fit on one page', async () => {

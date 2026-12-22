@@ -7,6 +7,7 @@ import { GitCommitHorizontalIcon, GitForkIcon, StarIcon } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
 const REPOSITORY_URL = 'https://github.com/socialincome-san/public';
+const WEEKS_PER_QUARTER = 13;
 
 type Props = {
 	stats: GithubRepoStats;
@@ -17,6 +18,12 @@ export const StatsOverview = async ({ stats, lang }: Props) => {
 	const t = await getTranslations('website-open-source');
 	const { recent } = stats;
 	const newCommits = recent.weeklyCommits.reduce((sum, commits) => sum + commits, 0);
+	// The shape of the chart in words: 52 single weeks would be too long to listen to
+	const quarterlyCommits = Array.from({ length: recent.weeklyCommits.length / WEEKS_PER_QUARTER }, (_, quarter) =>
+		recent.weeklyCommits
+			.slice(quarter * WEEKS_PER_QUARTER, (quarter + 1) * WEEKS_PER_QUARTER)
+			.reduce((sum, commits) => sum + commits, 0),
+	);
 	const formatMonth = (date: string) =>
 		formatDateLocale(date, lang, { month: 'short', year: 'numeric', timeZone: TIME_ZONE });
 	// "+0" would read as a standstill, so a number without growth, or with unknown growth, stands alone
@@ -38,7 +45,9 @@ export const StatsOverview = async ({ stats, lang }: Props) => {
 				>
 					<TrendBars
 						values={recent.weeklyCommits}
-						description={t('overview.commits.chart')}
+						description={t('overview.commits.chart', {
+							counts: quarterlyCommits.map((commits) => formatNumberLocale(commits, lang)).join('; '),
+						})}
 						startLabel={formatMonth(recent.since)}
 						endLabel={formatMonth(recent.until)}
 					/>

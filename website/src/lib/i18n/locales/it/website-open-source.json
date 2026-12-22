@@ -6,7 +6,7 @@
 		"period": "negli ultimi 12 mesi",
 		"commits": {
 			"title": "Commit",
-			"chart": "Commit a settimana negli ultimi 12 mesi"
+			"chart": "Commit a settimana negli ultimi 12 mesi. Totali per trimestre, dal meno recente al più recente: {counts}"
 		},
 		"stars": {
 			"title": "Star"

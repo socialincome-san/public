@@ -142,8 +142,9 @@ export const StatCard = ({
 							href={href}
 							target="_blank"
 							rel="noopener noreferrer"
-							// The link covers the card, so the whole card can be clicked while its name stays the label
-							className="after:ring-ring after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset"
+							// The link covers the card, also its positioned children such as the chart, so the whole card can be
+							// clicked while its name stays the label
+							className="after:ring-ring after:absolute after:inset-0 after:z-10 after:rounded-3xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset"
 						>
 							{label}
 						</a>

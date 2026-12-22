@@ -70,7 +70,7 @@ export const getOpenSourceStats = async (): Promise<Result<GithubRepoStats>> => 
 	const [totalCommits, weeklyCommits, recentStars, recentForks] = await Promise.all([
 		countCommits(),
 		loadWeeklyCommits(period),
-		countRecentStars(period, totalStars),
+		countRecentStars(period),
 		countRecentForks(period),
 	]);
 	if (!totalCommits.success) {
@@ -256,9 +256,13 @@ const countCommits = async (): Promise<Result<number>> => {
 	}
 
 	// With one commit per page the number of the last page is the number of commits. One page has no such link.
-	const lastPage = result.data.linkHeader?.match(/[?&]page=(\d+)>; rel="last"/)?.[1];
+	return resultOk(findLastPage(result.data.linkHeader) ?? result.data.data.length);
+};
 
-	return resultOk(lastPage ? Number.parseInt(lastPage, 10) : result.data.data.length);
+const findLastPage = (linkHeader: string | null): number | null => {
+	const lastPage = linkHeader?.match(/[?&]page=(\d+)>; rel="last"/)?.[1];
+
+	return lastPage ? Number.parseInt(lastPage, 10) : null;
 };
 
 const loadWeeklyCommits = async ({ since, until }: Period): Promise<Result<number[]>> => {
@@ -295,14 +299,23 @@ const loadWeeklyCommits = async ({ since, until }: Period): Promise<Result<numbe
 	return resultOk(weeklyCommits);
 };
 
-const countRecentStars = async (period: Period, totalStars: number): Promise<Result<number>> => {
+const fetchStargazers = (page: number) =>
+	fetchGithubData(`/stargazers?per_page=${PAGE_SIZE}&page=${page}`, GITHUB_STAR_MEDIA_TYPE);
+
+const countRecentStars = async (period: Period): Promise<Result<number>> => {
+	const firstPage = await fetchStargazers(1);
+	if (!firstPage.success) {
+		return resultFail(firstPage.error);
+	}
+
 	let newStars = 0;
-	// Stargazers are listed oldest first, so the recent ones are on the last pages
-	let page = Math.max(1, Math.ceil(totalStars / PAGE_SIZE));
+	// Stargazers are listed oldest first, so the recent ones are on the last pages. The list itself says how many
+	// there are: the total of the repository is cached separately and can be behind.
+	let page = findLastPage(firstPage.data.linkHeader) ?? 1;
 	let reachedOlder = false;
 
 	while (page >= 1 && !reachedOlder) {
-		const result = await fetchGithubData(`/stargazers?per_page=${PAGE_SIZE}&page=${page}`, GITHUB_STAR_MEDIA_TYPE);
+		const result = page === 1 ? firstPage : await fetchStargazers(page);
 		if (!result.success) {
 			return resultFail(result.error);
 		}
