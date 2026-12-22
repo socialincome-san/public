@@ -1,5 +1,6 @@
 import type { ArticleType, Person } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency } from '@/lib/i18n/utils';
+import type { PersonCampaigns } from '@/modules/campaigns/campaign.types';
 import type { PersonAssessment, PersonContribution, PersonDocument } from '@/modules/community/community.types';
 import type { GithubPullRequestContributions } from '@/modules/github/github.types';
 import type { ResolvedArticle } from '@/modules/storyblok-content/storyblok-content.types';
@@ -96,6 +97,7 @@ export type JournalPersonPageData = {
 	assessments: PersonAssessment[];
 	codeContributions: GithubPullRequestContributions;
 	documents: PersonDocument[];
+	campaigns: PersonCampaigns;
 	otherPersons: ISbStoryData<Person>[];
 	// By university uuid: the active and former volunteers linked to it
 	universityVolunteerCounts: Record<string, number>;

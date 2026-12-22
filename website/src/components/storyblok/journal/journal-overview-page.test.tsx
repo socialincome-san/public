@@ -6,6 +6,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { JournalOverviewPage, type JournalOverviewContent } from './journal-overview-page';
 import { loadJournalOverview } from './load-journal-overview';
 
+jest.mock('@/modules/campaigns/campaign.cache', () => ({ getPersonCampaigns: jest.fn() }));
+
 jest.mock('@/components/content-types/page', () => ({ PageBlocks: jest.fn(() => null) }));
 
 jest.mock('./load-journal-overview', () => ({

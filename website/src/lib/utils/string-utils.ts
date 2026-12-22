@@ -67,6 +67,8 @@ export const formatCurrencyLocale = (
 		compactThreshold?: number;
 		compactLocale?: string;
 		compactMaximumFractionDigits?: number;
+		// 'code' writes USD instead of $
+		currencyDisplay?: 'symbol' | 'code';
 	} = {},
 ): string => {
 	const {
@@ -75,6 +77,7 @@ export const formatCurrencyLocale = (
 		compactThreshold = Number.POSITIVE_INFINITY,
 		compactLocale = 'en',
 		compactMaximumFractionDigits = 1,
+		currencyDisplay = 'symbol',
 	} = options;
 
 	if (Math.abs(amount) >= compactThreshold) {
@@ -83,6 +86,7 @@ export const formatCurrencyLocale = (
 				new Intl.NumberFormat(compactLocale, {
 					style: 'currency',
 					currency,
+					currencyDisplay,
 					notation: 'compact',
 					compactDisplay: 'short',
 					maximumFractionDigits: compactMaximumFractionDigits,
@@ -100,6 +104,7 @@ export const formatCurrencyLocale = (
 			new Intl.NumberFormat(currencyLocale, {
 				style: 'currency',
 				currency,
+				currencyDisplay,
 				minimumFractionDigits,
 				maximumFractionDigits,
 			}).format(amount),

@@ -136,6 +136,12 @@ export type CampaignCmsJoinWithStats = {
 	statsById: PublicCampaignStatsMap;
 };
 
+export type PersonCampaigns = {
+	// Raised by all listed campaigns together, in the requested currency
+	raisedAmount: number;
+	items: { id: string; title: string; href: string; isActive: boolean }[];
+};
+
 export type CampaignNewsletterContent = {
 	title: string;
 	senderName: string;

@@ -10,6 +10,7 @@ import type { University } from '@/generated/storyblok/types/109655/storyblok-co
 import type { WebsiteCurrency } from '@/lib/i18n/utils';
 import { getBioSegments } from '@/lib/storyblok/person-bio';
 import { getPersonAvatarSrc, getPersonDisplayName, getPersonFirstName } from '@/lib/storyblok/storyblok-utils';
+import { formatCurrencyLocale } from '@/lib/utils/string-utils';
 import type { JournalPersonPageData } from '@/modules/journal/journal.types';
 import { ShowMoreToggle } from '@socialincome/design-system/actions/show-more-toggle/show-more-toggle';
 import {
@@ -32,6 +33,7 @@ type Props = Pick<
 	| 'assessments'
 	| 'codeContributions'
 	| 'documents'
+	| 'campaigns'
 	| 'otherPersons'
 	| 'neighbors'
 	| 'activePeopleCount'
@@ -64,6 +66,7 @@ export const PersonProfile = ({
 	assessments,
 	codeContributions,
 	documents,
+	campaigns,
 	otherPersons,
 	neighbors,
 	activePeopleCount,
@@ -79,6 +82,7 @@ export const PersonProfile = ({
 	todayMs,
 }: Props) => {
 	const t = useTranslations('website-journal');
+	const tCommon = useTranslations('website-common');
 	const shortName = getPersonFirstName(person);
 	// A university stays a bare uuid on the live site while it is unpublished
 	const universities = (person.content.universities ?? []).filter(
@@ -97,7 +101,11 @@ export const PersonProfile = ({
 		counterLabel: t('person.contributions-counter', { shown: '{shown}', total: '{total}' }),
 	};
 	const hasContributions =
-		contributions.length > 0 || assessments.length > 0 || documents.length > 0 || codeContributions.items.length > 0;
+		contributions.length > 0 ||
+		campaigns.items.length > 0 ||
+		assessments.length > 0 ||
+		documents.length > 0 ||
+		codeContributions.items.length > 0;
 	const hasArticles = articles.length > 0;
 
 	return (
@@ -142,6 +150,23 @@ export const PersonProfile = ({
 											title: contribution.title,
 											href: contribution.href,
 											badges: contribution.roles,
+										}))}
+										{...contributionCardLabels}
+									/>
+								)}
+								{campaigns.items.length > 0 && (
+									<ContributionCard
+										summary={t.rich('person.contributions-campaigns', {
+											count: campaigns.items.length,
+											amount: formatCurrencyLocale(campaigns.raisedAmount, currency, lang, { currencyDisplay: 'code' }),
+											person: contributionPerson,
+											b: bold,
+										})}
+										items={campaigns.items.map((campaign) => ({
+											id: campaign.id,
+											title: campaign.title,
+											href: campaign.isActive ? campaign.href : undefined,
+											badges: [tCommon(`status-filter.${campaign.isActive ? 'active' : 'concluded'}`)],
 										}))}
 										{...contributionCardLabels}
 									/>

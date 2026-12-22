@@ -1,12 +1,15 @@
+import type { WebsiteCurrency } from '@/lib/i18n/utils';
 import type { Result } from '@/lib/result';
 import { cacheResult } from '@/lib/result-cache';
 import { cacheTag } from 'next/cache';
+import * as personService from './campaign-person.service';
 import * as service from './campaign.service';
 import {
 	CAMPAIGN_CACHE_TAG,
 	type CampaignCmsJoinWithStats,
 	type CampaignPage,
 	type CampaignReference,
+	type PersonCampaigns,
 	type PublicCampaignActivity,
 } from './campaign.types';
 
@@ -31,4 +34,15 @@ export const getDefaultCampaignForProgram = async (programId: string): Promise<R
 	cacheTag(CAMPAIGN_CACHE_TAG);
 
 	return cacheResult(service.getDefaultCampaignForProgram(programId));
+};
+
+export const getPersonCampaigns = async (
+	personUuid: string,
+	language: string,
+	currency: WebsiteCurrency,
+): Promise<Result<PersonCampaigns>> => {
+	'use cache';
+	cacheTag(CAMPAIGN_CACHE_TAG);
+
+	return cacheResult(personService.getPersonCampaigns(personUuid, language, currency));
 };

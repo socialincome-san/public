@@ -53,6 +53,7 @@
 		"volunteering-since": "Freiwillig seit",
 		"contributions-title": "Beiträge",
 		"contributions-pages": "<person></person> betreut <b>{count, plural, one {# Seite} other {# Seiten}}</b> dieser Website.",
+		"contributions-campaigns": "<person></person> hat in {count, plural, one {# Kampagne} other {# Kampagnen}} <b>{amount} gesammelt</b>.",
 		"contributions-assessments": "<person></person> hat <b>{count, plural, one {# lokalen Partner} other {# lokale Partner}}</b> geprüft.",
 		"contributions-documents": "<person></person> ist bei <b>{count, plural, one {# Dokument} other {# Dokumenten}}</b> als Autor:in genannt.",
 		"contributions-assessment-lead": "Leitung",
