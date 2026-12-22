@@ -8,7 +8,8 @@ const GITHUB_REVALIDATE_SECONDS = 60 * 60 * 24;
 // GraphQL reports errors such as a used up rate limit with status 200, which Next.js caches like a success. The
 // short lifetime keeps such an answer from sticking for a day.
 const GRAPHQL_REVALIDATE_SECONDS = 60 * 60;
-const GRAPHQL_TIMEOUT_MS = 10_000;
+// A slow GitHub must not hold up the page that asks
+const REQUEST_TIMEOUT_MS = 10_000;
 const MAX_ERROR_DETAILS_LENGTH = 200;
 
 // For search qualifiers such as `repo:`
@@ -38,6 +39,7 @@ export const fetchGithubData = async (
 		const response = await fetch(`${API_BASE}${path}`, {
 			headers,
 			next: { revalidate: GITHUB_REVALIDATE_SECONDS },
+			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
 		});
 		if (!response.ok) {
 			const details = await response.text();
@@ -97,8 +99,7 @@ export const fetchGithubGraphql = async (
 			},
 			body: JSON.stringify({ query, variables }),
 			next: { revalidate: GRAPHQL_REVALIDATE_SECONDS },
-			// A slow GitHub must not hold up the page that asks
-			signal: AbortSignal.timeout(GRAPHQL_TIMEOUT_MS),
+			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
 		});
 		if (!response.ok) {
 			const details = await response.text();

@@ -1,5 +1,6 @@
-// The oldest bar is this faint, the newest is solid, so the eye lands on now
-const OLDEST_OPACITY = 0.35;
+// The oldest bar is this faint, the newest is solid, so the eye lands on now. Any fainter, and the bars fall below
+// the contrast of 3:1 that WCAG asks of graphics, on a white card first.
+const OLDEST_OPACITY = 0.55;
 // The last bar starts to grow this long after the first
 const SWEEP_MS = 700;
 

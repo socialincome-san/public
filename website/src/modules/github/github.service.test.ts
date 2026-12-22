@@ -155,6 +155,30 @@ describe('getOpenSourceStats', () => {
 		});
 	});
 
+	it('leaves the new stars out when GitHub does not answer in time', async () => {
+		jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		jest.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
+			const controller = new AbortController();
+			setTimeout(() => controller.abort(), 10);
+
+			return controller.signal;
+		});
+		const fetchSpy = mockGithub(answers);
+		const answerInTime = fetchSpy.getMockImplementation();
+		fetchSpy.mockImplementation((input, init) =>
+			answerInTime && !(typeof input === 'string' && input.includes('/stargazers'))
+				? answerInTime(input, init)
+				: new Promise((_, reject) => {
+						init?.signal?.addEventListener('abort', () => reject(new Error('Timed out')));
+					}),
+		);
+
+		expect(await getOpenSourceStats()).toMatchObject({
+			success: true,
+			data: { totalStars: 150, recent: { stars: null, forks: 2 } },
+		});
+	});
+
 	it('fails when one of the numbers is missing', async () => {
 		jest.spyOn(console, 'error').mockImplementation(() => undefined);
 		mockGithub((path) => (path.startsWith('/forks') ? undefined : answers(path)));
