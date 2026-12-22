@@ -87,7 +87,7 @@ export const getPaginatedTableView = async (
 		}
 
 		const requestedContributorId = query.contributorId?.trim();
-		// Unknown or inaccessible records are ignored, so a filter never hides rows behind an invisible value
+		// Unknown or inaccessible contributors are ignored, so the filter never hides rows behind an invisible value
 		const [contributorOptionResult, campaignOptionResult] = await Promise.all([
 			requestedContributorId ? getContributorFilterOption(requestedContributorId, operatedProgramIds) : resultOk(null),
 			requestedCampaignId ? getCampaignFilterOption(requestedCampaignId, accessibleProgramIds) : resultOk(null),
@@ -100,10 +100,20 @@ export const getPaginatedTableView = async (
 		}
 		const contributorOption = contributorOptionResult.data;
 		const campaignOption = campaignOptionResult.data;
+		// Without its campaign, a campaign dialog would list the subscriptions of other campaigns
+		if (requestedCampaignId && !campaignOption) {
+			return resultOk({
+				tableRows: [],
+				totalCount: 0,
+				contributorFilterOptions: contributorOption ? [contributorOption] : [],
+				campaignFilterOptions: [],
+			});
+		}
 
 		const { subscriptions, totalCount } = await subscriptionRepository.findSubscriptionTableSource({
 			accessibleProgramIds,
-			contributorId: contributorOption?.id,
+			// The admin access covers the campaign, not the contributor's name, so filter without offering the option
+			contributorId: contributorOption?.id ?? (adminProgramIds.length > 0 ? requestedContributorId : undefined),
 			campaignId: campaignOption?.id,
 			query,
 		});

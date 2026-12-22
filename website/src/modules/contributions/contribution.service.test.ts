@@ -501,10 +501,13 @@ describe('getPaginatedTableView contributor filter', () => {
 		mockGetAdminCampaignProgramIds.mockResolvedValue({ success: true, data: ['program-1'] });
 		mockGetContributorFilterOption.mockResolvedValue({ success: true, data: null });
 
-		expectSuccess(await getPaginatedTableView('user-1', { ...query, campaignId: 'campaign-1' }));
+		const data = expectSuccess(await getPaginatedTableView('user-1', { ...query, campaignId: 'campaign-1' }));
 
 		expect(mockGetContributorFilterOption).toHaveBeenCalledWith('contributor-1', []);
-		expect(mockFindContributionTableSource).toHaveBeenCalledWith(expect.objectContaining({ campaignIds: ['campaign-1'] }));
+		expect(data.filterOptions.contributors).toEqual([]);
+		expect(mockFindContributionTableSource).toHaveBeenCalledWith(
+			expect.objectContaining({ campaignIds: ['campaign-1'], contributorId: 'contributor-1' }),
+		);
 	});
 
 	test('returns no contributions without operator access', async () => {

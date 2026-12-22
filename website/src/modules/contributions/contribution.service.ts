@@ -303,7 +303,8 @@ export const getPaginatedTableView = async (
 		const sortByCampaignTitle = query.sortBy === 'campaignTitle';
 		const { contributions, totalCount } = await contributionRepository.findContributionTableSource({
 			campaignIds: filteredCampaignIds,
-			contributorId: contributorOption?.id,
+			// The admin access covers the campaign, not the contributor's name, so filter without offering the option
+			contributorId: contributorOption?.id ?? (adminProgramIds.length > 0 ? requestedContributorId : undefined),
 			paymentEventType: selectedPaymentEventType,
 			search,
 			campaignIdsMatchingTitle,

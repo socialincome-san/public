@@ -446,6 +446,38 @@ describe('getPaginatedTableView', () => {
 		expect(mockFindSubscriptionTableSource).not.toHaveBeenCalled();
 	});
 
+	it('keeps the contributor filter of an admin without offering the contributor', async () => {
+		setupPortal({ subscriptions: [stripeTableSubscription] });
+		mockGetAdminCampaignProgramIds.mockResolvedValue({ success: true, data: ['program-2'] });
+		mockGetCampaignFilterOption.mockResolvedValue({ success: true, data: { id: 'campaign-2', name: 'other-campaign' } });
+		mockGetContributorFilterOption.mockResolvedValue({ success: true, data: null });
+
+		const data = expectSuccess(
+			await getPaginatedTableView('user-1', {
+				...defaultTableQuery,
+				campaignId: 'campaign-2',
+				contributorId: 'contributor-other',
+			}),
+		);
+
+		expect(mockFindSubscriptionTableSource).toHaveBeenCalledWith(
+			expect.objectContaining({ campaignId: 'campaign-2', contributorId: 'contributor-other' }),
+		);
+		expect(data.contributorFilterOptions).toEqual([]);
+	});
+
+	it('lists nothing for an unknown or inaccessible campaign', async () => {
+		setupPortal({ subscriptions: [stripeTableSubscription] });
+		mockGetCampaignFilterOption.mockResolvedValue({ success: true, data: null });
+
+		const data = expectSuccess(
+			await getPaginatedTableView('user-1', { ...defaultTableQuery, campaignId: 'campaign-other' }),
+		);
+
+		expect(data).toMatchObject({ tableRows: [], totalCount: 0, campaignFilterOptions: [] });
+		expect(mockFindSubscriptionTableSource).not.toHaveBeenCalled();
+	});
+
 	it('ignores a contributor outside the operated programs', async () => {
 		setupPortal({ subscriptions: [stripeTableSubscription] });
 		mockGetContributorFilterOption.mockResolvedValue({ success: true, data: null });
