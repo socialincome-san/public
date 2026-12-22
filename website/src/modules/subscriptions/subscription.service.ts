@@ -98,22 +98,27 @@ export const getPaginatedTableView = async (
 		if (!campaignOptionResult.success) {
 			return resultFail(campaignOptionResult.error);
 		}
-		const contributorOption = contributorOptionResult.data;
+		// The admin access covers the campaign, not the contributor's name, so the filter applies under a generic label
+		const contributorOption =
+			contributorOptionResult.data ??
+			(requestedContributorId && adminProgramIds.length > 0
+				? { id: requestedContributorId, name: 'Selected contributor' }
+				: null);
 		const campaignOption = campaignOptionResult.data;
-		// Without its campaign, a campaign dialog would list the subscriptions of other campaigns
+		// Without its campaign, a campaign dialog would list the subscriptions of other campaigns.
+		// The option keeps the filter visible, so it can be cleared.
 		if (requestedCampaignId && !campaignOption) {
 			return resultOk({
 				tableRows: [],
 				totalCount: 0,
 				contributorFilterOptions: contributorOption ? [contributorOption] : [],
-				campaignFilterOptions: [],
+				campaignFilterOptions: [{ id: requestedCampaignId, name: 'Unavailable campaign' }],
 			});
 		}
 
 		const { subscriptions, totalCount } = await subscriptionRepository.findSubscriptionTableSource({
 			accessibleProgramIds,
-			// The admin access covers the campaign, not the contributor's name, so filter without offering the option
-			contributorId: contributorOption?.id ?? (adminProgramIds.length > 0 ? requestedContributorId : undefined),
+			contributorId: contributorOption?.id,
 			campaignId: campaignOption?.id,
 			query,
 		});

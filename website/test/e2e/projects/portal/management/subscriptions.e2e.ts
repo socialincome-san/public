@@ -75,3 +75,15 @@ test('management subscriptions: a search without matches shows no rows', async (
 	await page.goto('/portal/management/subscriptions?page=1&pageSize=10&search=no-such-subscription');
 	await expect(page.getByText('No subscriptions found')).toBeVisible();
 });
+
+test('management subscriptions: the filter of an unavailable campaign can be cleared', async ({ page }) => {
+	await page.goto('/portal/management/subscriptions?page=1&pageSize=10&campaignId=no-such-campaign');
+	await expect(page.getByText('No subscriptions found')).toBeVisible();
+
+	await page.getByTestId('data-table-filters-button').click();
+	await expect(page.getByTestId('data-table-filter-campaign-trigger')).toHaveText('Unavailable campaign');
+	await page.getByRole('button', { name: 'Clear', exact: true }).click();
+
+	await expect(page).toHaveURL((url) => !url.searchParams.has('campaignId'));
+	await expect(page.getByText('No subscriptions found')).toBeHidden();
+});

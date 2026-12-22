@@ -261,7 +261,12 @@ export const getPaginatedTableView = async (
 		if (!contributorOptionResult.success) {
 			return resultFail(contributorOptionResult.error);
 		}
-		const contributorOption = contributorOptionResult.data;
+		// The admin access covers the campaign, not the contributor's name, so the filter applies under a generic label
+		const contributorOption =
+			contributorOptionResult.data ??
+			(requestedContributorId && adminProgramIds.length > 0
+				? { id: requestedContributorId, name: 'Selected contributor' }
+				: null);
 		const campaignIds = campaigns.map((campaign) => campaign.id);
 		const filterOptions: ContributionFilterOptions = {
 			programs: Array.from(
@@ -303,8 +308,7 @@ export const getPaginatedTableView = async (
 		const sortByCampaignTitle = query.sortBy === 'campaignTitle';
 		const { contributions, totalCount } = await contributionRepository.findContributionTableSource({
 			campaignIds: filteredCampaignIds,
-			// The admin access covers the campaign, not the contributor's name, so filter without offering the option
-			contributorId: contributorOption?.id ?? (adminProgramIds.length > 0 ? requestedContributorId : undefined),
+			contributorId: contributorOption?.id,
 			paymentEventType: selectedPaymentEventType,
 			search,
 			campaignIdsMatchingTitle,
