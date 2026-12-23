@@ -7,6 +7,7 @@ const mockContactFindFirst = jest.fn();
 
 jest.mock('@/lib/database/prisma', () => ({
 	prisma: {
+		$transaction: (queries: Promise<unknown>[]) => Promise.all(queries),
 		contact: { findFirst: mockContactFindFirst },
 		sentEmail: {
 			findMany: mockFindMany,
@@ -30,6 +31,7 @@ import {
 	updateSentEmailsToSkipped,
 	updateStaleClaimsToFailed,
 	updateStaleClaimToFailed,
+	updateUnsentEmailsToScheduled,
 } from './mail.repository';
 
 describe('mail repository', () => {
@@ -197,6 +199,10 @@ describe('mail repository', () => {
 		});
 	});
 
+	// The schedule of a series resumed after the check must stay.
+	const checkedAt = new Date('2026-12-10T11:59:59.000Z');
+	const unchangedSinceCheck = [{ OR: [{ statusUpdatedAt: null }, { statusUpdatedAt: { lt: checkedAt } }] }];
+
 	test('counts a failure before the claim, unless another run claimed the row since', async () => {
 		const scheduledFor = new Date('2026-12-10T12:30:00.000Z');
 
@@ -206,10 +212,11 @@ describe('mail repository', () => {
 				scheduledFor,
 				errorMessage: 'Could not count contributions',
 			},
+			checkedAt,
 		);
 
 		expect(mockUpdateMany).toHaveBeenCalledWith({
-			where: { id: 'email-1', attempts: 2, providerMessageId: null, OR: unclaimed },
+			where: { id: 'email-1', attempts: 2, providerMessageId: null, AND: unchangedSinceCheck, OR: unclaimed },
 			data: {
 				scheduledFor,
 				errorMessage: 'Could not count contributions',
@@ -225,11 +232,13 @@ describe('mail repository', () => {
 			{ id: 'email-1', toEmail: 'lea@example.com', contactId: null, attempts: 1 },
 			['newsletter-welcome-1', 'newsletter-welcome-2'],
 			'Has donated since the signup',
+			checkedAt,
 		);
 
 		expect(mockUpdateMany).toHaveBeenCalledWith({
 			where: {
 				providerMessageId: null,
+				AND: unchangedSinceCheck,
 				OR: [
 					{ id: 'email-1', attempts: 1, OR: unclaimed },
 					{
@@ -249,11 +258,13 @@ describe('mail repository', () => {
 			{ id: 'email-1', toEmail: 'new@example.com', contactId: 'contact-1', attempts: 2 },
 			['donor-welcome-1', 'donor-welcome-2'],
 			'Unsubscribed from these emails',
+			checkedAt,
 		);
 
 		expect(mockUpdateMany).toHaveBeenCalledWith({
 			where: {
 				providerMessageId: null,
+				AND: unchangedSinceCheck,
 				OR: [
 					{ id: 'email-1', attempts: 2, OR: unclaimed },
 					{
@@ -265,6 +276,29 @@ describe('mail repository', () => {
 				],
 			},
 			data: { status: 'skipped', errorMessage: 'Unsubscribed from these emails', statusUpdatedAt: now },
+		});
+	});
+
+	test('reschedules unsent rows only, never one that was claimed or whose delivery is unknown', async () => {
+		const scheduledFor = new Date('2026-12-12T12:00:00.000Z');
+
+		await updateUnsentEmailsToScheduled([{ id: 'email-1', scheduledFor }]);
+
+		expect(mockUpdateMany).toHaveBeenCalledWith({
+			where: {
+				id: 'email-1',
+				status: { in: ['skipped', 'scheduled', 'failed'] },
+				scheduledFor: { not: null },
+				providerMessageId: null,
+			},
+			data: {
+				status: 'scheduled',
+				scheduledFor,
+				sentAt: scheduledFor,
+				attempts: 0,
+				errorMessage: null,
+				statusUpdatedAt: now,
+			},
 		});
 	});
 

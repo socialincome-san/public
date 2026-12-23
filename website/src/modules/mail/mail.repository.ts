@@ -260,13 +260,26 @@ export const findDueSentEmails = async (now: Date, maxAttempts: number, take: nu
 		take,
 	});
 
+// A dispatch works on what it read at checkedAt. A row changed since then may belong to a resumed series, whose
+// new schedule must stay.
+const unchangedSince = (checkedAt: Date): Prisma.SentEmailWhereInput => ({
+	OR: [{ statusUpdatedAt: null }, { statusUpdatedAt: { lt: checkedAt } }],
+});
+
 // For a failure before the claim. When another run has claimed the row since it was read, nothing changes.
 export const updateSentEmailForRetry = async (
 	row: { id: string; attempts: number },
 	data: { scheduledFor: Date; errorMessage: string },
+	checkedAt: Date,
 ) =>
 	prisma.sentEmail.updateMany({
-		where: { id: row.id, attempts: row.attempts, providerMessageId: null, OR: unclaimedStatuses },
+		where: {
+			id: row.id,
+			attempts: row.attempts,
+			providerMessageId: null,
+			AND: [unchangedSince(checkedAt)],
+			OR: unclaimedStatuses,
+		},
 		data: { ...data, status: 'failed', attempts: row.attempts + 1, statusUpdatedAt: new Date() },
 	});
 
@@ -277,10 +290,12 @@ export const updateSentEmailsToSkipped = async (
 	row: { id: string; toEmail: string; contactId: string | null; attempts: number },
 	types: string[],
 	reason: string,
+	checkedAt: Date,
 ) =>
 	prisma.sentEmail.updateMany({
 		where: {
 			providerMessageId: null,
+			AND: [unchangedSince(checkedAt)],
 			OR: [
 				{ id: row.id, attempts: row.attempts, OR: unclaimedStatuses },
 				{
@@ -293,6 +308,66 @@ export const updateSentEmailsToSkipped = async (
 		},
 		data: { status: 'skipped', errorMessage: reason, statusUpdatedAt: new Date() },
 	});
+
+export const findContactOfContributor = async (contributorId: string) =>
+	prisma.contact.findFirst({
+		where: { contributor: { id: contributorId } },
+		select: { id: true, email: true },
+	});
+
+export const findSentEmailsOfContributor = async (contributorId: string, types: string[]) =>
+	prisma.sentEmail.findMany({
+		where: { contact: { contributor: { id: contributorId } }, type: { in: types } },
+		select: {
+			id: true,
+			type: true,
+			status: true,
+			scheduledFor: true,
+			sentAt: true,
+			attempts: true,
+			providerMessageId: true,
+		},
+	});
+
+export const updateScheduledSentEmailsOfContributorToSkipped = async (
+	contributorId: string,
+	types: string[],
+	reason: string,
+) =>
+	prisma.sentEmail.updateMany({
+		where: {
+			contact: { contributor: { id: contributorId } },
+			type: { in: types },
+			providerMessageId: null,
+			status: { in: ['scheduled', 'failed'] },
+			scheduledFor: { not: null },
+		},
+		data: { status: 'skipped', errorMessage: reason, statusUpdatedAt: new Date() },
+	});
+
+// A row claimed or sent in the meantime stays as it is, and so does one whose delivery is unknown: it has no
+// scheduledFor.
+export const updateUnsentEmailsToScheduled = async (rows: { id: string; scheduledFor: Date }[]) =>
+	prisma.$transaction(
+		rows.map((row) =>
+			prisma.sentEmail.updateMany({
+				where: {
+					id: row.id,
+					status: { in: ['skipped', 'scheduled', 'failed'] },
+					scheduledFor: { not: null },
+					providerMessageId: null,
+				},
+				data: {
+					status: 'scheduled',
+					scheduledFor: row.scheduledFor,
+					sentAt: row.scheduledFor,
+					attempts: 0,
+					errorMessage: null,
+					statusUpdatedAt: new Date(),
+				},
+			}),
+		),
+	);
 
 export const updateSentEmail = async (
 	id: string,

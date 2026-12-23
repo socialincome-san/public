@@ -165,6 +165,19 @@ export const emailSequences = {
 
 export type EmailSequence = keyof typeof emailSequences;
 
+// enabled is false until the go-live, then nothing can be started or resumed. startable: not started yet, and
+// the person meets the condition of the series. sent leaves out emails that bounced or were dropped. pending
+// goes out by itself, resumable only after a resume. An email with unknown delivery counts as none of them.
+export type SequenceProgress = {
+	enabled: boolean;
+	total: number;
+	started: boolean;
+	startable: boolean;
+	sent: number;
+	pending: number;
+	resumable: number;
+};
+
 // Shown in the portal under Admin › Emails › Series. Keep in step with docs/email-notifications.md, section 3.6.
 export const emailSequenceDescriptions = {
 	'newsletter-welcome': {
