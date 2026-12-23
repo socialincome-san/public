@@ -29,6 +29,7 @@ export type PortalProgramMenuProps = {
 	// The app renders its dialog outside the menu: content inside closes with it, e.g. when the window loses focus
 	onCreateProgram: () => void;
 	active?: boolean;
+	onNavigate?: () => void;
 };
 
 const triggerVariants = cva(
@@ -57,6 +58,7 @@ export const PortalProgramMenu = ({
 	createProgramLabel,
 	onCreateProgram,
 	active = false,
+	onNavigate,
 }: PortalProgramMenuProps) => (
 	<DropdownMenu>
 		<DropdownMenuTrigger asChild>
@@ -71,7 +73,9 @@ export const PortalProgramMenu = ({
 			{programs.length ? (
 				programs.map((program) => (
 					<DropdownMenuItem asChild key={program.href}>
-						<Link href={program.href}>{program.label}</Link>
+						<Link href={program.href} onClick={onNavigate}>
+							{program.label}
+						</Link>
 					</DropdownMenuItem>
 				))
 			) : (
@@ -81,7 +85,7 @@ export const PortalProgramMenu = ({
 			<DropdownMenuSeparator />
 
 			<DropdownMenuItem asChild>
-				<Link href={allProgramsHref}>
+				<Link href={allProgramsHref} onClick={onNavigate}>
 					<LayoutGrid />
 					{allProgramsLabel}
 				</Link>
