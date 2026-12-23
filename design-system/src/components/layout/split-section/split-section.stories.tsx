@@ -63,6 +63,24 @@ export const PageOpening: Story = {
 	},
 };
 
+export const WithBody: Story = {
+	args: {
+		eyebrow: 'Volunteer opening',
+		headline: 'Data analyst',
+		headingLevel: 1,
+		body: (
+			<>
+				<p>Help us measure what a basic income changes.</p>
+				<ul className="list-disc pl-6">
+					<li>Clean survey data</li>
+					<li>Build dashboards</li>
+				</ul>
+			</>
+		),
+		intro: undefined,
+	},
+};
+
 export const WithStatus: Story = {
 	args: {
 		children: (

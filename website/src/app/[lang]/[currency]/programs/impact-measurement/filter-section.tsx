@@ -4,6 +4,7 @@ import { isMessageKey } from '@/lib/i18n/message-keys';
 import { getFocuses } from '@/modules/storyblok-content/storyblok-content.cache';
 import { RECIPIENT_AGE_GROUPS } from '@/modules/surveys/survey-age-groups.types';
 import { getSurveyImpactFilterOptions } from '@/modules/surveys/survey.cache';
+import { type SurveyImpactFilters } from '@/modules/surveys/survey.types';
 import { getMessages, getTranslations } from 'next-intl/server';
 import { questionnaireLabelKeys } from './config';
 import { FilterPanel, type FilterPanelFilter } from './filter-panel';
@@ -12,6 +13,7 @@ import { isEnumValue } from './filters.server';
 
 type ImpactMeasurementFilterSectionProps = {
 	lang: string;
+	scope?: SurveyImpactFilters;
 };
 
 const getFocusTitleBySlug = (focuses: FocusStory[]) => {
@@ -29,12 +31,12 @@ const getFocusTitleBySlug = (focuses: FocusStory[]) => {
 	return focusTitleBySlug;
 };
 
-export const ImpactMeasurementFilterSection = async ({ lang }: ImpactMeasurementFilterSectionProps) => {
+export const ImpactMeasurementFilterSection = async ({ lang, scope }: ImpactMeasurementFilterSectionProps) => {
 	const [t, tCountries, messages, filterOptionsResult, storyblokFocusesResult] = await Promise.all([
 		getTranslations('website-survey'),
 		getTranslations('countries'),
 		getMessages(),
-		getSurveyImpactFilterOptions(),
+		getSurveyImpactFilterOptions(scope),
 		getFocuses(lang),
 	]);
 	const filterOptions = filterOptionsResult.success
@@ -59,53 +61,80 @@ export const ImpactMeasurementFilterSection = async ({ lang }: ImpactMeasurement
 				: 'survey.impactMeasurement.questionnaires.fallback',
 		),
 	}));
-	const genderOptions = [Gender.male, Gender.female].map((gender) => ({
-		value: gender,
-		label: t(`survey.impactMeasurement.recipientsFilter.gender.${gender}`),
-	}));
-	const ageOptions = RECIPIENT_AGE_GROUPS.map((ageGroup) => ({
+	const genderOptions = [Gender.male, Gender.female]
+		.filter((gender) => !scope?.recipientGenders?.length || scope.recipientGenders.includes(gender))
+		.map((gender) => ({
+			value: gender,
+			label: t(`survey.impactMeasurement.recipientsFilter.gender.${gender}`),
+		}));
+	const ageOptions = RECIPIENT_AGE_GROUPS.filter(
+		(ageGroup) => !scope?.recipientAgeGroups?.length || scope.recipientAgeGroups.includes(ageGroup),
+	).map((ageGroup) => ({
 		value: ageGroup,
 		label: t(`survey.impactMeasurement.recipientsFilter.age.${ageGroup}`),
 	}));
 
-	const filters: FilterPanelFilter[] = [
-		{
-			key: IMPACT_FILTER_QUERY_KEYS.country,
-			label: t('survey.impactMeasurement.countryHeading'),
-			options: countryOptions,
-			allLabel: t('survey.impactMeasurement.filters.allCountries', { count: countryOptions.length }),
-		},
-		{
-			key: IMPACT_FILTER_QUERY_KEYS.program,
-			label: t('survey.impactMeasurement.filters.program'),
-			options: filterOptions.programs,
-			allLabel: t('survey.impactMeasurement.filters.allPrograms', { count: filterOptions.programs.length }),
-		},
-		{
-			key: IMPACT_FILTER_QUERY_KEYS.focus,
-			label: t('survey.impactMeasurement.filters.focus'),
-			options: focusOptions,
-			allLabel: t('survey.impactMeasurement.filters.allFocuses', { count: focusOptions.length }),
-		},
-		{
-			key: IMPACT_FILTER_QUERY_KEYS.questionnaire,
-			label: t('survey.impactMeasurement.filters.survey'),
-			options: questionnaireOptions,
-			allLabel: t('survey.impactMeasurement.filters.allSurveys', { count: questionnaireOptions.length }),
-		},
-		{
-			key: IMPACT_FILTER_QUERY_KEYS.gender,
-			label: t('survey.impactMeasurement.genderHeading'),
-			options: genderOptions,
-			allLabel: t('survey.impactMeasurement.filters.allGenders', { count: genderOptions.length }),
-		},
-		{
-			key: IMPACT_FILTER_QUERY_KEYS.age,
-			label: t('survey.impactMeasurement.filters.ageGroup'),
-			options: ageOptions,
-			allLabel: t('survey.impactMeasurement.filters.allAges', { count: ageOptions.length }),
-		},
+	// Each filter with the values the scope narrows it to
+	const filters: [unknown[] | undefined, FilterPanelFilter][] = [
+		[
+			scope?.countryIsoCodes,
+			{
+				key: IMPACT_FILTER_QUERY_KEYS.country,
+				label: t('survey.impactMeasurement.countryHeading'),
+				options: countryOptions,
+				allLabel: t('survey.impactMeasurement.filters.allCountries', { count: countryOptions.length }),
+			},
+		],
+		[
+			scope?.programSlugs ?? scope?.programIds,
+			{
+				key: IMPACT_FILTER_QUERY_KEYS.program,
+				label: t('survey.impactMeasurement.filters.program'),
+				options: filterOptions.programs,
+				allLabel: t('survey.impactMeasurement.filters.allPrograms', { count: filterOptions.programs.length }),
+			},
+		],
+		[
+			scope?.focusSlugs ?? scope?.focusIds,
+			{
+				key: IMPACT_FILTER_QUERY_KEYS.focus,
+				label: t('survey.impactMeasurement.filters.focus'),
+				options: focusOptions,
+				allLabel: t('survey.impactMeasurement.filters.allFocuses', { count: focusOptions.length }),
+			},
+		],
+		[
+			scope?.questionnaires,
+			{
+				key: IMPACT_FILTER_QUERY_KEYS.questionnaire,
+				label: t('survey.impactMeasurement.filters.survey'),
+				options: questionnaireOptions,
+				allLabel: t('survey.impactMeasurement.filters.allSurveys', { count: questionnaireOptions.length }),
+			},
+		],
+		[
+			scope?.recipientGenders,
+			{
+				key: IMPACT_FILTER_QUERY_KEYS.gender,
+				label: t('survey.impactMeasurement.genderHeading'),
+				options: genderOptions,
+				allLabel: t('survey.impactMeasurement.filters.allGenders', { count: genderOptions.length }),
+			},
+		],
+		[
+			scope?.recipientAgeGroups,
+			{
+				key: IMPACT_FILTER_QUERY_KEYS.age,
+				label: t('survey.impactMeasurement.filters.ageGroup'),
+				options: ageOptions,
+				allLabel: t('survey.impactMeasurement.filters.allAges', { count: ageOptions.length }),
+			},
+		],
 	];
+	// A filter narrowed to a single option leaves the visitor nothing to choose
+	const openFilters = filters
+		.filter(([scopedTo, { options }]) => !scopedTo?.length || options.length > 1)
+		.map(([, filter]) => filter);
 
-	return <FilterPanel filters={filters} />;
+	return openFilters.length > 0 ? <FilterPanel filters={openFilters} /> : null;
 };

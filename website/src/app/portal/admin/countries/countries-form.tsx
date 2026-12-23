@@ -12,7 +12,13 @@ import {
 	getCountryAction,
 	updateCountryAction,
 } from '@/modules/countries/country.actions';
-import { type CountryPayload, NETWORK_TECH_LABELS } from '@/modules/countries/country.types';
+import {
+	AVERAGE_MONTHLY_INCOME_MAX,
+	AVERAGE_MONTHLY_INCOME_MIN,
+	AVERAGE_MONTHLY_INCOME_STEP,
+	type CountryPayload,
+	NETWORK_TECH_LABELS,
+} from '@/modules/countries/country.types';
 import { getRootMobileMoneyProviderOptionsAction } from '@/modules/mobile-money-providers/mobile-money-provider.actions';
 import { useEffect, useState, useTransition } from 'react';
 import z from 'zod';
@@ -35,6 +41,7 @@ export type CountryFormSchema = {
 				isActive: FormField<boolean | undefined>;
 				currency: FormField<Currency>;
 				defaultPayoutAmount: FormField<number>;
+				averageMonthlyIncome: FormField<number | undefined>;
 			};
 		};
 		suitabilityOfCash: {
@@ -111,6 +118,16 @@ const initialFormSchema: CountryFormSchema = {
 					placeholder: '100',
 					label: 'Default payout amount',
 					zodSchema: z.coerce.number().positive('Default payout amount must be greater than 0.'),
+				},
+				averageMonthlyIncome: {
+					placeholder: '5000',
+					label: 'Average monthly income (donation calculator start, used as CHF, EUR or USD)',
+					zodSchema: z.coerce
+						.number()
+						.min(AVERAGE_MONTHLY_INCOME_MIN)
+						.max(AVERAGE_MONTHLY_INCOME_MAX)
+						.multipleOf(AVERAGE_MONTHLY_INCOME_STEP)
+						.optional(),
 				},
 			},
 		},
@@ -256,6 +273,8 @@ export default function CountriesForm({ onSuccess, onError, onCancel, countryId 
 						next.fields.countrySettings.fields.isActive.value = countryResult.data.isActive;
 						next.fields.countrySettings.fields.currency.value = countryResult.data.currency;
 						next.fields.countrySettings.fields.defaultPayoutAmount.value = countryResult.data.defaultPayoutAmount;
+						next.fields.countrySettings.fields.averageMonthlyIncome.value =
+							countryResult.data.averageMonthlyIncome ?? undefined;
 						next.fields.suitabilityOfCash.fields.cashConditionOverride.value =
 							countryResult.data.cashConditionOverride ?? false;
 						next.fields.suitabilityOfCash.fields.microfinanceIndex.value = countryResult.data.microfinanceIndex ?? undefined;

@@ -15,8 +15,6 @@ jest.mock('@/modules/community/community.cache', () => ({ getCommunityPanelData:
 
 jest.mock('@/components/content-types/page', () => ({ PageBlocks: () => null }));
 
-jest.mock('@/components/storyblok/journal/journal-overview', () => ({ JournalOverview: () => null }));
-
 jest.mock('../page-metadata', () => ({ getPageMetadata: jest.fn() }));
 
 jest.mock('@/components/storyblok/journal/journal-overview-page', () => ({
@@ -70,7 +68,7 @@ describe('page', () => {
 		expect(element.props).toHaveProperty('community', expect.any(Promise));
 	});
 
-	test('renders without a story when it cannot be loaded, instead of a 404', async () => {
+	test('passes no story on when it cannot be loaded', async () => {
 		jest.mocked(getStoryWithFallback).mockResolvedValue(resultFail('Not found.', 404));
 		const element = await Page(props());
 
@@ -108,7 +106,6 @@ describe('metadata', () => {
 		jest.mocked(loadJournalOverview).mockResolvedValue(
 			resultOk({
 				articles: [],
-				authors: [],
 				articleTypes: [],
 				allArticlesSummary: { count: 0, latestAuthors: [] },
 				articleTypeSummaries: {},
@@ -118,7 +115,6 @@ describe('metadata', () => {
 				journalPath: '/en/usd/journal',
 				pathname: '/en/usd/journal?type=interview',
 				breadcrumbs: [],
-				roleLabels: {},
 			}),
 		);
 		await generateMetadata(props({ type: 'interview' }));

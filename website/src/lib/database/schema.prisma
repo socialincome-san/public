@@ -701,20 +701,49 @@ model PaymentEvent {
   @@map("payment_event")
 }
 
+enum SentEmailStatus {
+  queued
+  sent
+  failed
+  deferred
+  delivered
+  opened
+  bounced
+  dropped
+  spam_reported
+  scheduled
+  skipped
+}
+
 model SentEmail {
-  id        String   @id @default(cuid()) @map("id")
-  toEmail   String   @map("email_address")
-  fromEmail String   @map("from_email")
-  contactId String?  @map("contact_id")
-  contact   Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
-  subject   String   @map("subject")
-  body      String   @map("body")
-  sentAt    DateTime @default(now()) @map("sent_at") @db.Timestamptz(3)
+  id                String          @id @default(cuid()) @map("id")
+  toEmail           String          @map("email_address")
+  fromEmail         String          @map("from_email")
+  contactId         String?         @map("contact_id")
+  contact           Contact?        @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  subject           String          @map("subject")
+  body              String          @map("body")
+  bodyHtml          String?         @map("body_html")
+  sentAt            DateTime        @default(now()) @map("sent_at") @db.Timestamptz(3)
+  type              String?         @map("type")
+  language          String?         @map("language")
+  status            SentEmailStatus @default(sent) @map("status")
+  statusUpdatedAt   DateTime?       @map("status_updated_at") @db.Timestamptz(3)
+  errorMessage      String?         @map("error_message")
+  providerMessageId String?         @map("provider_message_id")
+  idempotencyKey    String?         @unique @map("idempotency_key")
+  campaignId        String?         @map("campaign_id")
+  campaign          Campaign?       @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  scheduledFor      DateTime?       @map("scheduled_for") @db.Timestamptz(3)
+  attempts          Int             @default(0) @map("attempts")
+  data              Json?           @map("data")
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime? @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([sentAt])
+  @@index([campaignId])
+  @@index([status, scheduledFor])
   @@map("sent_email")
 }
 
@@ -971,6 +1000,7 @@ model Campaign {
   contributions    Contribution[]
   subscriptions    Subscription[]
   campaignPendings CampaignPending[]
+  sentEmails       SentEmail[]
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime? @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -1189,6 +1219,7 @@ model Country {
   isActive                     Boolean                             @default(false) @map("is_active")
   currency                     Currency                            @map("currency")
   defaultPayoutAmount          Decimal                             @map("default_payout_amount") @db.Decimal(12, 4)
+  averageMonthlyIncome         Decimal?                            @map("average_monthly_income") @db.Decimal(12, 2)
   cashConditionOverride        Boolean                             @default(false) @map("cash_condition_override")
   microfinanceIndex            Decimal?                            @map("microfinance_index") @db.Decimal(4, 2)
   latestSurveyDate             DateTime?                           @map("latest_survey_date") @db.Date

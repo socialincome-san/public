@@ -33,10 +33,11 @@ type FindManyQuery = {
 
 const mockFindMany = jest.fn<Promise<ContributionRow[]>, [FindManyQuery]>();
 const mockCount = jest.fn<Promise<number>, [unknown]>();
+const mockFindUnique = jest.fn<Promise<{ createdAt: Date } | null>, [unknown]>();
 
 jest.mock('@/lib/database/prisma', () => ({
 	prisma: {
-		contribution: { findMany: mockFindMany, count: mockCount },
+		contribution: { findMany: mockFindMany, count: mockCount, findUnique: mockFindUnique },
 	},
 }));
 
@@ -117,7 +118,10 @@ let getPaginatedTableView: (
 	userId: string,
 	query: ContributionTableQuery,
 ) => Promise<Result<ContributionPaginatedTableView>>;
-let hasSucceededContributionsBefore: (contributorId: string, before: Date) => Promise<Result<boolean>>;
+let hasSucceededContributionsBefore: typeof ContributionService.hasSucceededContributionsBefore;
+let hasOtherSucceededContributions: typeof ContributionService.hasOtherSucceededContributions;
+let hasContributionsByEmail: typeof ContributionService.hasContributionsByEmail;
+let hasContributionsByContactId: typeof ContributionService.hasContributionsByContactId;
 let getSucceededContributionYears: (contributorId: string) => Promise<Result<number[]>>;
 let upsertFromStripeEvent: typeof ContributionService.upsertFromStripeEvent;
 let getContributionCampaignIdByTransactionId: typeof ContributionService.getContributionCampaignIdByTransactionId;
@@ -128,6 +132,9 @@ beforeAll(async () => {
 		getSucceededContributionSourceTotals,
 		getPaginatedTableView,
 		hasSucceededContributionsBefore,
+		hasOtherSucceededContributions,
+		hasContributionsByEmail,
+		hasContributionsByContactId,
 		getSucceededContributionYears,
 		upsertFromStripeEvent,
 		getContributionCampaignIdByTransactionId,
@@ -169,6 +176,84 @@ describe('hasSucceededContributionsBefore', () => {
 		mockCount.mockResolvedValueOnce(0);
 
 		expect(expectSuccess(await hasSucceededContributionsBefore('contributor-1', before))).toBe(false);
+	});
+});
+
+describe('hasOtherSucceededContributions', () => {
+	const createdAt = new Date('2026-12-01T08:00:00.000Z');
+	const newerIgnoredSince = new Date('2026-11-26T12:00:00.000Z');
+
+	beforeEach(() => {
+		mockFindUnique.mockResolvedValue({ createdAt });
+	});
+
+	it('counts older succeeded contributions, and newer ones created before the given time', async () => {
+		mockCount.mockResolvedValueOnce(1);
+
+		expect(expectSuccess(await hasOtherSucceededContributions('contributor-1', 'contribution-1', newerIgnoredSince))).toBe(
+			true,
+		);
+		expect(mockFindUnique).toHaveBeenLastCalledWith({ where: { id: 'contribution-1' }, select: { createdAt: true } });
+		expect(mockCount).toHaveBeenLastCalledWith({
+			where: {
+				contributorId: 'contributor-1',
+				status: 'succeeded',
+				id: { not: 'contribution-1' },
+				OR: [
+					{ createdAt: { lt: createdAt } },
+					{ createdAt, id: { lt: 'contribution-1' } },
+					{ createdAt: { lt: newerIgnoredSince } },
+				],
+			},
+		});
+	});
+
+	it('is false when no other contribution counts', async () => {
+		mockCount.mockResolvedValueOnce(0);
+
+		expect(expectSuccess(await hasOtherSucceededContributions('contributor-1', 'contribution-1', newerIgnoredSince))).toBe(
+			false,
+		);
+	});
+
+	it('returns an error when the contribution does not exist', async () => {
+		mockFindUnique.mockResolvedValueOnce(null);
+
+		expect(await hasOtherSucceededContributions('contributor-1', 'contribution-1', newerIgnoredSince)).toEqual({
+			success: false,
+			error: 'Could not find contribution',
+		});
+	});
+});
+
+describe('hasContributionsByEmail', () => {
+	it('counts contributions in the given statuses for the address, whatever its case', async () => {
+		mockCount.mockResolvedValueOnce(1);
+
+		expect(expectSuccess(await hasContributionsByEmail('Ada@Example.com', ['pending', 'succeeded']))).toBe(true);
+		expect(mockCount).toHaveBeenLastCalledWith({
+			where: {
+				status: { in: ['pending', 'succeeded'] },
+				contributor: { contact: { email: { equals: 'Ada@Example.com', mode: 'insensitive' } } },
+			},
+		});
+	});
+
+	it('is false for an address without contributions', async () => {
+		mockCount.mockResolvedValueOnce(0);
+
+		expect(expectSuccess(await hasContributionsByEmail('ada@example.com', ['succeeded']))).toBe(false);
+	});
+});
+
+describe('hasContributionsByContactId', () => {
+	it('counts contributions in the given statuses for the contributor of the contact', async () => {
+		mockCount.mockResolvedValueOnce(1);
+
+		expect(expectSuccess(await hasContributionsByContactId('contact-1', ['succeeded']))).toBe(true);
+		expect(mockCount).toHaveBeenLastCalledWith({
+			where: { status: { in: ['succeeded'] }, contributor: { contactId: 'contact-1' } },
+		});
 	});
 });
 

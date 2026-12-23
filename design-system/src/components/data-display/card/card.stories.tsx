@@ -33,7 +33,7 @@ const meta = {
 		},
 		surface: {
 			control: 'select',
-			options: ['default', 'gradient'],
+			options: ['default', 'gradient', 'primary'],
 		},
 		interactive: {
 			control: 'boolean',
@@ -63,6 +63,9 @@ export const Variants: Story = {
 			</Card>
 			<Card padding="compact" surface="gradient">
 				Gradient
+			</Card>
+			<Card padding="compact" surface="primary">
+				Primary
 			</Card>
 			<Card padding="none">
 				<div className="p-10">No padding</div>
@@ -95,6 +98,28 @@ export const WithContent: Story = {
 			</div>
 		),
 	},
+};
+
+export const PrimaryNextToFlat: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story:
+					'The dark surface sets the light text color, which its content inherits. With `fullHeight` in a grid, both cards take the height of the taller one.',
+			},
+		},
+	},
+	render: () => (
+		<div className="text-foreground grid max-w-4xl grid-cols-2 gap-6">
+			{(['default', 'primary'] as const).map((surface) => (
+				<Card key={surface} surface={surface} elevation="flat" fullHeight>
+					<h3 className="text-3xl font-medium">Need puts you on the list.</h3>
+					<p className="mt-4 text-lg">Our local partners nominate the people they know need it most.</p>
+					{surface === 'default' && <p className="mt-4 text-lg">Anyone 16 or older can be nominated.</p>}
+				</Card>
+			))}
+		</div>
+	),
 };
 
 export const WithFooter: Story = {

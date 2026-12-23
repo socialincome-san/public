@@ -12,7 +12,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'A round portrait with the circles a person belongs to as discs overlapping its edge: filled for circles they are active in, outlined for circles they are interested in. Made for dark surfaces. It scales with its width; discs appear one after another and drift slightly, unless the user prefers reduced motion.',
+					'A round portrait with the circles a person belongs to as discs overlapping its edge: filled for circles they are active in, outlined for circles they are interested in, in lighter blues and marked as such for projects outside the circles. Made for dark surfaces. It scales with its width; discs appear one after another and drift slightly, unless the user prefers reduced motion.',
 			},
 		},
 	},
@@ -57,6 +57,42 @@ export const SixCircles: Story = {
 
 export const ManyCircles: Story = {
 	args: { activeCircles: circles.map(circle), interestedCircles: circles.slice(0, 4).map(circle) },
+};
+
+export const WithProjects: Story = {
+	args: {
+		activeCircles: circles.slice(0, 2).map(circle),
+		interestedCircles: [],
+		projects: {
+			items: [
+				{ label: 'Impact Measurement', href: '#projects' },
+				{ label: 'Legal', href: '#projects' },
+			],
+			label: 'Project',
+		},
+	},
+};
+
+export const ManyCirclesWithProjects: Story = {
+	args: {
+		activeCircles: circles.slice(0, 5).map(circle),
+		interestedCircles: [],
+		projects: {
+			items: [
+				{ label: 'Impact Measurement', href: '#projects' },
+				{ label: 'Legal', href: '#projects' },
+			],
+			label: 'Project',
+		},
+	},
+};
+
+export const OnlyProject: Story = {
+	args: {
+		activeCircles: [],
+		interestedCircles: [],
+		projects: { items: [{ label: 'Impact Measurement', href: '#projects' }], label: 'Project' },
+	},
 };
 
 export const NoCircles: Story = {

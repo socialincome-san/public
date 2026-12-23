@@ -47,6 +47,10 @@ export const ThreeColumns: Story = {
 	},
 };
 
+export const FourColumns: Story = {
+	args: { columns: 'four' },
+};
+
 export const Empty: Story = {
 	args: { children: [] },
 };

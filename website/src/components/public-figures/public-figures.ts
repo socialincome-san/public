@@ -1,5 +1,6 @@
 import { getCountryIsoCode } from '@/components/storyblok/country/country.utils';
 import { getSafeNumberFormatLocale, type WebsiteCurrency, type WebsiteLanguage } from '@/lib/i18n/utils';
+import { cacheResult } from '@/lib/result-cache';
 import { formatCurrencyLocale } from '@/lib/utils/string-utils';
 import { getPublicCountryStatsByIsoCodesAction } from '@/modules/countries/country.actions';
 import { resolveChfAmountsAction } from '@/modules/currency-display/currency-display.actions';
@@ -26,14 +27,17 @@ export const getPaidOutFigure = async (lang: WebsiteLanguage, currency: WebsiteC
 	);
 };
 
-// One entry per country page; recipients is undefined while the stats are not available
+// One entry per country page; recipients is undefined while the stats are not available.
+// Cached as a whole because the menu of every page reads it: a prerendered page keeps a copy of each cache entry its
+// render reads itself, which here would be all country stories.
 export const getCountryRecipients = async (lang: WebsiteLanguage) => {
-	const countries = await getCountriesAction(lang);
+	'use cache';
+	const countries = await cacheResult(getCountriesAction(lang));
 	const stories = (countries.success ? countries.data : []).map((story) => ({
 		uuid: story.uuid,
 		isoCode: getCountryIsoCode(story.content).toUpperCase(),
 	}));
-	const stats = await getPublicCountryStatsByIsoCodesAction(stories.map(({ isoCode }) => isoCode));
+	const stats = await cacheResult(getPublicCountryStatsByIsoCodesAction(stories.map(({ isoCode }) => isoCode)));
 
 	return stories.map((country) => ({
 		...country,

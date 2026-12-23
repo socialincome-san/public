@@ -2,18 +2,12 @@ import type { AnySearchParams } from '@/app/page-props';
 import { Breadcrumb } from '@/components/breadcrumb/breadcrumb';
 import { Community } from '@/components/community/community';
 import { PageBlocks, type PageBlock } from '@/components/content-types/page';
-import { JournalOverview } from '@/components/storyblok/journal/journal-overview';
-import {
-	getJournalSearchQuery,
-	hasJournalFilter,
-	loadJournalOverview,
-} from '@/components/storyblok/journal/load-journal-overview';
+import { hasJournalFilter, loadJournalOverview } from '@/components/storyblok/journal/load-journal-overview';
 import type { JournalOverview as JournalOverviewContent } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import type { Result } from '@/lib/result';
 import type { CommunityPanelData } from '@/modules/community/community.types';
 import type { ISbStoryData } from '@storyblok/js';
-import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
 // pages/journal/journal could also hold a story of another type, such as an article with that slug
@@ -49,32 +43,19 @@ const withFilterIntro = (blocks: PageBlock[], title: string, description: string
 };
 
 export const JournalOverviewPage = async ({ overview, lang, currency, searchParams, community }: Props) => {
+	const blocks = overview && hasJournalOverviewBlocks(overview) ? overview.content.content : undefined;
+	if (!overview || !blocks) {
+		notFound();
+	}
+
 	const resolvedSearchParams = await searchParams;
-	const [t, pageResult, communityResult] = await Promise.all([
-		getTranslations('website-journal'),
+	const [pageResult, communityResult] = await Promise.all([
 		loadJournalOverview(lang, currency, resolvedSearchParams),
 		community,
 	]);
 
 	if (!pageResult.success) {
 		notFound();
-	}
-
-	const blocks = overview && hasJournalOverviewBlocks(overview) ? overview.content.content : undefined;
-
-	// Remove once the overview story is published with blocks in every language
-	if (!overview || !blocks) {
-		return (
-			<JournalOverview
-				{...pageResult.data}
-				editorsHeading={t('overview.editors')}
-				initialQuery={getJournalSearchQuery(resolvedSearchParams)}
-				moreArticlesLabel={t('overview.more-articles')}
-				videoLabel={t('badge.video')}
-				lang={lang}
-				currency={currency}
-			/>
-		);
 	}
 
 	const { breadcrumbs, pageTitle, pageDescription } = pageResult.data;

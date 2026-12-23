@@ -9,7 +9,7 @@ const meta = {
 	args: {
 		title: 'Recipients',
 		value: '162',
-		children: <LinkPill label="View demographics" onClick={() => undefined} />,
+		action: <LinkPill label="View demographics" onClick={() => undefined} />,
 	},
 	parameters: {
 		docs: {
@@ -37,6 +37,7 @@ export const Text: Story = {
 	args: {
 		title: 'About',
 		value: undefined,
+		action: undefined,
 		children: <p className="text-foreground text-base">A pilot program paying 700 SLE a month to 162 recipients.</p>,
 	},
 };
@@ -45,7 +46,17 @@ export const WithMedia: Story = {
 	args: {
 		title: 'Sierra Leone',
 		value: undefined,
-		children: <LinkPill label="Country analysis" href="#" />,
+		action: <LinkPill label="Country analysis" href="#" />,
 		media: <div className="bg-muted h-full w-full rounded-lg" />,
 	},
+};
+
+export const Stretched: Story = {
+	decorators: [
+		(Story) => (
+			<div className="grid h-96">
+				<Story />
+			</div>
+		),
+	],
 };

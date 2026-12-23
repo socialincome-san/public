@@ -37,4 +37,44 @@ describe('RichTextRenderer', () => {
 		expect(html).toContain('Cookie');
 		expect(html).toContain('session');
 	});
+
+	it('starts subheadings at h2 and sizes them below a page title', () => {
+		const heading = (level: number, value: string) => ({
+			type: 'heading',
+			attrs: { level, textAlign: null },
+			content: [{ type: 'text', text: value }],
+		});
+		const document: unknown = { type: 'doc', content: [heading(3, 'The role'), heading(4, 'Tasks'), text('Build.')] };
+
+		if (!isRichTextDoc(document)) {
+			throw new Error('Invalid rich text document');
+		}
+		const sections = renderToStaticMarkup(<RichTextRenderer richTextDocument={document} />);
+		const subheadings = renderToStaticMarkup(<RichTextRenderer richTextDocument={document} headings="subheadings" />);
+
+		expect(sections).toContain('<h3 class="text-3xl');
+		expect(subheadings).toContain('<h2 class="text-2xl');
+		expect(subheadings).toContain('<h3 class="text-xl');
+		expect(subheadings).toContain('Build.');
+	});
+
+	it('keeps the levels of subheadings nested in a quote', () => {
+		const heading = (level: number, value: string) => ({
+			type: 'heading',
+			attrs: { level, textAlign: null },
+			content: [{ type: 'text', text: value }],
+		});
+		const document: unknown = {
+			type: 'doc',
+			content: [text('Intro.'), { type: 'blockquote', content: [heading(3, 'The role'), heading(4, 'Tasks')] }],
+		};
+
+		if (!isRichTextDoc(document)) {
+			throw new Error('Invalid rich text document');
+		}
+		const html = renderToStaticMarkup(<RichTextRenderer richTextDocument={document} headings="subheadings" />);
+
+		expect(html).toContain('<h2 class="text-2xl');
+		expect(html).toContain('<h3 class="text-xl');
+	});
 });

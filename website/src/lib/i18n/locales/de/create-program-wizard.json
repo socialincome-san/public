@@ -169,6 +169,7 @@
 		"open_research": "Offene Recherche",
 		"headline": "Länder-<b>Eignung</b>",
 		"lead": "Bei der Auswahl der Länder, in denen wir arbeiten, haben wir gründlich recherchiert. Wir finden, diese Recherche soll allen offenstehen. Hier ist sie: alle 54 afrikanischen Länder, geprüft anhand der vier Bedingungen, auf die unsere Programme angewiesen sind.",
+		"lead_general": "Bei der Auswahl der Länder, in denen wir arbeiten, haben wir gründlich recherchiert. Wir finden, diese Recherche soll allen offenstehen. Hier ist sie: die Länder unten, geprüft anhand der vier Bedingungen, auf die unsere Programme angewiesen sind.",
 		"note": "Eine Einschränkung oder eine nicht erfüllte Bedingung bedeutet nicht, dass Cash-Programme dort unmöglich sind. Sie bedeutet, dass ein Mobile-Money-Programm wie unseres nicht ohne grossen Zusatzaufwand umsetzbar war.",
 		"review_title": "Was wir prüfen",
 		"met_count": "{met} von {total}",
@@ -181,5 +182,25 @@
 		"eligible_summary": "{eligible} Länder erfüllen alle vier Bedingungen. Wir sind in {active} aktiv.",
 		"contact_text": "{name} hält diese Daten aktuell und freut sich über <link>Hinweise auf Änderungen</link>.",
 		"unavailable": "Die Daten zur Eignung sind im Moment nicht verfügbar. Bitte versuchen Sie es später erneut."
+	},
+	"country_readiness": {
+		"headline": {
+			"all": "{country} ist für direkte Geldtransfers geeignet",
+			"some": "{country} ist für direkte Geldtransfers nur teilweise bereit",
+			"none": "{country} ist für direkte Geldtransfers nicht bereit"
+		},
+		"score_label": "Eignung des Landes",
+		"criteria": {
+			"cash": "Funktionierende Märkte",
+			"mobile_money": "Mobile-Money-Infrastruktur",
+			"mobile_network": "Mobilfunkabdeckung",
+			"sanctions": "Sanktionsstatus"
+		},
+		"inactive_title": "Social Income ist noch nicht aktiv",
+		"inactive_text": "Wir haben derzeit kein Programm in {country}.",
+		"alternatives_label": "Stattdessen ein Programm in einem der aktiven Länder starten",
+		"start": "Starten",
+		"start_here": "Eigenes Programm in {country} aufbauen",
+		"start_here_with_candidates": "{count, plural, one {Eigenes Programm in {country} aufbauen mit {count} Empfänger:in} other {Eigenes Programm in {country} aufbauen mit bis zu {count} Empfänger:innen}}"
 	}
 }

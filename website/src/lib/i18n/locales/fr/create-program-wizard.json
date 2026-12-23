@@ -169,6 +169,7 @@
 		"open_research": "Recherche ouverte",
 		"headline": "<b>Éligibilité</b> des pays",
 		"lead": "Pour choisir les pays où nous travaillons, nous avons fait nos recherches. Nous pensons qu'elles doivent être accessibles à tous. Les voici : les 54 pays d'Afrique, examinés selon les quatre conditions dont dépendent nos programmes.",
+		"lead_general": "Pour choisir les pays où nous travaillons, nous avons fait nos recherches. Nous pensons qu'elles doivent être accessibles à tous. Les voici : les pays ci-dessous, examinés selon les quatre conditions dont dépendent nos programmes.",
 		"note": "Une restriction ou une condition non remplie ne signifie pas que des programmes de transferts monétaires y sont impossibles. Cela signifie qu'un programme par mobile money comme le nôtre n'était pas réalisable sans beaucoup d'efforts supplémentaires.",
 		"review_title": "Ce que nous examinons",
 		"met_count": "{met} sur {total}",
@@ -181,5 +182,25 @@
 		"eligible_summary": "{eligible} pays remplissent les quatre conditions. Nous sommes actifs dans {active}.",
 		"contact_text": "{name} veille à l'exactitude de ces données et accueille volontiers <link>vos signalements</link>.",
 		"unavailable": "Les données d'éligibilité ne sont pas disponibles pour le moment. Veuillez réessayer plus tard."
+	},
+	"country_readiness": {
+		"headline": {
+			"all": "{country} remplit les conditions des transferts monétaires directs",
+			"some": "{country} ne remplit qu'une partie des conditions des transferts monétaires directs",
+			"none": "{country} ne remplit aucune des conditions des transferts monétaires directs"
+		},
+		"score_label": "Préparation du pays",
+		"criteria": {
+			"cash": "Fonctionnement des marchés",
+			"mobile_money": "Infrastructure mobile money",
+			"mobile_network": "Couverture du réseau mobile",
+			"sanctions": "Sanctions"
+		},
+		"inactive_title": "Social Income n'est pas encore actif",
+		"inactive_text": "Nous n'avons actuellement aucun programme dans ce pays.",
+		"alternatives_label": "Démarre plutôt un programme dans l'un des pays actifs",
+		"start": "Démarrer",
+		"start_here": "Crée ton propre programme dans ce pays",
+		"start_here_with_candidates": "{count, plural, one {Crée ton propre programme dans ce pays avec {count} bénéficiaire} other {Crée ton propre programme dans ce pays avec jusqu'à {count} bénéficiaires}}"
 	}
 }

@@ -24,6 +24,8 @@ jest.mock('@/modules/contributions/contribution.service', () => ({
 	hasSucceededContributionsBefore: jest.fn(),
 }));
 
+jest.mock('@/modules/mail/mail-sequences.service', () => ({}));
+
 jest.mock('@/modules/program-access/program-access.service', () => ({}));
 
 jest.mock('@/modules/users/user.service', () => ({}));

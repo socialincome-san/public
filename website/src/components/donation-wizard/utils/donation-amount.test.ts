@@ -1,4 +1,5 @@
 import {
+	DONATION_CUSTOM_AMOUNT_MAX,
 	getBeneficiaryImpact,
 	getDonationBaseAmount,
 	getDonationDisplayAmount,
@@ -7,8 +8,10 @@ import {
 	getMonthlyUpsellAmount,
 	getOnePercentAmount,
 	getOnlineTransactionCost,
+	getPaybackAmountWithExtra,
 	getTierAmounts,
 	isAmountValid,
+	PAYBACK_AMOUNT_MAX,
 	resolveAmount,
 	type DonationAmountContext,
 } from './donation-amount';
@@ -19,6 +22,21 @@ const withContext = (overrides: Partial<DonationAmountContext>): DonationAmountC
 });
 
 describe('donation-amount', () => {
+	describe('getInitialDonationContext', () => {
+		test('uses the country income rounded to the supported step', () => {
+			expect(getInitialDonationContext('CHF', 8349).monthlyIncome).toBe(8300);
+		});
+
+		test('clamps country income to the supported range', () => {
+			expect(getInitialDonationContext('CHF', 50).monthlyIncome).toBe(100);
+			expect(getInitialDonationContext('CHF', 20_000).monthlyIncome).toBe(16000);
+		});
+
+		test('keeps the existing default when no country income exists', () => {
+			expect(getInitialDonationContext('CHF', null).monthlyIncome).toBe(5000);
+		});
+	});
+
 	describe('getOnlineTransactionCost', () => {
 		test('returns 3% of the base amount rounded to two decimals', () => {
 			expect(getOnlineTransactionCost(100)).toBe(3);
@@ -129,5 +147,29 @@ describe('donation-amount', () => {
 			expect(getBeneficiaryImpact(60)).toEqual({ directCount: 2, indirectCount: 12 });
 			expect(getBeneficiaryImpact(90)).toEqual({ directCount: 3, indirectCount: 18 });
 		});
+	});
+});
+
+describe('getPaybackAmountWithExtra', () => {
+	it.each([
+		[50, 60],
+		[33, 40],
+		[1, 2],
+		[2, 3],
+	])('adds 20 %%, rounded up, to %i', (amount, expected) => {
+		expect(getPaybackAmountWithExtra(amount)).toBe(expected);
+	});
+
+	it('stays within the checkout limit for the largest payback amount with covered fees', () => {
+		const context = withContext({
+			cadence: 'one-time',
+			selectedAmount: 'other',
+			customAmount: getPaybackAmountWithExtra(PAYBACK_AMOUNT_MAX),
+			paymentMethod: 'online',
+			coverTransactionCosts: true,
+		});
+
+		expect(isAmountValid(context)).toBe(true);
+		expect(getDonationDisplayAmount(context)).toBeLessThanOrEqual(DONATION_CUSTOM_AMOUNT_MAX);
 	});
 });

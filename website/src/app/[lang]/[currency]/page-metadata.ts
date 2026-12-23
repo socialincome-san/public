@@ -5,6 +5,7 @@ import {
 	mainWebsiteLanguages,
 	type WebsiteLanguage,
 } from '@/lib/i18n/utils';
+import { cacheResult } from '@/lib/result-cache';
 import {
 	getWebsitePathTailFromStoryblokSlug,
 	getWebsitePublicPath,
@@ -69,22 +70,19 @@ const isLinkAt = (link: StoryblokPublishedLink, pathTail: string) =>
 		(slug) => toPathTail(slug) === pathTail,
 	);
 
-// Pages rendered by code whose story in Storyblok only makes them linkable. The story's translations say
-// nothing about the page, which the i18n files translate into every language.
-const LINK_ONLY_STORY_PATH_TAILS = new Set(['open-research/country-eligibility']);
-
 /** Paths without a published Storyblok page, such as the journal index, are translated through the i18n files. */
 export const findPathTails = (links: StoryblokPublishedLink[], pathTail: string): LanguagePathTails => {
-	const link = LINK_ONLY_STORY_PATH_TAILS.has(pathTail)
-		? undefined
-		: links.find((candidate) => !candidate.is_folder && candidate.published && isLinkAt(candidate, pathTail));
+	const link = links.find((candidate) => !candidate.is_folder && candidate.published && isLinkAt(candidate, pathTail));
 	const pathTails = link ? getLinkPathTails(link) : new Map<WebsiteLanguage, string>();
 
 	return pathTails.size > 0 ? pathTails : new Map(mainWebsiteLanguages.map((language) => [language, pathTail]));
 };
 
+// Cached per page: a prerendered page keeps a copy of each cache entry its render reads itself, which here would be
+// the links of all pages (about 200 KB).
 const getPagePathTails = async (pathTail: string) => {
-	const result = await getPublishedPageLinks();
+	'use cache';
+	const result = await cacheResult(getPublishedPageLinks());
 
 	return findPathTails(result.success ? result.data : [], pathTail);
 };

@@ -51,7 +51,6 @@ export type JournalArticlesSummary = {
 
 export type JournalOverviewPageData = {
 	articles: ISbStoryData<JournalArticle>[];
-	authors: ISbStoryData<Person>[];
 	articleTypes: ISbStoryData<ArticleType>[];
 	// What the unfiltered journal and each article type lists, whichever filter is active
 	allArticlesSummary: JournalArticlesSummary;
@@ -64,7 +63,6 @@ export type JournalOverviewPageData = {
 	journalPath: string;
 	pathname: string;
 	breadcrumbs: JournalBreadcrumbLink[];
-	roleLabels: Record<string, string>;
 };
 
 export type JournalArticleAuthor = {
@@ -92,12 +90,15 @@ export type JournalPersonPageData = {
 	activePeopleCount: number;
 	roleLabels: Record<string, string>;
 	circleLabels: Record<string, string>;
+	projectLabels: Record<string, string>;
 	workStyleLabels: Record<string, string>;
 	contributions: PersonContribution[];
 	assessments: PersonAssessment[];
 	codeContributions: GithubPullRequestContributions;
 	documents: PersonDocument[];
 	otherPersons: ISbStoryData<Person>[];
+	// By university uuid: the active and former volunteers linked to it
+	universityVolunteerCounts: Record<string, number>;
 };
 
 export const JOURNAL_CACHE_TAG = 'journal';
