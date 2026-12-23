@@ -17,7 +17,8 @@ type EmbedProps = {
 );
 
 // Third-party content runs sandboxed: it may run its own scripts and open links in new tabs, but cannot navigate this page.
-const SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms';
+// Video players need allow-presentation to cast to a TV.
+const SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-presentation';
 
 export const Embed = ({ src, title, height, caption, children }: EmbedProps) => (
 	<figure className="w-full">

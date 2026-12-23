@@ -2,18 +2,20 @@ import type { EmbeddedVideo } from '@/generated/storyblok/types/109655/storyblok
 import { getMuxPosterUrl, VimeoVideoMatchAndExtract, YouTubeVideoMatchAndExtract } from '@/lib/utils/url-video-parser';
 import MuxVideo from '@mux/mux-video-react';
 import { Embed } from '@socialincome/design-system/data-display/embed/embed';
+import { useTranslations } from 'next-intl';
 
 const videoMatchers = [new YouTubeVideoMatchAndExtract(), new VimeoVideoMatchAndExtract()];
 
 const POSTER_WIDTH = 1280;
 
 export const EmbeddedVideoPlayer = ({ caption, muxPlaybackId, url }: EmbeddedVideo) => {
+	const t = useTranslations('website-common');
 	const embedUrl = url ? videoMatchers.map((matcher) => matcher.parseUrl(url)).find(Boolean) : undefined;
 
 	if (embedUrl) {
 		return (
 			<div className="my-8">
-				<Embed src={embedUrl} title="Video player" caption={caption} />
+				<Embed src={embedUrl} title={t('embedded-video.player-label')} caption={caption} />
 			</div>
 		);
 	}
@@ -28,10 +30,13 @@ export const EmbeddedVideoPlayer = ({ caption, muxPlaybackId, url }: EmbeddedVid
 			<Embed caption={caption}>
 				<MuxVideo
 					playbackId={muxPlaybackId}
+					aria-label={t('embedded-video.player-label')}
 					poster={getMuxPosterUrl(muxPlaybackId, POSTER_WIDTH)}
 					disableCookies
+					// Mux would otherwise send playback analytics without the visitor's consent
+					disableTracking
 					controls
-					preload="metadata"
+					preload="none"
 					playsInline
 				/>
 			</Embed>

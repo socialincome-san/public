@@ -587,6 +587,9 @@
 		"label": "Annonce",
 		"dismiss": "Fermer l'annonce"
 	},
+	"embedded-video": {
+		"player-label": "Lecteur vidéo"
+	},
 	"video-carousel": {
 		"show-video": "Afficher la vidéo {index}"
 	},

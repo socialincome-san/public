@@ -1,4 +1,5 @@
 import type { StoryblokRichTextDoc } from '@/generated/storyblok/types/storyblok';
+import { NextIntlClientProvider } from 'next-intl';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { RichTextRenderer } from './rich-text-renderer';
 
@@ -95,9 +96,18 @@ describe('RichTextRenderer', () => {
 		if (!isRichTextDoc(document)) {
 			throw new Error('Invalid rich text document');
 		}
-		const html = renderToStaticMarkup(<RichTextRenderer richTextDocument={document} />);
+		const html = renderToStaticMarkup(
+			<NextIntlClientProvider
+				locale="de"
+				timeZone="UTC"
+				messages={{ 'website-common': { 'embedded-video': { 'player-label': 'Videoplayer' } } }}
+			>
+				<RichTextRenderer richTextDocument={document} />
+			</NextIntlClientProvider>,
+		);
 
-		expect(html).toContain('<video poster="https://image.mux.com/abc123/thumbnail.webp?width=1280"');
+		expect(html).toContain('aria-label="Videoplayer"');
+		expect(html).toContain('poster="https://image.mux.com/abc123/thumbnail.webp?width=1280"');
 		expect(html).not.toContain('player.mux.com');
 		expect(html).toContain('Meet the team');
 	});
