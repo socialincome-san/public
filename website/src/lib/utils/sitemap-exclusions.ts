@@ -22,7 +22,8 @@ const TEST_SLUG_PREFIXES = ['test-', 'test_'];
 const isTestSlug = (segment: string) =>
 	segment === TEST_SLUG || TEST_SLUG_PREFIXES.some((prefix) => segment.startsWith(prefix));
 
-const SITEMAP_EXCLUDED_ROUTES: ReadonlySet<string> = new Set(['login', 'auth', 'dashboard']);
+// None of these are indexed
+const SITEMAP_EXCLUDED_ROUTES: ReadonlySet<string> = new Set(['login', 'auth', 'dashboard', 'payback']);
 
 export const isExcludedFromSitemap = (pathTail: string): boolean => {
 	const segments = pathTail

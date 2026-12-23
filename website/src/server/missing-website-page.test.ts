@@ -129,6 +129,7 @@ describe('isMissingWebsitePage', () => {
 		expect(await isMissingWebsitePage('payback', waitUntil)).toBe(false);
 		expect(await isMissingWebsitePage('payback/individuals', waitUntil)).toBe(false);
 		expect(await isMissingWebsitePage('payback/companies', waitUntil)).toBe(false);
+		expect(await isMissingWebsitePage('payback/preview', waitUntil)).toBe(false);
 		expect(await isMissingWebsitePage('payback/foo', waitUntil)).toBe(true);
 		expect(await isMissingWebsitePage('payback/individuals/extra', waitUntil)).toBe(true);
 		expect(getLatestPublishedPageLinks).not.toHaveBeenCalled();

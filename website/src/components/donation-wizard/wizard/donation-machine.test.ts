@@ -203,6 +203,17 @@ describe('donationWizardMachine payback link', () => {
 		expect(actor.getSnapshot().matches('stepPlanOneTime')).toBe(true);
 	});
 
+	it('keeps the amount of the link when the donor changes the currency', () => {
+		const actor = openForPayback();
+		actor.send({ type: 'SET_CURRENCY', value: 'EUR' });
+
+		expect(actor.getSnapshot().context).toMatchObject({
+			currency: 'EUR',
+			customAmount: 50,
+			payback: { amount: 50, name: 'Mike' },
+		});
+	});
+
 	it('forgets the payback link once closed', () => {
 		const actor = openForPayback();
 		actor.send({ type: 'CLOSE' });

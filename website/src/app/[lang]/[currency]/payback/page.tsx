@@ -1,35 +1,18 @@
 import type { DefaultLayoutProps, DefaultPageProps } from '@/app/[lang]/[currency]';
-import { getPageMetadata } from '@/app/[lang]/[currency]/page-metadata';
-import { PaybackLinkBuilder } from '@/components/donation-wizard/payback/payback-link-builder';
-import { defaultLanguage, isMainWebsiteLanguage, toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
-import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
-import { PageIntro } from '@socialincome/design-system/layout/page-intro/page-intro';
-import { getTranslations } from 'next-intl/server';
+import { ContentPage, getContentPageMetadata } from '@/app/[lang]/[currency]/content-page';
+import { toWebsiteLanguage } from '@/lib/i18n/utils';
+import { getPageStoryPath } from '@/lib/storyblok/storyblok-paths';
 
-export const generateMetadata = async ({ params }: DefaultLayoutProps) => {
-	const lang = toWebsiteLanguage((await params).lang);
-	const t = await getTranslations({ locale: lang, namespace: 'website-donate.payback' });
+const PATH_TAIL = 'payback';
 
-	return {
-		...(await getPageMetadata(lang, 'payback', { title: t('title'), description: t('description') })),
-		// A tool for sending links, not a page to find through search
-		robots: { index: false, follow: false },
-	};
-};
+export const generateMetadata = async ({ params }: DefaultLayoutProps) => ({
+	...(await getContentPageMetadata(getPageStoryPath(PATH_TAIL), toWebsiteLanguage((await params).lang), PATH_TAIL)),
+	// A tool for sending links, not a page to find through search
+	robots: { index: false, follow: false },
+});
 
-export default async function PaybackPage({ params }: DefaultPageProps) {
+export default async function PaybackPage({ params, searchParams }: DefaultPageProps) {
 	const { lang, currency } = await params;
-	const t = await getTranslations('website-donate.payback');
 
-	return (
-		<BlockWrapper marginTop="none">
-			<div className="mx-auto flex max-w-xl flex-col gap-8 pt-9">
-				<PageIntro title={t('title')} description={t('description')} />
-				<PaybackLinkBuilder
-					defaultLanguage={isMainWebsiteLanguage(lang) ? lang : defaultLanguage}
-					defaultCurrency={toWebsiteCurrency(currency)}
-				/>
-			</div>
-		</BlockWrapper>
-	);
+	return <ContentPage storyPath={getPageStoryPath(PATH_TAIL)} lang={lang} currency={currency} searchParams={searchParams} />;
 }

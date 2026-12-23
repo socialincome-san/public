@@ -46,8 +46,8 @@ export const isStoryblokPagePath = (pathTail: string) => {
 	);
 };
 
-// Below sdg/ only the pages of the 17 goals exist and below payback/ only those of the two audiences. Any other
-// path there would reach a page that can only call notFound() after streaming a 200.
+// Below sdg/ only the pages of the 17 goals exist and below payback/ only those of the two audiences and the preview
+// of the Storyblok editor. Any other path there would reach a page that can only call notFound() after streaming a 200.
 const isUnknownChildPath = (pathTail: string) => {
 	const [firstSegment, childSegment, ...rest] = pathTail.split('/');
 	if (childSegment === undefined) {
@@ -57,7 +57,7 @@ const isUnknownChildPath = (pathTail: string) => {
 		return rest.length > 0 || !SDG_SLUG_REGEX.test(childSegment);
 	}
 	if (firstSegment === PAYBACK_PATH_SEGMENT) {
-		return rest.length > 0 || !isPaybackAudience(childSegment);
+		return rest.length > 0 || !(isPaybackAudience(childSegment) || childSegment === PREVIEW_SEGMENT);
 	}
 
 	return false;
