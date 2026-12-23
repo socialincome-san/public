@@ -9,6 +9,7 @@ import { toWebsiteCurrency, toWebsiteLanguage, type WebsiteLanguage } from '@/li
 import { getCircleSlugFromStoryblokSlug, isFolderOverviewStoryblokSlug } from '@/lib/storyblok/storyblok-paths';
 import { getPageStoryMetadata } from '@/lib/storyblok/storyblok-richtext';
 import { getStoryblokMetadataImage, getTranslatedStoryName } from '@/lib/storyblok/storyblok-utils';
+import { getWebsitePageMetadata } from '@/lib/utils/metadata';
 import { getCommunityPanelData } from '@/modules/community/community.cache';
 import { getStoryWithFallback } from '@/modules/storyblok-content/storyblok-content.cache';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
@@ -30,7 +31,8 @@ type Props = {
 export const getContentPageMetadata = async (storyPath: string, lang: WebsiteLanguage, pathTail: string) => {
 	const storyResult = await getStoryWithFallback<ISbStoryData<Page>>(storyPath, lang);
 	if (!storyResult.success) {
-		return getPageMetadata(lang, pathTail, {});
+		// No path tails: the 404 gets no canonical, and looking them up would cache an entry for every path a crawler tries.
+		return getWebsitePageMetadata(lang, new Map(), {});
 	}
 	const { title: storyTitle, description, image } = getPageStoryMetadata(storyResult.data.content);
 	const title = storyTitle ?? storyResult.data.name;
