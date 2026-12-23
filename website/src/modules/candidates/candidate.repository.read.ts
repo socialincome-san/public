@@ -80,7 +80,8 @@ const findCandidatePageByCountry = async (where: Prisma.RecipientWhereInput, que
 		.slice(start, start + query.pageSize)
 		.map(({ id }) => id);
 	const candidates = await prisma.recipient.findMany({
-		where: { id: { in: pageIds } },
+		// Repeats the filter, as a candidate may have moved to another partner or a program since the first read
+		where: { AND: [where, { id: { in: pageIds } }] },
 		select: candidateTableSelect,
 	});
 

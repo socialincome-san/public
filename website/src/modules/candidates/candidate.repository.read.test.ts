@@ -9,7 +9,7 @@ type CountQuery = {
 };
 
 const mockCount = jest.fn<Promise<number>, [CountQuery]>();
-const mockRecipientFindMany = jest.fn<Promise<unknown[]>, [{ where: { id?: { in: string[] } } }]>();
+const mockRecipientFindMany = jest.fn<Promise<unknown[]>, [{ where: { AND?: { id?: { in: string[] } }[] } }]>();
 const mockPartnerFindMany = jest.fn<Promise<{ id: string; name: string }[]>, [unknown]>();
 
 jest.mock('@/lib/database/prisma', () => ({
@@ -188,7 +188,7 @@ describe('candidate table sorting', () => {
 		];
 		mockCount.mockResolvedValue(pool.length);
 		mockRecipientFindMany.mockImplementation(({ where }) => {
-			const ids = where.id?.in;
+			const ids = where.AND?.find(({ id }) => id)?.id?.in;
 
 			return Promise.resolve(ids ? pool.filter(({ id }) => ids.includes(id)) : [...pool]);
 		});
@@ -198,5 +198,20 @@ describe('candidate table sorting', () => {
 
 		expect([...firstPage.candidates, ...secondPage.candidates].map(({ id }) => id)).toEqual(expectedIds);
 		expect(firstPage.candidates).toHaveLength(2);
+	});
+
+	test('keeps the partner and candidate filter when loading the page sorted by country', async () => {
+		mockCount.mockResolvedValue(0);
+		mockRecipientFindMany.mockReset();
+		mockRecipientFindMany.mockResolvedValue([]);
+
+		await findPaginatedCandidates({
+			query: { page: 1, pageSize: 10, search: '', sortBy: 'country', sortDirection: 'asc' },
+			localPartnerId: 'partner-1',
+		});
+
+		expect(mockRecipientFindMany).toHaveBeenCalledWith(
+			expect.objectContaining({ where: { AND: [{ programId: null, localPartnerId: 'partner-1' }, { id: { in: [] } }] } }),
+		);
 	});
 });
