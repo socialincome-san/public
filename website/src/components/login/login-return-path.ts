@@ -1,4 +1,4 @@
-export const RETURN_TO_PARAM = 'returnTo';
+import { RETURN_TO_PARAM } from '@/modules/auth/auth.types';
 
 const parseUrl = (value: string, base?: string): URL | null => {
 	try {

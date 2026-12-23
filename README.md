@@ -245,13 +245,10 @@ Click `Login` in the top navigation and enter one of these local test users:
 | Dashboard     | Contributor self-service area      | `coreh@dashboard.test` |
 | Partner Space | Local partner self-service area    | `sl@partner.test`      |
 
-In staging and production, login sends a magic link by email. Locally, the
-Firebase emulator logs the magic link instead. Copy it from the terminal
-running `mise dev`, or open:
-
-```text
-http://localhost:4000/logs
-```
+In staging and production, login sends a magic link by email. Locally, no
+email is sent: the Next.js server logs the magic link instead ("Login link
+from the Firebase Auth emulator"). Copy it from the terminal running
+`mise dev`.
 
 ## Development Flow
 

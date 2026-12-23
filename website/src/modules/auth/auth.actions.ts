@@ -5,9 +5,10 @@ import { resultFail, resultOk, type Result } from '@/lib/result';
 import { SESSION_COOKIE_NAME } from '@/modules/auth/auth.types';
 import { getCurrentSessions, getCurrentUser, getSessionByType } from '@/modules/auth/session.service';
 import type { UserSession } from '@/modules/users/user.types';
-import { cookies } from 'next/headers';
-import { sessionIdTokenSchema, websiteLocaleSchema } from './auth.schemas';
+import { cookies, headers } from 'next/headers';
+import { sendLoginLinkSchema, sessionIdTokenSchema, websiteLocaleSchema } from './auth.schemas';
 import { createSessionCookie } from './auth.service';
+import { sendLoginLink } from './login-link.service';
 
 export const createSessionAction = async (input: unknown): Promise<Result<boolean>> => {
 	const inputResult = sessionIdTokenSchema.safeParse(input);
@@ -37,6 +38,22 @@ export const createSessionAction = async (input: unknown): Promise<Result<boolea
 
 		return resultFail('Could not create session cookie');
 	}
+};
+
+// The link leads back to the site it was requested on. Next.js only runs an action whose Origin header
+// matches the host, and Firebase rejects domains that are not authorized for the project.
+export const sendLoginLinkAction = async (input: unknown): Promise<Result<void>> => {
+	const inputResult = sendLoginLinkSchema.safeParse(input);
+	if (!inputResult.success) {
+		return resultFail('invalid-login-link-request');
+	}
+
+	const origin = (await headers()).get('origin') ?? process.env.BASE_URL;
+	if (!origin) {
+		return resultFail('Could not send login link');
+	}
+
+	return sendLoginLink(inputResult.data, origin);
 };
 
 export const logoutAction = async (): Promise<Result<boolean>> => {

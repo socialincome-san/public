@@ -393,6 +393,7 @@ const notificationSamples: { [Type in NotificationType]: Extract<NotificationCon
 			hadUnpublishedChanges: false,
 		},
 	},
+	'magic-login-link': { type: 'magic-login-link', data: { loginUrl: 'https://socialincome.org/login' } },
 	'newsletter-welcome-1': { type: 'newsletter-welcome-1', data: { firstName: 'Lea' } },
 	'newsletter-welcome-2': { type: 'newsletter-welcome-2', data: { firstName: 'Lea' } },
 	'newsletter-welcome-3': { type: 'newsletter-welcome-3', data: { firstName: 'Lea' } },

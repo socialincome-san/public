@@ -100,6 +100,39 @@ describe('sendSendgridEmail', () => {
 		);
 	});
 
+	test('switches click tracking off when asked to, so a one-time link stays as it is', async () => {
+		process.env.SENDGRID_API_KEY = 'test-api-key';
+		mockSend.mockResolvedValue(sendResponse);
+
+		await sendSendgridEmail({
+			to: 'recipient@example.com',
+			from: 'sender@example.com',
+			subject: 'Subject',
+			text: 'Body',
+			clickTracking: false,
+			...tracking,
+		});
+
+		expect(mockSend).toHaveBeenCalledWith(
+			expect.objectContaining({ trackingSettings: { clickTracking: { enable: false, enableText: false } } }),
+		);
+	});
+
+	test('leaves the tracking settings of the account alone otherwise', async () => {
+		process.env.SENDGRID_API_KEY = 'test-api-key';
+		mockSend.mockResolvedValue(sendResponse);
+
+		await sendSendgridEmail({
+			to: 'recipient@example.com',
+			from: 'sender@example.com',
+			subject: 'Subject',
+			text: 'Body',
+			...tracking,
+		});
+
+		expect(mockSend.mock.calls[0]?.[0]).not.toHaveProperty('trackingSettings');
+	});
+
 	test('returns a stable error when SendGrid fails', async () => {
 		process.env.SENDGRID_API_KEY = 'test-api-key';
 		mockSend.mockRejectedValue(new Error('SendGrid unavailable'));

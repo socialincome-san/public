@@ -2,7 +2,6 @@
 
 import { OpenDonationWizardButton } from '@/components/donation-wizard/triggers/open-donation-wizard-button';
 import { sendMagicLoginLink } from '@/components/login/send-magic-login-link';
-import { useAuth } from '@/lib/firebase/hooks/use-auth';
 import { useWebsiteBasePath } from '@/lib/i18n/website-currency';
 import { Button } from '@socialincome/design-system/actions/button/button';
 import { Callout } from '@socialincome/design-system/data-display/callout/callout';
@@ -21,7 +20,6 @@ type Props = {
 };
 
 export const MagicLinkLoginForm = ({ prefilledEmail = '' }: Props) => {
-	const { auth } = useAuth();
 	const websiteBasePath = useWebsiteBasePath();
 	const t = useTranslations('website-login');
 	const tDonate = useTranslations('website-donate');
@@ -42,7 +40,7 @@ export const MagicLinkLoginForm = ({ prefilledEmail = '' }: Props) => {
 		setStatus('sending');
 
 		try {
-			await sendMagicLoginLink({ auth, email: value, websiteBasePath });
+			await sendMagicLoginLink({ email: value, websiteBasePath });
 		} catch {
 			// Intentionally ignore errors to avoid account enumeration.
 		}

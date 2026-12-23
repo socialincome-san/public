@@ -1,7 +1,6 @@
 'use client';
 
 import { sendMagicLoginLink } from '@/components/login/send-magic-login-link';
-import { useAuth } from '@/lib/firebase/hooks/use-auth';
 import { useWebsiteBasePath } from '@/lib/i18n/website-currency';
 import { Button } from '@socialincome/design-system/actions/button/button';
 import { cn } from '@socialincome/design-system/cn';
@@ -20,7 +19,6 @@ type Props = {
 
 export const QrExistingAccountPrompt = ({ email, signedIn, onUseOtherEmail }: Props) => {
 	const t = useTranslations('donation-wizard');
-	const { auth } = useAuth();
 	const websiteBasePath = useWebsiteBasePath();
 	const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
 	const strong = (chunks: ReactNode) => <strong>{chunks}</strong>;
@@ -29,7 +27,6 @@ export const QrExistingAccountPrompt = ({ email, signedIn, onUseOtherEmail }: Pr
 		setStatus('sending');
 		try {
 			await sendMagicLoginLink({
-				auth,
 				email,
 				websiteBasePath,
 				returnTo: `${window.location.pathname}${window.location.search}`,
