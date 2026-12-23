@@ -52,6 +52,11 @@ export const prepareNewsletterHtml = (html: string) =>
 		.replace(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi, (anchor, attributes: string, content: string) =>
 			/\bhref\s*=\s*(["'])\{\{\{\s*unsubscribe(?:_preferences)?\s*\}\}\}\1/i.test(attributes) ? content : anchor,
 		)
+		// Opening tags on their own: some newsletters nest links.
+		.replace(
+			/<a\b([^>]*)>/gi,
+			(_tag, attributes: string) => `<a${attributes.replace(/\srel\s*=\s*(["']).*?\1/i, '')} rel="noopener noreferrer">`,
+		)
 		// Links would otherwise load inside the frame, where most sites refuse to be shown.
 		.replace(/<head\b[^>]*>/i, '$&<base target="_blank">');
 

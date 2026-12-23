@@ -33,6 +33,12 @@ describe('newsletter archive', () => {
 		expect(prepared).not.toContain('{{{unsubscribe}}}');
 	});
 
+	it.each(['', ' rel="noopener"', ' rel="noopener noreferrer"'])('sets one full rel on a link with "%s"', (rel) => {
+		expect(prepareNewsletterHtml(`<a href="https://example.org"${rel} target="_blank">Link</a>`)).toBe(
+			'<a href="https://example.org" target="_blank" rel="noopener noreferrer">Link</a>',
+		);
+	});
+
 	it('prepares every newsletter file without unresolved merge fields', async () => {
 		const entries = await getNewsletterArchiveEntries();
 
@@ -41,6 +47,10 @@ describe('newsletter archive', () => {
 
 			expect(prepared).not.toMatch(/\{\{/);
 			expect(prepared).toContain('<base target="_blank">');
+			for (const [link] of prepared.matchAll(/<a\b[^>]*>/gi)) {
+				expect(link.match(/\brel=/g)).toHaveLength(1);
+				expect(link).toContain('rel="noopener noreferrer"');
+			}
 		}
 	});
 

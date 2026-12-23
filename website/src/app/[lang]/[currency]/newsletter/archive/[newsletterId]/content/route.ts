@@ -12,12 +12,12 @@ export const GET = async (_request: Request, { params }: RouteContext) => {
 	const { lang, currency, newsletterId } = await params;
 	const parsedCurrency = parseCurrencySegment(currency);
 	if (!isWebsiteLanguage(lang) || !parsedCurrency) {
-		return new Response('Not found', { status: 404 });
+		return Response.json({ error: 'Not found' }, { status: 404 });
 	}
 
 	const entry = await getNewsletterArchiveEntry(newsletterId);
 	if (!entry) {
-		return new Response('Not found', { status: 404 });
+		return Response.json({ error: 'Not found' }, { status: 404 });
 	}
 
 	// The security headers come from next.config.ts, which overrides any set here.
