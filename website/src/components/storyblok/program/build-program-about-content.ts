@@ -108,7 +108,7 @@ const buildPartyRowsByRole = (
 
 	if (programDetails.localPartners.length > 0) {
 		partyRowsByRole.localPartner = {
-			label: t('program-detail-page.local-program-partner'),
+			label: t('program-detail-page.local-program-partner', { count: programDetails.localPartners.length }),
 			values: programDetails.localPartners.map(({ name, slug }) => {
 				const storySlug = localPartnerStorySlugsByPortalSlug[slug];
 

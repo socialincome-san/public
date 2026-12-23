@@ -312,7 +312,7 @@
 		"available-credits": "Verfügbare Guthaben",
 		"about-title": "Über dieses Programm",
 		"program-owner": "Programmträger",
-		"local-program-partner": "Lokaler Programmpartner",
+		"local-program-partner": "{count, plural, one {Lokaler Programmpartner} other {Lokale Programmpartner}}",
 		"program-operator": "Programmbetreiber",
 		"duration": "Dauer",
 		"month-singular": "Monat",

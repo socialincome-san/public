@@ -154,8 +154,11 @@ export const LocalPartnerDetail = async ({
 						<TestimonialCarouselBlock key={blok._uid} blok={blok} />
 					))
 				: null}
-			<LocalPartnerPrograms localPartner={localPartner} lang={lang} currency={currency} />
-			<LocalPartnerPartners localPartner={localPartner} lang={lang} currency={currency} />
+			{/* Without the donation form, the footer adds no space above itself on small screens */}
+			<div className="pb-8 md:pb-0">
+				<LocalPartnerPrograms localPartner={localPartner} lang={lang} currency={currency} />
+				<LocalPartnerPartners localPartner={localPartner} lang={lang} currency={currency} />
+			</div>
 		</>
 	);
 };
