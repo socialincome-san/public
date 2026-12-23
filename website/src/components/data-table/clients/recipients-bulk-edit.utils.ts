@@ -53,3 +53,7 @@ export const partitionStartDateTargets = (rows: readonly RecipientTableViewRow[]
 
 	return { editable, skippedActiveCount };
 };
+
+/** The date picker returns local noon, which is another UTC day in time zones from UTC+13 on. */
+export const toUtcCalendarDate = (date: Date): Date =>
+	new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12));

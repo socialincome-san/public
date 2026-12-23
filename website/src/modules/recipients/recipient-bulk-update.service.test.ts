@@ -1,4 +1,4 @@
-import { Gender, ProgramPermission, UserRole } from '@/generated/prisma/enums';
+import { Gender, PayoutInterval, ProgramPermission, UserRole } from '@/generated/prisma/enums';
 import type { Session } from '@/modules/auth/auth.types';
 
 const mockGetAccessiblePrograms = jest.fn();
@@ -50,6 +50,22 @@ const userSession: Session = {
 	hasAnyOperatorProgramAccess: true,
 };
 
+const operatorAccess = { success: true, data: [{ programId: 'prog-1', permission: ProgramPermission.operator }] };
+const audit = { actor: { type: 'user', id: 'user-1', name: 'Ops User' }, source: 'portal' };
+const pastDate = new Date('2020-01-15T12:00:00.000Z');
+const futureDate = new Date('2100-01-15T12:00:00.000Z');
+
+const makeRecipient = (overrides: { id: string; startDate?: Date | null; gender?: Gender | null }) => ({
+	id: overrides.id,
+	programId: 'prog-1',
+	startDate: overrides.startDate ?? null,
+	suspendedAt: null,
+	interruptedAt: null,
+	contact: { gender: overrides.gender ?? null },
+	program: { programDurationInMonths: 36, payoutInterval: PayoutInterval.monthly },
+	payouts: [],
+});
+
 describe('recipient bulk updates', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
@@ -85,7 +101,7 @@ describe('recipient bulk updates', () => {
 			success: true,
 			data: [{ programId: 'prog-1', permission: ProgramPermission.owner }],
 		});
-		mockFindRecipientsForBulkUpdate.mockResolvedValue([{ id: 'rec-1', programId: 'prog-1', contactId: 'c-1' }]);
+		mockFindRecipientsForBulkUpdate.mockResolvedValue([makeRecipient({ id: 'rec-1' })]);
 
 		const result = await bulkUpdateRecipientStartDates(userSession, {
 			updates: [{ recipientId: 'rec-1', startDate: new Date('2026-11-15T12:00:00.000Z') }],
@@ -95,51 +111,108 @@ describe('recipient bulk updates', () => {
 		expect(mockBulkUpdateRecipientStartDates).not.toHaveBeenCalled();
 	});
 
-	test('updates start dates for authorized operator recipients', async () => {
-		const startDate = new Date('2026-11-15T12:00:00.000Z');
-		mockGetAccessiblePrograms.mockResolvedValue({
-			success: true,
-			data: [{ programId: 'prog-1', permission: ProgramPermission.operator }],
-		});
+	test('writes start dates in one batch and returns the previous values for undo', async () => {
+		mockGetAccessiblePrograms.mockResolvedValue(operatorAccess);
 		mockFindRecipientsForBulkUpdate.mockResolvedValue([
-			{ id: 'rec-1', programId: 'prog-1', contactId: 'c-1' },
-			{ id: 'rec-2', programId: 'prog-1', contactId: 'c-2' },
+			makeRecipient({ id: 'rec-1' }),
+			makeRecipient({ id: 'rec-2', startDate: futureDate }),
 		]);
-		mockBulkUpdateRecipientStartDates.mockResolvedValue({ updatedCount: 2 });
 
 		const result = await bulkUpdateRecipientStartDates(userSession, {
 			updates: [
-				{ recipientId: 'rec-1', startDate },
-				{ recipientId: 'rec-2', startDate },
+				{ recipientId: 'rec-1', startDate: pastDate },
+				{ recipientId: 'rec-2', startDate: pastDate },
 			],
 		});
 
-		expect(result).toEqual({ success: true, data: { updatedCount: 2 } });
-		expect(mockBulkUpdateRecipientStartDates).toHaveBeenCalledWith(
-			{ actor: { type: 'user', id: 'user-1', name: 'Ops User' }, source: 'portal' },
+		expect(result).toEqual({
+			success: true,
+			data: {
+				updatedCount: 2,
+				undoUpdates: [
+					{ recipientId: 'rec-1', startDate: null, replaces: pastDate },
+					{ recipientId: 'rec-2', startDate: futureDate, replaces: pastDate },
+				],
+			},
+		});
+		expect(mockBulkUpdateRecipientStartDates.mock.calls).toEqual([
 			[
-				{ recipientId: 'rec-1', startDate },
-				{ recipientId: 'rec-2', startDate },
+				audit,
+				[
+					{ recipientId: 'rec-1', programId: 'prog-1', from: null, to: pastDate },
+					{ recipientId: 'rec-2', programId: 'prog-1', from: futureDate, to: pastDate },
+				],
 			],
-		);
+		]);
+	});
+
+	test('skips active recipients even if the client sends them', async () => {
+		mockGetAccessiblePrograms.mockResolvedValue(operatorAccess);
+		mockFindRecipientsForBulkUpdate.mockResolvedValue([
+			makeRecipient({ id: 'active', startDate: pastDate }),
+			makeRecipient({ id: 'future' }),
+		]);
+
+		const result = await bulkUpdateRecipientStartDates(userSession, {
+			updates: [
+				{ recipientId: 'active', startDate: futureDate },
+				{ recipientId: 'future', startDate: futureDate },
+			],
+		});
+
+		expect(result).toMatchObject({ success: true, data: { updatedCount: 1 } });
+		expect(mockBulkUpdateRecipientStartDates).toHaveBeenCalledWith(audit, [
+			{ recipientId: 'future', programId: 'prog-1', from: null, to: futureDate },
+		]);
+	});
+
+	test('undoes a start date that made the recipient active', async () => {
+		mockGetAccessiblePrograms.mockResolvedValue(operatorAccess);
+		mockFindRecipientsForBulkUpdate.mockResolvedValue([makeRecipient({ id: 'rec-1', startDate: pastDate })]);
+
+		const result = await bulkUpdateRecipientStartDates(userSession, {
+			updates: [{ recipientId: 'rec-1', startDate: null, replaces: pastDate }],
+		});
+
+		expect(result.success).toBe(true);
+		expect(mockBulkUpdateRecipientStartDates).toHaveBeenCalledWith(audit, [
+			{ recipientId: 'rec-1', programId: 'prog-1', from: pastDate, to: null },
+		]);
+	});
+
+	test('refuses to undo values that were changed in the meantime', async () => {
+		mockGetAccessiblePrograms.mockResolvedValue(operatorAccess);
+		mockFindRecipientsForBulkUpdate.mockResolvedValue([
+			makeRecipient({ id: 'rec-1', startDate: futureDate, gender: Gender.other }),
+		]);
+
+		const startDateResult = await bulkUpdateRecipientStartDates(userSession, {
+			updates: [{ recipientId: 'rec-1', startDate: null, replaces: pastDate }],
+		});
+		const genderResult = await bulkUpdateRecipientGenders(userSession, {
+			updates: [{ recipientId: 'rec-1', gender: null, replaces: Gender.female }],
+		});
+
+		expect(startDateResult.success).toBe(false);
+		expect(genderResult.success).toBe(false);
+		expect(mockBulkUpdateRecipientStartDates).not.toHaveBeenCalled();
+		expect(mockBulkUpdateRecipientGenders).not.toHaveBeenCalled();
 	});
 
 	test('updates genders for authorized operator recipients', async () => {
-		mockGetAccessiblePrograms.mockResolvedValue({
-			success: true,
-			data: [{ programId: 'prog-1', permission: ProgramPermission.operator }],
-		});
-		mockFindRecipientsForBulkUpdate.mockResolvedValue([{ id: 'rec-1', programId: 'prog-1', contactId: 'c-1' }]);
-		mockBulkUpdateRecipientGenders.mockResolvedValue({ updatedCount: 1 });
+		mockGetAccessiblePrograms.mockResolvedValue(operatorAccess);
+		mockFindRecipientsForBulkUpdate.mockResolvedValue([makeRecipient({ id: 'rec-1' })]);
 
 		const result = await bulkUpdateRecipientGenders(userSession, {
 			updates: [{ recipientId: 'rec-1', gender: Gender.female }],
 		});
 
-		expect(result).toEqual({ success: true, data: { updatedCount: 1 } });
-		expect(mockBulkUpdateRecipientGenders).toHaveBeenCalledWith(
-			{ actor: { type: 'user', id: 'user-1', name: 'Ops User' }, source: 'portal' },
-			[{ recipientId: 'rec-1', contactId: 'c-1', gender: Gender.female }],
-		);
+		expect(result).toEqual({
+			success: true,
+			data: { updatedCount: 1, undoUpdates: [{ recipientId: 'rec-1', gender: null, replaces: Gender.female }] },
+		});
+		expect(mockBulkUpdateRecipientGenders).toHaveBeenCalledWith(audit, [
+			{ recipientId: 'rec-1', programId: 'prog-1', from: null, to: Gender.female },
+		]);
 	});
 });

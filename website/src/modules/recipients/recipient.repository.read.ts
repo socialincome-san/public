@@ -301,12 +301,14 @@ export const findRecipientTableSource = async ({
 	localPartnerId,
 	query,
 	canSearchPrivateFields,
+	canSortByGender,
 	paginate,
 }: {
 	programIds: string[];
 	localPartnerId: string | undefined;
 	query: RecipientTableQuery;
 	canSearchPrivateFields: boolean;
+	canSortByGender: boolean;
 	paginate: boolean;
 }) => {
 	const selectedProgramId = normalizeOptionalFilter(query.programId);
@@ -319,7 +321,7 @@ export const findRecipientTableSource = async ({
 			prisma.recipient.findMany({
 				where,
 				select: recipientTableSelect,
-				orderBy: buildRecipientOrderBy(query),
+				orderBy: buildRecipientOrderBy(query, canSortByGender),
 				skip: (query.page - 1) * query.pageSize,
 				take: query.pageSize,
 			}),
@@ -333,7 +335,7 @@ export const findRecipientTableSource = async ({
 		prisma.recipient.findMany({
 			where,
 			select: recipientTableSelect,
-			orderBy: buildRecipientOrderBy(query),
+			orderBy: buildRecipientOrderBy(query, canSortByGender),
 		}),
 		prisma.recipient.count({ where }),
 	]);
@@ -385,7 +387,7 @@ export const findLocalPartnerRecipientTableSource = async ({
 			prisma.recipient.findMany({
 				where,
 				select: recipientTableSelect,
-				orderBy: buildRecipientOrderBy(query),
+				orderBy: buildRecipientOrderBy(query, true),
 				skip: (query.page - 1) * query.pageSize,
 				take: query.pageSize,
 			}),
@@ -399,7 +401,7 @@ export const findLocalPartnerRecipientTableSource = async ({
 		prisma.recipient.findMany({
 			where,
 			select: recipientTableSelect,
-			orderBy: buildRecipientOrderBy(query),
+			orderBy: buildRecipientOrderBy(query, true),
 		}),
 		prisma.recipient.count({ where }),
 	]);
@@ -935,7 +937,10 @@ const buildUpcomingOnboardingWhere = (
 	};
 };
 
-const buildRecipientOrderBy = (query: RecipientTableQuery): Prisma.RecipientOrderByWithRelationInput[] => {
+const buildRecipientOrderBy = (
+	query: RecipientTableQuery,
+	canSortByGender: boolean,
+): Prisma.RecipientOrderByWithRelationInput[] => {
 	const direction: Prisma.SortOrder = query.sortDirection === 'asc' ? 'asc' : 'desc';
 
 	switch (query.sortBy) {
@@ -950,7 +955,7 @@ const buildRecipientOrderBy = (query: RecipientTableQuery): Prisma.RecipientOrde
 		case 'dateOfBirth':
 			return [{ contact: { dateOfBirth: direction } }];
 		case 'gender':
-			return [{ contact: { gender: direction } }];
+			return canSortByGender ? [{ contact: { gender: direction } }] : [{ createdAt: 'desc' }];
 		case 'localPartnerName':
 			return [{ localPartner: { name: direction } }];
 		case 'programName':
@@ -1027,6 +1032,11 @@ export const findRecipientsForBulkUpdate = async (recipientIds: string[]) =>
 		select: {
 			id: true,
 			programId: true,
-			contactId: true,
+			startDate: true,
+			suspendedAt: true,
+			interruptedAt: true,
+			contact: { select: { gender: true } },
+			program: { select: { programDurationInMonths: true, payoutInterval: true } },
+			payouts: { select: { status: true } },
 		},
 	});

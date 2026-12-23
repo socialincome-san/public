@@ -24,6 +24,8 @@ import {
 	recipientStatusBreakdownScopeSchema,
 	recipientTableQuerySchema,
 	recipientUpdateSchema,
+	type BulkRecipientGenderUpdate,
+	type BulkRecipientStartDateUpdate,
 } from './recipient.schemas';
 import {
 	bulkUpdateRecipientGenders,
@@ -78,7 +80,7 @@ export const createRecipientAction = async (
 export const bulkUpdateRecipientStartDatesAction = async (
 	input: unknown,
 	sessionType: unknown = 'user',
-): Promise<Result<BulkRecipientUpdateResult>> => {
+): Promise<Result<BulkRecipientUpdateResult<BulkRecipientStartDateUpdate>>> => {
 	const sessionResult = await getRecipientActionSession(sessionType);
 	if (!sessionResult.success) {
 		return sessionResult;
@@ -98,7 +100,7 @@ export const bulkUpdateRecipientStartDatesAction = async (
 export const bulkUpdateRecipientGendersAction = async (
 	input: unknown,
 	sessionType: unknown = 'user',
-): Promise<Result<BulkRecipientUpdateResult>> => {
+): Promise<Result<BulkRecipientUpdateResult<BulkRecipientGenderUpdate>>> => {
 	const sessionResult = await getRecipientActionSession(sessionType);
 	if (!sessionResult.success) {
 		return sessionResult;

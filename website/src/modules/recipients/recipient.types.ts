@@ -157,13 +157,17 @@ export type RecipientStatusBreakdownScope =
 
 export const RECIPIENT_CACHE_TAG = 'recipients';
 
-export type BulkRecipientStartDateUpdate = {
+export type BulkRecipientWrite<Value> = {
 	recipientId: string;
-	startDate: Date | null;
+	programId: string | null;
+	from: Value;
+	to: Value;
 };
 
-export type BulkRecipientUpdateResult = {
+export type BulkRecipientUpdateResult<Update> = {
 	updatedCount: number;
+	/** Sent back as the updates of a new request, these restore the values from before. */
+	undoUpdates: Update[];
 };
 
 export type RecipientFilterOption = {

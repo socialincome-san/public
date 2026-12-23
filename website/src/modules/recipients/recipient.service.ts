@@ -42,6 +42,8 @@ import {
 	recipientIdSchema,
 	recipientSelfUpdateSchema,
 	recipientUpdateSchema,
+	type BulkRecipientGenderUpdate,
+	type BulkRecipientStartDateUpdate,
 	type BulkUpdateRecipientGenderInput,
 	type BulkUpdateRecipientStartDateInput,
 	type CreateRecipientInput,
@@ -74,6 +76,7 @@ import {
 	UnassignedRecipientCountry,
 	UpcomingOnboardingTableViewRow,
 	type BulkRecipientUpdateResult,
+	type BulkRecipientWrite,
 	type PayoutProcessRecipient,
 } from './recipient.types';
 
@@ -241,36 +244,42 @@ export const createRecipient = async (
 export const bulkUpdateRecipientStartDates = async (
 	session: Session,
 	input: BulkUpdateRecipientStartDateInput,
-): Promise<Result<BulkRecipientUpdateResult>> => {
-	if (session.type !== 'user') {
-		return resultFail('Permission denied');
-	}
-
+): Promise<Result<BulkRecipientUpdateResult<BulkRecipientStartDateUpdate>>> => {
 	try {
-		const accessResult = await getActorAccessiblePrograms(session);
-		if (!accessResult.success) {
-			return resultFail(accessResult.error);
-		}
-
-		const recipientIds = [...new Set(input.updates.map((update) => update.recipientId))];
-		const recipients = await recipientRepository.findRecipientsForBulkUpdate(recipientIds);
-		if (recipients.length !== recipientIds.length) {
-			return resultFail('One or more recipients were not found.');
-		}
-
-		const hasOperatorAccess = recipients.every(
-			(recipient) => getProgramPermission(accessResult.data, recipient.programId) === ProgramPermission.operator,
+		const recipientsResult = await getRecipientsForBulkUpdate(
+			session,
+			input.updates.map(({ recipientId }) => recipientId),
 		);
-		if (!hasOperatorAccess) {
-			return resultFail('Permission denied');
+		if (!recipientsResult.success) {
+			return resultFail(recipientsResult.error);
 		}
 
-		const result = await recipientWriteRepository.updateRecipientStartDatesBulk(
-			getSessionAuditContext(session),
-			input.updates,
-		);
+		const nowDate = now();
+		const writes: BulkRecipientWrite<Date | null>[] = [];
+		for (const { recipientId, startDate, replaces } of input.updates) {
+			const recipient = recipientsResult.data.get(recipientId);
+			if (!recipient) {
+				return resultFail('One or more recipients were not found.');
+			}
+			if (replaces !== undefined) {
+				if (recipient.startDate?.getTime() !== replaces?.getTime()) {
+					return resultFail(BULK_UNDO_CONFLICT);
+				}
+			} else if (isActiveRecipient(recipient, nowDate)) {
+				continue;
+			}
+			writes.push({ recipientId, programId: recipient.programId, from: recipient.startDate, to: startDate });
+		}
+		if (writes.length === 0) {
+			return resultFail('Active recipients keep their start date.');
+		}
 
-		return resultOk(result);
+		await recipientWriteRepository.updateRecipientStartDatesBulk(getSessionAuditContext(session), writes);
+
+		return resultOk({
+			updatedCount: writes.length,
+			undoUpdates: writes.map(({ recipientId, from, to }) => ({ recipientId, startDate: from, replaces: to })),
+		});
 	} catch (error) {
 		console.error('Could not bulk update recipient start dates', { error });
 
@@ -281,48 +290,86 @@ export const bulkUpdateRecipientStartDates = async (
 export const bulkUpdateRecipientGenders = async (
 	session: Session,
 	input: BulkUpdateRecipientGenderInput,
-): Promise<Result<BulkRecipientUpdateResult>> => {
-	if (session.type !== 'user') {
-		return resultFail('Permission denied');
-	}
-
+): Promise<Result<BulkRecipientUpdateResult<BulkRecipientGenderUpdate>>> => {
 	try {
-		const accessResult = await getActorAccessiblePrograms(session);
-		if (!accessResult.success) {
-			return resultFail(accessResult.error);
-		}
-
-		const recipientIds = [...new Set(input.updates.map((update) => update.recipientId))];
-		const recipients = await recipientRepository.findRecipientsForBulkUpdate(recipientIds);
-		if (recipients.length !== recipientIds.length) {
-			return resultFail('One or more recipients were not found.');
-		}
-
-		const contactIdByRecipientId = new Map<string, string>();
-		for (const recipient of recipients) {
-			if (getProgramPermission(accessResult.data, recipient.programId) !== ProgramPermission.operator) {
-				return resultFail('Permission denied');
-			}
-			contactIdByRecipientId.set(recipient.id, recipient.contactId);
-		}
-
-		const contactUpdates = input.updates.flatMap((update) => {
-			const contactId = contactIdByRecipientId.get(update.recipientId);
-
-			return contactId ? [{ recipientId: update.recipientId, contactId, gender: update.gender }] : [];
-		});
-
-		const result = await recipientWriteRepository.updateRecipientGendersBulk(
-			getSessionAuditContext(session),
-			contactUpdates,
+		const recipientsResult = await getRecipientsForBulkUpdate(
+			session,
+			input.updates.map(({ recipientId }) => recipientId),
 		);
+		if (!recipientsResult.success) {
+			return resultFail(recipientsResult.error);
+		}
 
-		return resultOk(result);
+		const writes: BulkRecipientWrite<Gender | null>[] = [];
+		for (const { recipientId, gender, replaces } of input.updates) {
+			const recipient = recipientsResult.data.get(recipientId);
+			if (!recipient) {
+				return resultFail('One or more recipients were not found.');
+			}
+			if (replaces !== undefined && recipient.contact.gender !== replaces) {
+				return resultFail(BULK_UNDO_CONFLICT);
+			}
+			writes.push({ recipientId, programId: recipient.programId, from: recipient.contact.gender, to: gender });
+		}
+
+		await recipientWriteRepository.updateRecipientGendersBulk(getSessionAuditContext(session), writes);
+
+		return resultOk({
+			updatedCount: writes.length,
+			undoUpdates: writes.map(({ recipientId, from, to }) => ({ recipientId, gender: from, replaces: to })),
+		});
 	} catch (error) {
 		console.error('Could not bulk update recipient genders', { error });
 
 		return resultFail('Could not update recipients. Please try again later.');
 	}
+};
+
+const BULK_UNDO_CONFLICT = 'Could not undo, because some recipients were changed in the meantime.';
+
+type BulkUpdateRecipient = Awaited<ReturnType<typeof recipientRepository.findRecipientsForBulkUpdate>>[number];
+
+const getRecipientsForBulkUpdate = async (
+	session: Session,
+	recipientIds: string[],
+): Promise<Result<Map<string, BulkUpdateRecipient>>> => {
+	if (session.type !== 'user') {
+		return resultFail('Permission denied');
+	}
+
+	const accessResult = await getActorAccessiblePrograms(session);
+	if (!accessResult.success) {
+		return resultFail(accessResult.error);
+	}
+
+	const recipients = await recipientRepository.findRecipientsForBulkUpdate(recipientIds);
+	const hasOperatorAccessToAll = recipients.every(
+		({ programId }) => getProgramPermission(accessResult.data, programId) === ProgramPermission.operator,
+	);
+	if (!hasOperatorAccessToAll) {
+		return resultFail('Permission denied');
+	}
+
+	return resultOk(new Map(recipients.map((recipient) => [recipient.id, recipient])));
+};
+
+const isActiveRecipient = (recipient: BulkUpdateRecipient, nowDate: Date): boolean => {
+	if (!recipient.program) {
+		return false;
+	}
+
+	const paidCountResult = countPaidOrConfirmedPayouts(recipient.payouts);
+	const statusResult = getRecipientLifecycleStatus({
+		startDate: recipient.startDate,
+		suspendedAt: recipient.suspendedAt,
+		interruptedAt: recipient.interruptedAt,
+		paidOrConfirmedCount: paidCountResult.success ? paidCountResult.data : 0,
+		programDurationInMonths: recipient.program.programDurationInMonths,
+		payoutInterval: recipient.program.payoutInterval,
+		nowDate,
+	});
+
+	return statusResult.success && statusResult.data === 'active';
 };
 
 export const updateRecipient = async (
@@ -1469,6 +1516,10 @@ const getPaginatedTableViewForPrograms = async (
 		localPartnerId: localPartnerOption?.id,
 		query,
 		canSearchPrivateFields: permission === ProgramPermission.operator,
+		// Gender is masked in programs without operator access, and the row order would reveal it.
+		canSortByGender: programs
+			.filter(({ programId }) => !selectedProgramId || programId === selectedProgramId)
+			.every(({ programId }) => hasOperatorAccess(programs, programId)),
 		paginate: !shouldProcessRows,
 	});
 

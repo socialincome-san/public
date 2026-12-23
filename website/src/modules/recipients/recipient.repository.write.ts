@@ -4,7 +4,7 @@ import type { AuditContext } from '@/lib/audit/audit-types';
 import { auditedWrite, defineAuditedEntity } from '@/lib/audit/audited-write';
 import { recipientWithPaymentInformationSelect } from './recipient.repository.read';
 import type { CreateRecipientInput, UpdateRecipientInput, UpdateRecipientSelfInput } from './recipient.schemas';
-import type { BulkRecipientStartDateUpdate } from './recipient.types';
+import type { BulkRecipientWrite } from './recipient.types';
 
 // Every write here stores a recipient audit event in the same transaction.
 // Reads live in recipient.repository.read.ts.
@@ -80,41 +80,62 @@ export const removeRecipientsFromProgram = async (audit: AuditContext, recipient
 		}),
 	);
 
+const BULK_UPDATE_TIMEOUT_MS = 60_000;
+
+/**
+ * Each row is written only while it still has the program and value the service
+ * checked. Otherwise the whole batch rolls back.
+ */
 export const updateRecipientStartDatesBulk = async (
 	audit: AuditContext,
-	updates: readonly BulkRecipientStartDateUpdate[],
-) => {
-	for (const { recipientId, startDate } of updates) {
-		await auditedWrite({ entity: recipientEntity, context: audit, action: 'update', entityId: recipientId }, (transaction) =>
-			transaction.recipient.update({
-				where: { id: recipientId },
-				data: { startDate },
-			}),
-		);
-	}
-
-	return { updatedCount: updates.length };
-};
+	writes: readonly BulkRecipientWrite<Date | null>[],
+) =>
+	auditedWrite(
+		{
+			entity: recipientEntity,
+			context: audit,
+			action: 'update',
+			entityId: writes.map(({ recipientId }) => recipientId),
+			timeout: BULK_UPDATE_TIMEOUT_MS,
+		},
+		async (transaction) => {
+			for (const { recipientId, programId, from, to } of writes) {
+				const { count } = await transaction.recipient.updateMany({
+					where: { id: recipientId, programId, startDate: from },
+					data: { startDate: to },
+				});
+				assertBulkRowWritten(count);
+			}
+		},
+	);
 
 export const updateRecipientGendersBulk = async (
 	audit: AuditContext,
-	contactUpdates: readonly { recipientId: string; contactId: string; gender: Gender | null }[],
-) => {
-	for (const { recipientId, contactId, gender } of contactUpdates) {
-		await auditedWrite(
-			{ entity: recipientEntity, context: audit, action: 'update', entityId: recipientId },
-			async (transaction) => {
-				await transaction.contact.update({
-					where: { id: contactId },
-					data: { gender },
+	writes: readonly BulkRecipientWrite<Gender | null>[],
+) =>
+	auditedWrite(
+		{
+			entity: recipientEntity,
+			context: audit,
+			action: 'update',
+			entityId: writes.map(({ recipientId }) => recipientId),
+			timeout: BULK_UPDATE_TIMEOUT_MS,
+		},
+		async (transaction) => {
+			for (const { recipientId, programId, from, to } of writes) {
+				const { count } = await transaction.contact.updateMany({
+					where: { recipient: { is: { id: recipientId, programId } }, gender: from },
+					data: { gender: to },
 				});
+				assertBulkRowWritten(count);
+			}
+		},
+	);
 
-				return { id: recipientId };
-			},
-		);
+const assertBulkRowWritten = (count: number) => {
+	if (count !== 1) {
+		throw new Error('A recipient changed during the bulk update.');
 	}
-
-	return { updatedCount: contactUpdates.length };
 };
 
 export const deleteRecipient = async (audit: AuditContext, recipientId: string) =>

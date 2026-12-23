@@ -5,6 +5,7 @@ import {
 	partitionStartDateTargets,
 	summarizeCurrentGenders,
 	summarizeCurrentStartDates,
+	toUtcCalendarDate,
 } from './recipients-bulk-edit.utils';
 
 const makeRow = (overrides: Partial<RecipientTableViewRow>): RecipientTableViewRow => ({
@@ -49,6 +50,11 @@ describe('recipients bulk edit utils', () => {
 
 		expect(summarizeCurrentStartDates(rows)).toBe('15.11.2026 (2) · 15.12.2026 (1)');
 		expect(summarizeCurrentGenders(rows)).toBe('Not set (2) · Female (1)');
+	});
+
+	test('keeps the picked calendar day in UTC', () => {
+		expect(toUtcCalendarDate(new Date(2027, 0, 1, 0, 30))).toEqual(new Date('2027-01-01T12:00:00.000Z'));
+		expect(toUtcCalendarDate(new Date(2027, 0, 1, 23, 30))).toEqual(new Date('2027-01-01T12:00:00.000Z'));
 	});
 
 	test('skips active recipients with an existing start date when bulk setting start dates', () => {

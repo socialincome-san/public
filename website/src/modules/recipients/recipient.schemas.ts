@@ -105,12 +105,15 @@ export type CreateRecipientInput = z.infer<typeof recipientCreateSchema>;
 export type UpdateRecipientInput = z.infer<typeof recipientUpdateSchema>;
 export type UpdateRecipientSelfInput = z.infer<typeof recipientSelfUpdateSchema>;
 
+// `replaces` marks an undo: the value the undone change wrote. The update is
+// refused once the recipient has another value.
 export const bulkUpdateRecipientStartDateSchema = z.object({
 	updates: z
 		.array(
 			z.object({
 				recipientId: z.string().trim().min(1, 'Recipient id is required.'),
 				startDate: optionalDate,
+				replaces: z.coerce.date().nullable().optional(),
 			}),
 		)
 		.min(1, 'Select at least one recipient.'),
@@ -122,11 +125,14 @@ export const bulkUpdateRecipientGenderSchema = z.object({
 			z.object({
 				recipientId: z.string().trim().min(1, 'Recipient id is required.'),
 				gender: z.nativeEnum(Gender).nullable(),
+				replaces: z.nativeEnum(Gender).nullable().optional(),
 			}),
 		)
 		.min(1, 'Select at least one recipient.'),
 });
 
+export type BulkRecipientStartDateUpdate = z.infer<typeof bulkUpdateRecipientStartDateSchema>['updates'][number];
+export type BulkRecipientGenderUpdate = z.infer<typeof bulkUpdateRecipientGenderSchema>['updates'][number];
 export type BulkUpdateRecipientStartDateInput = z.infer<typeof bulkUpdateRecipientStartDateSchema>;
 export type BulkUpdateRecipientGenderInput = z.infer<typeof bulkUpdateRecipientGenderSchema>;
 

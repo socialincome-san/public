@@ -2,11 +2,13 @@
 
 import { AddRecipientsFromPoolDialog } from '@/components/add-recipients-from-pool/add-recipients-from-pool-dialog';
 import { ConfiguredDataTableClient } from '@/components/data-table/clients/configured-data-table-client';
-import { makeRecipientColumns, makeRowSelectionColumn } from '@/components/data-table/columns/recipients';
+import { RecipientSelectionContext, recipientSelectionColumn } from '@/components/data-table/columns/recipient-selection';
+import { makeRecipientColumns } from '@/components/data-table/columns/recipients';
 import { getRecipientsTableFilters, recipientsTableConfig } from '@/components/data-table/configs/recipients-table.config';
 import { useRecordDialog } from '@/components/data-table/hooks/use-record-dialog';
 import { TableQueryState } from '@/components/data-table/query-state';
 import { Gender } from '@/generated/prisma/enums';
+import { resultFail, type Result } from '@/lib/result';
 import { downloadCsv as downloadCsvFile } from '@/lib/utils/csv';
 import { formatUtcDate } from '@/lib/utils/string-utils';
 import type { Session } from '@/modules/auth/auth.types';
@@ -16,7 +18,12 @@ import {
 	downloadRecipientsCsvAction,
 	importRecipientsCsvAction,
 } from '@/modules/recipients/recipient.actions';
-import type { RecipientProgramFilterOption, RecipientTableViewRow } from '@/modules/recipients/recipient.types';
+import type { BulkRecipientGenderUpdate, BulkRecipientStartDateUpdate } from '@/modules/recipients/recipient.schemas';
+import type {
+	BulkRecipientUpdateResult,
+	RecipientProgramFilterOption,
+	RecipientTableViewRow,
+} from '@/modules/recipients/recipient.types';
 import { Button } from '@socialincome/design-system/actions/button/button';
 import { DownloadIcon, PlusIcon, UploadIcon, UsersIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -28,7 +35,7 @@ import { CsvUploadDialog } from './csv-upload-dialog';
 import { RecipientDialog } from './recipient-dialog';
 import { RecipientsBulkActionBar } from './recipients-bulk-action-bar';
 import { RecipientsBulkEditDialog, type BulkEditMode } from './recipients-bulk-edit-dialog';
-import { formatGenderLabel } from './recipients-bulk-edit.utils';
+import { formatGenderLabel, toUtcCalendarDate } from './recipients-bulk-edit.utils';
 import { recipientsCsvTemplate } from './recipients-csv-template';
 
 type Props = {
@@ -99,6 +106,7 @@ export const RecipientsTableClient = ({
 	const [bulkError, setBulkError] = useState<string | null>(null);
 	const startDateTriggerRef = useRef<HTMLButtonElement | null>(null);
 	const genderTriggerRef = useRef<HTMLButtonElement | null>(null);
+	const selectAllRef = useRef<HTMLButtonElement | null>(null);
 
 	const visibleRowIds = new Set(rows.map((row) => row.id));
 	const activeSelectedIds = new Set([...selectedIds].filter((id) => visibleRowIds.has(id)));
@@ -150,14 +158,14 @@ export const RecipientsTableClient = ({
 		);
 	};
 
-	const handleApplyBulkStartDate = async (startDate: Date, targets: RecipientTableViewRow[]) => {
+	const applyBulkEdit = async <Update,>(
+		save: (input: { updates: Update[] }) => Promise<Result<BulkRecipientUpdateResult<Update>>>,
+		updates: Update[],
+		label: string,
+	) => {
 		setIsBulkSubmitting(true);
 		setBulkError(null);
-		const previousValues = targets.map((row) => ({ recipientId: row.id, startDate: row.startDate }));
-		const result = await bulkUpdateRecipientStartDatesAction(
-			{ updates: targets.map((row) => ({ recipientId: row.id, startDate })) },
-			sessionType,
-		);
+		const result = await save({ updates }).catch(() => resultFail('Could not update recipients. Please try again later.'));
 		setIsBulkSubmitting(false);
 
 		if (!result.success) {
@@ -169,54 +177,36 @@ export const RecipientsTableClient = ({
 		setBulkEditMode(null);
 		setSelectedIds(new Set());
 		router.refresh();
-		const count = targets.length;
-		showUndoToast(
-			`Start date set to ${formatUtcDate(startDate)} for ${count} ${count === 1 ? 'recipient' : 'recipients'}`,
-			async () => {
-				const undoResult = await bulkUpdateRecipientStartDatesAction({ updates: previousValues }, sessionType);
-				if (!undoResult.success) {
-					toast.error(undoResult.error);
+		const { updatedCount, undoUpdates } = result.data;
+		showUndoToast(`${label} for ${updatedCount} ${updatedCount === 1 ? 'recipient' : 'recipients'}`, async () => {
+			const undoResult = await save({ updates: undoUpdates }).catch(() =>
+				resultFail('Could not undo the change. Please try again later.'),
+			);
+			if (!undoResult.success) {
+				toast.error(undoResult.error);
 
-					return;
-				}
-				router.refresh();
-			},
+				return;
+			}
+			router.refresh();
+		});
+	};
+
+	const handleApplyBulkStartDate = (selectedDate: Date, targets: RecipientTableViewRow[]) => {
+		const startDate = toUtcCalendarDate(selectedDate);
+
+		return applyBulkEdit<BulkRecipientStartDateUpdate>(
+			(input) => bulkUpdateRecipientStartDatesAction(input, sessionType),
+			targets.map((row) => ({ recipientId: row.id, startDate })),
+			`Start date set to ${formatUtcDate(startDate)}`,
 		);
 	};
 
-	const handleApplyBulkGender = async (gender: Gender, targets: RecipientTableViewRow[]) => {
-		setIsBulkSubmitting(true);
-		setBulkError(null);
-		const previousValues = targets.map((row) => ({ recipientId: row.id, gender: row.gender }));
-		const result = await bulkUpdateRecipientGendersAction(
-			{ updates: targets.map((row) => ({ recipientId: row.id, gender })) },
-			sessionType,
+	const handleApplyBulkGender = (gender: Gender, targets: RecipientTableViewRow[]) =>
+		applyBulkEdit<BulkRecipientGenderUpdate>(
+			(input) => bulkUpdateRecipientGendersAction(input, sessionType),
+			targets.map((row) => ({ recipientId: row.id, gender })),
+			`Gender set to ${formatGenderLabel(gender)}`,
 		);
-		setIsBulkSubmitting(false);
-
-		if (!result.success) {
-			setBulkError(result.error);
-
-			return;
-		}
-
-		setBulkEditMode(null);
-		setSelectedIds(new Set());
-		router.refresh();
-		const count = targets.length;
-		showUndoToast(
-			`Gender set to ${formatGenderLabel(gender)} for ${count} ${count === 1 ? 'recipient' : 'recipients'}`,
-			async () => {
-				const undoResult = await bulkUpdateRecipientGendersAction({ updates: previousValues }, sessionType);
-				if (!undoResult.success) {
-					toast.error(undoResult.error);
-
-					return;
-				}
-				router.refresh();
-			},
-		);
-	};
 
 	const openCreateRecipientDialog = () => {
 		setRecipientError(null);
@@ -294,41 +284,39 @@ export const RecipientsTableClient = ({
 			: []),
 	];
 
-	const leadingColumns = canBulkEdit
-		? [
-				makeRowSelectionColumn<RecipientTableViewRow>({
+	return (
+		<>
+			<RecipientSelectionContext
+				value={{
 					selectedIds: activeSelectedIds,
 					allSelected,
 					someSelected,
+					selectAllRef,
 					onToggleAll: toggleAllSelection,
 					onToggleRow: toggleRowSelection,
-					getRowLabel: (row) => `${row.firstName} ${row.lastName}`.trim() || row.id,
-				}),
-			]
-		: undefined;
-
-	return (
-		<>
-			<ConfiguredDataTableClient
-				config={tableConfig}
-				titleInfoTooltip="Shows recipients in programs you can access."
-				rows={rows}
-				error={error}
-				actionMenuItems={actionMenuItems}
-				query={query}
-				toolbarFilters={getRecipientsTableFilters({
-					query,
-					programFilterOptions,
-					localPartnerFilterOptions,
-					showProgramFilter,
-				})}
-				hideProgramName={hideProgramName}
-				hideLocalPartner={sessionType === 'local-partner'}
-				showEntityIdColumn={sessionType !== 'local-partner'}
-				leadingColumns={leadingColumns}
-				isRowSelected={canBulkEdit ? (row) => activeSelectedIds.has(row.id) : undefined}
-				onRowClick={isReadOnly ? undefined : openEditRecipientDialog}
-			/>
+				}}
+			>
+				<ConfiguredDataTableClient
+					config={tableConfig}
+					titleInfoTooltip="Shows recipients in programs you can access."
+					rows={rows}
+					error={error}
+					actionMenuItems={actionMenuItems}
+					query={query}
+					toolbarFilters={getRecipientsTableFilters({
+						query,
+						programFilterOptions,
+						localPartnerFilterOptions,
+						showProgramFilter,
+					})}
+					hideProgramName={hideProgramName}
+					hideLocalPartner={sessionType === 'local-partner'}
+					showEntityIdColumn={sessionType !== 'local-partner'}
+					leadingColumns={canBulkEdit ? [recipientSelectionColumn] : undefined}
+					isRowSelected={canBulkEdit ? (row) => activeSelectedIds.has(row.id) : undefined}
+					onRowClick={isReadOnly ? undefined : openEditRecipientDialog}
+				/>
+			</RecipientSelectionContext>
 
 			{canBulkEdit ? (
 				<>
@@ -360,11 +348,9 @@ export const RecipientsTableClient = ({
 								}
 							}}
 							onReturnFocus={() => {
-								if (bulkEditMode === 'gender') {
-									genderTriggerRef.current?.focus();
-								} else {
-									startDateTriggerRef.current?.focus();
-								}
+								// Applying clears the selection, which unmounts the triggers.
+								const triggerRef = bulkEditMode === 'gender' ? genderTriggerRef : startDateTriggerRef;
+								(triggerRef.current ?? selectAllRef.current)?.focus();
 							}}
 							onApplyStartDate={(date, targets) => void handleApplyBulkStartDate(date, targets)}
 							onApplyGender={(gender, targets) => void handleApplyBulkGender(gender, targets)}
