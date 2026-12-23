@@ -9,7 +9,7 @@ type CountQuery = {
 };
 
 const mockCount = jest.fn<Promise<number>, [CountQuery]>();
-const mockRecipientFindMany = jest.fn<Promise<unknown[]>, [unknown]>();
+const mockRecipientFindMany = jest.fn<Promise<unknown[]>, [{ where: { id?: { in: string[] } } }]>();
 const mockPartnerFindMany = jest.fn<Promise<{ id: string; name: string }[]>, [unknown]>();
 
 jest.mock('@/lib/database/prisma', () => ({
@@ -153,5 +153,50 @@ describe('candidate table sorting', () => {
 		});
 
 		expect(mockRecipientFindMany).toHaveBeenCalledWith(expect.objectContaining({ orderBy: [{ createdAt }] }));
+	});
+
+	test.each([
+		['asc', 'desc'],
+		['desc', 'asc'],
+	] as const)('sorts age %s by birth date %s', async (sortDirection, sort) => {
+		mockCount.mockResolvedValue(0);
+		mockRecipientFindMany.mockResolvedValue([]);
+
+		await findPaginatedCandidates({
+			query: { page: 1, pageSize: 10, search: '', sortBy: 'dateOfBirth', sortDirection },
+		});
+
+		expect(mockRecipientFindMany).toHaveBeenCalledWith(
+			expect.objectContaining({ orderBy: [{ contact: { dateOfBirth: { sort, nulls: 'last' } } }] }),
+		);
+	});
+
+	test.each([
+		['asc', ['partner-gh', 'own-lr', 'partner-sl', 'none']],
+		['desc', ['partner-sl', 'own-lr', 'partner-gh', 'none']],
+	] as const)('sorts the displayed country %s across pages', async (sortDirection, expectedIds) => {
+		const candidate = (id: string, own: CountryCode | null, partner: CountryCode | null) => ({
+			id,
+			contact: { address: own ? { country: own } : null },
+			localPartner: { contact: { address: partner ? { country: partner } : null } },
+		});
+		const pool = [
+			candidate('none', null, null),
+			candidate('partner-sl', null, CountryCode.SL),
+			candidate('own-lr', CountryCode.LR, CountryCode.SL),
+			candidate('partner-gh', null, CountryCode.GH),
+		];
+		mockCount.mockResolvedValue(pool.length);
+		mockRecipientFindMany.mockImplementation(({ where }) => {
+			const ids = where.id?.in;
+
+			return Promise.resolve(ids ? pool.filter(({ id }) => ids.includes(id)) : [...pool]);
+		});
+		const query = { pageSize: 2, search: '', sortBy: 'country', sortDirection };
+		const firstPage = await findPaginatedCandidates({ query: { ...query, page: 1 } });
+		const secondPage = await findPaginatedCandidates({ query: { ...query, page: 2 } });
+
+		expect([...firstPage.candidates, ...secondPage.candidates].map(({ id }) => id)).toEqual(expectedIds);
+		expect(firstPage.candidates).toHaveLength(2);
 	});
 });
