@@ -91,7 +91,7 @@ For this, you need to do the following:
 
 ```
 Firebase App Check Debug Token:
-123a4567-b89c-12d3-e456-789012345678
+<your-debug-token>
 ```
 
 2. In the Firebase console, navigate to
@@ -109,7 +109,7 @@ Firebase App Check Debug Token:
 
 ```
 D DebugAppCheckProvider: Enter this debug secret into the allow list in
-the Firebase Console for your project: 123a4567-b89c-12d3-e456-789012345678
+the Firebase Console for your project: <your-debug-token>
 ```
 
 2. In the Firebase console, navigate to
