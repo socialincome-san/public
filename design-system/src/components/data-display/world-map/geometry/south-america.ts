@@ -12,6 +12,10 @@ export const WORLD_MAP_SOUTH_AMERICA: WorldMapGeometry = {
 	frames: {
 		southAmerica: { x: 0, y: 0, width: 1000, height: 1176.2 },
 	},
+	anchors: {
+		gf: { x: 670.1, y: 170.6 },
+		bq: { x: 418, y: 39.4 },
+	},
 	shapes: [
 		{
 			code: 'ag',

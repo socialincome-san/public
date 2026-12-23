@@ -3,8 +3,8 @@ import type { Person, University } from '@/generated/storyblok/types/109655/stor
 import { getWebsiteBasePath, type WebsiteCurrency, type WebsiteLanguage } from '@/lib/i18n/utils';
 import {
 	createWebsitePersonLink,
+	formatStoryblokUrlDirect,
 	getOptionCode,
-	getPersonAvatarSrc,
 	getPersonDisplayName,
 } from '@/lib/storyblok/storyblok-utils';
 import { toCountryCode } from '@/lib/types/country';
@@ -43,6 +43,9 @@ export const loadWorldMapGeometry = async (focus: WorldMapFocus): Promise<WorldM
 			return (await import('@socialincome/design-system/data-display/world-map/geometry/world')).WORLD_MAP_WORLD;
 	}
 };
+
+// Shown at up to 36px, sharp on high-density screens
+const PORTRAIT_SIZE = 120;
 
 const nonEmpty = (value: string | undefined): string | undefined => (value === '' ? undefined : value);
 
@@ -106,7 +109,7 @@ export const toVolunteerEntries = (
 		if (!countryCode) {
 			return [];
 		}
-		const avatarSrc = getPersonAvatarSrc(person);
+		const { avatar } = content;
 
 		return [
 			{
@@ -114,7 +117,10 @@ export const toVolunteerEntries = (
 				name: getPersonDisplayName(person),
 				shortName: nonEmpty(content.firstName),
 				detail: countryName(countryCode),
-				image: avatarSrc ? { src: avatarSrc } : undefined,
+				// The map renders portraits in a plain <img>, so the URL itself has to carry the size and crop
+				image: avatar?.filename
+					? { src: formatStoryblokUrlDirect(avatar.filename, PORTRAIT_SIZE, PORTRAIT_SIZE, avatar.focus) }
+					: undefined,
 				imageShape: 'portrait' as const,
 				kind: 'volunteer',
 				href: createWebsitePersonLink(person.slug, lang, currency),
