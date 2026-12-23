@@ -243,7 +243,7 @@ export const dispatchScheduledNotifications = async (): Promise<Result<Record<Di
 			if (Date.now() - now.getTime() > timeBudgetMs) {
 				break;
 			}
-			const outcome = await dispatch(sentEmail);
+			const outcome = await dispatch(sentEmail, now);
 			counts[outcome] += 1;
 			if (outcome === 'failed' && sentEmail.attempts + 1 >= maxAttempts) {
 				lastAttemptFailedIds.push(sentEmail.id);
@@ -386,8 +386,8 @@ const scheduleRetry = async (sentEmail: DueSentEmail, errorMessage: string, chec
 	await mailRepository.updateSentEmailForRetry(sentEmail, { scheduledFor: retryAt(sentEmail), errorMessage }, checkedAt);
 };
 
-const dispatch = async (sentEmail: DueSentEmail): Promise<DispatchOutcome> => {
-	const checkedAt = new Date();
+// checkedAt is when the batch was read, so a series resumed since then keeps its new schedule.
+const dispatch = async (sentEmail: DueSentEmail, checkedAt: Date): Promise<DispatchOutcome> => {
 	try {
 		const sequenceStep = findSequenceStep(sentEmail.type);
 		if (!sequenceStep) {

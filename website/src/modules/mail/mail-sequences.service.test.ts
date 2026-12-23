@@ -667,6 +667,23 @@ describe('mail sequences service', () => {
 			});
 		});
 
+		test('leaves a row alone that was resumed between the read of the batch and its turn', async () => {
+			mockHasContributionsByEmail.mockResolvedValue({ success: false, error: 'Could not count contributions' });
+			mockFindDueSentEmails.mockImplementation(() => {
+				jest.setSystemTime(minutesFromNow(1));
+
+				return Promise.resolve([dueSentEmail()]);
+			});
+
+			await dispatchScheduledNotifications();
+
+			expect(mockUpdateSentEmailForRetry).toHaveBeenCalledWith(
+				expect.objectContaining({ id: 'email-1' }),
+				expect.anything(),
+				now,
+			);
+		});
+
 		test('goes on with the next row when one throws', async () => {
 			jest.spyOn(console, 'error').mockImplementation(() => undefined);
 			mockSendScheduledNotification.mockRejectedValueOnce(new Error('boom'));
