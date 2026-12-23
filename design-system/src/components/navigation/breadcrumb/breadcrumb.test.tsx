@@ -35,7 +35,7 @@ describe('truncateBreadcrumbLabel', () => {
 		['Short', 12],
 		['Exactly twelve', 14],
 		['Exactly twenty chars', 20],
-	])('preserves labels at or below the limit', (label, limit) => {
+	])('preserves %p at a limit of %d', (label, limit) => {
 		expect(truncateBreadcrumbLabel(label, limit)).toBe(label);
 	});
 

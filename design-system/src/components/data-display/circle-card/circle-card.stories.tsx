@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { CircleCard } from './circle-card';
+import { CircleCard, ProjectCard } from './circle-card';
 
 const meta = {
 	title: 'Data Display/Circle Card',
@@ -17,7 +17,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'A linked card for a group such as a circle of volunteers. Members wander inside a ring, bump into each other and now and then gather around one member who "speaks"; followers sit on a slowly turning dotted orbit and are left out of the count line when there are none. The legend explains both on hover, focus or tap. Legend dots have the same size as the members in the visual. Below md the card is a compact row. With reduced motion everything stands still. `CircleCardList` lays the cards out (see Circle Card List) and `CircleCardLegend` explains the dots.',
+					'A linked card for a group such as a circle of volunteers. Members wander inside a ring, bump into each other and now and then gather around one member who "speaks"; followers sit on a slowly turning dotted orbit and are left out of the count line when there are none. The legend explains both on hover, focus or tap. Legend dots have the same size as the members in the visual. Below md the card is a compact row. With reduced motion everything stands still. `CircleCardList` lays the cards out (see Circle Card List) and `CircleCardLegend` explains the dots `ProjectCard` is the plain, unlinked card for a project outside the circles, with its member count only.',
 			},
 		},
 	},
@@ -55,4 +55,14 @@ export const NoMembers: Story = {
 export const ManyMembers: Story = {
 	decorators: singleCard,
 	args: { activeCount: 24, interestedCount: 30, activeLabel: '24 Members', interestedLabel: '30 Followers' },
+};
+
+export const Project: Story = {
+	decorators: singleCard,
+	render: () => <ProjectCard title="Impact Measurement" memberCount={1} memberLabel="1 Member" />,
+};
+
+export const ProjectWithoutMembers: Story = {
+	decorators: singleCard,
+	render: () => <ProjectCard title="Legal" memberCount={0} memberLabel="0 Members" />,
 };

@@ -144,7 +144,7 @@ describe('parseCsvOptionalFields', () => {
 
 	describe('CSV formula protection', () => {
 		test.each(['=1+1', '+SUM(A1:A2)', '-1+SUM(A1:A2)', '@SUM(A1:A2)', '\t=1+1'])(
-			'prefixes formula-leading values with a text marker',
+			'prefixes the formula-leading value %p with a text marker',
 			(value) => {
 				expect(stringifyCsv([{ value }], ['value'])).toBe(`value\n'${value}`);
 			},

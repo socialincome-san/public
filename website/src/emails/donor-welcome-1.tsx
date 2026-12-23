@@ -12,6 +12,7 @@ export const renderDonorWelcome1 = (input: WelcomeLetterInput): Promise<Rendered
 		t('donor-welcome-1.subject'),
 		<WelcomeLetter
 			{...input}
+			step={1}
 			preview={t('donor-welcome-1.preview')}
 			title={t.rich('donor-welcome-1.title', { highlight })}
 			notice={t.rich('welcome-letter.series-note', { b: strong, link: linkTo(unsubscribe.preferencesUrl) })}

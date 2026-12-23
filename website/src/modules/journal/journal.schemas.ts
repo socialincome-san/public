@@ -48,3 +48,8 @@ export const journalArticlesByArticleTypeRequestSchema = z.object({
 	language: journalLanguageSchema,
 	articleTypeUuid: z.string().trim().min(1),
 });
+
+export const journalArticlesByAuthorRequestSchema = z.object({
+	language: journalLanguageSchema,
+	authorUuid: z.string().trim().min(1),
+});

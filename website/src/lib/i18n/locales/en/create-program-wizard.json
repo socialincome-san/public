@@ -169,6 +169,7 @@
 		"open_research": "Open research",
 		"headline": "Country <b>eligibility</b>",
 		"lead": "In choosing the countries we work in, we did our research. We think it should be open to everyone, so here it is: all 54 African countries, reviewed against the four conditions our programs rely on.",
+		"lead_general": "In choosing the countries we work in, we did our research. We think it should be open to everyone, so here it is: the countries below, reviewed against the four conditions our programs rely on.",
 		"note": "A restriction or an unmet condition does not mean cash programs are impossible there. It means that a mobile money program like ours was not feasible without a lot of extra effort.",
 		"review_title": "What we review",
 		"met_count": "{met} of {total}",

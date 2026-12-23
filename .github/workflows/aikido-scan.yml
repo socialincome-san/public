@@ -12,11 +12,12 @@ jobs:
     runs-on: ubuntu-latest
 
     container:
-      image: aikidosecurity/local-scanner:latest@sha256:eee10eab43bb4b3ae1366d8e250e699464a3f431f6f6e5b26d6292e0909d07d2
+      image: aikidosecurity/local-scanner:latest@sha256:4335327eeabc7553b5e5c852f7dcf6731c23ee001d36ab5c00b49b7866dc9955
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Run scan
@@ -24,4 +25,5 @@ jobs:
           aikido-local-scanner scan ./ \
             --apikey ${{ secrets.AIKIDO_API_KEY }} \
             --repositoryname socialincome-public \
-            --branchname main
+            --branchname main \
+            --force-create-repository-for-branch
