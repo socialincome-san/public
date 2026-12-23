@@ -52,7 +52,7 @@ export const TableScrollArea = ({ children, label, surface }: TableScrollAreaPro
 			aria-label={overflows && label ? label : undefined}
 			tabIndex={overflows ? 0 : undefined}
 			className={cn(
-				'focus-visible:ring-ring relative w-full overflow-auto focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset',
+				'focus-visible:outline-ring relative w-full overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2',
 				surface === 'card' && 'bg-card shadow-card rounded-xl border',
 			)}
 		>
