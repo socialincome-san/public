@@ -102,7 +102,12 @@ jobs:
                 if (data.state !== 'open' || data.head.sha !== pr.head.sha) continue
                 const args = { ...repo, issue_number: pr.number }
                 for (const name of changed.filter(n => !desired.has(n))) {
-                  await issues.removeLabel({ ...args, name })
+                  try {
+                    await issues.removeLabel({ ...args, name })
+                  } catch (e) {
+                    // Label is already gone, e.g. removed by hand during this run.
+                    if (e.status !== 404) throw e
+                  }
                 }
                 const labels = changed.filter(n => desired.has(n))
                 if (labels.length) await issues.addLabels({ ...args, labels })
