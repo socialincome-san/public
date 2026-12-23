@@ -13,6 +13,8 @@ type TableProps = WithoutClassName<ComponentProps<'table'>> & {
 	surface?: 'none' | 'card';
 	/** Note or source shown below the table */
 	caption?: ReactNode;
+	/** Names the table's own scroll container, which keyboard users tab to; a TableFrame carries its own label */
+	scrollLabel?: string;
 };
 
 const Table = ({
@@ -21,15 +23,20 @@ const Table = ({
 	layout = 'auto',
 	surface = 'none',
 	caption,
+	scrollLabel,
 	...props
 }: TableProps) => {
 	const table = (
 		// A sticky header sticks to its nearest scroll container, so the wrapper must not be one: with overflow-x set,
 		// overflow-y can no longer stay visible or clip. The TableFrame or the page scrolls instead.
+		// A table that scrolls itself is focusable, so keyboard users can scroll it sideways without a frame around it.
 		<div
+			role={!stickyHeader && scrollLabel ? 'region' : undefined}
+			aria-label={!stickyHeader ? scrollLabel : undefined}
+			tabIndex={!stickyHeader ? 0 : undefined}
 			className={cn(
 				'relative w-full',
-				!stickyHeader && 'overflow-auto',
+				!stickyHeader && 'overflow-auto focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none',
 				surface === 'card' && 'bg-card shadow-card rounded-xl border',
 			)}
 		>
