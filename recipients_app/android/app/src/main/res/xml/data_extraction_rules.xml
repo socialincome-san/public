@@ -1,11 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12 and higher. Keep in sync with backup_rules.xml. -->
+<!-- Android 12 and higher. allowBackup="false" stops cloud backup, but not device-to-device
+     transfer, so every domain is excluded here as well. Firebase Auth keeps its refresh token in
+     SharedPreferences, and the offline cache holds personal data (see app_cache_database.dart).
+     The device_* domains cover device-protected storage, which the other domains leave out. -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- Offline cache database, see app_cache_database.dart. -->
-        <exclude domain="file" path="offline_cache" />
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="file" path="offline_cache" />
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
     </device-transfer>
 </data-extraction-rules>

@@ -50,8 +50,8 @@ class AppCacheDatabase extends _$AppCacheDatabase {
   static const _databaseName = "social_income.db";
 
   // iOS never clears the cache directory while the app runs. Android does when storage runs low,
-  // and every later write then fails with SQLITE_READONLY_DBMOVED (1032). The Android directory
-  // is excluded from backups in res/xml/backup_rules.xml and data_extraction_rules.xml.
+  // and every later write then fails with SQLITE_READONLY_DBMOVED (1032). Android backups are off
+  // (allowBackup="false" and res/xml/data_extraction_rules.xml), so this directory isn't copied.
   static Future<Directory> _databaseDirectory() async {
     final cacheDirectory = await getApplicationCacheDirectory();
     if (!Platform.isAndroid) {
