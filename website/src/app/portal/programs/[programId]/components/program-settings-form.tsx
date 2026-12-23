@@ -4,7 +4,6 @@ import DynamicForm, { FormField } from '@/components/dynamic-form/dynamic-form';
 import { cloneFormSchema, getZodEnum } from '@/components/dynamic-form/helper';
 import { PayoutInterval, Profile } from '@/generated/prisma/enums';
 import { handleResult } from '@/lib/result-client';
-import { getCountryNameByCode } from '@/lib/types/country';
 import { SLUG_REGEX } from '@/lib/utils/regex';
 import { getProgramCountryFeasibilityAction } from '@/modules/countries/country.actions';
 import { getFocusOptionsAction } from '@/modules/focuses/focus.actions';
@@ -18,7 +17,7 @@ import type { ProgramSettingsPayload } from '@/modules/programs/program.types';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import z from 'zod';
-import { buildUpdateProgramSettingsInput } from './program-settings-form-helper';
+import { buildCountryOptions, buildUpdateProgramSettingsInput, type CountryOption } from './program-settings-form-helper';
 
 type ProgramSettingsFormProps = {
 	programId: string;
@@ -134,11 +133,6 @@ const initialFormSchema: ProgramSettingsFormSchema = {
 			options: [],
 		},
 	},
-};
-
-type CountryOption = {
-	id: string;
-	label: string;
 };
 
 type OrganizationOption = {
@@ -276,11 +270,8 @@ export const ProgramSettingsForm = ({ programId, readOnly, onSuccess, onCancel, 
 				onSuccess: (settings) => {
 					setLoadedSettings(settings);
 					setFormSchema((previousSchema) => {
-						const options: CountryOption[] = countryOptionsResult.success
-							? countryOptionsResult.data.rows.map((row) => ({
-									id: row.id,
-									label: `${getCountryNameByCode(row.country.isoCode)} (${row.country.currency})`,
-								}))
+						const options = countryOptionsResult.success
+							? buildCountryOptions(countryOptionsResult.data.rows, settings)
 							: [];
 						const organizationOptions: OrganizationOption[] = organizationOptionsResult.success
 							? organizationOptionsResult.data.map((organization) => ({
