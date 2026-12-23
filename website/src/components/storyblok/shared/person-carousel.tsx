@@ -26,11 +26,17 @@ type Props = {
 	sidebar?: PersonCarouselSidebar;
 	/** When set, each card links to the person profile. */
 	personLink?: { lang: string; currency: WebsiteCurrency };
-	size?: 'default' | 'small';
+	size?: 'default' | 'small' | 'compact';
 	roleLabels?: Record<string, string>;
 	// Shows the "volunteering since" pill on the cards, counted up to this day.
 	volunteerDurationUntil?: number;
 };
+
+const CAROUSEL_ITEM_SIZES = {
+	default: 'card',
+	small: 'card-sm',
+	compact: 'card-xs',
+} as const;
 
 export const PersonCarousel = ({
 	persons,
@@ -41,7 +47,6 @@ export const PersonCarousel = ({
 	volunteerDurationUntil,
 }: Props) => {
 	const hasSidebar = Boolean(sidebar?.title ?? sidebar?.heading ?? sidebar?.description);
-	const isSmall = size === 'small';
 	const t = useTranslations('website-common');
 
 	if (!persons.length) {
@@ -61,7 +66,7 @@ export const PersonCarousel = ({
 				<Carousel opts={{ align: 'start', loop: persons.length > 1 }} gap="lg">
 					<CarouselContent>
 						{persons.map((person) => (
-							<CarouselItem key={person.uuid} size={isSmall ? 'card-sm' : 'card'}>
+							<CarouselItem key={person.uuid} size={CAROUSEL_ITEM_SIZES[size]}>
 								<PersonCard
 									person={person}
 									size={size}

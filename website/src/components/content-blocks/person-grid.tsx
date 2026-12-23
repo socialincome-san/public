@@ -1,8 +1,7 @@
 import { blockMargins } from '@/components/content-blocks/block-margins';
 import { getStoryUuids } from '@/components/content-blocks/overview-grid.utils';
-import { PersonCardGrid } from '@/components/storyblok/shared/person-card-grid';
-import { PersonCarousel } from '@/components/storyblok/shared/person-carousel';
 import { PersonGridInteractive } from '@/components/storyblok/shared/person-grid-interactive';
+import { PersonGridStatic } from '@/components/storyblok/shared/person-grid-static';
 import type { Person, PersonGrid } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import { getPersonCircles, personHasRole, resolveStoryblokLink, toStringArray } from '@/lib/storyblok/storyblok-utils';
@@ -110,15 +109,8 @@ export const PersonGridBlock = async ({ blok, lang, currency }: Props) => {
 	const button = blok.button?.[0];
 	const buttonHref = button?.link ? resolveStoryblokLink(button.link, lang, currency) : null;
 
-	const content = displayAsCarousel ? (
-		<PersonCarousel
-			persons={persons}
-			personLink={linkToPersonPage ? { lang, currency } : undefined}
-			size={smallCards ? 'small' : 'default'}
-			roleLabels={roleLabels}
-			volunteerDurationUntil={volunteerDurationUntil}
-		/>
-	) : isInteractive ? (
+	// Like the program grid, the limit and the random order only apply without search, sort and filters.
+	const content = isInteractive ? (
 		<PersonGridInteractive
 			persons={persons}
 			lang={lang}
@@ -132,8 +124,11 @@ export const PersonGridBlock = async ({ blok, lang, currency }: Props) => {
 			showFilterPills={showFilterPills}
 		/>
 	) : (
-		<PersonCardGrid
+		<PersonGridStatic
 			persons={persons}
+			shuffle={blok.sortBy === 'random'}
+			limit={blok.maxPersons ? Number(blok.maxPersons) : undefined}
+			displayAsCarousel={displayAsCarousel}
 			lang={lang}
 			currency={currency}
 			smallCards={smallCards}
