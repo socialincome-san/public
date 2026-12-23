@@ -38,8 +38,8 @@ export const TeaserCarousel = ({ label, items, linkLabel, previousLabel, nextLab
 	const id = useId();
 	const [api, setApi] = useState<CarouselApi>();
 	const [selectedIndex, setSelectedIndex] = useState(0);
-	// The images after the first one load as soon as someone is about to use the carousel
-	const [isEngaged, setIsEngaged] = useState(false);
+	// The images are lazy, so the first one loads when the carousel comes near the screen
+	const [isNearScreen, setIsNearScreen] = useState(false);
 
 	useEffect(() => {
 		if (!api) {
@@ -63,11 +63,17 @@ export const TeaserCarousel = ({ label, items, linkLabel, previousLabel, nextLab
 	}
 
 	const hasSeveral = items.length > 1;
+	// Loaded ahead of time, so that a swipe does not reveal an empty slide
+	const isNextToActive = (index: number) => {
+		const distance = Math.abs(index - activeIndex);
+
+		return distance <= 1 || distance === items.length - 1;
+	};
 	const titleId = `${id}-title`;
 	const linkId = `${id}-link`;
 
 	return (
-		<div className="@container" onPointerEnter={() => setIsEngaged(true)} onFocus={() => setIsEngaged(true)}>
+		<div className="@container w-full">
 			<Carousel
 				aria-label={label}
 				setApi={setApi}
@@ -98,7 +104,8 @@ export const TeaserCarousel = ({ label, items, linkLabel, previousLabel, nextLab
 												fill
 												// The portrait frame on phones shows a part of a landscape image that is about twice as wide
 												sizes="(min-width: 1280px) 1280px, (min-width: 640px) 100vw, 220vw"
-												loading={isEngaged ? 'eager' : 'lazy'}
+												loading={isNearScreen && isNextToActive(index) ? 'eager' : 'lazy'}
+												onLoad={() => setIsNearScreen(true)}
 												draggable={false}
 												className="object-cover [object-position:var(--teaser-object-position)]"
 											/>
@@ -109,8 +116,8 @@ export const TeaserCarousel = ({ label, items, linkLabel, previousLabel, nextLab
 						))}
 					</CarouselContent>
 
-					<div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-5 bg-linear-to-t from-black/85 via-black/55 to-transparent p-5 pt-28 text-white @lg:flex-row @lg:items-end @lg:justify-between @lg:gap-8 @2xl:p-8 @2xl:pt-32 @5xl:p-10 @5xl:pt-40">
-						<div aria-live="polite" aria-atomic="true" className="min-w-0">
+					<div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-5 bg-linear-to-t from-black/85 via-black/55 to-transparent p-5 pt-28 @lg:flex-row @lg:items-end @lg:justify-between @lg:gap-8 @2xl:p-8 @2xl:pt-32 @5xl:p-10 @5xl:pt-40">
+						<div aria-live="polite" aria-atomic="true" className="min-w-0 text-white">
 							{hasSeveral ? (
 								<p className="mb-1 text-sm tabular-nums @2xl:text-base">
 									{activeIndex + 1}/{items.length}
@@ -147,7 +154,7 @@ export const TeaserCarousel = ({ label, items, linkLabel, previousLabel, nextLab
 				</div>
 
 				{hasSeveral ? (
-					<div className="mt-3 flex items-center justify-center">
+					<div className="mt-3 flex flex-wrap items-center justify-center">
 						{items.map((item, index) => (
 							<button
 								key={item.id}

@@ -18,6 +18,7 @@ const meta = {
 	component: TeaserCarousel,
 	tags: ['autodocs'],
 	parameters: {
+		layout: 'padded',
 		docs: {
 			description: {
 				component:

@@ -95,8 +95,9 @@ const WORK_STYLES_DATASOURCE = 'work-style';
 const CONTRIBUTION_AREAS_DATASOURCE = 'contribution-areas';
 const ROUTABLE_FOLDERS = [STORYBLOK_PAGES_FOLDER, STORYBLOK_VOLUNTEER_OPPORTUNITIES_FOLDER];
 
-// One more than a teaser shows: inside an article it leaves that article out and still fills its row
-const JOURNAL_TEASER_CANDIDATES = 4;
+// One more than the five articles a collection shows, the most of any block: inside an article the block leaves that
+// article out and is still full
+const JOURNAL_TEASER_CANDIDATES = 6;
 
 type StoryblokDatasourceEntry = {
 	value: string;

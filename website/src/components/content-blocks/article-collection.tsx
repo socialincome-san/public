@@ -93,8 +93,11 @@ export const ArticleCollectionBlock = async ({ blok, lang, currency, placement =
 
 	return (
 		<BlockWrapper {...blockMargins(blok)} {...storyblokEditable(blok)}>
-			{/* Two of three columns and the gap between them, in line with the article cards */}
-			<div className={cn(blok.width === 'twoColumns' && 'lg:w-[calc((100%-3rem)/3*2+1.5rem)]')}>{collection}</div>
+			{/* The width follows the space the block gets: a page has three columns, a column of a two-column block has not */}
+			<div className="@container">
+				{/* Two of three columns and the gap between them, in line with the article cards */}
+				<div className={cn(blok.width === 'twoColumns' && '@4xl:w-[calc((100%-3rem)/3*2+1.5rem)]')}>{collection}</div>
+			</div>
 		</BlockWrapper>
 	);
 };
