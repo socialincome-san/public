@@ -8,12 +8,11 @@ import type { CountryStatisticEntry } from '@/modules/countries/country.types';
 import { getCountriesAction } from '@/modules/storyblok-content/storyblok-content.actions';
 import { getContributionsByCountryDataAction } from '@/modules/transparency/transparency.actions';
 import { cookies, headers } from 'next/headers';
-import { CountryStatisticsClient, type CountryStatisticsMetricDefinition } from './country-statistics-client';
+import { CountryStatisticsClient } from './country-statistics-client';
 import {
 	FALLBACK_DONOR_COUNTRY_CODES,
 	FALLBACK_VISITOR_COUNTRY_CODE,
 	resolveInitialComparisonCodes,
-	type CountryStatisticValues,
 } from './country-statistics.utils';
 
 type Props = {
@@ -24,21 +23,6 @@ type Props = {
 
 const resolveVisitorCountryCode = async (): Promise<CountryCode> =>
 	getVisitorCountry({ headers: await headers(), cookies: await cookies() }) ?? FALLBACK_VISITOR_COUNTRY_CODE;
-
-const toStatisticValueMap = (entries: CountryStatisticEntry[]): CountryStatisticValues => {
-	const values: CountryStatisticValues = {
-		population: null,
-		growthRate: null,
-		literacyRate: null,
-		povertyLevel: null,
-		lifeExpectancy: null,
-	};
-	for (const entry of entries) {
-		values[entry.key] = entry.value;
-	}
-
-	return values;
-};
 
 export const CountryStatistics = async ({ countryIsoCode, countryName, lang }: Props) => {
 	const normalizedCountryIsoCode = toCountryCode(countryIsoCode);
@@ -57,23 +41,15 @@ export const CountryStatistics = async ({ countryIsoCode, countryName, lang }: P
 		getContributionsByCountryDataAction({ limit: 8, financialPeriod: { kind: 'all-time' } }),
 	]);
 
-	const programEntries = programStatsResult.success ? programStatsResult.data : [];
-	const visibleEntries = programEntries.filter((entry) => entry.value !== null);
-	if (visibleEntries.length === 0) {
+	if (!programStatsResult.success || programStatsResult.data.every((entry) => entry.value === null)) {
 		return null;
 	}
 
-	const metrics: CountryStatisticsMetricDefinition[] = visibleEntries.map(({ key, labelKey, format }) => ({
-		key,
-		labelKey,
-		format,
-	}));
-
-	const initialStatsByCode: Partial<Record<CountryCode, CountryStatisticValues>> = {
-		[normalizedCountryIsoCode]: toStatisticValueMap(programEntries),
+	const initialStatistics: Partial<Record<CountryCode, CountryStatisticEntry[]>> = {
+		[normalizedCountryIsoCode]: programStatsResult.data,
 	};
 	if (initialComparisonCode && visitorStatsResult?.success) {
-		initialStatsByCode[initialComparisonCode] = toStatisticValueMap(visitorStatsResult.data);
+		initialStatistics[initialComparisonCode] = visitorStatsResult.data;
 	}
 
 	const programCountryCodes: CountryCode[] = storyblokCountriesResult.success
@@ -101,9 +77,9 @@ export const CountryStatistics = async ({ countryIsoCode, countryName, lang }: P
 		<CountryStatisticsClient
 			programCountryCode={normalizedCountryIsoCode}
 			programCountryName={countryName}
-			initialComparisonCodes={initialComparisonCodes}
-			initialStatsByCode={initialStatsByCode}
-			metrics={metrics}
+			rows={programStatsResult.data.map(({ key, labelKey }) => ({ key, labelKey }))}
+			initialComparisonCodes={visitorStatsResult?.success ? initialComparisonCodes : []}
+			initialStatistics={initialStatistics}
 			programCountryCodes={programCountryCodes}
 			donorCountryCodes={donorCountryCodes}
 			locale={getSafeNumberFormatLocale(lang)}

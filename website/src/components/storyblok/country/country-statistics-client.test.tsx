@@ -1,11 +1,11 @@
 /** @jest-environment jsdom */
 
-import { type CountryCode } from '@/generated/prisma/enums';
 import enCountries from '@/lib/i18n/locales/en/countries.json';
 import enCommon from '@/lib/i18n/locales/en/website-common.json';
-import { act } from 'react';
+import type { CountryStatisticEntry } from '@/modules/countries/country.types';
+import { act, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { CountryStatisticsClient, type CountryStatisticsMetricDefinition } from './country-statistics-client';
+import { CountryStatisticsClient } from './country-statistics-client';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -43,6 +43,13 @@ jest.mock('next/image', () => ({
 	default: ({ alt, src }: { alt: string; src: string }) => <span data-image-src={src} data-image-alt={alt} />,
 }));
 
+const mockToastError = jest.fn<undefined, [string]>();
+
+jest.mock('react-hot-toast', () => ({
+	__esModule: true,
+	default: { error: (message: string) => mockToastError(message) },
+}));
+
 const mockGetCountryStatisticsAction = jest.fn<Promise<unknown>, [unknown]>();
 
 jest.mock('@/modules/countries/country.actions', () => ({
@@ -75,40 +82,31 @@ jest.mock('next-intl', () => ({
 	},
 }));
 
-const metrics: CountryStatisticsMetricDefinition[] = [
-	{ key: 'population', labelKey: 'countries-page.statistics.population', format: 'number' },
-	{ key: 'growthRate', labelKey: 'countries-page.statistics.growth-rate', format: 'percentage' },
-	{ key: 'povertyLevel', labelKey: 'countries-page.statistics.poverty-level', format: 'percentage' },
-	{ key: 'lifeExpectancy', labelKey: 'countries-page.statistics.life-expectancy', format: 'years' },
+const buildEntries = (
+	population: number,
+	growthRate: number,
+	literacyRate: number | null,
+	povertyLevel: number | null,
+	lifeExpectancy: number,
+): CountryStatisticEntry[] => [
+	{ key: 'population', labelKey: 'countries-page.statistics.population', format: 'number', value: population },
+	{ key: 'growthRate', labelKey: 'countries-page.statistics.growth-rate', format: 'percentage', value: growthRate },
+	{ key: 'literacyRate', labelKey: 'countries-page.statistics.literacy-rate', format: 'percentage', value: literacyRate },
+	{ key: 'povertyLevel', labelKey: 'countries-page.statistics.poverty-level', format: 'percentage', value: povertyLevel },
+	{ key: 'lifeExpectancy', labelKey: 'countries-page.statistics.life-expectancy', format: 'years', value: lifeExpectancy },
 ];
 
-const slStats = {
-	population: 8_819_794,
-	growthRate: 2.04,
-	literacyRate: null,
-	povertyLevel: 41.5,
-	lifeExpectancy: 62,
-};
+const slStats = buildEntries(8_819_794, 2.04, null, 41.5, 62);
+const chStats = buildEntries(9_092_436, 0.96, null, 0.1, 84);
 
-const chStats = {
-	population: 9_092_436,
-	growthRate: 0.96,
-	literacyRate: null,
-	povertyLevel: 0.1,
-	lifeExpectancy: 84,
-};
-
-const baseProps = {
-	programCountryCode: 'SL' as CountryCode,
+const baseProps: ComponentProps<typeof CountryStatisticsClient> = {
+	programCountryCode: 'SL',
 	programCountryName: 'Sierra Leone',
-	initialComparisonCodes: ['CH' as CountryCode],
-	initialStatsByCode: {
-		SL: slStats,
-		CH: chStats,
-	},
-	metrics,
-	programCountryCodes: ['LR' as CountryCode, 'GH' as CountryCode],
-	donorCountryCodes: ['CH' as CountryCode, 'DE' as CountryCode, 'AT' as CountryCode],
+	rows: slStats,
+	initialComparisonCodes: ['CH'],
+	initialStatistics: { SL: slStats, CH: chStats },
+	programCountryCodes: ['LR', 'GH'],
+	donorCountryCodes: ['CH', 'DE', 'AT'],
 	locale: 'en',
 };
 
@@ -133,13 +131,7 @@ describe('CountryStatisticsClient', () => {
 	test('renders default comparison without a VS badge and allows adding up to 3 countries and removing added ones', async () => {
 		mockGetCountryStatisticsAction.mockResolvedValue({
 			success: true,
-			data: [
-				{ key: 'population', labelKey: 'countries-page.statistics.population', format: 'number', value: 5_500_000 },
-				{ key: 'growthRate', labelKey: 'countries-page.statistics.growth-rate', format: 'percentage', value: 2.1 },
-				{ key: 'literacyRate', labelKey: 'countries-page.statistics.literacy-rate', format: 'percentage', value: null },
-				{ key: 'povertyLevel', labelKey: 'countries-page.statistics.poverty-level', format: 'percentage', value: null },
-				{ key: 'lifeExpectancy', labelKey: 'countries-page.statistics.life-expectancy', format: 'years', value: 61 },
-			],
+			data: buildEntries(5_500_000, 2.1, null, null, 61),
 		});
 
 		act(() => {
@@ -201,7 +193,7 @@ describe('CountryStatisticsClient', () => {
 	test('renders self-comparison state without a second country column', () => {
 		act(() => {
 			root.render(
-				<CountryStatisticsClient {...baseProps} initialComparisonCodes={[]} initialStatsByCode={{ SL: slStats }} />,
+				<CountryStatisticsClient {...baseProps} initialComparisonCodes={[]} initialStatistics={{ SL: slStats }} />,
 			);
 		});
 
@@ -217,13 +209,7 @@ describe('CountryStatisticsClient', () => {
 	test('opens mobile picker dialog and replaces the second country without adding a third', async () => {
 		mockGetCountryStatisticsAction.mockResolvedValue({
 			success: true,
-			data: [
-				{ key: 'population', labelKey: 'countries-page.statistics.population', format: 'number', value: 5_500_000 },
-				{ key: 'growthRate', labelKey: 'countries-page.statistics.growth-rate', format: 'percentage', value: 2.1 },
-				{ key: 'literacyRate', labelKey: 'countries-page.statistics.literacy-rate', format: 'percentage', value: null },
-				{ key: 'povertyLevel', labelKey: 'countries-page.statistics.poverty-level', format: 'percentage', value: 50 },
-				{ key: 'lifeExpectancy', labelKey: 'countries-page.statistics.life-expectancy', format: 'years', value: 61 },
-			],
+			data: buildEntries(5_500_000, 2.1, null, 50, 61),
 		});
 
 		act(() => {
@@ -254,5 +240,54 @@ describe('CountryStatisticsClient', () => {
 
 		expect(container.querySelector('button[aria-label="Change comparison country (Liberia)"]')).not.toBeNull();
 		expect(container.querySelector('button[aria-label="Remove Switzerland"]')).toBeNull();
+	});
+
+	const addCountry = async (name: string) => {
+		const addButton = Array.from(container.querySelectorAll('button')).find(
+			(button) => button.textContent === 'Add a country' && button.dataset.slot === 'popover-trigger',
+		);
+		act(() => addButton?.click());
+		const item = Array.from(document.body.querySelectorAll('[data-slot="popover-content"] [data-slot="command-item"]')).find(
+			(option) => option.textContent === name,
+		);
+		await act(async () => {
+			item?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+			await Promise.resolve();
+		});
+	};
+
+	test('keeps each country loading until its own request completes', async () => {
+		const resolvers = new Map<unknown, (value: unknown) => void>();
+		mockGetCountryStatisticsAction.mockImplementation(
+			(input) => new Promise((resolve) => resolvers.set(JSON.stringify(input), resolve)),
+		);
+		act(() => {
+			root.render(<CountryStatisticsClient {...baseProps} initialComparisonCodes={[]} />);
+		});
+
+		await addCountry('Liberia');
+		await addCountry('Ghana');
+		const skeletonCount = () => container.querySelectorAll('td .animate-pulse').length;
+		expect(skeletonCount()).toBe(10);
+
+		await act(async () => {
+			resolvers.get('{"countryCode":"GH"}')?.({ success: true, data: buildEntries(34_000_000, 1.9, 80, 25, 65) });
+			await Promise.resolve();
+		});
+		expect(container.textContent).toContain('34,000,000');
+		expect(skeletonCount()).toBe(5);
+	});
+
+	test('removes a country whose statistics could not be loaded', async () => {
+		mockGetCountryStatisticsAction.mockRejectedValue(new Error('offline'));
+		act(() => {
+			root.render(<CountryStatisticsClient {...baseProps} />);
+		});
+
+		await addCountry('Liberia');
+
+		expect(mockToastError).toHaveBeenCalledWith('Could not load statistics.');
+		expect(container.querySelector('button[aria-label="Remove Liberia"]')).toBeNull();
+		expect(container.querySelector('button[aria-label="Remove Switzerland"]')).not.toBeNull();
 	});
 });

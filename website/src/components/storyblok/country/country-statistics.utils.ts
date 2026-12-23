@@ -1,6 +1,6 @@
 import { type CountryCode } from '@/generated/prisma/enums';
 import { formatNumberLocale } from '@/lib/utils/string-utils';
-import type { CountryStatisticFormat, CountryStatisticKey } from '@/modules/countries/country.types';
+import type { CountryStatisticFormat } from '@/modules/countries/country.types';
 
 export const MAX_COMPARISON_COUNTRIES = 2;
 export const FALLBACK_VISITOR_COUNTRY_CODE: CountryCode = 'CH';
@@ -10,8 +10,6 @@ export type CountryOption = {
 	code: CountryCode;
 	name: string;
 };
-
-export type CountryStatisticValues = Record<CountryStatisticKey, number | null>;
 
 export const resolveInitialComparisonCodes = (
 	programCountryCode: CountryCode,

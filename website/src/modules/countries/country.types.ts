@@ -119,7 +119,7 @@ export type CountryStatisticFormat = 'number' | 'percentage' | 'years';
 
 export type CountryStatisticKey = 'population' | 'growthRate' | 'literacyRate' | 'povertyLevel' | 'lifeExpectancy';
 
-export type CountryStatisticLabelKey =
+type CountryStatisticLabelKey =
 	| 'countries-page.statistics.population'
 	| 'countries-page.statistics.growth-rate'
 	| 'countries-page.statistics.literacy-rate'

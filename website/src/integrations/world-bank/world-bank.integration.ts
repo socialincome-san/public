@@ -15,9 +15,10 @@ export const fetchWorldBankIndicator = async (
 			mrv: WORLD_BANK_RECENT_VALUE_COUNT.toString(),
 			per_page: WORLD_BANK_RECENT_VALUE_COUNT.toString(),
 		});
-		const response = await fetch(`${WORLD_BANK_BASE_URL}/${countryCode}/indicator/${indicator}?${query.toString()}`, {
-			next: { revalidate: WORLD_BANK_REVALIDATE_SECONDS },
-		});
+		const response = await fetch(
+			`${WORLD_BANK_BASE_URL}/${encodeURIComponent(countryCode)}/indicator/${encodeURIComponent(indicator)}?${query.toString()}`,
+			{ next: { revalidate: WORLD_BANK_REVALIDATE_SECONDS } },
+		);
 		if (!response.ok) {
 			return resultOk(null);
 		}
