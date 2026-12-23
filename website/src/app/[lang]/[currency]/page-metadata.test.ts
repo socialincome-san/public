@@ -3,6 +3,7 @@ import type { StoryblokPublishedLink } from '@/modules/storyblok-content/storybl
 import { findPathTails, getLinkPathTails, getPageMetadata, getPageStructuredData } from './page-metadata';
 
 jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({ getPublishedPageLinks: jest.fn() }));
+jest.mock('next/cache', () => ({ cacheLife: jest.fn() }));
 jest.mock('next-intl/server', () => ({
 	getMessages: () =>
 		Promise.resolve({ 'website-common': { metadata: { title: 'Social Income', description: 'Description' } } }),
