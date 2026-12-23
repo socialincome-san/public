@@ -46,6 +46,7 @@ const links: StoryblokPublishedLink[] = [
 	page('pages/about', { de: 'pages/about', fr: false, it: false }),
 	page('pages/journal/dad', { de: 'pages/journal/Länder', fr: false, it: false }),
 	page('pages/journal/english-only', { de: false, fr: false, it: false }),
+	page('pages/open-research/country-eligibility'),
 	page('pages/persons/jane'),
 	// A name, not a test page
 	page('pages/persons/testa-maria'),

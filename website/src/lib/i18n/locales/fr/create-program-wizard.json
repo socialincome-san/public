@@ -169,6 +169,7 @@
 		"open_research": "Recherche ouverte",
 		"headline": "<b>Éligibilité</b> des pays",
 		"lead": "Pour choisir les pays où nous travaillons, nous avons fait nos recherches. Nous pensons qu'elles doivent être accessibles à tous. Les voici : les 54 pays d'Afrique, examinés selon les quatre conditions dont dépendent nos programmes.",
+		"lead_general": "Pour choisir les pays où nous travaillons, nous avons fait nos recherches. Nous pensons qu'elles doivent être accessibles à tous. Les voici : les pays ci-dessous, examinés selon les quatre conditions dont dépendent nos programmes.",
 		"note": "Une restriction ou une condition non remplie ne signifie pas que des programmes de transferts monétaires y sont impossibles. Cela signifie qu'un programme par mobile money comme le nôtre n'était pas réalisable sans beaucoup d'efforts supplémentaires.",
 		"review_title": "Ce que nous examinons",
 		"met_count": "{met} sur {total}",
