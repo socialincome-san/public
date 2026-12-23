@@ -8,9 +8,16 @@ const mockFindSentEmailByIdempotencyKey = jest.fn();
 const mockCreateSentEmail = jest.fn();
 const mockUpdateSentEmailIfRetryable = jest.fn();
 const mockUpdateSentEmail = jest.fn();
+const mockUpdateClaimedSentEmailToFailed = jest.fn();
+const mockUpdateStaleClaimToFailed = jest.fn();
 const mockUpdateSentEmailStatusIfIn = jest.fn();
 const mockRenderNotification = jest.fn();
 const mockSendSlackAlert = jest.fn();
+const mockIsSendgridGroupSuppressed = jest.fn();
+
+jest.mock('@/integrations/sendgrid/sendgrid-subscription.integration', () => ({
+	isSendgridGroupSuppressed: mockIsSendgridGroupSuppressed,
+}));
 
 jest.mock('@/lib/utils/slack-alert', () => ({
 	sendSlackAlert: mockSendSlackAlert,
@@ -40,10 +47,18 @@ jest.mock('./mail.repository', () => ({
 	createSentEmail: mockCreateSentEmail,
 	updateSentEmailIfRetryable: mockUpdateSentEmailIfRetryable,
 	updateSentEmail: mockUpdateSentEmail,
+	updateClaimedSentEmailToFailed: mockUpdateClaimedSentEmailToFailed,
+	updateStaleClaimToFailed: mockUpdateStaleClaimToFailed,
 	updateSentEmailStatusIfIn: mockUpdateSentEmailStatusIfIn,
 }));
 
-import { getPaginatedSentEmailTableView, handleSendgridEvents, sendNotification } from './mail.service';
+import {
+	getPaginatedSentEmailTableView,
+	handleSendgridEvents,
+	sendNotification,
+	sendScheduledNotification,
+	sendTestNotification,
+} from './mail.service';
 import type { SendNotificationInput, SentEmailTableQuery } from './mail.types';
 
 const tableQuery: SentEmailTableQuery = {
@@ -70,9 +85,11 @@ describe('mail service', () => {
 		mockFindSentEmailByIdempotencyKey.mockResolvedValue(null);
 		mockCreateSentEmail.mockResolvedValue({ kind: 'created', id: 'email-1' });
 		mockUpdateSentEmailIfRetryable.mockResolvedValue({ count: 0 });
+		mockUpdateStaleClaimToFailed.mockResolvedValue({ count: 0 });
 		mockUpdateSentEmail.mockResolvedValue({ id: 'email-1' });
 		mockUpdateSentEmailStatusIfIn.mockResolvedValue({ count: 1 });
 		mockRenderNotification.mockResolvedValue({ success: true, data: { subject: 'Subject', text: 'Body' } });
+		mockIsSendgridGroupSuppressed.mockResolvedValue({ success: true, data: false });
 	});
 
 	afterEach(() => {
@@ -152,7 +169,6 @@ describe('mail service', () => {
 				subject: 'Subject',
 				text: 'Body',
 				html: undefined,
-				template: undefined,
 				categories: ['internal', 'campaign-edited'],
 				customArgs: { sent_email_id: 'email-1' },
 			});
@@ -165,7 +181,7 @@ describe('mail service', () => {
 		});
 
 		test('skips receivers whose log row is sent, accepted by SendGrid or claimed by another run', async () => {
-			mockFindSentEmailByIdempotencyKey.mockResolvedValue({ id: 'email-1' });
+			mockFindSentEmailByIdempotencyKey.mockResolvedValue({ id: 'email-1', attempts: 0 });
 
 			await expect(sendNotification({ ...input, idempotencyKey: 'campaign-edited:1' })).resolves.toEqual({
 				success: true,
@@ -186,9 +202,9 @@ describe('mail service', () => {
 			expect(mockSendSendgridEmail).not.toHaveBeenCalled();
 		});
 
-		test('retries a failed or stuck email on the same log row once it claimed the row', async () => {
+		test('retries a failed email on the same log row once it claimed the row', async () => {
 			jest.useFakeTimers({ now: new Date('2026-12-01T12:00:00.000Z') });
-			mockFindSentEmailByIdempotencyKey.mockResolvedValue({ id: 'email-7' });
+			mockFindSentEmailByIdempotencyKey.mockResolvedValue({ id: 'email-7', attempts: 1 });
 			mockUpdateSentEmailIfRetryable.mockResolvedValue({ count: 1 });
 
 			await expect(sendNotification({ ...input, idempotencyKey: 'campaign-edited:1' })).resolves.toEqual({
@@ -197,13 +213,18 @@ describe('mail service', () => {
 			});
 			jest.useRealTimers();
 			expect(mockCreateSentEmail).not.toHaveBeenCalled();
-			expect(mockUpdateSentEmailIfRetryable).toHaveBeenCalledWith('email-7', new Date('2026-12-01T11:45:00.000Z'), {
-				fromEmail: 'sender@example.com',
-				subject: 'Subject',
-				body: 'Body',
-				bodyHtml: null,
-				language: 'en',
-			});
+			expect(mockUpdateSentEmailIfRetryable).toHaveBeenCalledWith(
+				{ id: 'email-7', attempts: 1 },
+				new Date('2026-12-01T12:00:00.000Z'),
+				{
+					toEmail: 'one@example.com',
+					fromEmail: 'sender@example.com',
+					subject: 'Subject',
+					body: 'Body',
+					bodyHtml: null,
+					language: 'en',
+				},
+			);
 			expect(mockUpdateSentEmailStatusIfIn).toHaveBeenCalledWith(
 				'email-7',
 				['queued', 'failed'],
@@ -211,12 +232,34 @@ describe('mail service', () => {
 			);
 		});
 
+		test('never resends an email whose earlier attempt stopped mid-send, and alerts', async () => {
+			jest.useFakeTimers({ now: new Date('2026-12-01T12:00:00.000Z') });
+			mockFindSentEmailByIdempotencyKey.mockResolvedValue({ id: 'email-7', attempts: 1 });
+			mockUpdateStaleClaimToFailed.mockResolvedValue({ count: 1 });
+
+			await expect(sendNotification({ ...input, idempotencyKey: 'campaign-edited:1' })).resolves.toEqual({
+				success: false,
+				error: 'Could not send notification',
+			});
+			jest.useRealTimers();
+			expect(mockUpdateStaleClaimToFailed).toHaveBeenCalledWith(
+				{ id: 'email-7', attempts: 1 },
+				new Date('2026-12-01T11:45:00.000Z'),
+			);
+			expect(mockUpdateSentEmailIfRetryable).not.toHaveBeenCalled();
+			expect(mockSendSendgridEmail).not.toHaveBeenCalled();
+			expect(mockSendSlackAlert).toHaveBeenCalledWith(
+				'Did not resend campaign-edited: an earlier attempt stopped mid-send. Delivery unknown.',
+				{ sentEmailId: 'email-7' },
+			);
+		});
+
 		test('returns the render error without sending', async () => {
-			mockRenderNotification.mockResolvedValue({ success: false, error: 'Missing monthly summary SendGrid template' });
+			mockRenderNotification.mockResolvedValue({ success: false, error: 'Could not render email' });
 
 			await expect(sendNotification(input)).resolves.toEqual({
 				success: false,
-				error: 'Missing monthly summary SendGrid template',
+				error: 'Could not render email',
 			});
 			expect(mockRenderNotification).toHaveBeenCalledWith(input, 'en', 'send');
 			expect(mockCreateSentEmail).not.toHaveBeenCalled();
@@ -258,9 +301,9 @@ describe('mail service', () => {
 				success: false,
 				error: 'Could not send notification',
 			});
-			expect(mockUpdateSentEmail).toHaveBeenCalledWith(
-				'email-1',
-				expect.objectContaining({ status: 'failed', errorMessage: 'Could not send email' }),
+			expect(mockUpdateClaimedSentEmailToFailed).toHaveBeenCalledWith(
+				{ id: 'email-1', attempts: 0 },
+				expect.objectContaining({ errorMessage: 'Could not send email', scheduledFor: undefined }),
 			);
 		});
 
@@ -374,6 +417,178 @@ describe('mail service', () => {
 		});
 	});
 
+	describe('sendScheduledNotification', () => {
+		const content = { type: 'donor-welcome-2', data: { firstName: 'Lea' } } as const;
+		const receiver = { email: 'lea@example.com', language: 'fr' } as const;
+		const retryAt = new Date('2026-12-10T13:00:00.000Z');
+		const scheduled = { id: 'email-7', attempts: 2, retryAt };
+
+		beforeEach(() => {
+			process.env.SENDGRID_WELCOME_GROUP_ID = '45640';
+			mockUpdateSentEmailIfRetryable.mockResolvedValue({ count: 1 });
+			mockRenderNotification.mockResolvedValue({
+				success: true,
+				data: { subject: 'Bonjour Lea', text: 'Texte', html: '<html lang="fr"></html>' },
+			});
+		});
+
+		test('claims the scheduled row, fills in what was rendered and sends it', async () => {
+			jest.useFakeTimers({ now: new Date('2026-12-10T12:00:00.000Z') });
+			await expect(sendScheduledNotification(scheduled, content, receiver)).resolves.toEqual({
+				success: true,
+				data: 'sent',
+			});
+			jest.useRealTimers();
+
+			expect(mockIsSendgridGroupSuppressed).toHaveBeenCalledWith('lea@example.com', 45640);
+			expect(mockRenderNotification).toHaveBeenCalledWith(content, 'fr', 'send');
+			expect(mockUpdateSentEmailIfRetryable).toHaveBeenCalledWith(
+				{ id: 'email-7', attempts: 2, retryAt },
+				new Date('2026-12-10T12:00:00.000Z'),
+				{
+					toEmail: 'lea@example.com',
+					fromEmail: 'aurelie@socialincome.org',
+					subject: 'Bonjour Lea',
+					body: 'Texte',
+					bodyHtml: '<html lang="fr"></html>',
+					language: 'fr',
+				},
+			);
+			expect(mockCreateSentEmail).not.toHaveBeenCalled();
+			expect(mockFindSentEmailByIdempotencyKey).not.toHaveBeenCalled();
+			expect(mockUpdateStaleClaimToFailed).not.toHaveBeenCalled();
+			expect(mockSendSendgridEmail).toHaveBeenCalledWith(
+				expect.objectContaining({
+					to: 'lea@example.com',
+					customArgs: { sent_email_id: 'email-7' },
+					unsubscribeGroupId: 45640,
+				}),
+			);
+		});
+
+		test.each([null, 'kri'])('renders in English for the language %s', async (language) => {
+			await sendScheduledNotification(scheduled, content, { email: 'lea@example.com', language });
+
+			expect(mockRenderNotification).toHaveBeenCalledWith(content, 'en', 'send');
+		});
+
+		test('does not send to someone who unsubscribed from the group', async () => {
+			mockIsSendgridGroupSuppressed.mockResolvedValue({ success: true, data: true });
+
+			await expect(sendScheduledNotification(scheduled, content, receiver)).resolves.toEqual({
+				success: true,
+				data: 'unsubscribed',
+			});
+			expect(mockUpdateSentEmailIfRetryable).not.toHaveBeenCalled();
+			expect(mockSendSendgridEmail).not.toHaveBeenCalled();
+		});
+
+		test('sends anyway when the unsubscribe status cannot be read', async () => {
+			mockIsSendgridGroupSuppressed.mockResolvedValue({ success: false, error: 'Could not get unsubscribe status' });
+
+			await expect(sendScheduledNotification(scheduled, content, receiver)).resolves.toEqual({
+				success: true,
+				data: 'sent',
+			});
+		});
+
+		test('leaves a row alone that another run has already claimed', async () => {
+			mockUpdateSentEmailIfRetryable.mockResolvedValue({ count: 0 });
+
+			await expect(sendScheduledNotification(scheduled, content, receiver)).resolves.toEqual({
+				success: true,
+				data: 'claimed',
+			});
+			expect(mockSendSendgridEmail).not.toHaveBeenCalled();
+		});
+
+		test('returns an error and marks the row failed when SendGrid rejects the email', async () => {
+			mockSendSendgridEmail.mockResolvedValue({ success: false, error: 'Could not send email' });
+
+			await expect(sendScheduledNotification(scheduled, content, receiver)).resolves.toEqual({
+				success: false,
+				error: 'Could not send email',
+			});
+			expect(mockUpdateClaimedSentEmailToFailed).toHaveBeenCalledWith(
+				{ id: 'email-7', attempts: 3 },
+				expect.objectContaining({ errorMessage: 'Could not send email', scheduledFor: retryAt }),
+			);
+		});
+
+		test('returns the render error without claiming the row', async () => {
+			mockRenderNotification.mockResolvedValue({ success: false, error: 'Could not render email' });
+
+			await expect(sendScheduledNotification(scheduled, content, receiver)).resolves.toEqual({
+				success: false,
+				error: 'Could not render email',
+			});
+			expect(mockUpdateSentEmailIfRetryable).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('sendTestNotification', () => {
+		const content = { type: 'newsletter-welcome-2', data: { firstName: 'Lea' } } as const;
+		const to = { email: 'reviewer@example.com', language: 'de' } as const;
+
+		beforeEach(() => {
+			process.env.SENDGRID_WELCOME_GROUP_ID = '45640';
+			mockRenderNotification.mockResolvedValue({
+				success: true,
+				data: { subject: 'Hallo Lea', text: 'Text', html: '<html lang="de"></html>' },
+			});
+		});
+
+		test('sends the email marked as a test through its unsubscribe group, without logging it', async () => {
+			await expect(sendTestNotification(content, to)).resolves.toEqual({ success: true, data: undefined });
+
+			expect(mockRenderNotification).toHaveBeenCalledWith(content, 'de', 'send');
+			expect(mockSendSendgridEmail).toHaveBeenCalledWith({
+				to: 'reviewer@example.com',
+				from: 'aurelie@socialincome.org',
+				fromName: 'Aurélie Schmiedlin (Social Income)',
+				subject: '[Test] Hallo Lea',
+				text: 'Text',
+				html: '<html lang="de"></html>',
+				categories: ['marketing', 'newsletter-welcome-2', 'test'],
+				customArgs: {},
+				unsubscribeGroupId: 45640,
+			});
+			expect(mockCreateSentEmail).not.toHaveBeenCalled();
+			expect(mockFindSentEmailByIdempotencyKey).not.toHaveBeenCalled();
+			expect(mockUpdateSentEmail).not.toHaveBeenCalled();
+			expect(mockIsSendgridGroupSuppressed).not.toHaveBeenCalled();
+		});
+
+		test('returns an error when the unsubscribe group is not set', async () => {
+			delete process.env.SENDGRID_WELCOME_GROUP_ID;
+
+			await expect(sendTestNotification(content, to)).resolves.toEqual({
+				success: false,
+				error: 'Unsubscribe group not set',
+			});
+			expect(mockSendSendgridEmail).not.toHaveBeenCalled();
+		});
+
+		test('returns the render error without sending', async () => {
+			mockRenderNotification.mockResolvedValue({ success: false, error: 'Could not render email' });
+
+			await expect(sendTestNotification(content, to)).resolves.toEqual({
+				success: false,
+				error: 'Could not render email',
+			});
+			expect(mockSendSendgridEmail).not.toHaveBeenCalled();
+		});
+
+		test('returns the SendGrid error', async () => {
+			mockSendSendgridEmail.mockResolvedValue({ success: false, error: 'Could not send email' });
+
+			await expect(sendTestNotification(content, to)).resolves.toEqual({
+				success: false,
+				error: 'Could not send email',
+			});
+		});
+	});
+
 	describe('handleSendgridEvents', () => {
 		const webhook = (events: unknown) => ({
 			signature: 'signature',
@@ -407,11 +622,15 @@ describe('mail service', () => {
 				),
 			).resolves.toEqual({ success: true, data: { updated: 1 } });
 
-			expect(mockUpdateSentEmailStatusIfIn).toHaveBeenCalledWith('email-1', ['queued', 'sent', 'failed', 'deferred'], {
-				status: 'delivered',
-				errorMessage: null,
-				statusUpdatedAt: new Date(1700000000 * 1000),
-			});
+			expect(mockUpdateSentEmailStatusIfIn).toHaveBeenCalledWith(
+				'email-1',
+				['queued', 'sent', 'failed', 'deferred', 'scheduled'],
+				{
+					status: 'delivered',
+					errorMessage: null,
+					statusUpdatedAt: new Date(1700000000 * 1000),
+				},
+			);
 		});
 
 		test('applies the valid events of a batch that contains an invalid one', async () => {

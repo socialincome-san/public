@@ -6,6 +6,9 @@ jest.mock('@/modules/storyblok-content/storyblok-content.service', () => ({ getL
 
 const page = (slug: string) => ({ uuid: slug, slug, is_folder: false, published: true });
 
+// Routes of their own that only exist while their Storyblok story is published
+const STORY_ROUTES = ['open-research/country-eligibility'];
+
 const WEBSITE_APP_DIR = path.join(__dirname, '../app/[lang]/[currency]');
 
 const getRoutePatterns = () =>
@@ -29,7 +32,7 @@ const loadModule = () => {
 };
 
 describe('isStoryblokPagePath', () => {
-	test('covers exactly the [slug] routes of the app folder, except previews', () => {
+	test('covers exactly the [slug] and story routes of the app folder, except previews', () => {
 		const { isStoryblokPagePath } = loadModule();
 		const patterns = getRoutePatterns();
 
@@ -37,8 +40,9 @@ describe('isStoryblokPagePath', () => {
 		for (const pattern of patterns) {
 			const samplePath = pattern.replace(/\[(\.\.\.)?([^\]]+)\]/g, 'sample');
 			const isSlugRoute = pattern.includes('[slug]') && !pattern.endsWith('preview');
+			const isChecked = isSlugRoute || STORY_ROUTES.includes(pattern);
 
-			expect({ pattern, checked: isStoryblokPagePath(samplePath) }).toEqual({ pattern, checked: isSlugRoute });
+			expect({ pattern, checked: isStoryblokPagePath(samplePath) }).toEqual({ pattern, checked: isChecked });
 		}
 	});
 });
@@ -71,6 +75,18 @@ describe('isMissingWebsitePage', () => {
 		expect(await isMissingWebsitePage('pages/transparency', waitUntil)).toBe(true);
 		expect(await isMissingWebsitePage('journal/xyz', waitUntil)).toBe(true);
 		expect(getLatestPublishedPageLinks).toHaveBeenCalledTimes(1);
+	});
+
+	test('reports the country eligibility page only while its story is not published', async () => {
+		const { isMissingWebsitePage } = loadModule();
+		expect(await isMissingWebsitePage('open-research/country-eligibility', waitUntil)).toBe(true);
+
+		jest.mocked(getLatestPublishedPageLinks).mockResolvedValue({
+			success: true,
+			data: [page('pages/open-research/country-eligibility')],
+		});
+		const { isMissingWebsitePage: isMissingWithStory } = loadModule();
+		expect(await isMissingWithStory('open-research/country-eligibility', waitUntil)).toBe(false);
 	});
 
 	test('does not serve the journal overview story as an article', async () => {

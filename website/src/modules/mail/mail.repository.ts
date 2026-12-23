@@ -2,12 +2,20 @@ import type { Prisma } from '@/generated/prisma/client';
 import type { SentEmailStatus } from '@/generated/prisma/enums';
 import { prisma } from '@/lib/database/prisma';
 import { toSortKey } from '@/lib/utils/to-sort-key';
-import type { SentEmailTableQuery } from './mail.types';
+import { DELIVERY_UNKNOWN_MESSAGE, type SentEmailTableQuery } from './mail.types';
 
+// Contacts keep the case people typed, and a signup form may send another one.
 export const findContactIdByEmail = async (email: string) =>
-	prisma.contact.findUnique({
-		where: { email },
+	prisma.contact.findFirst({
+		where: { email: { equals: email, mode: 'insensitive' } },
 		select: { id: true },
+	});
+
+export const findContactIdsByEmail = async (email: string, take: number) =>
+	prisma.contact.findMany({
+		where: { email: { equals: email, mode: 'insensitive' } },
+		select: { id: true },
+		take,
 	});
 
 export const findContactEmailAndLanguage = async (contactId: string) =>
@@ -71,7 +79,7 @@ export const groupSentEmailCountsByType = async (problemStatuses: SentEmailStatu
 	const [totals, problems] = await Promise.all([
 		prisma.sentEmail.groupBy({
 			by: ['type'],
-			where: { type: { not: null }, status: { notIn: ['queued', 'failed'] } },
+			where: { type: { not: null }, status: { notIn: ['scheduled', 'skipped', 'queued', 'failed'] } },
 			_count: { _all: true },
 			_max: { sentAt: true },
 		}),
@@ -85,30 +93,73 @@ export const groupSentEmailCountsByType = async (problemStatuses: SentEmailStatu
 	return { totals, problems };
 };
 
+export const groupSentEmailCountsByTypeAndStatus = async (types: string[]) =>
+	prisma.sentEmail.groupBy({
+		by: ['type', 'status'],
+		where: { type: { in: types } },
+		_count: { _all: true },
+	});
+
 export const findSentEmailByIdempotencyKey = async (idempotencyKey: string) =>
 	prisma.sentEmail.findUnique({
 		where: { idempotencyKey },
-		select: { id: true },
+		select: { id: true, attempts: true },
 	});
 
-// Only one run wins the conditional update, so parallel runs never send the same row twice.
+// A queued row is never claimed again: its run may still be sending, or died after SendGrid accepted the email.
+const unclaimedStatuses: Prisma.SentEmailWhereInput[] = [
+	{ status: 'scheduled' },
+	// A plain `not` would also exclude rows without an error message.
+	{ status: 'failed', OR: [{ errorMessage: null }, { errorMessage: { not: DELIVERY_UNKNOWN_MESSAGE } }] },
+];
+
+// Each claim counts one attempt, and only a run that read the current count can claim, so parallel runs
+// never send the same row twice. The count then fences every later write of that run.
 // A provider message ID means SendGrid accepted the email, so it is never sent again.
 export const updateSentEmailIfRetryable = async (
-	id: string,
-	staleQueuedBefore: Date,
-	data: { fromEmail: string; subject: string; body: string; bodyHtml: string | null; language: string },
+	row: { id: string; attempts: number },
+	now: Date,
+	data: { toEmail: string; fromEmail: string; subject: string; body: string; bodyHtml: string | null; language: string },
 ) =>
 	prisma.sentEmail.updateMany({
 		where: {
-			id,
+			id: row.id,
+			attempts: row.attempts,
 			providerMessageId: null,
-			OR: [
-				{ status: 'failed' },
-				{ status: 'queued', updatedAt: { lt: staleQueuedBefore } },
-				{ status: 'queued', updatedAt: null, createdAt: { lt: staleQueuedBefore } },
-			],
+			OR: unclaimedStatuses,
+			AND: [{ OR: [{ scheduledFor: null }, { scheduledFor: { lte: now } }] }],
 		},
-		data: { ...data, status: 'queued', errorMessage: null, statusUpdatedAt: new Date() },
+		data: {
+			...data,
+			status: 'queued',
+			attempts: row.attempts + 1,
+			errorMessage: null,
+			statusUpdatedAt: now,
+		},
+	});
+
+// For a send that reuses a row by idempotency key. The run that claimed it may have died after SendGrid
+// accepted the email, so it ends as failed with its delivery unknown and is never sent again.
+export const updateStaleClaimToFailed = async (row: { id: string; attempts: number }, staleQueuedBefore: Date) =>
+	prisma.sentEmail.updateMany({
+		where: {
+			id: row.id,
+			attempts: row.attempts,
+			providerMessageId: null,
+			status: 'queued',
+			OR: [{ updatedAt: { lt: staleQueuedBefore } }, { updatedAt: null, createdAt: { lt: staleQueuedBefore } }],
+		},
+		data: { status: 'failed', errorMessage: DELIVERY_UNKNOWN_MESSAGE, statusUpdatedAt: new Date() },
+	});
+
+// Only the run that holds the claim may release it. A scheduled email gets its next try in the same write.
+export const updateClaimedSentEmailToFailed = async (
+	claim: { id: string; attempts: number },
+	data: { errorMessage: string; statusUpdatedAt: Date; scheduledFor?: Date },
+) =>
+	prisma.sentEmail.updateMany({
+		where: { id: claim.id, attempts: claim.attempts, status: 'queued', providerMessageId: null },
+		data: { ...data, status: 'failed' },
 	});
 
 export const createSentEmail = async (data: {
@@ -136,6 +187,112 @@ export const createSentEmail = async (data: {
 		throw error;
 	}
 };
+
+// Subject and body are rendered when the email is sent. Until then sentAt holds the planned time,
+// so the log sorts scheduled emails by it.
+export const createScheduledSentEmails = async (
+	rows: {
+		toEmail: string;
+		fromEmail: string;
+		language: string | null;
+		contactId: string | null;
+		type: string;
+		scheduledFor: Date;
+		idempotencyKey: string;
+		data: { firstName: string | null };
+	}[],
+) =>
+	prisma.sentEmail.createMany({
+		data: rows.map((row) => ({
+			...row,
+			subject: '',
+			body: '',
+			status: 'scheduled' as const,
+			sentAt: row.scheduledFor,
+		})),
+		skipDuplicates: true,
+	});
+
+// The run may have died before or after SendGrid accepted the email, so its delivery is unknown. Sending it
+// again could deliver it twice: without scheduledFor the row leaves the outbox for good.
+export const updateStaleClaimsToFailed = async (staleQueuedBefore: Date) =>
+	prisma.sentEmail.updateManyAndReturn({
+		where: {
+			scheduledFor: { not: null },
+			providerMessageId: null,
+			status: 'queued',
+			updatedAt: { lt: staleQueuedBefore },
+		},
+		data: {
+			status: 'failed',
+			scheduledFor: null,
+			errorMessage: DELIVERY_UNKNOWN_MESSAGE,
+			statusUpdatedAt: new Date(),
+		},
+		select: { id: true },
+	});
+
+export const findGivenUpSentEmails = async (ids: string[], maxAttempts: number) =>
+	prisma.sentEmail.findMany({
+		where: { id: { in: ids }, status: 'failed', attempts: { gte: maxAttempts } },
+		select: { id: true },
+	});
+
+export const findDueSentEmails = async (now: Date, maxAttempts: number, take: number) =>
+	prisma.sentEmail.findMany({
+		where: {
+			scheduledFor: { lte: now },
+			providerMessageId: null,
+			attempts: { lt: maxAttempts },
+			status: { in: ['scheduled', 'failed'] },
+		},
+		select: {
+			id: true,
+			type: true,
+			toEmail: true,
+			contactId: true,
+			language: true,
+			data: true,
+			attempts: true,
+			contact: { select: { email: true, language: true, firstName: true } },
+		},
+		orderBy: [{ scheduledFor: 'asc' }, { id: 'asc' }],
+		take,
+	});
+
+// For a failure before the claim. When another run has claimed the row since it was read, nothing changes.
+export const updateSentEmailForRetry = async (
+	row: { id: string; attempts: number },
+	data: { scheduledFor: Date; errorMessage: string },
+) =>
+	prisma.sentEmail.updateMany({
+		where: { id: row.id, attempts: row.attempts, providerMessageId: null, OR: unclaimedStatuses },
+		data: { ...data, status: 'failed', attempts: row.attempts + 1, statusUpdatedAt: new Date() },
+	});
+
+// Skips the given row, unless another run has claimed it since it was read, and what is still planned
+// of the same series for that person. A linked contact is matched by its ID: a send after an email change
+// stores the new address on its own row only.
+export const updateSentEmailsToSkipped = async (
+	row: { id: string; toEmail: string; contactId: string | null; attempts: number },
+	types: string[],
+	reason: string,
+) =>
+	prisma.sentEmail.updateMany({
+		where: {
+			providerMessageId: null,
+			OR: [
+				{ id: row.id, attempts: row.attempts, OR: unclaimedStatuses },
+				{
+					...(row.contactId ? { contactId: row.contactId } : { toEmail: row.toEmail }),
+					type: { in: types },
+					status: { in: ['scheduled', 'failed'] },
+					scheduledFor: { not: null },
+				},
+			],
+		},
+		data: { status: 'skipped', errorMessage: reason, statusUpdatedAt: new Date() },
+	});
 
 export const updateSentEmail = async (
 	id: string,

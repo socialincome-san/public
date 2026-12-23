@@ -8,6 +8,7 @@ import type { CountryCode } from '@/generated/prisma/enums';
 import { isMessageKey } from '@/lib/i18n/message-keys';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import { toCountryCode } from '@/lib/types/country';
+import { COUNTRY_CONTINENTS } from '@/lib/types/country-continents';
 import { getCountryEligibilityAction, getCountryPageStatsAction } from '@/modules/countries/country.actions';
 import { CountryCondition, type CountryEligibilityRow } from '@/modules/countries/country.types';
 import { LinkPill } from '@socialincome/design-system/actions/link-pill/link-pill';
@@ -88,7 +89,8 @@ export const CountryReadinessBlock = async ({ blok, lang, currency, placement = 
 	}
 
 	// Only African countries are reviewed
-	const row = result.data.find(({ country }) => country.isoCode === code);
+	const rows = result.data.filter(({ country }) => COUNTRY_CONTINENTS[country.isoCode] === 'africa');
+	const row = rows.find(({ country }) => country.isoCode === code);
 	if (!row) {
 		return null;
 	}
@@ -144,7 +146,7 @@ export const CountryReadinessBlock = async ({ blok, lang, currency, placement = 
 			action: startButton(code),
 		};
 	} else if (showStartProgram) {
-		const activeCodes = result.data.filter((other) => other.country.isActive).map((other) => other.country.isoCode);
+		const activeCodes = rows.filter((other) => other.country.isActive).map((other) => other.country.isoCode);
 		const [countryPageHrefs, ...statsResults] = await Promise.all([
 			getCountryPageHrefs(lang, currency),
 			...activeCodes.map((activeCode) => getCountryPageStatsAction(activeCode)),

@@ -18,7 +18,7 @@ export type TabNavigationProps = {
 const navVariants = cva('', {
 	variants: {
 		variant: {
-			pills: 'mb-9 flex gap-6 overflow-x-auto',
+			pills: 'mb-9 flex gap-x-6 gap-y-2 overflow-x-auto md:flex-wrap md:overflow-x-visible',
 			segmented:
 				'bg-muted inline-grid h-10 max-w-full auto-cols-fr grid-flow-col items-center overflow-x-auto rounded-full p-[3px]',
 		},
@@ -28,7 +28,7 @@ const navVariants = cva('', {
 const tabVariants = cva('flex items-center text-center text-sm font-medium transition-colors', {
 	variants: {
 		variant: {
-			pills: 'rounded-full px-2.5 py-2',
+			pills: 'rounded-full px-2.5 py-2 whitespace-nowrap',
 			segmented:
 				'text-foreground focus-visible:ring-ring/50 h-full justify-center rounded-full px-4 whitespace-nowrap focus-visible:ring-[3px] focus-visible:outline-none',
 		},

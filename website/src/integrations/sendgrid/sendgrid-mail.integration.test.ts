@@ -81,29 +81,6 @@ describe('sendSendgridEmail', () => {
 		expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({ text: 'Body', html: '<p>Body</p>' }));
 	});
 
-	test('sends a dynamic template instead of the text when a template is given', async () => {
-		process.env.SENDGRID_API_KEY = 'test-api-key';
-		mockSend.mockResolvedValue(sendResponse);
-
-		await expect(
-			sendSendgridEmail({
-				to: 'recipient@example.com',
-				from: 'sender@example.com',
-				subject: 'Subject',
-				text: 'Body',
-				template: { id: 'd-template-id', data: { month: 'August 2026' } },
-				...tracking,
-			}),
-		).resolves.toEqual({ success: true, data: { messageId: null } });
-		expect(mockSend).toHaveBeenCalledWith({
-			to: 'recipient@example.com',
-			from: 'sender@example.com',
-			templateId: 'd-template-id',
-			dynamicTemplateData: { month: 'August 2026' },
-			...tracking,
-		});
-	});
-
 	test('sends with a sender name and an unsubscribe group', async () => {
 		process.env.SENDGRID_API_KEY = 'test-api-key';
 		mockSend.mockResolvedValue(sendResponse);

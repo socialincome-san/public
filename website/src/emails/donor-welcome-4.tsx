@@ -10,7 +10,12 @@ export const renderDonorWelcome4 = (input: WelcomeLetterInput): Promise<Rendered
 
 	return renderEmail(
 		t('donor-welcome-4.subject'),
-		<WelcomeLetter {...input} preview={t('donor-welcome-4.preview')} title={t.rich('donor-welcome-4.title', { highlight })}>
+		<WelcomeLetter
+			{...input}
+			step={4}
+			preview={t('donor-welcome-4.preview')}
+			title={t.rich('donor-welcome-4.title', { highlight })}
+		>
 			<LetterParagraph>{t.rich('donor-welcome-4.intro', { highlight })}</LetterParagraph>
 			<LetterCard
 				title={t('donor-welcome-4.share-title')}

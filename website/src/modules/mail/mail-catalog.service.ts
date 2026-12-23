@@ -5,14 +5,23 @@ import { parseCommaSeparatedList } from '@/lib/utils/string-utils';
 import { isAdmin } from '@/modules/users/user.service';
 import { renderNotification } from './mail-templates.service';
 import * as mailRepository from './mail.repository';
+import type { SendTestEmailInput } from './mail.schemas';
+import { sendTestNotification } from './mail.service';
 import {
+	emailSequenceDescriptions,
+	emailSequences,
 	notificationTypes,
 	otherEmails,
+	sequenceConditionDescriptions,
+	unsubscribeGroupNames,
 	type EmailAutomationView,
 	type EmailCatalogDetail,
 	type EmailCatalogEntry,
 	type EmailLanguage,
 	type EmailPreview,
+	type EmailSequence,
+	type EmailSequenceOverviewStep,
+	type EmailSequencesOverview,
 	type NotificationContent,
 	type NotificationType,
 	type RenderedEmail,
@@ -50,13 +59,13 @@ export const getEmailCatalogDetail = async (
 		}
 
 		if (!isNotificationType(key)) {
-			return resultOk({ ...entry, receivers: [], preview: null, previewError: null });
+			return resultOk({ ...entry, from: null, unsubscribeGroup: null, receivers: [], preview: null, previewError: null });
 		}
 
 		const definition = notificationTypes[key];
 		const isStaffEmail = 'recipientsEnv' in definition;
 		const receivers = isStaffEmail ? parseCommaSeparatedList(process.env[definition.recipientsEnv]) : [];
-		const previewLanguage = definition.languages.find((candidate) => candidate === language) ?? definition.languages[0];
+		const previewLanguage = pickLanguage(definition.languages, language);
 		const renderResult = await renderNotification(notificationSamples[key], previewLanguage, 'preview');
 		const from =
 			'sender' in definition
@@ -65,6 +74,9 @@ export const getEmailCatalogDetail = async (
 
 		return resultOk({
 			...entry,
+			from: from || null,
+			unsubscribeGroup:
+				'unsubscribeGroupEnv' in definition ? describeUnsubscribeGroup(definition.unsubscribeGroupEnv) : 'None',
 			receivers,
 			preview: renderResult.success
 				? toPreview(renderResult.data, previewLanguage, from, isStaffEmail ? receivers : [sampleReceiver])
@@ -75,6 +87,82 @@ export const getEmailCatalogDetail = async (
 		console.error('Could not load email', { userId, key, error });
 
 		return resultFail('Could not load email');
+	}
+};
+
+// Sends the preview with its sample data, so reviewers can check an email in their own mail client.
+export const sendTestEmail = async (userId: string, input: SendTestEmailInput): Promise<Result<void>> => {
+	const isAdminResult = await isAdmin(userId);
+	if (!isAdminResult.success) {
+		return resultFail(isAdminResult.error);
+	}
+	if (!isNotificationType(input.key)) {
+		return resultFail('Email not found', 404);
+	}
+
+	const definition = notificationTypes[input.key];
+	const language = pickLanguage(definition.languages, input.language);
+	// Logged before sending, so an email SendGrid accepted is attributed even if the request dies right after.
+	console.info('Sending test email', { userId, key: input.key, language, toEmail: input.email });
+
+	return sendTestNotification(notificationSamples[input.key], { email: input.email, language });
+};
+
+export const getEmailSequencesOverview = async (userId: string): Promise<Result<EmailSequencesOverview>> => {
+	try {
+		const isAdminResult = await isAdmin(userId);
+		if (!isAdminResult.success) {
+			return resultFail(isAdminResult.error);
+		}
+
+		const counts = await mailRepository.groupSentEmailCountsByTypeAndStatus([...sequenceTypes]);
+		const countsFor = (type: string) => {
+			const stepCounts = { scheduled: 0, sent: 0, skipped: 0, failed: 0 };
+			for (const row of counts) {
+				if (row.type === type) {
+					stepCounts[sequenceCountStatus[row.status]] += row._count._all;
+				}
+			}
+
+			return stepCounts;
+		};
+
+		const sequences = Object.keys(emailSequences)
+			.filter(isEmailSequence)
+			.map((key) => {
+				const steps = emailSequences[key];
+				const { sender } = notificationTypes[steps[0].type];
+
+				return {
+					key,
+					...emailSequenceDescriptions[key],
+					sender: `${sender.name} <${sender.email}>`,
+					steps: steps.map((step) => {
+						const definition = notificationTypes[step.type];
+						const condition = sequenceConditionDescriptions[step.condition];
+
+						return {
+							type: step.type,
+							name: definition.name,
+							delay: formatSequenceDelay(step.delayMinutes),
+							condition: condition.label,
+							stopsWhen: [
+								condition.stopsWhen,
+								...('unsubscribeGroupEnv' in definition
+									? [`Unsubscribes from the SendGrid group in ${definition.unsubscribeGroupEnv}`]
+									: []),
+							],
+							counts: countsFor(step.type),
+						};
+					}),
+				};
+			});
+
+		return resultOk({ enrollmentEnabled: process.env.WELCOME_SEQUENCES_ENABLED === 'true', sequences });
+	} catch (error) {
+		console.error('Could not build email sequences overview', { userId, error });
+
+		return resultFail('Could not load email series');
 	}
 };
 
@@ -102,16 +190,19 @@ const buildCatalog = async (): Promise<EmailCatalogEntry[]> => {
 
 	const live = Object.entries(notificationTypes).map(([key, definition]) => {
 		const total = totals.find((row) => row.type === key);
+		// Until the go-live the welcome series are built, but nobody is enrolled (see enrollInSequence).
+		const status: EmailCatalogEntry['status'] =
+			sequenceTypes.has(key) && process.env.WELCOME_SEQUENCES_ENABLED !== 'true' ? 'planned' : 'live';
 
 		return {
 			key,
 			name: definition.name,
 			description: definition.description,
-			trigger: definition.trigger,
+			trigger: sequenceTriggers.get(key) ?? ('trigger' in definition ? definition.trigger : ''),
 			audience: definition.audience,
 			category: definition.category,
-			languages: [...definition.languages],
-			status: 'status' in definition ? definition.status : ('live' as const),
+			languages: englishFirst(definition.languages),
+			status,
 			source: 'Code',
 			sentCount: total?._count._all ?? 0,
 			problemCount30Days: problems.find((row) => row.type === key)?._count._all ?? 0,
@@ -120,6 +211,7 @@ const buildCatalog = async (): Promise<EmailCatalogEntry[]> => {
 	});
 	const other = otherEmails.map((email) => ({
 		...email,
+		languages: englishFirst(email.languages),
 		sentCount: null,
 		problemCount30Days: null,
 		lastSentAt: null,
@@ -130,6 +222,92 @@ const buildCatalog = async (): Promise<EmailCatalogEntry[]> => {
 
 const isNotificationType = (key: string): key is NotificationType => Object.hasOwn(notificationTypes, key);
 
+// The email goes through the group whose id is in the environment, so show that id or that it is missing.
+const describeUnsubscribeGroup = (env: keyof typeof unsubscribeGroupNames) => {
+	const groupId = Number(process.env[env]);
+
+	return Number.isInteger(groupId) && groupId > 0
+		? `${unsubscribeGroupNames[env]} (id ${groupId})`
+		: `${unsubscribeGroupNames[env]} (${env} not set)`;
+};
+
+// The team reviews in English, so the admin lists it first and opens the preview in it.
+const englishFirst = (languages: readonly string[]) =>
+	[...languages].sort((a, b) => Number(b === 'en') - Number(a === 'en'));
+
+const pickLanguage = <Language extends EmailLanguage>(
+	languages: readonly [Language, ...Language[]],
+	requested?: string,
+): Language =>
+	languages.find((candidate) => candidate === requested) ??
+	languages.find((candidate) => candidate === 'en') ??
+	languages[0];
+
+const sequenceTypes = new Set<string>(Object.values(emailSequences).flatMap((steps) => steps.map(({ type }) => type)));
+
+const isEmailSequence = (key: string): key is EmailSequence => Object.hasOwn(emailSequences, key);
+
+// Every status after the hand-over to SendGrid counts as sent, bounces included: those show up in the catalog's problems.
+const sequenceCountStatus = {
+	scheduled: 'scheduled',
+	queued: 'scheduled',
+	failed: 'failed',
+	skipped: 'skipped',
+	sent: 'sent',
+	deferred: 'sent',
+	delivered: 'sent',
+	opened: 'sent',
+	bounced: 'sent',
+	dropped: 'sent',
+	spam_reported: 'sent',
+} as const satisfies Record<SentEmailStatus, keyof EmailSequenceOverviewStep['counts']>;
+
+const minutesPerDay = 24 * 60;
+
+const formatSequenceDelay = (minutes: number) => {
+	if (minutes === 0) {
+		return 'Immediately';
+	}
+	if (minutes % minutesPerDay === 0) {
+		return `Day ${minutes / minutesPerDay}`;
+	}
+	if (minutes % 60 === 0) {
+		return minutes === 60 ? '1 hour' : `${minutes / 60} hours`;
+	}
+
+	return `${minutes} minutes`;
+};
+
+const formatSequenceTrigger = (minutes: number, startEvent: string) => {
+	if (minutes === 0) {
+		return `Right after ${startEvent}`;
+	}
+	const [amount, unit] = (() => {
+		if (minutes % minutesPerDay === 0) {
+			return [minutes / minutesPerDay, 'day'];
+		}
+		if (minutes % 60 === 0) {
+			return [minutes / 60, 'hour'];
+		}
+
+		return [minutes, 'minute'];
+	})();
+
+	return `${amount} ${unit}${amount === 1 ? '' : 's'} after ${startEvent}`;
+};
+
+// Built from the delays, so the catalog always shows when each email of a series really goes out.
+const sequenceTriggers = new Map<string, string>(
+	Object.keys(emailSequences)
+		.filter(isEmailSequence)
+		.flatMap((key) =>
+			emailSequences[key].map((step) => [
+				step.type,
+				formatSequenceTrigger(step.delayMinutes, emailSequenceDescriptions[key].startEvent),
+			]),
+		),
+);
+
 const toPreview = (email: RenderedEmail, language: EmailLanguage, from: string, receivers: string[]): EmailPreview => ({
 	from,
 	to: receivers.join(', '),
@@ -137,7 +315,6 @@ const toPreview = (email: RenderedEmail, language: EmailLanguage, from: string, 
 	body: email.text,
 	html: email.html ?? null,
 	language,
-	sendgridTemplateId: email.template?.id ?? null,
 });
 
 const toAutomationView = (automation: SendgridAutomation): EmailAutomationView => ({
@@ -201,7 +378,8 @@ const notificationSamples: { [Type in NotificationType]: Extract<NotificationCon
 			creatorName: 'Alex Creator',
 			goal: 5000,
 			currency: 'CHF',
-			endDate: new Date('2027-03-31T00:00:00.000Z'),
+			// The email counts the days left, so a fixed date would run into the past.
+			endDate: new Date(Date.now() + 100 * 24 * 60 * 60 * 1000),
 			public: true,
 			hasAccount: false,
 		},
