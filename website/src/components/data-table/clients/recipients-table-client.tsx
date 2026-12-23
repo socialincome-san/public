@@ -139,7 +139,10 @@ export const RecipientsTableClient = ({
 	const showUndoToast = (message: string, onUndo: () => Promise<void>) => {
 		toast.custom(
 			(toastInstance) => (
-				<div className="bg-primary text-primary-foreground shadow-overlay flex items-center gap-3 rounded-full px-4 py-2 text-sm scheme-dark">
+				<div
+					role="status"
+					className="bg-primary text-primary-foreground shadow-overlay flex items-center gap-3 rounded-full px-4 py-2 text-sm scheme-dark"
+				>
 					<span>{message}</span>
 					<Button
 						type="button"

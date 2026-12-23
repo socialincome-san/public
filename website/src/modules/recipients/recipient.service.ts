@@ -75,6 +75,7 @@ import {
 	SurveyRecipientOption,
 	UnassignedRecipientCountry,
 	UpcomingOnboardingTableViewRow,
+	type BulkRecipientStartDateWrite,
 	type BulkRecipientUpdateResult,
 	type BulkRecipientWrite,
 	type PayoutProcessRecipient,
@@ -255,7 +256,7 @@ export const bulkUpdateRecipientStartDates = async (
 		}
 
 		const nowDate = now();
-		const writes: BulkRecipientWrite<Date | null>[] = [];
+		const writes: BulkRecipientStartDateWrite[] = [];
 		let skippedCount = 0;
 		for (const { recipientId, startDate, replaces } of input.updates) {
 			const recipient = recipientsResult.data.get(recipientId);
@@ -271,7 +272,14 @@ export const bulkUpdateRecipientStartDates = async (
 				continue;
 			}
 			if (recipient.startDate?.getTime() !== startDate?.getTime()) {
-				writes.push({ recipientId, programId: recipient.programId, from: recipient.startDate, to: startDate });
+				writes.push({
+					recipientId,
+					programId: recipient.programId,
+					suspendedAt: recipient.suspendedAt,
+					interruptedAt: recipient.interruptedAt,
+					from: recipient.startDate,
+					to: startDate,
+				});
 			}
 		}
 		if (writes.length === 0) {

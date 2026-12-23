@@ -164,6 +164,11 @@ export type BulkRecipientWrite<Value> = {
 	to: Value;
 };
 
+export type BulkRecipientStartDateWrite = BulkRecipientWrite<Date | null> & {
+	suspendedAt: Date | null;
+	interruptedAt: Date | null;
+};
+
 export type BulkRecipientUpdateResult<Update> = {
 	updatedCount: number;
 	/** Recipients that may not be changed, e.g. because they started after the table was loaded. */

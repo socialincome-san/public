@@ -113,7 +113,7 @@ export const bulkUpdateRecipientStartDateSchema = z.object({
 		.array(
 			z.object({
 				recipientId: z.string().trim().min(1, 'Recipient id is required.'),
-				startDate: optionalDate,
+				startDate: z.coerce.date().nullable(),
 				replaces: z.coerce.date().nullable().optional(),
 			}),
 		)

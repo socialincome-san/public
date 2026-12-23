@@ -3,6 +3,8 @@
 import type { Gender } from '@/generated/prisma/enums';
 import type { RecipientTableViewRow } from '@/modules/recipients/recipient.types';
 import { Button } from '@socialincome/design-system/actions/button/button';
+import { Callout } from '@socialincome/design-system/data-display/callout/callout';
+import { Alert, AlertDescription } from '@socialincome/design-system/feedback/alert/alert';
 import { DatePicker } from '@socialincome/design-system/forms/date-picker/date-picker';
 import { Label } from '@socialincome/design-system/forms/label/label';
 import {
@@ -28,6 +30,10 @@ import {
 	summarizeCurrentGenders,
 	summarizeCurrentStartDates,
 } from './recipients-bulk-edit.utils';
+
+// The range of the recipient form
+const MIN_START_DATE = new Date(2020, 0, 1);
+const MAX_START_DATE = new Date(2050, 11, 31);
 
 export type BulkEditMode = 'startDate' | 'gender';
 
@@ -80,6 +86,7 @@ export const RecipientsBulkEditDialog = ({
 	return (
 		<Dialog
 			open
+			dismissible={!isSubmitting}
 			onOpenChange={(open) => {
 				if (!open) {
 					onClose();
@@ -102,15 +109,14 @@ export const RecipientsBulkEditDialog = ({
 				<DialogBody>
 					<div className="space-y-4">
 						{skippedCount > 0 ? (
-							<p className="border-warning bg-warning-foreground/40 text-foreground rounded-lg border px-3 py-2 text-sm">
-								{`${skippedCount} ${skippedCount === 1 ? 'recipient' : 'recipients'} will be skipped, because only future recipients can get a new start date.`}
-							</p>
+							<Alert role="status">
+								<AlertDescription>
+									{`${skippedCount} ${skippedCount === 1 ? 'recipient' : 'recipients'} will be skipped, because only future recipients can get a new start date.`}
+								</AlertDescription>
+							</Alert>
 						) : null}
 
-						<div className="border-border bg-muted/50 space-y-1 rounded-lg border p-3">
-							<p className="text-muted-foreground text-xs font-medium uppercase">Current values</p>
-							<p className="text-foreground text-sm">{currentValuesSummary}</p>
-						</div>
+						<Callout title="Current values" description={currentValuesSummary} />
 
 						{isStartDate ? (
 							<div className="space-y-2">
@@ -119,6 +125,8 @@ export const RecipientsBulkEditDialog = ({
 									id="bulk-start-date"
 									selected={selectedDate}
 									onSelect={setSelectedDate}
+									startMonth={MIN_START_DATE}
+									endMonth={MAX_START_DATE}
 									placeholder="Select start date"
 									disabled={isSubmitting || targetCount === 0}
 								/>
@@ -147,7 +155,11 @@ export const RecipientsBulkEditDialog = ({
 							</div>
 						)}
 
-						{errorMessage ? <p className="text-destructive text-sm">{errorMessage}</p> : null}
+						{errorMessage ? (
+							<p role="alert" className="text-destructive text-sm">
+								{errorMessage}
+							</p>
+						) : null}
 					</div>
 				</DialogBody>
 

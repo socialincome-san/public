@@ -28,6 +28,7 @@ jest.mock('./recipient.repository.write', () => ({
 	updateRecipientGendersBulk: mockBulkUpdateRecipientGenders,
 }));
 
+import { bulkUpdateRecipientStartDateSchema } from './recipient.schemas';
 import { bulkUpdateRecipientGenders, bulkUpdateRecipientStartDates } from './recipient.service';
 
 const userSession: Session = {
@@ -55,6 +56,8 @@ const audit = { actor: { type: 'user', id: 'user-1', name: 'Ops User' }, source:
 const pastDate = new Date('2020-01-15T12:00:00.000Z');
 const futureDate = new Date('2100-01-15T12:00:00.000Z');
 
+const notStopped = { suspendedAt: null, interruptedAt: null };
+
 const makeRecipient = (overrides: { id: string; startDate?: Date | null; gender?: Gender | null }) => ({
 	id: overrides.id,
 	programId: 'prog-1',
@@ -69,6 +72,13 @@ const makeRecipient = (overrides: { id: string; startDate?: Date | null; gender?
 describe('recipient bulk updates', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
+	});
+
+	test('needs an explicit start date, so a missing one does not clear it', () => {
+		expect(bulkUpdateRecipientStartDateSchema.safeParse({ updates: [{ recipientId: 'rec-1' }] }).success).toBe(false);
+		expect(
+			bulkUpdateRecipientStartDateSchema.safeParse({ updates: [{ recipientId: 'rec-1', startDate: null }] }).success,
+		).toBe(true);
 	});
 
 	test('rejects non-user sessions', async () => {
@@ -140,8 +150,8 @@ describe('recipient bulk updates', () => {
 			[
 				audit,
 				[
-					{ recipientId: 'rec-1', programId: 'prog-1', from: null, to: pastDate },
-					{ recipientId: 'rec-2', programId: 'prog-1', from: futureDate, to: pastDate },
+					{ recipientId: 'rec-1', programId: 'prog-1', ...notStopped, from: null, to: pastDate },
+					{ recipientId: 'rec-2', programId: 'prog-1', ...notStopped, from: futureDate, to: pastDate },
 				],
 			],
 		]);
@@ -167,7 +177,18 @@ describe('recipient bulk updates', () => {
 
 		expect(result).toMatchObject({ success: true, data: { updatedCount: 1, skippedCount: 3 } });
 		expect(mockBulkUpdateRecipientStartDates).toHaveBeenCalledWith(audit, [
-			{ recipientId: 'future', programId: 'prog-1', from: null, to: futureDate },
+			{ recipientId: 'future', programId: 'prog-1', ...notStopped, from: null, to: futureDate },
+		]);
+	});
+
+	test('passes the checked suspension to the write, which refuses a recipient suspended since', async () => {
+		mockGetAccessiblePrograms.mockResolvedValue(operatorAccess);
+		mockFindRecipientsForBulkUpdate.mockResolvedValue([{ ...makeRecipient({ id: 'rec-1' }), suspendedAt: futureDate }]);
+
+		await bulkUpdateRecipientStartDates(userSession, { updates: [{ recipientId: 'rec-1', startDate: futureDate }] });
+
+		expect(mockBulkUpdateRecipientStartDates).toHaveBeenCalledWith(audit, [
+			expect.objectContaining({ recipientId: 'rec-1', suspendedAt: futureDate, interruptedAt: null }),
 		]);
 	});
 
@@ -181,7 +202,7 @@ describe('recipient bulk updates', () => {
 
 		expect(result.success).toBe(true);
 		expect(mockBulkUpdateRecipientStartDates).toHaveBeenCalledWith(audit, [
-			{ recipientId: 'rec-1', programId: 'prog-1', from: pastDate, to: null },
+			{ recipientId: 'rec-1', programId: 'prog-1', ...notStopped, from: pastDate, to: null },
 		]);
 	});
 

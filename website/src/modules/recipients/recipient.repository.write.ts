@@ -4,7 +4,7 @@ import type { AuditContext } from '@/lib/audit/audit-types';
 import { auditedWrite, defineAuditedEntity } from '@/lib/audit/audited-write';
 import { recipientWithPaymentInformationSelect } from './recipient.repository.read';
 import type { CreateRecipientInput, UpdateRecipientInput, UpdateRecipientSelfInput } from './recipient.schemas';
-import type { BulkRecipientWrite } from './recipient.types';
+import type { BulkRecipientStartDateWrite, BulkRecipientWrite } from './recipient.types';
 
 // Every write here stores a recipient audit event in the same transaction.
 // Reads live in recipient.repository.read.ts.
@@ -83,13 +83,10 @@ export const removeRecipientsFromProgram = async (audit: AuditContext, recipient
 const BULK_UPDATE_TIMEOUT_MS = 60_000;
 
 /**
- * Each row is written only while it still has the program and value the service
- * checked. Otherwise the whole batch rolls back.
+ * Each row is written only while it still has the program, value and, for start
+ * dates, status the service checked. Otherwise the whole batch rolls back.
  */
-export const updateRecipientStartDatesBulk = async (
-	audit: AuditContext,
-	writes: readonly BulkRecipientWrite<Date | null>[],
-) =>
+export const updateRecipientStartDatesBulk = async (audit: AuditContext, writes: readonly BulkRecipientStartDateWrite[]) =>
 	auditedWrite(
 		{
 			entity: recipientEntity,
@@ -99,9 +96,9 @@ export const updateRecipientStartDatesBulk = async (
 			timeout: BULK_UPDATE_TIMEOUT_MS,
 		},
 		async (transaction) => {
-			for (const { recipientId, programId, from, to } of writes) {
+			for (const { recipientId, programId, suspendedAt, interruptedAt, from, to } of writes) {
 				const { count } = await transaction.recipient.updateMany({
-					where: { id: recipientId, programId, startDate: from },
+					where: { id: recipientId, programId, suspendedAt, interruptedAt, startDate: from },
 					data: { startDate: to },
 				});
 				assertBulkRowWritten(count);
