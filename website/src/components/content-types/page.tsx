@@ -1,5 +1,6 @@
 import type { AnySearchParams } from '@/app/page-props';
 import { AfricaMapBlock } from '@/components/content-blocks/africa-map';
+import { ArticleCollectionBlock, type ArticleCollectionBlok } from '@/components/content-blocks/article-collection';
 import { blockMargins } from '@/components/content-blocks/block-margins';
 import { CampaignGridBlock } from '@/components/content-blocks/campaign-grid';
 import { CircleGridBlock } from '@/components/content-blocks/circle-grid';
@@ -73,6 +74,7 @@ import { Fragment, type ReactNode } from 'react';
 // The hand-written bloks join the generated union the next time the Storyblok types are regenerated
 export type PageBlock =
 	| Page['content'][number]
+	| ArticleCollectionBlok
 	| CountryEligibilityBlok
 	| CountryReadinessBlok
 	| JournalArticleListBlok
@@ -104,6 +106,8 @@ const renderPageBlock = (
 	switch (block.component) {
 		case 'africaMap':
 			return <AfricaMapBlock blok={block} lang={lang} currency={currency} />;
+		case 'articleCollection':
+			return <ArticleCollectionBlock blok={block} lang={lang} currency={currency} />;
 		case 'galleryBlock':
 			return <GalleryBlock blok={block} lang={lang} />;
 		case 'campaignGrid':
