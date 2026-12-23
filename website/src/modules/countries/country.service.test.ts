@@ -240,6 +240,13 @@ describe('country service', () => {
 			{ key: 'lifeExpectancy', labelKey: 'countries-page.statistics.life-expectancy', format: 'years', value: 62 },
 		]);
 	});
+
+	test('fails instead of reporting missing data when an indicator could not be loaded', async () => {
+		mockFetchWorldBankIndicator.mockResolvedValue({ success: true, data: 1 });
+		mockFetchWorldBankIndicator.mockResolvedValueOnce({ success: false, error: 'Could not load World Bank indicator.' });
+
+		expect(await getCountryStatistics('SL')).toMatchObject({ success: false });
+	});
 });
 
 describe('country write attribution', () => {

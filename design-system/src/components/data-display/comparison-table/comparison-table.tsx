@@ -165,6 +165,8 @@ export const ComparisonTable = ({
 									</td>
 									{comparedColumns.map((column, index) => (
 										<td key={column.key} className={cn(columnClassName, padding, 'border-l', index > 0 && largeScreenCell)}>
+											{/* The row header is hidden on small screens */}
+											<span className="sr-only lg:hidden">{row.label}</span>
 											<CellValue column={column} rowKey={row.key} />
 										</td>
 									))}

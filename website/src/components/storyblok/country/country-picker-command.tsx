@@ -21,6 +21,8 @@ type Props = {
 export const CountryPickerCommand = ({ groups, selectedOption, onSelect }: Props) => {
 	const t = useTranslations('website-common');
 
+	const searchLabel = t('countries-page.statistics.search-placeholder');
+
 	const renderItem = ({ code, name }: CountryOption) => (
 		<CommandItem key={code} value={name} keywords={[code]} onSelect={() => onSelect(code)}>
 			<CountryFlag country={code} size="sm" decorative />
@@ -36,8 +38,8 @@ export const CountryPickerCommand = ({ groups, selectedOption, onSelect }: Props
 	];
 
 	return (
-		<Command>
-			<CommandInput placeholder={t('countries-page.statistics.search-placeholder')} />
+		<Command label={searchLabel}>
+			<CommandInput placeholder={searchLabel} />
 			<CommandList>
 				<CommandEmpty>{t('countries-page.statistics.empty-search')}</CommandEmpty>
 				{selectedOption && <CommandGroup>{renderItem(selectedOption)}</CommandGroup>}

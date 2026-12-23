@@ -62,7 +62,7 @@ export const CountryStatisticsClient = ({
 	const [statistics, setStatistics] = useState(initialStatistics);
 	const [desktopPickerOpen, setDesktopPickerOpen] = useState(false);
 	const [mobilePickerOpen, setMobilePickerOpen] = useState(false);
-	const pendingCodes = useRef(new Set<CountryCode>());
+	const pendingCodesRef = useRef(new Set<CountryCode>());
 
 	const allOptions = useMemo(
 		() =>
@@ -81,14 +81,14 @@ export const CountryStatisticsClient = ({
 		});
 
 	const loadStatistics = async (code: CountryCode) => {
-		if (statistics[code] || pendingCodes.current.has(code)) {
+		if (statistics[code] || pendingCodesRef.current.has(code)) {
 			return;
 		}
-		pendingCodes.current.add(code);
+		pendingCodesRef.current.add(code);
 		const result = await getCountryStatisticsAction({ countryCode: code }).catch(() =>
 			resultFail('Could not load statistics.'),
 		);
-		pendingCodes.current.delete(code);
+		pendingCodesRef.current.delete(code);
 		handleResult(result, {
 			onSuccess: (entries) => setStatistics((previous) => ({ ...previous, [code]: entries })),
 			onError: () => {
