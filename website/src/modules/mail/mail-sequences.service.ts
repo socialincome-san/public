@@ -127,7 +127,7 @@ export const getContributorSequenceProgress = async (
 			total: steps.length,
 			started,
 			startable: startableResult.data,
-			sent: rows.filter((row) => sentStatuses.has(row.status)).length,
+			sent: rows.filter(isSent).length,
 			pending: rows.filter(isPending).length,
 			resumable: rows.filter((row) => isUnsent(row) && !isPending(row)).length,
 		});
@@ -172,8 +172,9 @@ export const stopContributorSequence = async (sequence: EmailSequence, contribut
 	}
 };
 
-// The emails not sent yet start again from now, with the same gaps between them as before. After an
-// unsubscribe through an email link they are still scheduled until the next dispatch skips them.
+// The emails not sent yet start again from now, with the same gaps between them as before, also to the last
+// email that went out: a dispatch may have sent one just before. After an unsubscribe through an email link
+// they are still scheduled until the next dispatch skips them.
 export const resumeContributorSequence = async (
 	sequence: EmailSequence,
 	contributorId: string,
@@ -199,10 +200,20 @@ export const resumeContributorSequence = async (
 
 		const now = Date.now();
 		const firstDelay = remaining[0].step.delayMinutes;
+		const earliestStarts = steps.flatMap((step) => {
+			const row = rows.find((candidate) => candidate.type === step.type);
+			if (!row || step.delayMinutes >= firstDelay || !(isSent(row) || row.status === 'queued')) {
+				return [];
+			}
+			const sentAt = isSent(row) ? row.sentAt.getTime() : now;
+
+			return [sentAt + (firstDelay - step.delayMinutes) * 60 * 1000];
+		});
+		const start = Math.max(now, ...earliestStarts);
 		const updated = await mailRepository.updateUnsentEmailsToScheduled(
 			remaining.map(({ id, step }) => ({
 				id,
-				scheduledFor: new Date(now + (step.delayMinutes - firstDelay) * 60 * 1000),
+				scheduledFor: new Date(start + (step.delayMinutes - firstDelay) * 60 * 1000),
 			})),
 		);
 
@@ -282,12 +293,16 @@ type SequenceRow = Awaited<ReturnType<typeof mailRepository.findSentEmailsOfCont
 const sentStatuses = new Set<SentEmailStatus>(['sent', 'deferred', 'delivered', 'opened', 'spam_reported']);
 const unsentStatuses = new Set<SentEmailStatus>(['scheduled', 'failed', 'skipped']);
 
+// SendGrid accepted a queued row with a message ID, only the write of its status failed.
+const isSent = (row: SequenceRow) =>
+	sentStatuses.has(row.status) || (row.status === 'queued' && row.providerMessageId !== null);
+
 // A failed row without scheduledFor has an unknown delivery and is never sent again.
 const isUnsent = (row: SequenceRow) => unsentStatuses.has(row.status) && row.scheduledFor !== null;
 
 // Goes out without anyone doing something: a failed row is retried until it runs out of attempts.
 const isPending = (row: SequenceRow) =>
-	row.status === 'queued' ||
+	(row.status === 'queued' && row.providerMessageId === null) ||
 	row.status === 'scheduled' ||
 	(row.status === 'failed' && row.scheduledFor !== null && row.attempts < maxAttempts);
 
@@ -367,11 +382,8 @@ const retryAt = (sentEmail: DueSentEmail) => new Date(Date.now() + retryBaseMs *
 
 // A failure before the claim counts as an attempt too, so a lasting error ends in the alert.
 // After a claim the send itself has written the failure, and this changes nothing.
-const scheduleRetry = async (sentEmail: DueSentEmail, errorMessage: string) => {
-	await mailRepository.updateSentEmailForRetry(sentEmail, {
-		scheduledFor: retryAt(sentEmail),
-		errorMessage,
-	});
+const scheduleRetry = async (sentEmail: DueSentEmail, errorMessage: string, checkedAt: Date) => {
+	await mailRepository.updateSentEmailForRetry(sentEmail, { scheduledFor: retryAt(sentEmail), errorMessage }, checkedAt);
 };
 
 const dispatch = async (sentEmail: DueSentEmail): Promise<DispatchOutcome> => {
@@ -387,7 +399,7 @@ const dispatch = async (sentEmail: DueSentEmail): Promise<DispatchOutcome> => {
 		const { step, types } = sequenceStep;
 		const conditionResult = await sequenceConditions[step.condition](sentEmail);
 		if (!conditionResult.success) {
-			await scheduleRetry(sentEmail, conditionResult.error);
+			await scheduleRetry(sentEmail, conditionResult.error, checkedAt);
 
 			return 'failed';
 		}
@@ -411,7 +423,7 @@ const dispatch = async (sentEmail: DueSentEmail): Promise<DispatchOutcome> => {
 			},
 		);
 		if (!sendResult.success) {
-			await scheduleRetry(sentEmail, sendResult.error);
+			await scheduleRetry(sentEmail, sendResult.error, checkedAt);
 
 			return 'failed';
 		}
@@ -425,7 +437,7 @@ const dispatch = async (sentEmail: DueSentEmail): Promise<DispatchOutcome> => {
 	} catch (error) {
 		console.error('Could not dispatch scheduled notification', { sentEmailId: sentEmail.id, error });
 		try {
-			await scheduleRetry(sentEmail, 'Could not dispatch scheduled notification');
+			await scheduleRetry(sentEmail, 'Could not dispatch scheduled notification', checkedAt);
 		} catch (retryError) {
 			console.error('Could not schedule a retry', { sentEmailId: sentEmail.id, error: retryError });
 		}

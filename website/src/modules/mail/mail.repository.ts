@@ -260,20 +260,32 @@ export const findDueSentEmails = async (now: Date, maxAttempts: number, take: nu
 		take,
 	});
 
+// A dispatch works on what it read at checkedAt. A row changed since then may belong to a resumed series, whose
+// new schedule must stay.
+const unchangedSince = (checkedAt: Date): Prisma.SentEmailWhereInput => ({
+	OR: [{ statusUpdatedAt: null }, { statusUpdatedAt: { lt: checkedAt } }],
+});
+
 // For a failure before the claim. When another run has claimed the row since it was read, nothing changes.
 export const updateSentEmailForRetry = async (
 	row: { id: string; attempts: number },
 	data: { scheduledFor: Date; errorMessage: string },
+	checkedAt: Date,
 ) =>
 	prisma.sentEmail.updateMany({
-		where: { id: row.id, attempts: row.attempts, providerMessageId: null, OR: unclaimedStatuses },
+		where: {
+			id: row.id,
+			attempts: row.attempts,
+			providerMessageId: null,
+			AND: [unchangedSince(checkedAt)],
+			OR: unclaimedStatuses,
+		},
 		data: { ...data, status: 'failed', attempts: row.attempts + 1, statusUpdatedAt: new Date() },
 	});
 
 // Skips the given row, unless another run has claimed it since it was read, and what is still planned
 // of the same series for that person. A linked contact is matched by its ID: a send after an email change
-// stores the new address on its own row only. Rows changed since checkedAt stay: the person may have resumed
-// the series after the check that led here.
+// stores the new address on its own row only.
 export const updateSentEmailsToSkipped = async (
 	row: { id: string; toEmail: string; contactId: string | null; attempts: number },
 	types: string[],
@@ -283,7 +295,7 @@ export const updateSentEmailsToSkipped = async (
 	prisma.sentEmail.updateMany({
 		where: {
 			providerMessageId: null,
-			AND: [{ OR: [{ statusUpdatedAt: null }, { statusUpdatedAt: { lt: checkedAt } }] }],
+			AND: [unchangedSince(checkedAt)],
 			OR: [
 				{ id: row.id, attempts: row.attempts, OR: unclaimedStatuses },
 				{
@@ -306,7 +318,15 @@ export const findContactOfContributor = async (contributorId: string) =>
 export const findSentEmailsOfContributor = async (contributorId: string, types: string[]) =>
 	prisma.sentEmail.findMany({
 		where: { contact: { contributor: { id: contributorId } }, type: { in: types } },
-		select: { id: true, type: true, status: true, scheduledFor: true, attempts: true },
+		select: {
+			id: true,
+			type: true,
+			status: true,
+			scheduledFor: true,
+			sentAt: true,
+			attempts: true,
+			providerMessageId: true,
+		},
 	});
 
 export const updateScheduledSentEmailsOfContributorToSkipped = async (

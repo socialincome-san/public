@@ -266,7 +266,9 @@ describe('mail sequences service', () => {
 			type,
 			status,
 			scheduledFor: now,
+			sentAt: daysFromNow(-60),
 			attempts: 0,
+			providerMessageId: null,
 			...overrides,
 		});
 
@@ -277,7 +279,7 @@ describe('mail sequences service', () => {
 		test('counts sent and pending emails of the series', async () => {
 			mockFindSentEmailsOfContributor.mockResolvedValue([
 				row('donor-welcome-1', 'opened'),
-				row('donor-welcome-2', 'delivered'),
+				row('donor-welcome-2', 'queued', { providerMessageId: 'message-1' }),
 				row('donor-welcome-3', 'scheduled'),
 				row('donor-welcome-4', 'failed'),
 			]);
@@ -372,7 +374,7 @@ describe('mail sequences service', () => {
 		test('reschedules what an email link left scheduled, but no email whose delivery is unknown', async () => {
 			mockFindSentEmailsOfContributor.mockResolvedValue([
 				row('donor-welcome-1', 'failed', { scheduledFor: null }),
-				row('donor-welcome-2', 'queued'),
+				row('donor-welcome-2', 'sent'),
 				row('donor-welcome-3', 'scheduled', { scheduledFor: daysFromNow(1) }),
 				row('donor-welcome-4', 'scheduled', { scheduledFor: daysFromNow(27) }),
 			]);
@@ -383,6 +385,26 @@ describe('mail sequences service', () => {
 			expect(mockUpdateUnsentEmailsToScheduled).toHaveBeenCalledWith([
 				{ id: 'row-donor-welcome-3', scheduledFor: now },
 				{ id: 'row-donor-welcome-4', scheduledFor: daysFromNow(26) },
+			]);
+		});
+
+		test.each([
+			['sent yesterday', { status: 'sent', sentAt: daysFromNow(-1) }, 2],
+			['being sent right now', { status: 'queued' }, 3],
+		])('keeps the gap to an email %s', async (_case, second, days) => {
+			mockFindSentEmailsOfContributor.mockResolvedValue([
+				row('donor-welcome-1', 'sent'),
+				row('donor-welcome-2', 'sent', second),
+				row('donor-welcome-3', 'skipped'),
+				row('donor-welcome-4', 'skipped'),
+			]);
+			mockUpdateUnsentEmailsToScheduled.mockResolvedValue([{ count: 1 }, { count: 1 }]);
+
+			await resumeContributorSequence('donor-welcome', 'contributor-1');
+
+			expect(mockUpdateUnsentEmailsToScheduled).toHaveBeenCalledWith([
+				{ id: 'row-donor-welcome-3', scheduledFor: daysFromNow(days) },
+				{ id: 'row-donor-welcome-4', scheduledFor: daysFromNow(days + 26) },
 			]);
 		});
 
@@ -563,10 +585,14 @@ describe('mail sequences service', () => {
 				data: { sent: 0, skipped: 0, failed: 1, claimed: 0 },
 			});
 
-			expect(mockUpdateSentEmailForRetry).toHaveBeenCalledWith(expect.objectContaining({ id: 'email-1', attempts }), {
-				scheduledFor: minutesFromNow(minutes),
-				errorMessage: 'Could not send email',
-			});
+			expect(mockUpdateSentEmailForRetry).toHaveBeenCalledWith(
+				expect.objectContaining({ id: 'email-1', attempts }),
+				{
+					scheduledFor: minutesFromNow(minutes),
+					errorMessage: 'Could not send email',
+				},
+				now,
+			);
 			expect(mockSendSlackAlert).not.toHaveBeenCalled();
 		});
 
@@ -626,10 +652,14 @@ describe('mail sequences service', () => {
 				data: { sent: 0, skipped: 0, failed: 1, claimed: 0 },
 			});
 			expect(mockSendScheduledNotification).not.toHaveBeenCalled();
-			expect(mockUpdateSentEmailForRetry).toHaveBeenCalledWith(expect.objectContaining({ id: 'email-1', attempts: 4 }), {
-				scheduledFor: minutesFromNow(240),
-				errorMessage: 'Could not count contributions',
-			});
+			expect(mockUpdateSentEmailForRetry).toHaveBeenCalledWith(
+				expect.objectContaining({ id: 'email-1', attempts: 4 }),
+				{
+					scheduledFor: minutesFromNow(240),
+					errorMessage: 'Could not count contributions',
+				},
+				now,
+			);
 			expect(mockSendSlackAlert).toHaveBeenCalledWith('Gave up sending scheduled emails: 1 after 5 failed attempts', {
 				failedIds: ['email-1'],
 				deliveryUnknownIds: [],
@@ -646,10 +676,14 @@ describe('mail sequences service', () => {
 				success: true,
 				data: { sent: 1, skipped: 0, failed: 1, claimed: 0 },
 			});
-			expect(mockUpdateSentEmailForRetry).toHaveBeenCalledWith(expect.objectContaining({ id: 'email-1' }), {
-				scheduledFor: minutesFromNow(15),
-				errorMessage: 'Could not dispatch scheduled notification',
-			});
+			expect(mockUpdateSentEmailForRetry).toHaveBeenCalledWith(
+				expect.objectContaining({ id: 'email-1' }),
+				{
+					scheduledFor: minutesFromNow(15),
+					errorMessage: 'Could not dispatch scheduled notification',
+				},
+				now,
+			);
 		});
 
 		test('leaves the rest of the batch for the next run once its time is up', async () => {

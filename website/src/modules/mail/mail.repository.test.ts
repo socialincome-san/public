@@ -199,6 +199,10 @@ describe('mail repository', () => {
 		});
 	});
 
+	// The schedule of a series resumed after the check must stay.
+	const checkedAt = new Date('2026-12-10T11:59:59.000Z');
+	const unchangedSinceCheck = [{ OR: [{ statusUpdatedAt: null }, { statusUpdatedAt: { lt: checkedAt } }] }];
+
 	test('counts a failure before the claim, unless another run claimed the row since', async () => {
 		const scheduledFor = new Date('2026-12-10T12:30:00.000Z');
 
@@ -208,10 +212,11 @@ describe('mail repository', () => {
 				scheduledFor,
 				errorMessage: 'Could not count contributions',
 			},
+			checkedAt,
 		);
 
 		expect(mockUpdateMany).toHaveBeenCalledWith({
-			where: { id: 'email-1', attempts: 2, providerMessageId: null, OR: unclaimed },
+			where: { id: 'email-1', attempts: 2, providerMessageId: null, AND: unchangedSinceCheck, OR: unclaimed },
 			data: {
 				scheduledFor,
 				errorMessage: 'Could not count contributions',
@@ -221,10 +226,6 @@ describe('mail repository', () => {
 			},
 		});
 	});
-
-	// A series resumed after the check must not be skipped again.
-	const checkedAt = new Date('2026-12-10T11:59:59.000Z');
-	const unchangedSinceCheck = [{ OR: [{ statusUpdatedAt: null }, { statusUpdatedAt: { lt: checkedAt } }] }];
 
 	test('skips the unclaimed row and the unsent rest of the series for an address without a contact', async () => {
 		await updateSentEmailsToSkipped(

@@ -226,7 +226,8 @@
 			"not-started": "Not started",
 			"running": "{received} out of {total} emails received",
 			"stopped": "Stopped after {received} of {total} emails",
-			"completed": "Completed"
+			"completed": "Completed",
+			"unavailable": "Status currently unavailable"
 		},
 		"actions": {
 			"subscribe": "Subscribe",

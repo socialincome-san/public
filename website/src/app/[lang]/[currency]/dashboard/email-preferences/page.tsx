@@ -53,7 +53,9 @@ const toRows = (preferences: EmailPreferences, t: Translator): EmailPreferenceRo
 			id: 'newsletter',
 			title: t('email-preferences.newsletter.title'),
 			description: t('email-preferences.newsletter.description'),
-			...subscriptionState(preferences.newsletter.subscribed, 'newsletter', t),
+			...(preferences.newsletter
+				? subscriptionState(preferences.newsletter.subscribed, 'newsletter', t)
+				: { status: t('email-preferences.status.unavailable') }),
 		},
 	];
 

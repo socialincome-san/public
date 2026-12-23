@@ -144,7 +144,7 @@ export default defineConfig({
 				PORT: new URL(serverUrl(index)).port,
 				BASE_URL: serverUrl(index),
 				DATABASE_URL: databaseUrl(workerDatabaseName(index)),
-				// Without a list, newsletter and preference requests fail before they reach SendGrid
+				// Without a list, newsletter requests fail before they reach SendGrid
 				SENDGRID_LIST_ID: '',
 			},
 		})),

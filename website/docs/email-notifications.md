@@ -389,14 +389,15 @@ agree:
 
 - _Monthly newsletter_: group "Monthly Newsletter"
   (`SENDGRID_SUPPRESSION_LIST_ID`), the toggle that was in the profile.
+  When its status cannot be read, the other rows still work.
 - _Welcome series_: the donor series, with how many of its emails the
   person received. Stop unsubscribes from "Welcome Emails"
   (`SENDGRID_WELCOME_GROUP_ID`) and skips the rest. Resume subscribes
-  again and plans the rest from now with the same gaps. Start enrolls
-  someone who has donated but never had it. While
-  `WELCOME_SEQUENCES_ENABLED` is off, only a running series is shown, so
-  it can be stopped. A series with nothing left to send counts as
-  completed, even if an email bounced or its delivery is unknown.
+  again and plans the rest from now with the same gaps, also to the last
+  email sent. Start enrolls someone who has donated but never had it.
+  While `WELCOME_SEQUENCES_ENABLED` is off, only a running series is
+  shown, so it can be stopped. A series with nothing left to send counts
+  as completed, even if an email bounced or its delivery is unknown.
 - _Donations & impact_: group in `SENDGRID_DONATIONS_GROUP_ID`, shown
   only when it is set.
 - "Unsubscribe from all optional emails" leaves the groups above, also
