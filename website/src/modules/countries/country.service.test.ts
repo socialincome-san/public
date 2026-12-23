@@ -155,6 +155,19 @@ describe('country service', () => {
 		expect(data.rows.find((row) => row.id === 'country-ug')?.stats.candidateCount).toBe(0);
 	});
 
+	test('offers only African countries for programs', async () => {
+		mockFindCountriesForFeasibility.mockResolvedValue([
+			createCountry('country-ch', 'CH'),
+			createCountry('country-sl', 'SL'),
+			createCountry('country-in', 'IN'),
+		]);
+		mockFindUnassignedRecipientCountries.mockResolvedValue({ success: true, data: [] });
+
+		const data = expectSuccess(await getProgramCountryFeasibility());
+
+		expect(data.rows.map((row) => row.id)).toEqual(['country-sl']);
+	});
+
 	test('builds the public eligibility rows from the country query alone, without counts or payout settings', async () => {
 		mockFindCountriesForFeasibility.mockResolvedValue([createCountry('country-sl', 'SL')]);
 		mockFindUnassignedRecipientCountries.mockResolvedValue({ success: false, error: 'Could not load candidates' });

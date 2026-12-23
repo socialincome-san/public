@@ -26,6 +26,8 @@ type Props = {
 	children?: ReactNode;
 	// Names the folder crumb, which otherwise comes from its slug ("circle")
 	folderBreadcrumb?: { label: string };
+	// Names the last crumb, which otherwise comes from the story's title or translated name
+	currentBreadcrumb?: { label: string };
 };
 
 export const getContentPageMetadata = async (storyPath: string, lang: WebsiteLanguage, pathTail: string) => {
@@ -44,7 +46,15 @@ export const getContentPageMetadata = async (storyPath: string, lang: WebsiteLan
 	});
 };
 
-export const ContentPage = async ({ storyPath, lang, currency, searchParams, children, folderBreadcrumb }: Props) => {
+export const ContentPage = async ({
+	storyPath,
+	lang,
+	currency,
+	searchParams,
+	children,
+	folderBreadcrumb,
+	currentBreadcrumb,
+}: Props) => {
 	const storyResult = await getStoryWithFallback<ISbStoryData<Page>>(storyPath, lang);
 
 	if (!storyResult.success) {
@@ -53,9 +63,10 @@ export const ContentPage = async ({ storyPath, lang, currency, searchParams, chi
 
 	const story = storyResult.data;
 	const title =
-		typeof story.content.title === 'string'
+		currentBreadcrumb?.label ??
+		(typeof story.content.title === 'string'
 			? story.content.title.trim()
-			: (getTranslatedStoryName(story, lang) ?? story.name);
+			: (getTranslatedStoryName(story, lang) ?? story.name));
 	// A folder's overview page (pages/circle/circle) is that folder, so the breadcrumb ends at the folder
 	const isFolderOverview = isFolderOverviewStoryblokSlug(story.full_slug);
 	const [builtBreadcrumbLinks, communityResult] = await Promise.all([
