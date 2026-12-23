@@ -253,6 +253,7 @@ export default function DataTable<Row extends RowData>({
 				<DataTableNoResults message={emptyMessage} />
 			) : (
 				<BaseTable
+					label={typeof title === 'string' ? title : undefined}
 					data={displayedData}
 					columns={columns}
 					onRowClick={onRowClick}

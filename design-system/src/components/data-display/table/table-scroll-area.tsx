@@ -22,13 +22,19 @@ export const TableScrollArea = ({ children, label, surface }: TableScrollAreaPro
 		const update = () => setOverflows(area.scrollWidth > area.clientWidth || area.scrollHeight > area.clientHeight);
 		// Also reports the size once when it starts observing. The table is observed too: it can grow wider than the
 		// area without the area changing size.
-		const observer = new ResizeObserver(update);
-		observer.observe(area);
+		const resizeObserver = new ResizeObserver(update);
+		resizeObserver.observe(area);
 		if (area.firstElementChild) {
-			observer.observe(area.firstElementChild);
+			resizeObserver.observe(area.firstElementChild);
 		}
+		// Content can overflow without any box changing size, e.g. a longer word in a fixed-layout cell
+		const mutationObserver = new MutationObserver(update);
+		mutationObserver.observe(area, { childList: true, subtree: true, characterData: true });
 
-		return () => observer.disconnect();
+		return () => {
+			resizeObserver.disconnect();
+			mutationObserver.disconnect();
+		};
 	}, []);
 
 	return (
