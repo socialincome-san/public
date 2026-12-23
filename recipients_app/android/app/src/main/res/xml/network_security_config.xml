@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No certificate pinning: Firebase and our hosts rotate certificates, and a missed rotation
+     would lock recipients out of the app. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>
