@@ -139,6 +139,7 @@ export const TeaserCarousel = ({ label, items, linkLabel, previousLabel, nextLab
 							{hasSeveral ? (
 								<div className="flex shrink-0 gap-2">
 									<Button
+										type="button"
 										variant="outline-inverse"
 										size="icon-xl"
 										aria-label={previousLabel}
@@ -146,7 +147,13 @@ export const TeaserCarousel = ({ label, items, linkLabel, previousLabel, nextLab
 									>
 										<ArrowLeft aria-hidden="true" />
 									</Button>
-									<Button variant="outline-inverse" size="icon-xl" aria-label={nextLabel} onClick={() => api?.scrollNext()}>
+									<Button
+										type="button"
+										variant="outline-inverse"
+										size="icon-xl"
+										aria-label={nextLabel}
+										onClick={() => api?.scrollNext()}
+									>
 										<ArrowRight aria-hidden="true" />
 									</Button>
 								</div>
