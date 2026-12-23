@@ -58,3 +58,6 @@ android/app/src/*/google-services.json
 
 # FVM Version Cache
 .fvm/
+
+# Golden test failure output
+test/golden_tests/failures/

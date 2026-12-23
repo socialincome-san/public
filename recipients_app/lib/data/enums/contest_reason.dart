@@ -1,11 +1,6 @@
 import "package:app/l10n/arb/app_localizations.dart";
 
-enum ContestReason {
-  phoneStolen,
-  incorrectAmount,
-  numberChanged,
-  other;
-}
+enum ContestReason { phoneStolen, incorrectAmount, numberChanged, other }
 
 extension ContestReasonLocalization on ContestReason {
   /// Returns the localized title for the contest reason.
