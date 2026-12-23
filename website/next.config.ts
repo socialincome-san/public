@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 import path from 'path';
-import { getSecurityHeaders } from './csp';
+import { getNewsletterContentHeaders, getSecurityHeaders } from './csp';
 import { getRedirects } from './redirects';
 import { getRobotsHeaders } from './src/lib/utils/robots';
 
@@ -32,6 +32,11 @@ const nextConfig: NextConfig = {
 			{
 				source: '/:path*',
 				headers: [...getSecurityHeaders(), ...getRobotsHeaders()],
+			},
+			// After the rule for all paths: the last rule that sets a header wins.
+			{
+				source: '/:lang/:currency/newsletter/archive/:newsletterId/content',
+				headers: [...getNewsletterContentHeaders()],
 			},
 		]),
 	turbopack: {

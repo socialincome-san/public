@@ -50,7 +50,14 @@ type Props = {
 	variant?: 'article' | 'footnotes';
 };
 
-export const ArticleRichText = ({ document, lang, currency, donationForm, serverBloks = {}, variant = 'article' }: Props) => {
+export const ArticleRichText = ({
+	document,
+	lang,
+	currency,
+	donationForm,
+	serverBloks = {},
+	variant = 'article',
+}: Props) => {
 	const isFootnotes = variant === 'footnotes';
 	const serverBlok = ({ _uid }: StoryblokBlockProps) => (typeof _uid === 'string' ? (serverBloks[_uid] ?? null) : null);
 

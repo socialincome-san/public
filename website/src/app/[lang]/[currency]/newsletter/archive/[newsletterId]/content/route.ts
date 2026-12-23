@@ -8,22 +8,6 @@ type RouteContext = {
 	params: Promise<{ lang: string; currency: string; newsletterId: string }>;
 };
 
-const newsletterContentSecurityPolicy = [
-	"default-src 'none'",
-	'img-src https: data:',
-	"style-src 'unsafe-inline' https:",
-	'font-src https: data:',
-	'media-src https: data:',
-	"script-src 'none'",
-	"connect-src 'none'",
-	"object-src 'none'",
-	"base-uri 'none'",
-	"form-action 'none'",
-	"frame-ancestors 'self'",
-	// Older newsletters reference some images over http.
-	'upgrade-insecure-requests',
-].join('; ');
-
 export const GET = async (_request: Request, { params }: RouteContext) => {
 	const { lang, currency, newsletterId } = await params;
 	const parsedCurrency = parseCurrencySegment(currency);
@@ -36,15 +20,11 @@ export const GET = async (_request: Request, { params }: RouteContext) => {
 		return new Response('Not found', { status: 404 });
 	}
 
-	const html = prepareNewsletterHtml(entry.html);
-
-	return new Response(html, {
+	// The security headers come from next.config.ts, which overrides any set here.
+	return new Response(prepareNewsletterHtml(entry.html), {
 		headers: {
 			'Cache-Control': 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
-			'Content-Security-Policy': newsletterContentSecurityPolicy,
 			'Content-Type': 'text/html; charset=utf-8',
-			'Referrer-Policy': 'no-referrer',
-			'X-Content-Type-Options': 'nosniff',
 		},
 	});
 };

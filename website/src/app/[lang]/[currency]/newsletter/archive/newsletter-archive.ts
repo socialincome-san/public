@@ -3,8 +3,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const newsletterDirectory = path.join(process.cwd(), 'emails', 'newsletter');
-const newsletterFilenamePattern = /^(\d{4})-(0[1-9]|1[0-2])-newsletter\.html$/;
-const newsletterIdPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
+const newsletterFilenamePattern = /^(\d{4}-(?:0[1-9]|1[0-2]))-newsletter\.html$/;
 
 export type NewsletterArchiveEntry = {
 	id: string;
@@ -19,7 +18,8 @@ const extractNewsletterTitle = (html: string, filename: string) => {
 	}
 
 	const titleFragment = DOMPurify.sanitize(heading[1], { ALLOWED_TAGS: [], RETURN_DOM_FRAGMENT: true });
-	const title = titleFragment.textContent?.replace(/\s+Hi\s+\{\{\s*insert\s+first_name\b[^}]*\}\}\.?\s*$/i, '').trim();
+	// Many headings end with a personal greeting, e.g. "Hi {{ insert first_name 'default=there' }}."
+	const title = titleFragment?.textContent?.replace(/\s+Hi\s+\{\{\s*insert\s+first_name\b[^}]*\}\}\.?\s*$/i, '').trim();
 	if (!title) {
 		throw new Error(`Newsletter ${filename} has an empty h1 title.`);
 	}
@@ -27,41 +27,24 @@ const extractNewsletterTitle = (html: string, filename: string) => {
 	return title;
 };
 
-const parseNewsletterFilename = (filename: string) => {
-	const match = filename.match(newsletterFilenamePattern);
+const listNewsletterIds = async () =>
+	(await readdir(newsletterDirectory)).flatMap((filename) => filename.match(newsletterFilenamePattern)?.[1] ?? []);
 
-	return match ? { id: `${match[1]}-${match[2]}`, filename } : null;
-};
-
-export const getNewsletterArchiveEntries = async (): Promise<NewsletterArchiveEntry[]> => {
-	const files = (await readdir(newsletterDirectory))
-		.map(parseNewsletterFilename)
-		.filter((file) => file !== null)
-		.sort((left, right) => right.id.localeCompare(left.id));
-
-	return Promise.all(
-		files.map(async ({ id, filename }) => {
-			const html = await readFile(path.join(newsletterDirectory, filename), 'utf8');
-
-			return { id, title: extractNewsletterTitle(html, filename), html };
-		}),
-	);
-};
-
-export const getNewsletterArchiveEntry = async (id: string): Promise<NewsletterArchiveEntry | null> => {
-	if (!newsletterIdPattern.test(id)) {
-		return null;
-	}
-
+const readNewsletter = async (id: string): Promise<NewsletterArchiveEntry> => {
 	const filename = `${id}-newsletter.html`;
-	if (!(await readdir(newsletterDirectory)).includes(filename)) {
-		return null;
-	}
-
 	const html = await readFile(path.join(newsletterDirectory, filename), 'utf8');
 
 	return { id, title: extractNewsletterTitle(html, filename), html };
 };
+
+export const getNewsletterArchiveEntries = async () => {
+	const ids = await listNewsletterIds();
+
+	return Promise.all(ids.sort((left, right) => right.localeCompare(left)).map(readNewsletter));
+};
+
+export const getNewsletterArchiveEntry = async (id: string) =>
+	(await listNewsletterIds()).includes(id) ? readNewsletter(id) : null;
 
 export const prepareNewsletterHtml = (html: string) =>
 	html
@@ -72,13 +55,7 @@ export const prepareNewsletterHtml = (html: string) =>
 		// Links would otherwise load inside the frame, where most sites refuse to be shown.
 		.replace(/<head\b[^>]*>/i, '$&<base target="_blank">');
 
-export const formatNewsletterDate = (id: string, locale: string) => {
-	const match = id.match(newsletterIdPattern);
-	if (!match) {
-		throw new Error(`Invalid newsletter ID: ${id}`);
-	}
-
-	return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
-		new Date(`${match[0]}-01T00:00:00Z`),
+export const formatNewsletterDate = (id: string, locale: string) =>
+	new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+		new Date(`${id}-01T00:00:00Z`),
 	);
-};

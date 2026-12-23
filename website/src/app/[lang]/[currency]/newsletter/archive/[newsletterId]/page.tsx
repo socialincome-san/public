@@ -3,9 +3,9 @@ import {
 	getNewsletterArchiveEntries,
 	getNewsletterArchiveEntry,
 } from '@/app/[lang]/[currency]/newsletter/archive/newsletter-archive';
+import { getPageMetadata } from '@/app/[lang]/[currency]/page-metadata';
 import { Breadcrumb } from '@/components/breadcrumb/breadcrumb';
-import { getWebsiteBasePath, isWebsiteLanguage, parseCurrencySegment } from '@/lib/i18n/utils';
-import { getMetadata, getWebsiteAlternates } from '@/lib/utils/metadata';
+import { getWebsiteBasePath, toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
 import { Embed } from '@socialincome/design-system/data-display/embed/embed';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
 import { PageIntro } from '@socialincome/design-system/layout/page-intro/page-intro';
@@ -19,30 +19,26 @@ export const generateStaticParams = async () =>
 	(await getNewsletterArchiveEntries()).map(({ id }) => ({ newsletterId: id }));
 
 export const generateMetadata = async ({ params }: Props): Promise<Metadata> => {
-	const { lang, newsletterId } = await params;
+	const { lang: langSegment, newsletterId } = await params;
+	const lang = toWebsiteLanguage(langSegment);
 	const entry = await getNewsletterArchiveEntry(newsletterId);
-	if (!entry || !isWebsiteLanguage(lang)) {
+	if (!entry) {
 		return {};
 	}
 
 	const t = await getTranslations({ locale: lang, namespace: 'website-newsletter' });
-	const title = entry.title;
-	const description = t('archive.item-description', { date: formatNewsletterDate(entry.id, lang) });
-	const metadata = await getMetadata(lang, 'website-common', {
-		title,
-		description,
-		openGraph: { title, description },
-		twitter: { title, description },
-	});
 
-	return { ...metadata, ...getWebsiteAlternates(lang, `newsletter/archive/${entry.id}`) };
+	return getPageMetadata(lang, `newsletter/archive/${entry.id}`, {
+		title: entry.title,
+		description: t('archive.item-description', { date: formatNewsletterDate(entry.id, lang) }),
+	});
 };
 
 export default async function NewsletterArchiveDetailPage({ params }: Props) {
-	const { lang, currency, newsletterId } = await params;
-	const parsedCurrency = parseCurrencySegment(currency);
+	const { lang: langSegment, currency, newsletterId } = await params;
+	const lang = toWebsiteLanguage(langSegment);
 	const entry = await getNewsletterArchiveEntry(newsletterId);
-	if (!entry || !isWebsiteLanguage(lang) || !parsedCurrency) {
+	if (!entry) {
 		notFound();
 	}
 
@@ -50,7 +46,7 @@ export default async function NewsletterArchiveDetailPage({ params }: Props) {
 		getTranslations({ locale: lang, namespace: 'website-newsletter' }),
 		getTranslations({ locale: lang, namespace: 'website-common' }),
 	]);
-	const basePath = getWebsiteBasePath(lang, parsedCurrency);
+	const basePath = getWebsiteBasePath(lang, toWebsiteCurrency(currency));
 	const archivePath = `${basePath}/newsletter/archive`;
 	const entryPath = `${archivePath}/${entry.id}`;
 
