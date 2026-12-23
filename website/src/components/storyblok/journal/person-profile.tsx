@@ -226,9 +226,16 @@ export const PersonProfile = ({
 				{otherPersons.length > 0 && (
 					<>
 						{(hasIntro || hasContributions || hasArticles) && <Separator />}
-						<Section title={t('person.more-people')}>
-							<PersonCarousel persons={otherPersons} personLink={{ lang, currency }} size="small" roleLabels={roleLabels} />
-						</Section>
+						<div className="pb-10 sm:pb-16">
+							<Section title={t('person.almost-as-good', { name: shortName })}>
+								<PersonCarousel
+									persons={otherPersons}
+									personLink={{ lang, currency }}
+									size="small"
+									roleLabels={roleLabels}
+								/>
+							</Section>
+						</div>
 					</>
 				)}
 			</JournalPageShell>
