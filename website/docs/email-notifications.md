@@ -382,13 +382,29 @@ releases or skips a row another run is sending.
 
 ### 3.8 Preferences
 
-Contributors manage per-category settings in the dashboard profile, next
-to the existing newsletter toggle: _Newsletter_ (SendGrid group, as
-today), _Updates about my donations and campaigns_ (transactional types
-with `optOut: 'category'`), _Tips and stories_ (welcome series and
-appeals). Auth emails and legally required ones (receipts, certificates
-if they are the only copy) cannot be turned off. Stored in Postgres on
-the contact, mirrored to SendGrid groups only for marketing.
+Contributors manage their emails under Dashboard › Email preferences.
+SendGrid's unsubscribe groups are the only store, so the page, the
+unsubscribe links in the emails and the SendGrid preference page always
+agree:
+
+- _Monthly newsletter_: group "Monthly Newsletter"
+  (`SENDGRID_SUPPRESSION_LIST_ID`), the toggle that was in the profile.
+  When its status cannot be read, the other rows still work. SendGrid
+  finds a new contact only after about a minute, so a cookie keeps the
+  row on "Subscribed" for the first five minutes.
+- _Welcome series_: the donor series, with how many of its emails the
+  person received. Stop unsubscribes from "Welcome Emails"
+  (`SENDGRID_WELCOME_GROUP_ID`) and skips the rest. Resume subscribes
+  again and plans the rest from now with the same gaps, also to the last
+  email sent. Start enrolls someone who has donated but never had it.
+  While `WELCOME_SEQUENCES_ENABLED` is off, only a running series is
+  shown, so it can be stopped. A series with nothing left to send counts
+  as completed, even if an email bounced or its delivery is unknown.
+- _Donations & impact_: group in `SENDGRID_DONATIONS_GROUP_ID`, shown
+  only when it is set.
+- "Unsubscribe from all optional emails" leaves the groups above, also
+  before the welcome series has started. Auth emails and receipts send
+  without a group and cannot be turned off.
 
 ### 3.9 Catalogue
 

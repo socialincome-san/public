@@ -11,6 +11,10 @@ const mockUpdateSentEmailForRetry = jest.fn();
 const mockUpdateSentEmailsToSkipped = jest.fn();
 const mockUpdateStaleClaimsToFailed = jest.fn();
 const mockFindGivenUpSentEmails = jest.fn();
+const mockFindContactOfContributor = jest.fn();
+const mockFindSentEmailsOfContributor = jest.fn();
+const mockUpdateScheduledSentEmailsOfContributorToSkipped = jest.fn();
+const mockUpdateUnsentEmailsToScheduled = jest.fn();
 
 jest.mock('@/modules/contributions/contribution.service', () => ({
 	hasContributionsByContactId: mockHasContributionsByContactId,
@@ -35,9 +39,21 @@ jest.mock('./mail.repository', () => ({
 	updateSentEmailsToSkipped: mockUpdateSentEmailsToSkipped,
 	updateStaleClaimsToFailed: mockUpdateStaleClaimsToFailed,
 	findGivenUpSentEmails: mockFindGivenUpSentEmails,
+	findContactOfContributor: mockFindContactOfContributor,
+	findSentEmailsOfContributor: mockFindSentEmailsOfContributor,
+	updateScheduledSentEmailsOfContributorToSkipped: mockUpdateScheduledSentEmailsOfContributorToSkipped,
+	updateUnsentEmailsToScheduled: mockUpdateUnsentEmailsToScheduled,
 }));
 
-import { dispatchScheduledNotifications, enrollFirstTimeDonor, enrollInSequence } from './mail-sequences.service';
+import {
+	dispatchScheduledNotifications,
+	enrollFirstTimeDonor,
+	enrollInSequence,
+	getContributorSequenceProgress,
+	resumeContributorSequence,
+	startContributorSequence,
+	stopContributorSequence,
+} from './mail-sequences.service';
 
 const now = new Date('2026-12-10T12:00:00.000Z');
 const minutesFromNow = (minutes: number) => new Date(now.getTime() + minutes * 60 * 1000);
@@ -244,6 +260,165 @@ describe('mail sequences service', () => {
 		});
 	});
 
+	describe('contributor sequences', () => {
+		const row = (type: string, status: string, overrides: Record<string, unknown> = {}) => ({
+			id: `row-${type}`,
+			type,
+			status,
+			scheduledFor: now,
+			sentAt: daysFromNow(-60),
+			attempts: 0,
+			providerMessageId: null,
+			...overrides,
+		});
+
+		beforeEach(() => {
+			mockFindContactOfContributor.mockResolvedValue({ id: 'contact-1', email: 'lea@example.com' });
+		});
+
+		test('counts sent and pending emails of the series', async () => {
+			mockFindSentEmailsOfContributor.mockResolvedValue([
+				row('donor-welcome-1', 'opened'),
+				row('donor-welcome-2', 'queued', { providerMessageId: 'message-1' }),
+				row('donor-welcome-3', 'scheduled'),
+				row('donor-welcome-4', 'failed'),
+			]);
+
+			await expect(getContributorSequenceProgress('donor-welcome', 'contributor-1')).resolves.toEqual({
+				success: true,
+				data: { enabled: true, total: 4, started: true, startable: false, sent: 2, pending: 2, resumable: 0 },
+			});
+			expect(mockFindSentEmailsOfContributor).toHaveBeenCalledWith('contributor-1', donorTypes);
+		});
+
+		test('tells emails that need a resume from those that are over', async () => {
+			mockFindSentEmailsOfContributor.mockResolvedValue([
+				row('donor-welcome-1', 'bounced'),
+				row('donor-welcome-2', 'failed', { scheduledFor: null }),
+				row('donor-welcome-3', 'failed', { attempts: 5 }),
+				row('donor-welcome-4', 'skipped'),
+			]);
+
+			await expect(getContributorSequenceProgress('donor-welcome', 'contributor-1')).resolves.toEqual({
+				success: true,
+				data: { enabled: true, total: 4, started: true, startable: false, sent: 0, pending: 0, resumable: 2 },
+			});
+		});
+
+		test.each([true, false])('can be started by someone who has donated: %s', async (hasDonated) => {
+			mockFindSentEmailsOfContributor.mockResolvedValue([]);
+			mockHasContributionsByContactId.mockResolvedValue({ success: true, data: hasDonated });
+
+			const result = await getContributorSequenceProgress('donor-welcome', 'contributor-1');
+
+			expect(result.success && result.data.startable).toBe(hasDonated);
+			expect(mockHasContributionsByContactId).toHaveBeenCalledWith('contact-1', ['succeeded']);
+		});
+
+		test('reports a series nobody started and the switch that is off', async () => {
+			delete process.env.WELCOME_SEQUENCES_ENABLED;
+			mockFindSentEmailsOfContributor.mockResolvedValue([]);
+
+			await expect(getContributorSequenceProgress('donor-welcome', 'contributor-1')).resolves.toEqual({
+				success: true,
+				data: { enabled: false, total: 4, started: false, startable: false, sent: 0, pending: 0, resumable: 0 },
+			});
+		});
+
+		test('starts the series for the contact of the contributor', async () => {
+			mockFindContactEmailAndLanguage.mockResolvedValue({ email: 'lea@example.com', language: 'fr' });
+			mockHasContributionsByContactId.mockResolvedValue({ success: true, data: true });
+
+			await expect(startContributorSequence('donor-welcome', 'contributor-1')).resolves.toEqual({
+				success: true,
+				data: { scheduled: 4 },
+			});
+			expect(mockCreateScheduledSentEmails).toHaveBeenCalledWith(
+				donorTypes.map((type): unknown => expect.objectContaining({ idempotencyKey: `sequence:${type}:contact:contact-1` })),
+			);
+		});
+
+		test('skips the emails of the series that are not sent yet', async () => {
+			mockUpdateScheduledSentEmailsOfContributorToSkipped.mockResolvedValue({ count: 2 });
+
+			await expect(stopContributorSequence('donor-welcome', 'contributor-1')).resolves.toEqual({
+				success: true,
+				data: undefined,
+			});
+			expect(mockUpdateScheduledSentEmailsOfContributorToSkipped).toHaveBeenCalledWith(
+				'contributor-1',
+				donorTypes,
+				'Stopped in the dashboard',
+			);
+		});
+
+		test('reschedules the skipped emails from now with their gaps', async () => {
+			mockFindSentEmailsOfContributor.mockResolvedValue([
+				row('donor-welcome-1', 'sent'),
+				row('donor-welcome-2', 'sent'),
+				row('donor-welcome-3', 'skipped'),
+				row('donor-welcome-4', 'skipped'),
+			]);
+			mockUpdateUnsentEmailsToScheduled.mockResolvedValue([{ count: 1 }, { count: 1 }]);
+
+			await expect(resumeContributorSequence('donor-welcome', 'contributor-1')).resolves.toEqual({
+				success: true,
+				data: { scheduled: 2 },
+			});
+			expect(mockUpdateUnsentEmailsToScheduled).toHaveBeenCalledWith([
+				{ id: 'row-donor-welcome-3', scheduledFor: now },
+				{ id: 'row-donor-welcome-4', scheduledFor: daysFromNow(26) },
+			]);
+		});
+
+		test('reschedules what an email link left scheduled, but no email whose delivery is unknown', async () => {
+			mockFindSentEmailsOfContributor.mockResolvedValue([
+				row('donor-welcome-1', 'failed', { scheduledFor: null }),
+				row('donor-welcome-2', 'sent'),
+				row('donor-welcome-3', 'scheduled', { scheduledFor: daysFromNow(1) }),
+				row('donor-welcome-4', 'scheduled', { scheduledFor: daysFromNow(27) }),
+			]);
+			mockUpdateUnsentEmailsToScheduled.mockResolvedValue([{ count: 1 }, { count: 1 }]);
+
+			await resumeContributorSequence('donor-welcome', 'contributor-1');
+
+			expect(mockUpdateUnsentEmailsToScheduled).toHaveBeenCalledWith([
+				{ id: 'row-donor-welcome-3', scheduledFor: now },
+				{ id: 'row-donor-welcome-4', scheduledFor: daysFromNow(26) },
+			]);
+		});
+
+		test.each([
+			['sent yesterday', { status: 'sent', sentAt: daysFromNow(-1) }, 2],
+			['being sent right now', { status: 'queued' }, 3],
+		])('keeps the gap to an email %s', async (_case, second, days) => {
+			mockFindSentEmailsOfContributor.mockResolvedValue([
+				row('donor-welcome-1', 'sent'),
+				row('donor-welcome-2', 'sent', second),
+				row('donor-welcome-3', 'skipped'),
+				row('donor-welcome-4', 'skipped'),
+			]);
+			mockUpdateUnsentEmailsToScheduled.mockResolvedValue([{ count: 1 }, { count: 1 }]);
+
+			await resumeContributorSequence('donor-welcome', 'contributor-1');
+
+			expect(mockUpdateUnsentEmailsToScheduled).toHaveBeenCalledWith([
+				{ id: 'row-donor-welcome-3', scheduledFor: daysFromNow(days) },
+				{ id: 'row-donor-welcome-4', scheduledFor: daysFromNow(days + 26) },
+			]);
+		});
+
+		test('resumes nothing while the series are off', async () => {
+			delete process.env.WELCOME_SEQUENCES_ENABLED;
+
+			await expect(resumeContributorSequence('donor-welcome', 'contributor-1')).resolves.toEqual({
+				success: true,
+				data: { scheduled: 0 },
+			});
+			expect(mockFindSentEmailsOfContributor).not.toHaveBeenCalled();
+		});
+	});
+
 	describe('dispatchScheduledNotifications', () => {
 		test('asks for due rows with the retry limit and a batch size', async () => {
 			await expect(dispatchScheduledNotifications()).resolves.toEqual({
@@ -325,7 +500,12 @@ describe('mail sequences service', () => {
 				data: { sent: 0, skipped: 1, failed: 0, claimed: 0 },
 			});
 
-			expect(mockUpdateSentEmailsToSkipped).toHaveBeenCalledWith(sentEmail, newsletterTypes, 'Has donated since the signup');
+			expect(mockUpdateSentEmailsToSkipped).toHaveBeenCalledWith(
+				sentEmail,
+				newsletterTypes,
+				'Has donated since the signup',
+				now,
+			);
 			expect(mockSendScheduledNotification).not.toHaveBeenCalled();
 		});
 
@@ -336,7 +516,7 @@ describe('mail sequences service', () => {
 			await dispatchScheduledNotifications();
 
 			expect(mockHasContributionsByEmail).toHaveBeenCalledWith('lea@example.com', ['succeeded']);
-			expect(mockUpdateSentEmailsToSkipped).toHaveBeenCalledWith(sentEmail, donorTypes, 'Has no successful donation');
+			expect(mockUpdateSentEmailsToSkipped).toHaveBeenCalledWith(sentEmail, donorTypes, 'Has no successful donation', now);
 		});
 
 		test('checks the donation by the linked contact and sends to its new email address', async () => {
@@ -377,6 +557,7 @@ describe('mail sequences service', () => {
 				sentEmail,
 				newsletterTypes,
 				'Unsubscribed from these emails',
+				now,
 			);
 		});
 
@@ -404,10 +585,14 @@ describe('mail sequences service', () => {
 				data: { sent: 0, skipped: 0, failed: 1, claimed: 0 },
 			});
 
-			expect(mockUpdateSentEmailForRetry).toHaveBeenCalledWith(expect.objectContaining({ id: 'email-1', attempts }), {
-				scheduledFor: minutesFromNow(minutes),
-				errorMessage: 'Could not send email',
-			});
+			expect(mockUpdateSentEmailForRetry).toHaveBeenCalledWith(
+				expect.objectContaining({ id: 'email-1', attempts }),
+				{
+					scheduledFor: minutesFromNow(minutes),
+					errorMessage: 'Could not send email',
+				},
+				now,
+			);
 			expect(mockSendSlackAlert).not.toHaveBeenCalled();
 		});
 
@@ -467,15 +652,36 @@ describe('mail sequences service', () => {
 				data: { sent: 0, skipped: 0, failed: 1, claimed: 0 },
 			});
 			expect(mockSendScheduledNotification).not.toHaveBeenCalled();
-			expect(mockUpdateSentEmailForRetry).toHaveBeenCalledWith(expect.objectContaining({ id: 'email-1', attempts: 4 }), {
-				scheduledFor: minutesFromNow(240),
-				errorMessage: 'Could not count contributions',
-			});
+			expect(mockUpdateSentEmailForRetry).toHaveBeenCalledWith(
+				expect.objectContaining({ id: 'email-1', attempts: 4 }),
+				{
+					scheduledFor: minutesFromNow(240),
+					errorMessage: 'Could not count contributions',
+				},
+				now,
+			);
 			expect(mockSendSlackAlert).toHaveBeenCalledWith('Gave up sending scheduled emails: 1 after 5 failed attempts', {
 				failedIds: ['email-1'],
 				deliveryUnknownIds: [],
 				unconfirmedIds: [],
 			});
+		});
+
+		test('leaves a row alone that was resumed between the read of the batch and its turn', async () => {
+			mockHasContributionsByEmail.mockResolvedValue({ success: false, error: 'Could not count contributions' });
+			mockFindDueSentEmails.mockImplementation(() => {
+				jest.setSystemTime(minutesFromNow(1));
+
+				return Promise.resolve([dueSentEmail()]);
+			});
+
+			await dispatchScheduledNotifications();
+
+			expect(mockUpdateSentEmailForRetry).toHaveBeenCalledWith(
+				expect.objectContaining({ id: 'email-1' }),
+				expect.anything(),
+				now,
+			);
 		});
 
 		test('goes on with the next row when one throws', async () => {
@@ -487,10 +693,14 @@ describe('mail sequences service', () => {
 				success: true,
 				data: { sent: 1, skipped: 0, failed: 1, claimed: 0 },
 			});
-			expect(mockUpdateSentEmailForRetry).toHaveBeenCalledWith(expect.objectContaining({ id: 'email-1' }), {
-				scheduledFor: minutesFromNow(15),
-				errorMessage: 'Could not dispatch scheduled notification',
-			});
+			expect(mockUpdateSentEmailForRetry).toHaveBeenCalledWith(
+				expect.objectContaining({ id: 'email-1' }),
+				{
+					scheduledFor: minutesFromNow(15),
+					errorMessage: 'Could not dispatch scheduled notification',
+				},
+				now,
+			);
 		});
 
 		test('leaves the rest of the batch for the next run once its time is up', async () => {
@@ -516,7 +726,7 @@ describe('mail sequences service', () => {
 				success: true,
 				data: { sent: 0, skipped: 1, failed: 0, claimed: 0 },
 			});
-			expect(mockUpdateSentEmailsToSkipped).toHaveBeenCalledWith(sentEmail, [], 'Not part of a sequence');
+			expect(mockUpdateSentEmailsToSkipped).toHaveBeenCalledWith(sentEmail, [], 'Not part of a sequence', now);
 		});
 
 		test('returns an error when the due rows cannot be read', async () => {

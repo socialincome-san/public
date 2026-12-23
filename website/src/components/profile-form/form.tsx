@@ -11,7 +11,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@socialincome/design-system/actions/button/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@socialincome/design-system/forms/form/form';
 import { Input } from '@socialincome/design-system/forms/input/input';
-import { Label } from '@socialincome/design-system/forms/label/label';
 import { MultiSelect } from '@socialincome/design-system/forms/multi-select/multi-select';
 import {
 	Select,
@@ -20,7 +19,6 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from '@socialincome/design-system/forms/select/select';
-import { Switch } from '@socialincome/design-system/forms/switch/switch';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
@@ -32,11 +30,10 @@ import { ProfileFormTranslations } from './translated-form';
 type Props = {
 	session: ContributorSession | LocalPartnerSession | UserSession;
 	translations: ProfileFormTranslations;
-	isNewsletterSubscribed?: boolean;
 	focusOptions?: FocusOption[];
 };
 
-export const ProfileForm = ({ session, translations, isNewsletterSubscribed = false, focusOptions = [] }: Props) => {
+export const ProfileForm = ({ session, translations, focusOptions = [] }: Props) => {
 	const [errorMessage, setErrorMessage] = useState('');
 	const profileFormSchema = useMemo(
 		() =>
@@ -49,7 +46,7 @@ export const ProfileForm = ({ session, translations, isNewsletterSubscribed = fa
 
 	const form = useForm<ProfileFormInput, unknown, ProfileFormOutput>({
 		resolver: zodResolver(profileFormSchema),
-		defaultValues: buildDefaultValues(session, isNewsletterSubscribed),
+		defaultValues: buildDefaultValues(session),
 	});
 
 	const loading = form.formState.isSubmitting;
@@ -59,7 +56,7 @@ export const ProfileForm = ({ session, translations, isNewsletterSubscribed = fa
 
 	const onSubmit = async (values: ProfileFormOutput) => {
 		setErrorMessage('');
-		const result = await submitProfileForm(values, session, isNewsletterSubscribed);
+		const result = await submitProfileForm(values, session);
 
 		if (!result.success) {
 			setErrorMessage(result.error ?? translations.updateError);
@@ -319,22 +316,6 @@ export const ProfileForm = ({ session, translations, isNewsletterSubscribed = fa
 						)}
 					/>
 				))}
-
-				{isContributor && (
-					<FormField
-						control={form.control}
-						name="newsletter"
-						render={({ field }) => (
-							<FormItem>
-								<div className="flex gap-3">
-									<Switch disabled={loading} checked={field.value} onCheckedChange={field.onChange} />
-									<Label>{translations.newsletterLabel}</Label>
-								</div>
-								<FormMessage />
-							</FormItem>
-						)}
-					/>
-				)}
 
 				{errorMessage && <div className="text-destructive md:col-span-2">{errorMessage}</div>}
 
