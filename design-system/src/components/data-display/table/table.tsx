@@ -36,7 +36,7 @@ const Table = ({
 			tabIndex={!stickyHeader ? 0 : undefined}
 			className={cn(
 				'relative w-full',
-				!stickyHeader && 'overflow-auto focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none',
+				!stickyHeader && 'overflow-auto focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset focus-visible:outline-none',
 				surface === 'card' && 'bg-card shadow-card rounded-xl border',
 			)}
 		>
