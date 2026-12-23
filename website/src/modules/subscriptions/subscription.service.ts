@@ -7,7 +7,7 @@ import {
 import type { AuditContext } from '@/lib/audit/audit-types';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { now } from '@/lib/utils/now';
-import { getCampaignFilterOption } from '@/modules/campaigns/campaign.service';
+import { getAdminCampaignProgramIds, getCampaignFilterOption } from '@/modules/campaigns/campaign.service';
 import { getContributorContributionSummary } from '@/modules/contributions/contribution.service';
 import { getContributorFilterOption } from '@/modules/contributors/contributor.service';
 import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
@@ -62,24 +62,34 @@ export const getPaginatedTableView = async (
 	query: SubscriptionTableQuery,
 ): Promise<Result<SubscriptionPaginatedTableView>> => {
 	try {
-		const accessResult = await getAccessiblePrograms(userId);
-		if (!accessResult.success) {
+		const requestedCampaignId = query.campaignId?.trim();
+		const [accessResult, adminProgramIdsResult] = await Promise.all([
+			getAccessiblePrograms(userId),
+			getAdminCampaignProgramIds(userId, requestedCampaignId),
+		]);
+		if (!adminProgramIdsResult.success) {
+			return resultFail(adminProgramIdsResult.error);
+		}
+		const adminProgramIds = adminProgramIdsResult.data;
+		// Admins may have no active organization
+		if (!accessResult.success && adminProgramIds.length === 0) {
 			return resultFail(accessResult.error);
 		}
-		if (!canListSubscriptions(accessResult.data)) {
+		const programAccesses = accessResult.success ? accessResult.data : [];
+		if (!canListSubscriptions(programAccesses) && adminProgramIds.length === 0) {
 			return resultOk({ tableRows: [], totalCount: 0, contributorFilterOptions: [], campaignFilterOptions: [] });
 		}
 
-		const accessibleProgramIds = uniqueOperatorProgramIds(accessResult.data);
+		const operatedProgramIds = uniqueOperatorProgramIds(programAccesses);
+		const accessibleProgramIds = [...new Set([...operatedProgramIds, ...adminProgramIds])];
 		if (accessibleProgramIds.length === 0) {
 			return resultOk({ tableRows: [], totalCount: 0, contributorFilterOptions: [], campaignFilterOptions: [] });
 		}
 
 		const requestedContributorId = query.contributorId?.trim();
-		const requestedCampaignId = query.campaignId?.trim();
-		// Unknown or inaccessible records are ignored, so a filter never hides rows behind an invisible value
+		// Unknown or inaccessible contributors are ignored, so the filter never hides rows behind an invisible value
 		const [contributorOptionResult, campaignOptionResult] = await Promise.all([
-			requestedContributorId ? getContributorFilterOption(requestedContributorId, accessibleProgramIds) : resultOk(null),
+			requestedContributorId ? getContributorFilterOption(requestedContributorId, operatedProgramIds) : resultOk(null),
 			requestedCampaignId ? getCampaignFilterOption(requestedCampaignId, accessibleProgramIds) : resultOk(null),
 		]);
 		if (!contributorOptionResult.success) {
@@ -88,8 +98,23 @@ export const getPaginatedTableView = async (
 		if (!campaignOptionResult.success) {
 			return resultFail(campaignOptionResult.error);
 		}
-		const contributorOption = contributorOptionResult.data;
+		// The admin access covers the campaign, not the contributor's name, so the filter applies under a generic label
+		const contributorOption =
+			contributorOptionResult.data ??
+			(requestedContributorId && adminProgramIds.length > 0
+				? { id: requestedContributorId, name: 'Selected contributor' }
+				: null);
 		const campaignOption = campaignOptionResult.data;
+		// Without its campaign, a campaign dialog would list the subscriptions of other campaigns.
+		// The option keeps the filter visible, so it can be cleared.
+		if (requestedCampaignId && !campaignOption) {
+			return resultOk({
+				tableRows: [],
+				totalCount: 0,
+				contributorFilterOptions: contributorOption ? [contributorOption] : [],
+				campaignFilterOptions: [{ id: requestedCampaignId, name: 'Unavailable campaign' }],
+			});
+		}
 
 		const { subscriptions, totalCount } = await subscriptionRepository.findSubscriptionTableSource({
 			accessibleProgramIds,

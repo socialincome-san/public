@@ -3,6 +3,8 @@ jest.mock('./campaign.repository.read', () => ({
 	findCampaignsForCmsJoin: jest.fn(),
 	findCampaignsForPublicStats: jest.fn(),
 	findCampaignTableEntries: jest.fn(),
+	findAdminCampaignTableEntries: jest.fn(),
+	findCampaignProgramId: jest.fn(),
 }));
 jest.mock('@/modules/exchange-rates/exchange-rate.service', () => ({
 	getLatestRateForCurrency: jest.fn(),
@@ -10,6 +12,7 @@ jest.mock('@/modules/exchange-rates/exchange-rate.service', () => ({
 jest.mock('@/modules/program-access/program-access.service', () => ({
 	getAccessiblePrograms: jest.fn(),
 }));
+jest.mock('@/modules/users/user.service', () => ({ getUserRole: jest.fn(), isAdmin: jest.fn() }));
 jest.mock('@/integrations/storyblok/storyblok-campaign.integration', () => ({
 	fetchStoryblokListedCampaigns: jest.fn(),
 }));
@@ -21,13 +24,15 @@ jest.mock('@/lib/utils/now', () => ({
 	nowMs: () => new Date('2025-06-15T12:00:00.000Z').getTime(),
 }));
 
-import { ProgramPermission, type Currency } from '@/generated/prisma/enums';
+import { ProgramPermission, UserRole, type Currency } from '@/generated/prisma/enums';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { getLatestRateForCurrency } from '@/modules/exchange-rates/exchange-rate.service';
 import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
+import { getUserRole, isAdmin } from '@/modules/users/user.service';
 import { Decimal } from '@prisma/client/runtime/client';
 import * as campaignRepository from './campaign.repository.read';
 import {
+	getAdminCampaignProgramIds,
 	getCampaignsForCmsJoin,
 	getCampaignTableEntries,
 	getProgramCampaignTableEntries,
@@ -38,6 +43,10 @@ import {
 const mockFindCampaignsForCmsJoin = jest.mocked(campaignRepository.findCampaignsForCmsJoin);
 const mockFindCampaignsForPublicStats = jest.mocked(campaignRepository.findCampaignsForPublicStats);
 const mockFindCampaignTableEntries = jest.mocked(campaignRepository.findCampaignTableEntries);
+const mockFindAdminCampaignTableEntries = jest.mocked(campaignRepository.findAdminCampaignTableEntries);
+const mockFindCampaignProgramId = jest.mocked(campaignRepository.findCampaignProgramId);
+const mockGetUserRole = jest.mocked(getUserRole);
+const mockIsAdmin = jest.mocked(isAdmin);
 const mockGetLatestRateForCurrency = jest.mocked(getLatestRateForCurrency);
 const mockGetAccessiblePrograms = jest.mocked(getAccessiblePrograms);
 
@@ -419,33 +428,75 @@ describe('campaign public preview data', () => {
 });
 
 describe('getCampaignTableEntries', () => {
+	const campaign = {
+		id: 'campaign-1',
+		slug: '  ',
+		currency: 'EUR' as const,
+		endDate: new Date('2025-07-15T12:00:00.000Z'),
+		goal: null,
+		additionalAmountChf: new Decimal(10),
+		programId: 'program-1',
+		program: { name: 'Program', slug: 'program', country: { isoCode: 'SL' as const } },
+		contributor: { contact: { email: 'ada@example.com' } },
+		createdAt: new Date('2025-01-01T00:00:00.000Z'),
+		contributions: [{ amountChf: new Decimal(40) }],
+	};
+
 	beforeEach(() => {
 		jest.clearAllMocks();
-		setExchangeRates();
+		setExchangeRates({ EUR: 2 });
+		mockIsAdmin.mockResolvedValue(resultOk(true));
 	});
 
-	test('keeps campaigns without a slug', async () => {
-		mockGetAccessiblePrograms.mockResolvedValue(
-			resultOk([{ programId: 'program-1', programName: 'Program', permission: ProgramPermission.operator }]),
-		);
-		mockFindCampaignTableEntries.mockResolvedValue([
-			{
-				id: 'campaign-1',
-				slug: '  ',
-				currency: 'CHF',
-				endDate: new Date('2025-07-15T12:00:00.000Z'),
-				goal: null,
-				additionalAmountChf: null,
-				program: { name: 'Program', slug: 'program' },
-				createdAt: new Date('2025-01-01T00:00:00.000Z'),
-				contributions: [{ amountChf: new Decimal(41.2) }],
-			},
-		]);
+	test('returns the author and the amount raised in the campaign currency', async () => {
+		mockFindAdminCampaignTableEntries.mockResolvedValue([campaign, { ...campaign, id: 'campaign-2', contributor: null }]);
 
 		const entries = expectSuccess(await getCampaignTableEntries('user-1'));
 
-		expect(entries).toEqual([expect.objectContaining({ id: 'campaign-1', slug: null })]);
-		expect(mockFindCampaignTableEntries).toHaveBeenCalledWith(['program-1']);
+		expect(entries).toEqual([
+			expect.objectContaining({
+				id: 'campaign-1',
+				slug: null,
+				authorEmail: 'ada@example.com',
+				country: 'SL',
+				currency: 'EUR',
+				amountCollected: 100,
+			}),
+			expect.objectContaining({ id: 'campaign-2', authorEmail: null }),
+		]);
+	});
+
+	test('is only available to admins', async () => {
+		mockIsAdmin.mockResolvedValue(resultFail('Permission denied'));
+
+		await expect(getCampaignTableEntries('user-1')).resolves.toEqual(resultFail('Permission denied'));
+		expect(mockFindAdminCampaignTableEntries).not.toHaveBeenCalled();
+	});
+});
+
+describe('getAdminCampaignProgramIds', () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+		mockFindCampaignProgramId.mockResolvedValue({ programId: 'program-1' });
+	});
+
+	test('returns the program of the campaign to admins', async () => {
+		mockGetUserRole.mockResolvedValue(resultOk(UserRole.admin));
+
+		await expect(getAdminCampaignProgramIds('user-1', 'campaign-1')).resolves.toEqual(resultOk(['program-1']));
+	});
+
+	test('returns nothing to other users', async () => {
+		mockGetUserRole.mockResolvedValue(resultOk(UserRole.user));
+
+		await expect(getAdminCampaignProgramIds('user-1', 'campaign-1')).resolves.toEqual(resultOk([]));
+		expect(mockFindCampaignProgramId).not.toHaveBeenCalled();
+	});
+
+	test('fails when the role cannot be read', async () => {
+		mockGetUserRole.mockResolvedValue(resultFail('Could not get user role'));
+
+		await expect(getAdminCampaignProgramIds('user-1', 'campaign-1')).resolves.toEqual(resultFail('Could not get user role'));
 	});
 });
 
@@ -470,7 +521,8 @@ describe('getProgramCampaignTableEntries', () => {
 				endDate: new Date('2025-07-15T12:00:00.000Z'),
 				goal: null,
 				additionalAmountChf: null,
-				program: { name: 'Program', slug: 'program' },
+				programId: 'program-1',
+				program: { name: 'Program', slug: 'program', country: { isoCode: 'SL' as const } },
 				createdAt: new Date('2025-01-01T00:00:00.000Z'),
 				contributions: [{ amountChf: new Decimal(41.2) }],
 			},
@@ -480,7 +532,7 @@ describe('getProgramCampaignTableEntries', () => {
 
 		expect(result).toEqual({
 			canListCampaigns: true,
-			entries: [expect.objectContaining({ id: 'campaign-1', programName: 'Program' })],
+			entries: [expect.objectContaining({ id: 'campaign-1', programName: 'Program', authorEmail: null })],
 		});
 		expect(mockFindCampaignTableEntries).toHaveBeenCalledWith(['program-1']);
 	});

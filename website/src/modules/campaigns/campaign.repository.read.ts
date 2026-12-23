@@ -49,12 +49,18 @@ const campaignTableSelect = {
 	endDate: true,
 	goal: true,
 	additionalAmountChf: true,
-	program: { select: { name: true, slug: true } },
+	programId: true,
+	program: { select: { name: true, slug: true, country: { select: { isoCode: true } } } },
 	createdAt: true,
 	contributions: {
 		where: { status: ContributionStatus.succeeded },
 		select: { amountChf: true },
 	},
+} as const;
+
+const adminCampaignTableSelect = {
+	...campaignTableSelect,
+	contributor: { select: { contact: { select: { email: true } } } },
 } as const;
 
 const campaignReferenceSelect = {
@@ -113,6 +119,11 @@ export const findCampaignTableEntries = async (programIds: string[]) =>
 		where: { programId: { in: programIds } },
 		select: campaignTableSelect,
 	});
+
+export const findAdminCampaignTableEntries = async () => prisma.campaign.findMany({ select: adminCampaignTableSelect });
+
+export const findCampaignProgramId = async (campaignId: string) =>
+	prisma.campaign.findUnique({ where: { id: campaignId }, select: { programId: true } });
 
 export const findFallbackCampaign = async () =>
 	prisma.campaign.findFirst({

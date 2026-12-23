@@ -54,11 +54,15 @@ const createEntry = ({
 	createdAt: string;
 }): CampaignTableEntry => ({
 	id,
+	authorEmail: `${id}@example.com`,
 	currency: Currency.CHF,
+	amountCollected: id === 'one' ? 900 : 1400,
 	endDate: new Date('2027-01-01T00:00:00.000Z'),
 	isActive: true,
 	programName,
 	programPortalSlug,
+	programId: `program-${id}`,
+	country: id === 'one' ? 'SL' : 'GH',
 	createdAt: new Date(createdAt),
 	slug: id,
 });
@@ -116,6 +120,43 @@ describe('campaign table server helpers', () => {
 
 		expect(result.totalCount).toBe(1);
 		expect(result.tableRows.map(({ id }) => id)).toEqual(['one']);
+	});
+
+	it('filters by status, program and country and offers the options of all campaigns', () => {
+		const ids = (filters: object) =>
+			getCampaignTableView([entries[0], { ...entries[1], isActive: false }], campaigns, [], {
+				page: 1,
+				pageSize: 10,
+				search: '',
+				...filters,
+			}).tableRows.map(({ id }) => id);
+
+		expect(ids({ campaignStatus: 'active' })).toEqual(['one']);
+		expect(ids({ campaignStatus: 'inactive' })).toEqual(['two']);
+		expect(ids({ programId: 'program-one' })).toEqual(['one']);
+		expect(ids({ country: 'GH' })).toEqual(['two']);
+		expect(ids({ country: 'GH', campaignStatus: 'active' })).toEqual([]);
+		expect(
+			getCampaignTableView(entries, campaigns, [], { page: 1, pageSize: 10, search: '', country: 'GH' }).filterOptions,
+		).toEqual({
+			programs: [
+				{ value: 'program-two', label: 'Database fallback' },
+				{ value: 'program-one', label: 'Database health' },
+			],
+			countries: [
+				{ value: 'GH', label: 'Ghana' },
+				{ value: 'SL', label: 'Sierra Leone' },
+			],
+		});
+	});
+
+	it('searches by author and sorts by the amount raised', () => {
+		const query = { page: 1, pageSize: 10, search: '', sortBy: 'amountCollected', sortDirection: 'asc' as const };
+
+		expect(getCampaignTableView(entries, campaigns, [], query).tableRows.map(({ id }) => id)).toEqual(['one', 'two']);
+		expect(
+			getCampaignTableView(entries, campaigns, [], { ...query, search: 'two@example.com' }).tableRows.map(({ id }) => id),
+		).toEqual(['two']);
 	});
 
 	it('searches only the given fields', () => {

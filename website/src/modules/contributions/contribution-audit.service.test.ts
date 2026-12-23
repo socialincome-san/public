@@ -18,6 +18,7 @@ const mockWriteRepository = {
 const mockFindPaymentEventByTransactionId = jest.fn();
 const mockIsEditableContributor = jest.fn();
 
+jest.mock('@/modules/campaigns/campaign.service', () => ({}));
 jest.mock('./contribution.repository.write', () => mockWriteRepository);
 jest.mock('./contribution.repository.read', () => ({
 	findPaymentEventByTransactionId: mockFindPaymentEventByTransactionId,

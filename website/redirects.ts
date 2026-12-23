@@ -20,6 +20,7 @@ const redirects: Redirects = [
 		destination: '/portal/programs/:programId/finances',
 		permanent: true,
 	},
+	{ source: '/portal/management/campaigns', destination: '/portal/admin/campaigns', permanent: true },
 	{ source: '/about-us', destination: '/en/usd/mission', permanent: true },
 	{ source: '/:lang(en|de|fr|it)/:currency(chf|eur|usd)/app', destination: '/:lang/:currency/mobile-app', permanent: true },
 	{ source: '/app', destination: '/en/usd/mobile-app', permanent: true },

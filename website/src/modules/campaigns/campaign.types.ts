@@ -1,4 +1,4 @@
-import { Currency } from '@/generated/prisma/enums';
+import { Currency, type CountryCode } from '@/generated/prisma/enums';
 import type { Faq } from '@/generated/storyblok/types/109655/storyblok-components';
 import type {
 	CampaignSubmissionAllowedCurrency,
@@ -38,10 +38,16 @@ export type CampaignTableViewRow = {
 	link: string | null;
 	slug: string | null;
 	title: string;
+	/** Only set for admins. */
+	authorEmail: string | null;
 	currency: Currency;
+	/** In the campaign currency; null without an exchange rate. */
+	amountCollected: number | null;
 	endDate: Date;
 	isActive: boolean;
+	programId: string;
 	programName: string | null;
+	country: CountryCode | null;
 	createdAt: Date;
 };
 
@@ -60,11 +66,17 @@ export type CampaignTableQuery = {
 	search: string;
 	sortBy?: string;
 	sortDirection?: 'asc' | 'desc';
+	campaignStatus?: string;
+	programId?: string;
+	country?: string;
 };
+
+export type CampaignFilterOptions = Record<'programs' | 'countries', { value: string; label: string }[]>;
 
 export type CampaignPaginatedTableView = {
 	tableRows: CampaignTableViewRow[];
 	totalCount: number;
+	filterOptions: CampaignFilterOptions;
 };
 
 export type CampaignPage = {

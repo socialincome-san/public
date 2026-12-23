@@ -14,6 +14,7 @@ import { resultFail, resultOk, type Result } from '@/lib/result';
 import { getCountryNameByCode, isValidCountryCode } from '@/lib/types/country';
 import { now } from '@/lib/utils/now';
 import { START_CHARACTER_REGEX, UNDERSCORE_REGEX } from '@/lib/utils/regex';
+import { getAdminCampaignProgramIds } from '@/modules/campaigns/campaign.service';
 import {
 	findContributorById,
 	getContributorFilterOption,
@@ -211,11 +212,21 @@ export const getPaginatedTableView = async (
 	query: ContributionTableQuery,
 ): Promise<Result<ContributionPaginatedTableView>> => {
 	try {
-		const accessResult = await getAccessiblePrograms(userId);
-		if (!accessResult.success) {
+		const selectedCampaignId = emptyToUndefined(query.campaignId);
+		const [accessResult, adminProgramIdsResult] = await Promise.all([
+			getAccessiblePrograms(userId),
+			getAdminCampaignProgramIds(userId, selectedCampaignId),
+		]);
+		if (!adminProgramIdsResult.success) {
+			return resultFail(adminProgramIdsResult.error);
+		}
+		const adminProgramIds = adminProgramIdsResult.data;
+		// Admins may have no active organization
+		if (!accessResult.success && adminProgramIds.length === 0) {
 			return resultFail(accessResult.error);
 		}
-		if (!canListContributions(accessResult.data)) {
+		const programAccesses = accessResult.success ? accessResult.data : [];
+		if (!canListContributions(programAccesses) && adminProgramIds.length === 0) {
 			return resultOk({
 				tableRows: [],
 				totalCount: 0,
@@ -223,11 +234,12 @@ export const getPaginatedTableView = async (
 			});
 		}
 
-		const accessibleProgramIds = uniqueProgramIds(
-			accessResult.data
+		const operatedProgramIds = uniqueProgramIds(
+			programAccesses
 				.filter((program) => program.permission === ProgramPermission.operator)
 				.map((program) => program.programId),
 		);
+		const accessibleProgramIds = uniqueProgramIds([...operatedProgramIds, ...adminProgramIds]);
 		if (accessibleProgramIds.length === 0) {
 			return resultOk({
 				tableRows: [],
@@ -238,19 +250,23 @@ export const getPaginatedTableView = async (
 
 		const search = query.search.trim();
 		const selectedProgramId = emptyToUndefined(query.programId);
-		const selectedCampaignId = emptyToUndefined(query.campaignId);
 		const selectedPaymentEventType = parsePaymentEventType(emptyToUndefined(query.paymentEventType));
 		const requestedContributorId = emptyToUndefined(query.contributorId);
 		// Unknown or inaccessible contributors are ignored, so the filter never hides rows behind an invisible value
 		const [campaignStories, campaigns, contributorOptionResult] = await Promise.all([
 			getCampaignStories(),
 			contributionRepository.findCampaignsByProgramIds(accessibleProgramIds),
-			requestedContributorId ? getContributorFilterOption(requestedContributorId, accessibleProgramIds) : resultOk(null),
+			requestedContributorId ? getContributorFilterOption(requestedContributorId, operatedProgramIds) : resultOk(null),
 		]);
 		if (!contributorOptionResult.success) {
 			return resultFail(contributorOptionResult.error);
 		}
-		const contributorOption = contributorOptionResult.data;
+		// The admin access covers the campaign, not the contributor's name, so the filter applies under a generic label
+		const contributorOption =
+			contributorOptionResult.data ??
+			(requestedContributorId && adminProgramIds.length > 0
+				? { id: requestedContributorId, name: 'Selected contributor' }
+				: null);
 		const campaignIds = campaigns.map((campaign) => campaign.id);
 		const filterOptions: ContributionFilterOptions = {
 			programs: Array.from(

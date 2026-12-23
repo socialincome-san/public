@@ -35,6 +35,8 @@ const mockFindMany = jest.fn<Promise<ContributionRow[]>, [FindManyQuery]>();
 const mockCount = jest.fn<Promise<number>, [unknown]>();
 const mockFindUnique = jest.fn<Promise<{ createdAt: Date } | null>, [unknown]>();
 
+const mockGetAdminCampaignProgramIds = jest.fn();
+
 jest.mock('@/lib/database/prisma', () => ({
 	prisma: {
 		contribution: { findMany: mockFindMany, count: mockCount, findUnique: mockFindUnique },
@@ -56,6 +58,10 @@ const mockUpdateContributionFromStripe = jest.fn();
 
 jest.mock('@/modules/program-access/program-access.service', () => ({
 	getAccessiblePrograms: mockGetAccessiblePrograms,
+}));
+
+jest.mock('@/modules/campaigns/campaign.service', () => ({
+	getAdminCampaignProgramIds: mockGetAdminCampaignProgramIds,
 }));
 
 jest.mock('@/modules/contributors/contributor.service', () => ({
@@ -426,6 +432,7 @@ describe('getPaginatedTableView contributor filter', () => {
 			success: true,
 			data: [{ programId: 'program-1', programName: 'Program 1', permission: ProgramPermission.operator }],
 		});
+		mockGetAdminCampaignProgramIds.mockResolvedValue({ success: true, data: [] });
 		mockFindCampaignsByProgramIds.mockResolvedValue([
 			{ id: 'campaign-1', slug: null, program: { id: 'program-1', name: 'Program 1' } },
 		]);
@@ -474,6 +481,33 @@ describe('getPaginatedTableView contributor filter', () => {
 
 		expect(mockFindContributionTableSource).toHaveBeenCalledWith(expect.objectContaining({ contributorId: undefined }));
 		expect(data.filterOptions.contributors).toEqual([]);
+	});
+
+	test('lets admins read a campaign outside the operated programs', async () => {
+		mockGetAdminCampaignProgramIds.mockResolvedValue({ success: true, data: ['program-2'] });
+		mockFindCampaignsByProgramIds.mockResolvedValue([
+			{ id: 'campaign-1', slug: null, program: { id: 'program-1', name: 'Program 1' } },
+			{ id: 'campaign-2', slug: null, program: { id: 'program-2', name: 'Program 2' } },
+		]);
+
+		expectSuccess(await getPaginatedTableView('user-1', { page: 1, pageSize: 10, search: '', campaignId: 'campaign-2' }));
+
+		expect(mockFindCampaignsByProgramIds).toHaveBeenCalledWith(['program-1', 'program-2']);
+		expect(mockFindContributionTableSource).toHaveBeenCalledWith(expect.objectContaining({ campaignIds: ['campaign-2'] }));
+	});
+
+	test('lets admins without an active organization read a campaign, without naming its contributors', async () => {
+		mockGetAccessiblePrograms.mockResolvedValue({ success: false, error: 'User has no active organization' });
+		mockGetAdminCampaignProgramIds.mockResolvedValue({ success: true, data: ['program-1'] });
+		mockGetContributorFilterOption.mockResolvedValue({ success: true, data: null });
+
+		const data = expectSuccess(await getPaginatedTableView('user-1', { ...query, campaignId: 'campaign-1' }));
+
+		expect(mockGetContributorFilterOption).toHaveBeenCalledWith('contributor-1', []);
+		expect(data.filterOptions.contributors).toEqual([{ value: 'contributor-1', label: 'Selected contributor' }]);
+		expect(mockFindContributionTableSource).toHaveBeenCalledWith(
+			expect.objectContaining({ campaignIds: ['campaign-1'], contributorId: 'contributor-1' }),
+		);
 	});
 
 	test('returns no contributions without operator access', async () => {
