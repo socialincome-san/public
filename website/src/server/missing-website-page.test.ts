@@ -7,7 +7,7 @@ jest.mock('@/modules/storyblok-content/storyblok-content.service', () => ({ getL
 const page = (slug: string) => ({ uuid: slug, slug, is_folder: false, published: true });
 
 // Routes of their own that only exist while their Storyblok story is published
-const STORY_ROUTES = ['open-research/country-eligibility'];
+const STORY_ROUTES = ['open-research/country-eligibility', 'payback'];
 
 const WEBSITE_APP_DIR = path.join(__dirname, '../app/[lang]/[currency]');
 
@@ -123,10 +123,18 @@ describe('isMissingWebsitePage', () => {
 		expect(getLatestPublishedPageLinks).not.toHaveBeenCalled();
 	});
 
+	test('reports the payback page only while its story is not published', async () => {
+		const { isMissingWebsitePage } = loadModule();
+		expect(await isMissingWebsitePage('payback', waitUntil)).toBe(true);
+
+		jest.mocked(getLatestPublishedPageLinks).mockResolvedValue({ success: true, data: [page('pages/payback')] });
+		const { isMissingWebsitePage: isMissingWithStory } = loadModule();
+		expect(await isMissingWithStory('payback', waitUntil)).toBe(false);
+	});
+
 	test('reports payback pages only for audiences that do not exist', async () => {
 		const { isMissingWebsitePage } = loadModule();
 
-		expect(await isMissingWebsitePage('payback', waitUntil)).toBe(false);
 		expect(await isMissingWebsitePage('payback/individuals', waitUntil)).toBe(false);
 		expect(await isMissingWebsitePage('payback/companies', waitUntil)).toBe(false);
 		expect(await isMissingWebsitePage('payback/preview', waitUntil)).toBe(false);

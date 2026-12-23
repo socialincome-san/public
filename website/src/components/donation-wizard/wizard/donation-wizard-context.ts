@@ -37,6 +37,8 @@ export type DonationWizardContext = DonationAmountContext & {
 	loginEmail: string | null;
 	isLoggedInDonor: boolean;
 	wizardPaymentSource: WizardPaymentSource;
+	// Like stripeCheckoutRequestId: a late bill may be in a currency the donor has changed since
+	qrBillRequestId: string | null;
 	qrDonor: QrDonorContext | null;
 	qrContributorReferenceId: string | null;
 	qrContributionReferenceId: string | null;
@@ -55,6 +57,7 @@ export const resetStripeCheckoutContext = {
 };
 
 export const resetQrBillContext = {
+	qrBillRequestId: null,
 	qrDonor: null,
 	qrContributorReferenceId: null,
 	qrContributionReferenceId: null,
