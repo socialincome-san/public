@@ -74,6 +74,13 @@
 		"author-circles": "Actif·ve dans",
 		"author-article-count": "{count, plural, one {# article} other {# articles}}"
 	},
+	"series": {
+		"label": "Série à la une",
+		"read": "Lire l’article",
+		"upcoming": "À venir",
+		"introduction": "Lire l’introduction",
+		"progress": "{published} sur {total} publiés"
+	},
 	"teasers": {
 		"heading-prefix": "Histoires et actualités de ",
 		"heading-emphasis": "notre journal",

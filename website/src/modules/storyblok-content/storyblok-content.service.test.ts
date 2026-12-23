@@ -24,6 +24,7 @@ import {
 	getLatestArticlesByTag,
 	getPagelessFolderName,
 	getPublishedPageLinks,
+	getSeriesArticles,
 	getStoryWithFallback,
 	getVolunteerOpportunities,
 	getVolunteerOpportunity,
@@ -108,6 +109,63 @@ describe('latest articles by tag, article type or author', () => {
 		mockFetchStoryblokStoriesPage.mockResolvedValue(failure);
 
 		expect(await getLatestArticlesByArticleType('type-1', 'en')).toEqual(failure);
+	});
+});
+
+describe('articles of a series', () => {
+	const storiesPage = (stories: unknown[]) => ({ success: true, data: { stories, total: stories.length } });
+	const draft = { uuid: 'c', name: 'Story name', content: { component: 'article', title: 'Myth 03', leadText: 'Secret' } };
+
+	beforeEach(() => {
+		mockFetchStoryblokStoriesPage.mockReset();
+	});
+
+	test('keeps the order and passes on only the title of an unpublished article', async () => {
+		mockFetchStoryblokStoriesPage
+			.mockResolvedValueOnce(storiesPage([createArticle('a'), createArticle('b')]))
+			.mockResolvedValueOnce(storiesPage([draft]));
+
+		expect(await getSeriesArticles('en', ['a', 'c', 'b', 'a'])).toEqual({
+			success: true,
+			data: [
+				{ status: 'published', article: createArticle('a') },
+				{ status: 'upcoming', uuid: 'c', title: 'Myth 03' },
+				{ status: 'published', article: createArticle('b') },
+			],
+		});
+		expect(mockFetchStoryblokStoriesPage).toHaveBeenLastCalledWith(
+			expect.objectContaining({ version: 'draft', by_uuids_ordered: 'c' }),
+		);
+	});
+
+	test('shows an untranslated article in the default language instead of as upcoming', async () => {
+		mockFetchStoryblokStoriesPage
+			.mockResolvedValueOnce(storiesPage([]))
+			.mockResolvedValueOnce(storiesPage([createArticle('a')]));
+
+		expect(await getSeriesArticles('de', ['a'])).toEqual({
+			success: true,
+			data: [{ status: 'published', article: createArticle('a') }],
+		});
+		expect(mockFetchStoryblokStoriesPage).toHaveBeenCalledTimes(2);
+	});
+
+	test('leaves out a published article with an unpublished author instead of showing it as upcoming', async () => {
+		mockFetchStoryblokStoriesPage.mockResolvedValueOnce(storiesPage([unresolvedArticle, createArticle('a')]));
+
+		expect(await getSeriesArticles('en', ['unresolved', 'a'])).toEqual({
+			success: true,
+			data: [{ status: 'published', article: createArticle('a') }],
+		});
+		expect(mockFetchStoryblokStoriesPage).toHaveBeenCalledTimes(1);
+	});
+
+	test('does not mistake a failed request for unpublished articles', async () => {
+		const failure = { success: false, error: 'Could not fetch Storyblok stories', status: 500 };
+		mockFetchStoryblokStoriesPage.mockResolvedValue(failure);
+
+		expect(await getSeriesArticles('en', ['a'])).toEqual(failure);
+		expect(mockFetchStoryblokStoriesPage).toHaveBeenCalledTimes(1);
 	});
 });
 
