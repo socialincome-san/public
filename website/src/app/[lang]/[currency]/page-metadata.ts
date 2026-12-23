@@ -5,6 +5,7 @@ import {
 	mainWebsiteLanguages,
 	type WebsiteLanguage,
 } from '@/lib/i18n/utils';
+import { cacheResult } from '@/lib/result-cache';
 import {
 	getWebsitePathTailFromStoryblokSlug,
 	getWebsitePublicPath,
@@ -77,8 +78,11 @@ export const findPathTails = (links: StoryblokPublishedLink[], pathTail: string)
 	return pathTails.size > 0 ? pathTails : new Map(mainWebsiteLanguages.map((language) => [language, pathTail]));
 };
 
+// Cached per page: a prerendered page keeps a copy of each cache entry its render reads itself, which here would be
+// the links of all pages (about 200 KB).
 const getPagePathTails = async (pathTail: string) => {
-	const result = await getPublishedPageLinks();
+	'use cache';
+	const result = await cacheResult(getPublishedPageLinks());
 
 	return findPathTails(result.success ? result.data : [], pathTail);
 };
