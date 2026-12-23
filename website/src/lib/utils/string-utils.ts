@@ -83,6 +83,7 @@ export const formatCurrencyLocale = (
 				new Intl.NumberFormat(compactLocale, {
 					style: 'currency',
 					currency,
+					currencyDisplay: 'code',
 					notation: 'compact',
 					compactDisplay: 'short',
 					maximumFractionDigits: compactMaximumFractionDigits,
@@ -100,6 +101,7 @@ export const formatCurrencyLocale = (
 			new Intl.NumberFormat(currencyLocale, {
 				style: 'currency',
 				currency,
+				currencyDisplay: 'code',
 				minimumFractionDigits,
 				maximumFractionDigits,
 			}).format(amount),
