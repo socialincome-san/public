@@ -476,6 +476,17 @@ describe('getPaginatedTableView contributor filter', () => {
 		expect(data.filterOptions.contributors).toEqual([]);
 	});
 
+	test.each([
+		['foundation_grant', 'foundation_grant'],
+		['unknown', undefined],
+	])('maps the funding source filter %s to %s', async (sourceType, expected) => {
+		mockGetContributorFilterOption.mockResolvedValue({ success: true, data: null });
+
+		expectSuccess(await getPaginatedTableView('user-1', { ...query, sourceType }));
+
+		expect(mockFindContributionTableSource).toHaveBeenCalledWith(expect.objectContaining({ sourceType: expected }));
+	});
+
 	test('returns no contributions without operator access', async () => {
 		mockGetAccessiblePrograms.mockResolvedValue({
 			success: true,
