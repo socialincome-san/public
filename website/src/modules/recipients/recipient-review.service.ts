@@ -335,10 +335,15 @@ const getCaseReasons = (source: RecipientReviewSource, reviewCase: ReviewCase): 
 	// an unflag it is the newly recorded one, not the first extra payout. Counted in the order they were recorded, as a
 	// late recorded payout can have an earlier payment date
 	const startedAt = reviewCase.automaticStartedAt ?? 0;
+	// Payouts recorded in one batch share their createdAt, so a failed one goes last and never stands in for a paid one
 	const recordedBy = (candidates: RecipientReviewSource['payouts']) =>
 		candidates
 			.filter(({ createdAt }) => createdAt.getTime() <= startedAt)
-			.sort((left, right) => left.createdAt.getTime() - right.createdAt.getTime());
+			.sort(
+				(left, right) =>
+					left.createdAt.getTime() - right.createdAt.getTime() ||
+					Number(left.status === PayoutStatus.failed) - Number(right.status === PayoutStatus.failed),
+			);
 	const reachedByStart = recordedBy(reachedPayouts);
 	// A case kept by its notes may no longer exceed the plan, e.g. after a payout was marked failed. Then the payout
 	// that added it is found among all recorded payouts, whether it is the failed one or still paid

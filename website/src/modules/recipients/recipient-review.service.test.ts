@@ -222,6 +222,44 @@ describe('getRecipientReview', () => {
 		]);
 	});
 
+	test('dates a flag by its paid payout, not by a failed one recorded at the same time', async () => {
+		const recordedAt = new Date('2026-02-01T00:00:00.000Z');
+		const failedPayout = {
+			paymentAt: new Date('2026-01-10T00:00:00.000Z'),
+			createdAt: recordedAt,
+			status: PayoutStatus.failed,
+		};
+		const addedBy = {
+			paymentAt: new Date('2026-01-20T00:00:00.000Z'),
+			createdAt: recordedAt,
+			status: PayoutStatus.paid,
+		};
+		const payouts = payoutsOn(36).map((payout, index) =>
+			index === 4 ? { ...payout, status: PayoutStatus.failed } : payout,
+		);
+		mockFindRecipientReviewSource.mockResolvedValue(
+			makeSource({
+				payouts: [...payouts, failedPayout, addedBy],
+				reviewNotes: [
+					{
+						id: 'note-1',
+						action: 'note',
+						text: 'Asked the partner about the extra payout.',
+						authorName: 'Aminata Kamara',
+						caseId: `automatic-${recordedAt.getTime()}`,
+						createdAt: new Date('2026-02-02T00:00:00.000Z'),
+					},
+				],
+			}),
+		);
+
+		const review = expectSuccess(await getRecipientReview(userSession, 'recipient-1'));
+
+		expect(review.reasons).toEqual([
+			{ type: 'too-many-payouts', payoutCount: 36, expectedPayoutCount: 36, since: addedBy.paymentAt },
+		]);
+	});
+
 	test('keeps notes and the unflag with an automatic flag after its extra payout was marked failed', async () => {
 		const caseId = 'automatic-1767225600000';
 		const failedPayout = {
