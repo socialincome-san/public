@@ -3,10 +3,7 @@ import type { LocalPartnerSession } from '@/modules/local-partners/local-partner
 import type { UserSession } from '@/modules/users/user.types';
 import { ProfileFormInput } from './schemas';
 
-export const buildDefaultValues = (
-	session: ContributorSession | LocalPartnerSession | UserSession,
-	isNewsletterSubscribed?: boolean,
-): ProfileFormInput => {
+export const buildDefaultValues = (session: ContributorSession | LocalPartnerSession | UserSession): ProfileFormInput => {
 	const address = {
 		country: session.country ?? null,
 		street: session.street ?? '',
@@ -25,7 +22,6 @@ export const buildDefaultValues = (
 			gender: session.gender ?? undefined,
 			referral: session.referral ?? undefined,
 			address: address,
-			newsletter: isNewsletterSubscribed ?? false,
 		};
 	}
 

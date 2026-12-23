@@ -61,8 +61,18 @@ const MotionOverview = () => (
 						Menu
 					</div>
 				</AnimationRow>
+				<AnimationRow name="animate-fill-x" duration="set where used">
+					<div className="bg-muted h-1 w-32 overflow-hidden rounded-full">
+						<div className="bg-primary animate-fill-x h-full origin-left [animation-duration:3s] [animation-iteration-count:infinite] motion-reduce:animate-none" />
+					</div>
+				</AnimationRow>
 				<AnimationRow name="animate-globe-badge" duration="350ms">
 					<div className="bg-card animate-globe-badge rounded-full px-4 py-2 text-sm shadow-md">CHF 50</div>
+				</AnimationRow>
+				<AnimationRow name="animate-rise-in" duration="500ms">
+					<div className="bg-card animate-rise-in rounded-md px-4 py-2 text-sm shadow-md [animation-iteration-count:infinite] motion-reduce:animate-none">
+						810 million
+					</div>
 				</AnimationRow>
 				<AnimationRow name="animate-outline-spin" duration="10s">
 					<div className="bg-primary/20 animate-outline-spin flex size-12 justify-center rounded-full motion-reduce:animate-none">
@@ -116,6 +126,10 @@ const MotionOverview = () => (
 			<p className="text-muted-foreground text-sm">
 				<Code>ease-orbit</Code> (<Code>cubic-bezier(0.6, 0, 0.3, 1)</Code>) for slow, looping decorative motion: the orbit of{' '}
 				<Code>AnimatedCircleIcon</Code> and the drifting discs of <Code>PersonCircles</Code>.
+			</p>
+			<p className="text-muted-foreground text-sm">
+				<Code>ease-settle</Code> (<Code>cubic-bezier(0.2, 0.8, 0.2, 1)</Code>) for objects that move fast and land softly:
+				the photos of <Code>PhotoGallery</Code>.
 			</p>
 		</FoundationSection>
 

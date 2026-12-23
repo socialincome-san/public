@@ -3,5 +3,26 @@
 	"amount": "Amount",
 	"donation-form": {
 		"donate-now": "Donate now"
+	},
+	"payback": {
+		"title": "Donation link",
+		"description": "Ask someone to pay back what they owe you as a donation to Social Income. The link opens the donation form with the amount already set as a one-time donation.",
+		"amount": "Amount",
+		"amount-too-high": "That's too much for a payback link. The maximum is {currency} {max, number}.",
+		"currency": "Currency",
+		"name": "Name (optional)",
+		"name-placeholder": "e.g. Mike",
+		"audience": "Donate as",
+		"individual": "Individual",
+		"company": "Company",
+		"language": "Language",
+		"link": "Your link",
+		"link-missing": "Enter a whole amount to get a link",
+		"copy": "Copy link",
+		"copied": "Copied",
+		"share": "Share",
+		"open": "Open",
+		"preview-title-for-name": "{name} payback: {amount}",
+		"preview-title": "Payback: {amount}"
 	}
 }

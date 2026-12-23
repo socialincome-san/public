@@ -8,6 +8,7 @@ import type {
 } from '@/generated/storyblok/types/109655/storyblok-components';
 import { getSafeNumberFormatLocale, type WebsiteCurrency, type WebsiteLanguage } from '@/lib/i18n/utils';
 import { type Result } from '@/lib/result';
+import { cacheResult } from '@/lib/result-cache';
 import { resolveStoryblokLink } from '@/lib/storyblok/storyblok-utils';
 import { formatNumberLocale } from '@/lib/utils/string-utils';
 import { getContributorCommunityStatsAction } from '@/modules/contributors/contributor.actions';
@@ -34,12 +35,28 @@ type Figures = {
 
 const countOf = (result: Result<unknown[]>) => (result.success ? result.data.length : 0);
 
+// Every page renders the menu, and a prerendered page keeps a copy of each cache entry its render reads itself.
+// Read outside this entry, the four lists were about 530 KB of every page, which the build ran out of memory on.
+const getStoryCounts = async (lang: WebsiteLanguage) => {
+	'use cache';
+	const [programs, focuses, localPartners, volunteers] = await Promise.all([
+		cacheResult(getProgramsAction(lang)),
+		cacheResult(getFocusesAction(lang)),
+		cacheResult(getLocalPartnersAction(lang)),
+		cacheResult(getAllPersonsAction(lang)),
+	]);
+
+	return {
+		programs: countOf(programs),
+		focuses: countOf(focuses),
+		localPartners: countOf(localPartners),
+		volunteers: countOf(volunteers),
+	};
+};
+
 const getFigures = async (lang: WebsiteLanguage, currency: WebsiteCurrency): Promise<Figures> => {
-	const [programs, focuses, localPartners, persons, communityStats, countryRecipients, paidOut] = await Promise.all([
-		getProgramsAction(lang),
-		getFocusesAction(lang),
-		getLocalPartnersAction(lang),
-		getAllPersonsAction(lang),
+	const [storyCounts, communityStats, countryRecipients, paidOut] = await Promise.all([
+		getStoryCounts(lang),
 		getContributorCommunityStatsAction(),
 		getCountryRecipients(lang),
 		getPaidOutFigure(lang, currency),
@@ -51,10 +68,10 @@ const getFigures = async (lang: WebsiteLanguage, currency: WebsiteCurrency): Pro
 
 	return {
 		stats: {
-			programs: count(countOf(programs)),
-			focuses: count(countOf(focuses)),
-			localPartners: count(countOf(localPartners)),
-			volunteers: count(countOf(persons)),
+			programs: count(storyCounts.programs),
+			focuses: count(storyCounts.focuses),
+			localPartners: count(storyCounts.localPartners),
+			volunteers: count(storyCounts.volunteers),
 			donors: count(communityStats.success ? communityStats.data.supporterCount : 0),
 			recipients: count(countryRecipients.reduce((total, country) => total + (country.recipients ?? 0), 0)),
 			paidOut,
@@ -106,13 +123,16 @@ export const getSiteMenuEntries = async (
 	const toGroup = (group: MenuItemGroup): SiteMenuGroup => {
 		const value = group.stat ? figures.stats[group.stat] : undefined;
 
+		const overview = toOverview(group.overviewLabel, group.overviewLink, value);
+
 		return {
 			id: group._uid,
 			label: group.label,
-			badge: fillValue(group.badge, value),
+			// An overview link whose label shows the figure makes the note redundant
+			note: overview && group.overviewLabel?.includes('{value}') ? undefined : fillValue(group.badge, value),
 			illustrationSrc: group.illustration?.filename ?? undefined,
 			links: (group.items ?? []).map(toLink),
-			overview: toOverview(group.overviewLabel, group.overviewLink, value),
+			overview,
 		};
 	};
 

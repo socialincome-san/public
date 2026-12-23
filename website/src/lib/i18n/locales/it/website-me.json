@@ -3,7 +3,6 @@
 		"title": "Il Mio Profilo | Social Income"
 	},
 	"breadcrumb": {
-		"website": "Sito",
 		"dashboard": "Dashboard"
 	},
 	"title": {
@@ -58,7 +57,8 @@
 			"subscriptions": "Sottoscrizioni",
 			"donation-certificates-long": "Certificati di donazione"
 		},
-		"campaigns": "Campagne"
+		"campaigns": "Campagne",
+		"email-preferences": "Preferenze email"
 	},
 	"donate-now": "Dona ora",
 	"contributions": {
@@ -204,6 +204,45 @@
 			"status_success": "Generato con successo",
 			"button_close": "Chiudi"
 		}
+	},
+	"email-preferences": {
+		"title": "Preferenze email",
+		"intro": "Scegli quali email ricevi all'indirizzo {email}.",
+		"newsletter": {
+			"title": "Newsletter mensile",
+			"description": "Storie e novità da Social Income, una volta al mese."
+		},
+		"welcome": {
+			"title": "Serie di benvenuto",
+			"description": "Una breve serie che ti presenta Social Income."
+		},
+		"donations": {
+			"title": "Donazioni & impatto",
+			"description": "Novità sull'impatto delle tue donazioni e nuove campagne da sostenere."
+		},
+		"status": {
+			"subscribed": "Iscritto",
+			"not-subscribed": "Non iscritto",
+			"not-started": "Non iniziata",
+			"running": "{received} email su {total} ricevute",
+			"stopped": "Interrotta dopo {received} email su {total}",
+			"completed": "Completata",
+			"unavailable": "Stato al momento non disponibile"
+		},
+		"actions": {
+			"subscribe": "Iscriviti",
+			"unsubscribe": "Annulla iscrizione",
+			"start": "Inizia la serie",
+			"stop": "Interrompi la serie",
+			"resume": "Riprendi la serie",
+			"unsubscribe-all": "Annulla l'iscrizione a tutte le email facoltative"
+		},
+		"essential": {
+			"title": "Email essenziali",
+			"description": "Continuerai a ricevere ricevute di donazione, link di accesso e avvisi di sicurezza quando necessario."
+		},
+		"load-error": "Non è stato possibile caricare le tue preferenze email. Riprova più tardi.",
+		"update-error": "Non è stato possibile salvare la modifica. Riprova."
 	},
 	"security": {
 		"sign-out": {

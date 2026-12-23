@@ -18,6 +18,15 @@ const nextConfig: NextConfig = {
 		NEXT_PUBLIC_APP_BUILD_TIMESTAMP: new Date().toISOString(),
 	},
 	redirects: getRedirects,
+	// Lottie players load their JSON with fetch(), and Storyblok's CDN sometimes caches files without CORS headers.
+	// Served from our own domain, they need none.
+	rewrites: () =>
+		Promise.resolve([
+			{
+				source: '/storyblok-assets/:path*',
+				destination: 'https://a.storyblok.com/f/109655/:path*',
+			},
+		]),
 	headers: () =>
 		Promise.resolve([
 			{

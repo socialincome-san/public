@@ -15,7 +15,7 @@ let storyblokApi: StoryblokContentClient | undefined;
 
 export const fetchStoryblokStory = async <T>(slug: string, params: ISbStoriesParams): Promise<Result<T>> => {
 	try {
-		const response = await getStoryblokContentClient().get(`cdn/stories/${slug}`, params);
+		const response = await getStoryblokContentClient().get(`cdn/stories/${slug}`, await withLatestContentVersion(params));
 		const data: unknown = response.data;
 		if (!isStoryResponse<T>(data)) {
 			return resultFail('Storyblok returned an invalid story response');
@@ -35,7 +35,7 @@ export const fetchStoryblokStory = async <T>(slug: string, params: ISbStoriesPar
 
 export const fetchStoryblokStories = async <T>(params: ISbStoriesParams): Promise<Result<T[]>> => {
 	try {
-		const stories: unknown = await getStoryblokContentClient().getAll('cdn/stories', params);
+		const stories: unknown = await getStoryblokContentClient().getAll('cdn/stories', await withLatestContentVersion(params));
 		if (!isExpectedArray<T>(stories)) {
 			return resultFail('Storyblok returned an invalid stories response');
 		}
@@ -52,7 +52,7 @@ export const fetchStoryblokStoriesPage = async <T>(
 	params: ISbStoriesParams,
 ): Promise<Result<{ stories: T[]; total: number }>> => {
 	try {
-		const response = await getStoryblokContentClient().get('cdn/stories', params);
+		const response = await getStoryblokContentClient().get('cdn/stories', await withLatestContentVersion(params));
 		const data: unknown = response.data;
 		if (!isStoriesPageResponse<T>(data) || typeof response.total !== 'number') {
 			return resultFail('Storyblok returned an invalid stories response');
@@ -115,10 +115,7 @@ export const fetchPublishedStoryblokArticles = async <T>(params: ISbStoriesParam
 // The proxy waits for this read on the first request of a server instance
 const LATEST_LINKS_TIMEOUT_SECONDS = 3;
 
-/**
- * Reads the links as they are published right now. The shared client pins the content version it saw first,
- * so a long-running process would not see pages published later.
- */
+/** Reads the links as they are published right now. */
 export const fetchLatestPublishedStoryblokLinks = async <T>(params: ISbStoriesParams): Promise<Result<T[]>> => {
 	if (process.env.E2E_STORYBLOK_MOCK === '1') {
 		return fetchStoryblokLinks<T>(params);
@@ -151,7 +148,10 @@ export const fetchLatestPublishedStoryblokLinks = async <T>(params: ISbStoriesPa
 
 export const fetchStoryblokDatasourceEntries = async <T>(params: ISbStoriesParams): Promise<Result<T[]>> => {
 	try {
-		const entries: unknown = await getStoryblokContentClient().getAll('cdn/datasource_entries', params);
+		const entries: unknown = await getStoryblokContentClient().getAll(
+			'cdn/datasource_entries',
+			await withLatestContentVersion(params),
+		);
 		if (!isExpectedArray<T>(entries)) {
 			return resultFail('Storyblok returned an invalid datasource response');
 		}
@@ -166,7 +166,7 @@ export const fetchStoryblokDatasourceEntries = async <T>(params: ISbStoriesParam
 
 export const fetchStoryblokLinks = async <T>(params: ISbStoriesParams): Promise<Result<T[]>> => {
 	try {
-		const links: unknown = await getStoryblokContentClient().getAll('cdn/links', params);
+		const links: unknown = await getStoryblokContentClient().getAll('cdn/links', await withLatestContentVersion(params));
 		if (!isExpectedArray<T>(links)) {
 			return resultFail('Storyblok returned an invalid links response');
 		}
@@ -180,7 +180,7 @@ export const fetchStoryblokLinks = async <T>(params: ISbStoriesParams): Promise<
 };
 
 // Storyblok's SDK keeps the latest content version in module-global state keyed by token. A namespaced
-// token, restored on the wire, keeps these reads from advancing the shared application client's cv.
+// token, restored on the wire, keeps these reads apart from the shared application client.
 const createIsolatedStoryblokClient = (namespace: string, accessToken: string, timeoutSeconds?: number) =>
 	new StoryblokClient({
 		accessToken: `${namespace}:${accessToken}`,
@@ -206,9 +206,12 @@ const getStoryblokContentClient = (): StoryblokContentClient => {
 		return storyblokApi;
 	}
 
+	// Not the default `cv: 'auto'`: a warm instance keeps requesting the content version it saw first and caches
+	// old content again after a publish. `withLatestContentVersion` sets the cv instead.
 	const result = storyblokInit({
 		accessToken: process.env.STORYBLOK_PREVIEW_TOKEN,
 		use: [apiPlugin],
+		apiOptions: { cache: { type: 'none', cv: 'manual' } },
 	});
 	if (!result.storyblokApi) {
 		throw new Error('Failed to initialize Storyblok API client');
@@ -217,6 +220,46 @@ const getStoryblokContentClient = (): StoryblokContentClient => {
 	storyblokApi = result.storyblokApi;
 
 	return storyblokApi;
+};
+
+// Storyblok's CDN only caches requests with a cv, and its rate limit counts every uncached one. The latest cv is
+// looked up at most this often per instance. Keep it well below the webhook's second revalidation (api/revalidate),
+// which replaces pages rendered with the cv from before a publish.
+const CONTENT_VERSION_MAX_AGE_MS = 5_000;
+
+let latestContentVersion: { fetchedAt: number; cv: Promise<number | undefined> } | undefined;
+
+const withLatestContentVersion = async (params: ISbStoriesParams): Promise<ISbStoriesParams> => {
+	if (process.env.E2E_STORYBLOK_MOCK === '1' || params.version === 'draft') {
+		return params;
+	}
+
+	const now = Date.now();
+	if (!latestContentVersion || now - latestContentVersion.fetchedAt > CONTENT_VERSION_MAX_AGE_MS) {
+		const previousCv = latestContentVersion?.cv;
+		// The lookup fails mostly when the rate limit is hit, where reads without a cv would make it worse
+		latestContentVersion = {
+			fetchedAt: now,
+			cv: fetchLatestContentVersion().then(async (cv) => cv ?? (await previousCv)),
+		};
+	}
+	const cv = await latestContentVersion.cv;
+
+	return cv === undefined ? params : { ...params, cv };
+};
+
+// Without a cv, Storyblok still answers with the latest content, only uncached
+const fetchLatestContentVersion = async (): Promise<number | undefined> => {
+	try {
+		const response = await getStoryblokContentClient().get('cdn/spaces/me');
+		const data: unknown = response.data;
+
+		return isRecord(data) && isRecord(data.space) && typeof data.space.version === 'number' ? data.space.version : undefined;
+	} catch (error) {
+		console.error('Could not fetch the Storyblok content version', { error });
+
+		return undefined;
+	}
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;

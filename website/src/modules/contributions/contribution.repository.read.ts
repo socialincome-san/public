@@ -175,6 +175,41 @@ export const countSucceededContributionsBefore = async (contributorId: string, b
 		where: { contributorId, status: ContributionStatus.succeeded, createdAt: { lt: before } },
 	});
 
+export const findContributionCreatedAt = async (contributionId: string) =>
+	prisma.contribution.findUnique({ where: { id: contributionId }, select: { createdAt: true } });
+
+// Leaves out the contributions created after the given one since `newerIgnoredSince`.
+export const countOtherSucceededContributions = async (
+	contributorId: string,
+	contribution: { id: string; createdAt: Date },
+	newerIgnoredSince: Date,
+) =>
+	prisma.contribution.count({
+		where: {
+			contributorId,
+			status: ContributionStatus.succeeded,
+			id: { not: contribution.id },
+			OR: [
+				{ createdAt: { lt: contribution.createdAt } },
+				{ createdAt: contribution.createdAt, id: { lt: contribution.id } },
+				{ createdAt: { lt: newerIgnoredSince } },
+			],
+		},
+	});
+
+export const countContributionsByEmail = async (email: string, statuses: ContributionStatus[]) =>
+	prisma.contribution.count({
+		where: {
+			status: { in: statuses },
+			contributor: { contact: { email: { equals: email, mode: 'insensitive' } } },
+		},
+	});
+
+export const countContributionsByContactId = async (contactId: string, statuses: ContributionStatus[]) =>
+	prisma.contribution.count({
+		where: { status: { in: statuses }, contributor: { contactId } },
+	});
+
 export const findContributorContributionSummary = async (contributorId: string) => {
 	const [aggregate, firstContribution] = await Promise.all([
 		prisma.contribution.aggregate({
@@ -251,7 +286,8 @@ export const findPaymentEventByTransactionId = async (transactionId: string) =>
 		where: { transactionId },
 		select: {
 			id: true,
-			contribution: { select: { id: true, status: true, contributorId: true } },
+			metadata: true,
+			contribution: { select: { id: true, status: true, contributorId: true, campaignId: true } },
 		},
 	});
 

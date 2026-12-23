@@ -45,6 +45,7 @@ jest.mock('@/integrations/stripe/stripe.integration', () => ({
 
 		return null;
 	},
+	resolveStripeCheckoutSessionIdForCharge: jest.fn(),
 	resolveStripeResourceId: (value: string | { id: string } | null | undefined) =>
 		typeof value === 'string' ? value : (value?.id ?? null),
 	resolveStripeSubscriptionCanceledAt: (subscription: { canceled_at?: number | null }) =>
@@ -85,6 +86,8 @@ jest.mock('@/modules/contributors/contributor.service', () => ({
 jest.mock('@/modules/contributions/contribution.service', () => ({
 	upsertFromStripeEvent: jest.fn(),
 }));
+
+jest.mock('@/modules/mail/mail-sequences.service', () => ({}));
 
 jest.mock('@/modules/program-access/program-access.service', () => ({
 	getAccessiblePrograms: jest.fn(),

@@ -38,7 +38,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'One kind of contribution of a person: a sentence that sums it up and the list behind it, with a link and badges per row. Shows six rows (two on phones) and reveals six more per click. Several cards sit in a grid.',
+					'One kind of contribution of a person: a sentence that sums it up and the list behind it, with a link and badges per row. Shows six rows (two on phones) and reveals six more per click. External items open in a new tab. When the list holds only the first of all items, `totalCount` tells the counter how many there are. Several cards sit in a grid.',
 			},
 		},
 	},
@@ -100,6 +100,37 @@ export const LongTitlesAndBadges: Story = {
 			title: `${item.title}: how unconditional cash transfers reach people living in poverty`,
 			badges: ['Product Owner', 'Content', 'Development'],
 		})),
+	},
+};
+
+export const ExternalLinks: Story = {
+	args: {
+		summary: (
+			<>
+				<ContributionCardPerson
+					name="Aminata"
+					fullName="Aminata Kamara"
+					imageSrc="/assets/storybook/placeholder-portrait.svg"
+				/>{' '}
+				made <strong>8 contributions</strong> to our open source code.
+			</>
+		),
+		items: makeItems(8).map((item, index) => ({
+			...item,
+			title: `${item.title}: show the latest payouts`,
+			external: true,
+			badges: [index % 3 === 0 ? 'Reviewer' : 'Author'],
+		})),
+		externalLinkLabel: '(opens in a new tab)',
+	},
+};
+
+// The list holds the latest 8 of 240 items
+export const MoreThanListed: Story = {
+	args: {
+		summary: summary(240),
+		items: makeItems(8),
+		totalCount: 240,
 	},
 };
 

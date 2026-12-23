@@ -13,7 +13,7 @@ const Select = SelectPrimitive.Root;
 const SelectValue = SelectPrimitive.Value;
 
 const selectTriggerVariants = cva(
-	'ring-offset-background data-placeholder:text-muted-foreground focus:ring-ring flex w-full items-center justify-between gap-2 rounded-full border px-3 text-sm whitespace-nowrap focus:ring-1 focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1',
+	'ring-offset-background data-placeholder:text-muted-foreground focus:ring-ring flex w-full items-center justify-between gap-2 rounded-full border px-3 text-sm whitespace-nowrap pointer-coarse:text-base focus:ring-1 focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1',
 	{
 		variants: {
 			size: {

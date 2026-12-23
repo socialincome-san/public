@@ -2,15 +2,17 @@ import { type WebsiteCurrency, defaultCurrency } from '@/lib/i18n/utils';
 import { getContributorCommunityStatsAction } from '@/modules/contributors/contributor.actions';
 import type { ContributorCommunityStats } from '@/modules/contributors/contributor.types';
 import type { QrBillDisplay } from '@/modules/qr-bills/qr-bill.types';
-import { type EventObject, assign, fromCallback, setup, spawnChild, stopChild } from 'xstate';
+import { type EventObject, and, assign, fromCallback, setup, spawnChild, stopChild } from 'xstate';
 import { buildCompletedDonationSummary } from '../steps/step-stripe-checkout/map-wizard-to-stripe-checkout';
 import {
 	type Cadence,
 	type DonationAmountContext,
 	type OneTimePlanChoice,
+	type PaybackRequest,
 	type PaymentMethod,
 	type PlanTier,
 	type PresetAmount,
+	getPaybackAmountWithExtra,
 	isAmountValid,
 } from '../utils/donation-amount';
 import {
@@ -22,6 +24,7 @@ import {
 } from './donation-machine-logic';
 import {
 	type DonationWizardContext,
+	type QrBillError,
 	type QrDonorContext,
 	type ResumableWizardStep,
 	getInitialWizardContext,
@@ -35,8 +38,9 @@ type DonationMachineTypes = {
 	context: DonationWizardContext;
 	tags: 'currencyEditable';
 	events:
-		| { type: 'OPEN'; currency: WebsiteCurrency }
+		| { type: 'OPEN'; currency: WebsiteCurrency; monthlyIncome?: number | null }
 		| { type: 'OPEN_FROM_FORM'; context: DonationAmountContext }
+		| { type: 'OPEN_FOR_PAYBACK'; payback: PaybackRequest; currency: WebsiteCurrency }
 		| { type: 'RESUME'; context: DonationAmountContext; step: ResumableWizardStep }
 		| {
 				type: 'OPEN_FROM_STRIPE_RETURN';
@@ -54,6 +58,7 @@ type DonationMachineTypes = {
 		| { type: 'SET_CUSTOM_AMOUNT'; value: number | null }
 		| { type: 'SET_CADENCE'; value: Cadence }
 		| { type: 'SET_ONE_TIME_PLAN_CHOICE'; value: OneTimePlanChoice }
+		| { type: 'SET_PAYBACK_EXTRA'; value: boolean }
 		| { type: 'SET_TIER'; value: PlanTier }
 		| { type: 'SET_PAYMENT_METHOD'; value: PaymentMethod }
 		| { type: 'SET_COVER_TRANSACTION_COSTS'; value: boolean }
@@ -68,13 +73,20 @@ type DonationMachineTypes = {
 				contributionReferenceId: string;
 				display: QrBillDisplay;
 		  }
-		| { type: 'QR_BILL_ERROR'; message: string }
+		| { type: 'QR_BILL_ERROR'; error: QrBillError }
+		| { type: 'QR_CONTACT_EDIT' }
 		| { type: 'QR_PAYMENT_CONFIRMED' }
 		| { type: 'START_STRIPE_CHECKOUT' }
-		| { type: 'STRIPE_CHECKOUT_READY'; clientSecret: string; sessionId: string; publishableKey: string }
-		| { type: 'STRIPE_CHECKOUT_ERROR'; message: string }
+		| { type: 'STRIPE_CHECKOUT_REQUESTED'; requestId: string }
+		| {
+				type: 'STRIPE_CHECKOUT_READY';
+				requestId: string;
+				clientSecret: string;
+				sessionId: string;
+				publishableKey: string;
+		  }
+		| { type: 'STRIPE_CHECKOUT_ERROR'; requestId: string; message: string }
 		| { type: 'STRIPE_CHECKOUT_RETRY' }
-		| { type: 'STRIPE_CHECKOUT_BACK' }
 		| { type: 'STRIPE_CHECKOUT_COMPLETE' }
 		| { type: 'DONATION_ONBOARDING_PERSONAL_COMPLETE'; email: string }
 		| { type: 'DONATION_ONBOARDING_SKIP_TO_THANK_YOU'; email?: string; isLoggedInDonor?: boolean }
@@ -112,6 +124,9 @@ export const donationWizardMachine = setup({
 		isMonthlyContext: ({ context }) => context.cadence === 'monthly',
 		isOnlinePayment: ({ context }) => context.paymentMethod === 'online',
 		returnsToOneTimePlanStep: ({ context }) => context.returnsToOneTimePlanStep,
+		// A payback amount is fixed, so the amount step with its 1 % plan is never shown
+		isNotPayback: ({ context }) => context.payback === undefined,
+		hasValidAmount: ({ context }) => isAmountValid(context),
 	},
 	actions: {
 		resetContext: assign(({ context }) => getInitialWizardContext(context.currency)),
@@ -136,7 +151,7 @@ export const donationWizardMachine = setup({
 			on: {
 				OPEN: {
 					target: 'stepAmount',
-					actions: assign(({ event }) => getInitialWizardContext(event.currency)),
+					actions: assign(({ event }) => getInitialWizardContext(event.currency, event.monthlyIncome)),
 				},
 				OPEN_FROM_FORM: [
 					{
@@ -156,6 +171,17 @@ export const donationWizardMachine = setup({
 						})),
 					},
 				],
+				OPEN_FOR_PAYBACK: {
+					target: 'stepPlanOneTime',
+					actions: assign(({ event }) => ({
+						...getInitialWizardContext(event.currency),
+						...oneTimePlanStepDefaults,
+						cadence: 'one-time' as const,
+						selectedAmount: 'other' as const,
+						customAmount: event.payback.amount,
+						payback: event.payback,
+					})),
+				},
 				RESUME: [
 					{
 						guard: ({ event }) => event.step === 'stepPlanMonthly',
@@ -309,9 +335,18 @@ export const donationWizardMachine = setup({
 						oneTimePlanChoice: ({ event }) => event.value,
 					}),
 				},
+				SET_PAYBACK_EXTRA: {
+					actions: assign(({ context, event }) =>
+						context.payback
+							? {
+									customAmount: event.value ? getPaybackAmountWithExtra(context.payback.amount) : context.payback.amount,
+								}
+							: {},
+					),
+				},
 				SET_CADENCE: [
 					{
-						guard: 'isMonthlyCadence',
+						guard: and(['isMonthlyCadence', 'isNotPayback']),
 						target: 'stepPlanMonthly',
 						actions: assign({
 							cadence: () => 'monthly' as const,
@@ -321,6 +356,7 @@ export const donationWizardMachine = setup({
 					},
 				],
 				PROCEED_TO_PAYMENT: {
+					guard: 'hasValidAmount',
 					target: 'stepPayment',
 					actions: assign(({ context }) => ({
 						paymentMethod: 'qr' as const,
@@ -331,7 +367,10 @@ export const donationWizardMachine = setup({
 						wizardPaymentSource: null,
 					})),
 				},
-				BACK: 'stepAmount',
+				BACK: {
+					guard: 'isNotPayback',
+					target: 'stepAmount',
+				},
 				CLOSE: {
 					target: 'closed',
 					actions: 'resetContext',
@@ -422,7 +461,13 @@ export const donationWizardMachine = setup({
 				QR_BILL_ERROR: {
 					actions: assign({
 						qrBillStatus: () => 'error' as const,
-						qrBillError: ({ event }) => event.message,
+						qrBillError: ({ event }) => event.error,
+					}),
+				},
+				QR_CONTACT_EDIT: {
+					actions: assign({
+						qrBillStatus: () => 'idle' as const,
+						qrBillError: () => null,
 					}),
 				},
 				BACK: {
@@ -452,7 +497,11 @@ export const donationWizardMachine = setup({
 		},
 		stepStripeCheckout: {
 			on: {
+				STRIPE_CHECKOUT_REQUESTED: {
+					actions: assign({ stripeCheckoutRequestId: ({ event }) => event.requestId }),
+				},
 				STRIPE_CHECKOUT_READY: {
+					guard: ({ context, event }) => event.requestId === context.stripeCheckoutRequestId,
 					actions: assign({
 						stripeClientSecret: ({ event }) => event.clientSecret,
 						stripeCheckoutSessionId: ({ event }) => event.sessionId,
@@ -462,6 +511,7 @@ export const donationWizardMachine = setup({
 					}),
 				},
 				STRIPE_CHECKOUT_ERROR: {
+					guard: ({ context, event }) => event.requestId === context.stripeCheckoutRequestId,
 					actions: assign({
 						stripeCheckoutStatus: () => 'error' as const,
 						stripeCheckoutError: ({ event }) => event.message,
@@ -478,7 +528,7 @@ export const donationWizardMachine = setup({
 						stripePublishableKey: () => null,
 					}),
 				},
-				STRIPE_CHECKOUT_BACK: {
+				BACK: {
 					target: 'stepPayment',
 					actions: assign(resetStripeCheckoutContext),
 				},

@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    image: postgres:19-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
     ports:
       - "5432:5432"
     environment:
@@ -14,7 +14,7 @@ services:
   # databases every run, so it lives in memory without durability.
   postgres-e2e:
     profiles: ["e2e"]
-    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    image: postgres:19-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
     command: postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_connections=300
     tmpfs:
       - /var/lib/postgresql
@@ -37,8 +37,8 @@ services:
   # servers on the host through Playwright's connection (exposeNetwork in playwright.config.ts).
   playwright-browser:
     profiles: ["e2e"]
-    image: mcr.microsoft.com/playwright:v1.65.1-jammy@sha256:b0ee5ce5e14ac42c394c0564a0a30adbda052153c611561bb2d31263593d6dd8
-    command: npx -y playwright@1.65.1 run-server --port 3910 --host 0.0.0.0
+    image: mcr.microsoft.com/playwright:v1.66.0-jammy@sha256:41b22a30d6840075a1293dca2774c05b79d3fa3449459b3797c655e1c72f8904
+    command: npx -y playwright@1.66.0 run-server --port 3910 --host 0.0.0.0
     init: true
     ipc: host
     ports:

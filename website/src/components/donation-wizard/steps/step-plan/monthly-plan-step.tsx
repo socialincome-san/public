@@ -2,10 +2,12 @@
 
 import { Button } from '@socialincome/design-system/actions/button/button';
 import { PlanTile } from '@socialincome/design-system/forms/plan-tile/plan-tile';
+import { CheckoutFooter } from '@socialincome/design-system/navigation/checkout-footer/checkout-footer';
 import { useTranslations } from 'next-intl';
 import { getDonationWizardCardClass } from '../../utils/donation-wizard-layout';
 import { selectMonthlyPlanView } from '../../wizard/donation-machine-selectors';
 import type { DonationWizardStepProps } from '../../wizard/types';
+import { WizardFooter } from '../../wizard/wizard-footer';
 import { PlanTileImpact, PlanTileImpactHint } from './plan-tile-impact';
 
 export const MonthlyPlanStep = ({ state, send }: DonationWizardStepProps) => {
@@ -15,7 +17,7 @@ export const MonthlyPlanStep = ({ state, send }: DonationWizardStepProps) => {
 
 	return (
 		<div className={getDonationWizardCardClass('stepPlanMonthly')} data-testid="donation-wizard-step-monthly-plan">
-			<div className="mb-4 grid flex-1 grid-cols-2 gap-2.5 pt-0.5">
+			<div className="grid grid-cols-2 gap-2.5 pt-0.5 lg:flex-1">
 				<PlanTile
 					label={view.usesMonthlyIncomeAmount ? t('stepPlan.plan-1x') : t('stepPlan.your-amount')}
 					amount={`${currency} ${view.tier1x}`}
@@ -39,16 +41,19 @@ export const MonthlyPlanStep = ({ state, send }: DonationWizardStepProps) => {
 				/>
 			</div>
 
-			<div>
-				<Button
-					type="button"
-					fullWidth
-					data-testid="donation-wizard-continue"
-					onClick={() => send({ type: 'PROCEED_TO_PAYMENT' })}
-				>
-					{t('stepPlan.choose-payment')}
-				</Button>
-			</div>
+			<WizardFooter>
+				<CheckoutFooter
+					primary={
+						<Button
+							type="button"
+							data-testid="donation-wizard-continue"
+							onClick={() => send({ type: 'PROCEED_TO_PAYMENT' })}
+						>
+							{t('stepPlan.choose-payment')}
+						</Button>
+					}
+				/>
+			</WizardFooter>
 		</div>
 	);
 };

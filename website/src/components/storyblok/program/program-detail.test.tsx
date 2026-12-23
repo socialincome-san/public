@@ -2,6 +2,7 @@
 
 import { Breadcrumb } from '@/components/breadcrumb/breadcrumb';
 import { Community } from '@/components/community/community';
+import { DonationForm } from '@/components/donation-wizard/donation-form';
 import { resolveProgramCountry, type ResolvedProgramCountry } from '@/components/storyblok/country/resolve-country-name';
 import type { ProgramDetailData } from '@/components/storyblok/program/load-program-detail-data';
 import { ProgramAbout } from '@/components/storyblok/program/program-about';
@@ -10,6 +11,7 @@ import { ProgramFinances } from '@/components/storyblok/program/program-finances
 import { ProgramPayoutsTotal } from '@/components/storyblok/program/program-payouts-total';
 import { ProgramRecipients } from '@/components/storyblok/program/program-recipients';
 import { ProgramSurveys } from '@/components/storyblok/program/program-surveys';
+import { HeroHeader } from '@/components/storyblok/shared/hero-header';
 import { Currency, PayoutInterval } from '@/generated/prisma/enums';
 import type { CommunityPanelData } from '@/modules/community/community.types';
 import { resolveProgramFinancesDisplayAmountsAction } from '@/modules/programs/program.actions';
@@ -49,11 +51,11 @@ jest.mock('@/modules/recipients/recipient.actions', () => ({
 }));
 
 jest.mock('@/components/storyblok/shared/hero-header', () => ({
-	HeroHeader: () => <div />,
+	HeroHeader: jest.fn(() => <div />),
 }));
 
 jest.mock('@/components/donation-wizard/donation-form', () => ({
-	DonationForm: () => <div />,
+	DonationForm: jest.fn(() => <div />),
 }));
 
 jest.mock('@/components/campaign/campaign-journal-teaser', () => ({
@@ -69,7 +71,7 @@ jest.mock('@/components/content-blocks/faq-selection-content', () => ({
 }));
 
 jest.mock('@/components/storyblok/program/program-about', () => ({
-	ProgramAbout: jest.fn(() => <div />),
+	ProgramAbout: jest.fn(() => <div data-testid="program-about" />),
 }));
 
 jest.mock('@/components/storyblok/program/program-country', () => ({
@@ -116,6 +118,7 @@ const programDetails: PublicProgramDetails = {
 	payoutPerInterval: 20,
 	payoutCurrency: Currency.SLE,
 	payoutInterval: PayoutInterval.monthly,
+	hideDonationForm: false,
 	recipientsCount: 12,
 	totalPayoutsCount: 0,
 	totalPayoutsSum: 0,
@@ -297,7 +300,87 @@ describe('ProgramDetail', () => {
 				expect(container.querySelector('[data-testid="program-surveys"]')).toBeNull();
 				expect(ProgramSurveys).not.toHaveBeenCalled();
 			}
-			expect(recipients?.parentElement?.classList.contains('sm:grid-cols-2')).toBe(completedSurveysCount > 0);
+			// Without surveys, recipients take the whole key-figure row
+			expect(recipients?.parentElement?.classList.contains('sm:col-span-2')).toBe(completedSurveysCount === 0);
+		} finally {
+			act(() => root.unmount());
+		}
+	});
+
+	test.each<{ name: string; data: ProgramDetailData; country: ResolvedProgramCountry | undefined; rowClass: string }>([
+		{
+			name: 'below the finances',
+			data: { ...programDetailData, dashboardStats },
+			country: resolvedCountry,
+			rowClass: 'xl:row-start-2',
+		},
+		{
+			name: 'beside the key figures and the country when there are no finances',
+			data: programDetailData,
+			country: resolvedCountry,
+			rowClass: 'xl:row-[1/3]',
+		},
+		{
+			name: 'beside the key figures when there are no finances and no country',
+			data: programDetailData,
+			country: undefined,
+			rowClass: 'xl:row-start-1',
+		},
+	])('places the about card $name', async ({ data, country, rowClass }) => {
+		jest.mocked(resolveProgramCountry).mockResolvedValue(country);
+		const { container, root } = await renderProgramDetail(data);
+
+		try {
+			const about = container.querySelector('[data-testid="program-about"]');
+			expect(about?.parentElement?.classList.contains(rowClass)).toBe(true);
+		} finally {
+			act(() => root.unmount());
+		}
+	});
+
+	test.each<{ name: string; country: ResolvedProgramCountry | undefined; rowClass: string }>([
+		{ name: 'in the first row above the country', country: resolvedCountry, rowClass: 'xl:row-start-1' },
+		{ name: 'beside the finances and «About» without a country', country: undefined, rowClass: 'xl:row-[1/3]' },
+	])('places the key figures $name', async ({ country, rowClass }) => {
+		jest.mocked(resolveProgramCountry).mockResolvedValue(country);
+		const { container, root } = await renderProgramDetail({
+			...programDetailData,
+			programDetails: { ...programDetails, completedSurveysCount: 3 },
+			dashboardStats: { ...dashboardStats, completedSurveysCount: 3 },
+		});
+
+		try {
+			for (const testId of ['program-recipients', 'program-surveys']) {
+				const card = container.querySelector(`[data-testid="${testId}"]`);
+				expect(card?.parentElement?.classList.contains(rowClass)).toBe(true);
+			}
+		} finally {
+			act(() => root.unmount());
+		}
+	});
+
+	test('hides the donation form in hero header and mobile slot when hideDonationForm is true', async () => {
+		const container = document.createElement('div');
+		const root = createRoot(container);
+
+		try {
+			await act(async () => {
+				root.render(
+					await ProgramDetail({
+						programDetailData: {
+							...programDetailData,
+							campaignId: 'campaign-1',
+							programDetails: { ...programDetails, hideDonationForm: true },
+						},
+						lang: 'en',
+						currency: 'CHF',
+						community: null,
+					}),
+				);
+			});
+
+			expect(HeroHeader).toHaveBeenCalledWith(expect.objectContaining({ showDonationForm: false }), undefined);
+			expect(DonationForm).not.toHaveBeenCalled();
 		} finally {
 			act(() => root.unmount());
 		}

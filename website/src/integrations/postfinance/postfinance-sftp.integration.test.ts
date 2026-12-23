@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
-import type SFTPClient from 'ssh2-sftp-client';
+import { type SftpConnectConfig } from 'ssh2-sftp-client';
 
-const mockConnect = jest.fn<Promise<void>, [SFTPClient.ConnectOptions]>();
+const mockConnect = jest.fn<Promise<void>, [SftpConnectConfig]>();
 
 jest.mock('ssh2-sftp-client', () =>
 	jest.fn().mockImplementation(() => ({
@@ -19,7 +19,7 @@ const serverFingerprint = `SHA256:${createHash('sha256').update(serverKey).diges
 // The integration only ever passes a synchronous verifier of the raw key.
 const isSyncKeyVerifier = (verifier: unknown): verifier is (key: Buffer) => boolean => typeof verifier === 'function';
 
-const connectOptions = async (): Promise<SFTPClient.ConnectOptions> => {
+const connectOptions = async (): Promise<SftpConnectConfig> => {
 	await listPostFinanceReportFileNames();
 
 	const options = mockConnect.mock.calls[0]?.[0];

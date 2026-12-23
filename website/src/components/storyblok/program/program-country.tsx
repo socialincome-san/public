@@ -14,13 +14,16 @@ export const ProgramCountry = async ({ resolvedCountry }: Props) => {
 	const { isoCode, name, description, href } = resolvedCountry;
 
 	return (
-		<DetailPanel title={name} media={<MapRectangle isoCode={isoCode} countryName={name} />}>
+		<DetailPanel
+			title={name}
+			media={<MapRectangle isoCode={isoCode} countryName={name} />}
+			action={href ? <LinkPill href={href} label={t('program-detail-page.country-analysis')} /> : null}
+		>
 			{description ? (
-				<div className="text-foreground prose line-clamp-8 max-w-none text-base">
+				<div className="text-foreground prose line-clamp-8 max-w-none text-base lg:line-clamp-6 xl:line-clamp-13">
 					<RichTextRenderer richTextDocument={description} />
 				</div>
 			) : null}
-			{href ? <LinkPill href={href} label={t('program-detail-page.country-analysis')} /> : null}
 		</DetailPanel>
 	);
 };

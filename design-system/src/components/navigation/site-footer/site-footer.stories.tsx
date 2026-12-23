@@ -75,3 +75,15 @@ export const WithLegalAction: Story = {
 		legal: <SiteFooterButton>Cookie settings</SiteFooterButton>,
 	},
 };
+
+export const WithAside: Story = {
+	args: {
+		...WithLegalAction.args,
+		aside: (
+			<div className="bg-card text-foreground border-input flex h-80 flex-col gap-4 rounded-3xl border p-7 shadow-xs">
+				<p className="text-2xl font-bold">Donate your 1%</p>
+				<p className="text-muted-foreground text-sm">A form, e.g. the donation form, goes here.</p>
+			</div>
+		),
+	},
+};

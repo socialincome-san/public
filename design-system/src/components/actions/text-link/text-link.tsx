@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 const textLinkVariants = cva('', {
 	variants: {
 		variant: {
-			strong: 'text-primary font-medium underline underline-offset-4',
+			strong: 'text-inherit font-medium underline underline-offset-4',
 			primary: 'text-primary underline underline-offset-4',
 			inherit: 'text-inherit underline underline-offset-4',
 			plain: '',

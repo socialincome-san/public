@@ -4,7 +4,9 @@ import { JournalPageShell } from '@/components/storyblok/journal/journal-page-sh
 import { MoreArticlesButton } from '@/components/storyblok/journal/more-articles-button';
 import { PersonBio } from '@/components/storyblok/journal/person-bio';
 import { PersonHero } from '@/components/storyblok/journal/person-hero';
+import { PersonUniversities } from '@/components/storyblok/journal/person-universities';
 import { PersonCarousel } from '@/components/storyblok/shared/person-carousel';
+import type { University } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency } from '@/lib/i18n/utils';
 import { getBioSegments } from '@/lib/storyblok/person-bio';
 import { getPersonAvatarSrc, getPersonDisplayName, getPersonFirstName } from '@/lib/storyblok/storyblok-utils';
@@ -16,6 +18,7 @@ import {
 } from '@socialincome/design-system/data-display/contribution-card/contribution-card';
 import { Separator } from '@socialincome/design-system/data-display/separator/separator';
 import { SectionHeading } from '@socialincome/design-system/layout/section-heading/section-heading';
+import type { ISbStoryData } from '@storyblok/js';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
@@ -27,6 +30,8 @@ type Props = Pick<
 	| 'articles'
 	| 'contributions'
 	| 'assessments'
+	| 'codeContributions'
+	| 'documents'
 	| 'otherPersons'
 	| 'neighbors'
 	| 'activePeopleCount'
@@ -34,7 +39,9 @@ type Props = Pick<
 	| 'showMoreArticlesLink'
 	| 'roleLabels'
 	| 'circleLabels'
+	| 'projectLabels'
 	| 'workStyleLabels'
+	| 'universityVolunteerCounts'
 > & {
 	lang: string;
 	currency: WebsiteCurrency;
@@ -55,6 +62,8 @@ export const PersonProfile = ({
 	articles,
 	contributions,
 	assessments,
+	codeContributions,
+	documents,
 	otherPersons,
 	neighbors,
 	activePeopleCount,
@@ -64,13 +73,19 @@ export const PersonProfile = ({
 	showMoreArticlesLink,
 	roleLabels,
 	circleLabels,
+	projectLabels,
 	workStyleLabels,
+	universityVolunteerCounts,
 	todayMs,
 }: Props) => {
 	const t = useTranslations('website-journal');
 	const shortName = getPersonFirstName(person);
+	// A university stays a bare uuid on the live site while it is unpublished
+	const universities = (person.content.universities ?? []).filter(
+		(university): university is ISbStoryData<University> => typeof university !== 'string',
+	);
 	// A line separates each section from the one before it, so the first section on the page has none
-	const hasBio = getBioSegments(person.content.bio).length > 0;
+	const hasIntro = getBioSegments(person.content.bio).length > 0 || universities.length > 0;
 	const personName = getPersonDisplayName(person);
 	const contributionPerson = () => (
 		<ContributionCardPerson name={shortName} fullName={personName} imageSrc={getPersonAvatarSrc(person)} />
@@ -81,7 +96,8 @@ export const PersonProfile = ({
 		showMoreLabel: t('person.contributions-show-more', { count: '{count}' }),
 		counterLabel: t('person.contributions-counter', { shown: '{shown}', total: '{total}' }),
 	};
-	const hasContributions = contributions.length > 0 || assessments.length > 0;
+	const hasContributions =
+		contributions.length > 0 || assessments.length > 0 || documents.length > 0 || codeContributions.items.length > 0;
 	const hasArticles = articles.length > 0;
 
 	return (
@@ -92,17 +108,26 @@ export const PersonProfile = ({
 				activePeopleCount={activePeopleCount}
 				roleLabels={roleLabels}
 				circleLabels={circleLabels}
+				projectLabels={projectLabels}
 				workStyleLabels={workStyleLabels}
 				lang={lang}
 				currency={currency}
 				todayMs={todayMs}
 			/>
 			<JournalPageShell>
-				<PersonBio label={t('person.about', { name: shortName })} bio={person.content.bio} />
+				<PersonBio
+					label={t('person.about', { name: shortName })}
+					bio={person.content.bio}
+					footer={
+						universities.length > 0 ? (
+							<PersonUniversities universities={universities} volunteerCounts={universityVolunteerCounts} />
+						) : undefined
+					}
+				/>
 
 				{hasContributions && (
 					<>
-						{hasBio && <Separator />}
+						{hasIntro && <Separator />}
 						<Section title={t('person.contributions-title')}>
 							{/* One card per kind of contribution; they sit side by side where there is room */}
 							<div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] items-start gap-3 sm:gap-4">
@@ -139,6 +164,35 @@ export const PersonProfile = ({
 										{...contributionCardLabels}
 									/>
 								)}
+								{documents.length > 0 && (
+									<ContributionCard
+										summary={t.rich('person.contributions-documents', {
+											count: documents.length,
+											person: contributionPerson,
+											b: bold,
+										})}
+										items={documents}
+										{...contributionCardLabels}
+									/>
+								)}
+								{codeContributions.items.length > 0 && (
+									<ContributionCard
+										summary={t.rich('person.contributions-code', {
+											count: codeContributions.total,
+											person: contributionPerson,
+											b: bold,
+										})}
+										items={codeContributions.items.map((contribution) => ({
+											title: contribution.title,
+											href: contribution.url,
+											external: true,
+											badges: [t(`person.contributions-code-${contribution.role}`)],
+										}))}
+										totalCount={codeContributions.total}
+										externalLinkLabel={t('person.opens-in-new-tab')}
+										{...contributionCardLabels}
+									/>
+								)}
 							</div>
 						</Section>
 					</>
@@ -146,7 +200,7 @@ export const PersonProfile = ({
 
 				{hasArticles && (
 					<>
-						{(hasBio || hasContributions) && <Separator />}
+						{(hasIntro || hasContributions) && <Separator />}
 						<Section title={t('person.articles', { name: shortName })}>
 							<ShowMoreToggle
 								layout="grid"
@@ -171,7 +225,7 @@ export const PersonProfile = ({
 
 				{otherPersons.length > 0 && (
 					<>
-						{(hasBio || hasContributions || hasArticles) && <Separator />}
+						{(hasIntro || hasContributions || hasArticles) && <Separator />}
 						<Section title={t('person.more-people')}>
 							<PersonCarousel persons={otherPersons} personLink={{ lang, currency }} size="small" roleLabels={roleLabels} />
 						</Section>

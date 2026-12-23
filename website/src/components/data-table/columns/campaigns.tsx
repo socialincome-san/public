@@ -9,7 +9,7 @@ import type { CampaignTableViewRow } from '@/modules/campaigns/campaign.types';
 import { DataTableRowChevronCell } from '@socialincome/design-system/data-display/data-table-cells/data-table-cells';
 import { CopyUrlCell } from '../elements/copy-url-cell';
 
-export const makeCampaignColumns = (): ColumnDef<CampaignTableViewRow>[] => {
+export const makeCampaignColumns = (hideProgramName = false): ColumnDef<CampaignTableViewRow>[] => {
 	return [
 		{
 			accessorKey: 'title',
@@ -31,11 +31,15 @@ export const makeCampaignColumns = (): ColumnDef<CampaignTableViewRow>[] => {
 			header: (ctx) => <SortableHeader ctx={ctx}>Status</SortableHeader>,
 			cell: (ctx) => <StatusCell ctx={ctx} variant="campaign" />,
 		},
-		{
-			accessorKey: 'programName',
-			header: (ctx) => <SortableHeader ctx={ctx}>Program</SortableHeader>,
-			cell: (ctx) => <TextCell ctx={ctx} />,
-		},
+		...(hideProgramName
+			? []
+			: [
+					{
+						accessorKey: 'programName',
+						header: (ctx) => <SortableHeader ctx={ctx}>Program</SortableHeader>,
+						cell: (ctx) => <TextCell ctx={ctx} />,
+					} satisfies ColumnDef<CampaignTableViewRow>,
+				]),
 		{
 			accessorKey: 'createdAt',
 			header: (ctx) => <SortableHeader ctx={ctx}>Created</SortableHeader>,
@@ -59,3 +63,5 @@ export const makeCampaignColumns = (): ColumnDef<CampaignTableViewRow>[] => {
 		},
 	];
 };
+
+export const makeProgramCampaignColumns = () => makeCampaignColumns(true);

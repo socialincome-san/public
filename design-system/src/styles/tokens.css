@@ -22,6 +22,13 @@
 		--input: 213 27% 84%;
 		--ring: 215 20% 65%;
 		--radius: 0.625rem;
+		/* In proportion to the element, so square tiles such as the goal icons keep their look at every size */
+		--tile-radius: 12%;
+		--photo-radius: 1.25rem;
+		--photo-shadow: 0 6px 18px rgb(0 30 101 / 0.1), 0 1px 3px rgb(0 30 101 / 0.08);
+		--photo-badge-shadow: 0 2px 10px rgb(0 30 101 / 0.25);
+		/* Fast start, long soft landing: photos sliding into place */
+		--settle-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 		--chart-1: 189 94% 43%;
 		--chart-2: 193 86% 30%;
 		--chart-3: 193 36% 47%;
@@ -35,12 +42,36 @@
 		--banner-yellow: 45 89% 65%;
 		--backstage: 202 42% 91%;
 		--highlight: 37 87% 96%;
+		/* Highlights on dark surfaces, e.g. the dots of SelectionFunnel */
+		--cream: 40 85% 90%;
+		--gold: 39 75% 64%;
+		--sand: 33 38% 74%;
 		--confirm: 142 72% 29%;
 		--confirm-foreground: 141 84% 93%;
 		--warning: 38 92% 50%;
 		--warning-foreground: 48 96% 89%;
 		--gradient-card-from: 203 40% 53%;
 		--gradient-card-to: 96 10% 81%;
+		/* The official colors of the 17 UN Sustainable Development Goals */
+		--sdg-1: #e5243b;
+		--sdg-2: #dda63a;
+		--sdg-3: #4c9f38;
+		--sdg-4: #c5192d;
+		--sdg-5: #ff3a21;
+		--sdg-6: #26bde2;
+		--sdg-7: #fcc30b;
+		--sdg-8: #a21942;
+		--sdg-9: #fd6925;
+		--sdg-10: #dd1367;
+		--sdg-11: #fd9d24;
+		--sdg-12: #bf8b2e;
+		--sdg-13: #3f7e44;
+		--sdg-14: #0a97d9;
+		--sdg-15: #56c02b;
+		--sdg-16: #00689d;
+		--sdg-17: #19486a;
+		/* Text on the lighter goal colors, where white falls below 4.5:1 and even foreground does on some */
+		--sdg-ink: 197 79% 8%;
 	}
 
 	@media (width >= 64rem) {

@@ -762,7 +762,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
 							className={cn(
 								trigger === 'filter'
 									? cn(filterTriggerVariants(), 'px-2')
-									: 'border-input focus-visible:ring-ring flex h-auto min-h-10 items-center justify-between rounded-full border p-1 text-sm focus-visible:ring-1 focus-visible:outline-hidden',
+									: 'border-input focus-visible:ring-ring flex h-auto min-h-10 items-center justify-between rounded-full border p-1 text-sm focus-visible:ring-1 focus-visible:outline-hidden pointer-coarse:text-base',
 								'[&_svg]:pointer-events-auto',
 								autoSize ? 'w-auto' : 'w-full',
 								trigger === 'field' && responsiveSettings.compactMode && 'min-h-8',
@@ -923,7 +923,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
 									<div
 										className={cn(
 											'mx-3 flex items-center gap-2 text-sm',
-											trigger === 'filter' ? 'text-foreground' : 'text-muted-foreground',
+											trigger === 'filter' ? 'text-foreground' : 'text-muted-foreground pointer-coarse:text-base',
 										)}
 									>
 										{PlaceholderIcon ? <PlaceholderIcon className="h-4 w-4" /> : null}

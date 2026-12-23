@@ -225,6 +225,7 @@ describe('getOrCreateReferenceIdByEmail', () => {
 		expect(result).toEqual({
 			success: false,
 			error: 'An account already exists for this email. Please sign in.',
+			status: 409,
 		});
 	});
 

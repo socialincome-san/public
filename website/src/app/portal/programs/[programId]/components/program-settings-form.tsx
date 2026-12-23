@@ -4,7 +4,6 @@ import DynamicForm, { FormField } from '@/components/dynamic-form/dynamic-form';
 import { cloneFormSchema, getZodEnum } from '@/components/dynamic-form/helper';
 import { PayoutInterval, Profile } from '@/generated/prisma/enums';
 import { handleResult } from '@/lib/result-client';
-import { getCountryNameByCode } from '@/lib/types/country';
 import { SLUG_REGEX } from '@/lib/utils/regex';
 import { getProgramCountryFeasibilityAction } from '@/modules/countries/country.actions';
 import { getFocusOptionsAction } from '@/modules/focuses/focus.actions';
@@ -18,7 +17,7 @@ import type { ProgramSettingsPayload } from '@/modules/programs/program.types';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import z from 'zod';
-import { buildUpdateProgramSettingsInput } from './program-settings-form-helper';
+import { buildCountryOptions, buildUpdateProgramSettingsInput, type CountryOption } from './program-settings-form-helper';
 
 type ProgramSettingsFormProps = {
 	programId: string;
@@ -37,6 +36,7 @@ type ProgramSettingsFormSchema = {
 		country: FormField;
 		coveredByReserves: FormField;
 		isConcluded: FormField;
+		hideDonationForm: FormField;
 		programDurationInMonths: FormField;
 		payoutPerInterval: FormField;
 		payoutInterval: FormField;
@@ -79,6 +79,10 @@ const initialFormSchema: ProgramSettingsFormSchema = {
 		},
 		isConcluded: {
 			label: 'Concluded',
+			zodSchema: z.boolean().optional(),
+		},
+		hideDonationForm: {
+			label: 'Hide Donation Form',
 			zodSchema: z.boolean().optional(),
 		},
 		programDurationInMonths: {
@@ -131,11 +135,6 @@ const initialFormSchema: ProgramSettingsFormSchema = {
 	},
 };
 
-type CountryOption = {
-	id: string;
-	label: string;
-};
-
 type OrganizationOption = {
 	id: string;
 	label: string;
@@ -158,6 +157,7 @@ const fillFormSchema = (
 			country: { ...formSchema.fields.country },
 			coveredByReserves: { ...formSchema.fields.coveredByReserves },
 			isConcluded: { ...formSchema.fields.isConcluded },
+			hideDonationForm: { ...formSchema.fields.hideDonationForm },
 			programDurationInMonths: { ...formSchema.fields.programDurationInMonths },
 			payoutPerInterval: { ...formSchema.fields.payoutPerInterval },
 			payoutInterval: { ...formSchema.fields.payoutInterval },
@@ -177,6 +177,7 @@ const fillFormSchema = (
 	nextSchema.fields.country.value = settings.countryId;
 	nextSchema.fields.coveredByReserves.value = settings.coveredByReserves;
 	nextSchema.fields.isConcluded.value = settings.isConcluded;
+	nextSchema.fields.hideDonationForm.value = settings.hideDonationForm;
 	nextSchema.fields.country.options = countryOptions;
 	nextSchema.fields.country.zodSchema =
 		countryOptions.length > 0 ? z.nativeEnum(countryEnum) : z.string().trim().min(1, 'Country is required.');
@@ -196,6 +197,7 @@ const fillFormSchema = (
 	nextSchema.fields.country.disabled = readOnlyFields;
 	nextSchema.fields.coveredByReserves.disabled = readOnlyFields;
 	nextSchema.fields.isConcluded.disabled = readOnlyFields;
+	nextSchema.fields.hideDonationForm.disabled = readOnlyFields;
 	nextSchema.fields.programDurationInMonths.disabled = readOnlyFields;
 	nextSchema.fields.payoutPerInterval.disabled = readOnlyFields;
 	nextSchema.fields.payoutInterval.disabled = readOnlyFields;
@@ -268,11 +270,8 @@ export const ProgramSettingsForm = ({ programId, readOnly, onSuccess, onCancel, 
 				onSuccess: (settings) => {
 					setLoadedSettings(settings);
 					setFormSchema((previousSchema) => {
-						const options: CountryOption[] = countryOptionsResult.success
-							? countryOptionsResult.data.rows.map((row) => ({
-									id: row.id,
-									label: `${getCountryNameByCode(row.country.isoCode)} (${row.country.currency})`,
-								}))
+						const options = countryOptionsResult.success
+							? buildCountryOptions(countryOptionsResult.data.rows, settings)
 							: [];
 						const organizationOptions: OrganizationOption[] = organizationOptionsResult.success
 							? organizationOptionsResult.data.map((organization) => ({
