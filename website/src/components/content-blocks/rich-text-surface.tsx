@@ -17,6 +17,8 @@ type RichTextSurfaceProps = {
 	background?: Background;
 	// Shown above the text
 	image?: StoryblokAsset;
+	// Drops the outer margins of the text, as in a card. For text that lines up with an image or sits in a shared card.
+	trimmed?: boolean;
 };
 
 export const isCardBackground = (background: Background) => background === 'white' || background === 'darkBlue';
@@ -30,7 +32,7 @@ export const Surface = ({ background, children }: SurfaceProps) =>
 		children
 	);
 
-export const RichTextSurface = ({ content, background, image }: RichTextSurfaceProps) => {
+export const RichTextSurface = ({ content, background, image, trimmed }: RichTextSurfaceProps) => {
 	const text = content && <RichTextRenderer richTextDocument={content} />;
 	const trimmedText = text && <div className="[&>*:first-child]:mt-0 [&>*:last-child]:mb-0">{text}</div>;
 
@@ -45,5 +47,5 @@ export const RichTextSurface = ({ content, background, image }: RichTextSurfaceP
 		);
 	}
 
-	return <Surface background={background}>{isCardBackground(background) ? trimmedText : text}</Surface>;
+	return <Surface background={background}>{trimmed || isCardBackground(background) ? trimmedText : text}</Surface>;
 };

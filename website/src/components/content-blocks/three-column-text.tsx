@@ -21,6 +21,7 @@ export const ThreeColumnTextBlock = ({ blok, placement = 'page' }: Props) => {
 		return null;
 	}
 
+	const hasImage = columns.some(({ image }) => Boolean(image?.filename));
 	const hasColumnCard = columns.some(({ background }) => isCardBackground(background));
 
 	return (
@@ -32,7 +33,14 @@ export const ThreeColumnTextBlock = ({ blok, placement = 'page' }: Props) => {
 					<div className={cn('grid gap-6 @4xl:grid-cols-3', hasSharedCard && 'gap-10', !hasColumnCard && '@4xl:gap-14')}>
 						{columns.map(({ key, text, image, background }) => (
 							<div key={key} className="min-w-0">
-								{(text || image?.filename) && <RichTextSurface content={text} background={background} image={image} />}
+								{(text || image?.filename) && (
+									<RichTextSurface
+										content={text}
+										background={background}
+										image={image}
+										trimmed={hasSharedCard || hasImage}
+									/>
+								)}
 							</div>
 						))}
 					</div>

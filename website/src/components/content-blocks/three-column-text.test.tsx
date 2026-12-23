@@ -66,3 +66,11 @@ test('puts all columns in one card and ignores their own backgrounds', () => {
 	expect(html).toContain('<article class="primary">');
 	expect(count(html, '<p>text</p>')).toBe(3);
 });
+
+test('drops the outer text margins in a shared card and next to an image, but not for plain columns', () => {
+	const trimmed = '[&amp;&gt;*:first-child]:mt-0';
+
+	expect(count(render(), trimmed)).toBe(0);
+	expect(count(render({ sharedBackground: 'white' }), trimmed)).toBe(3);
+	expect(count(render({ leftImage: image('https://a.storyblok.com/f/109655/1200x800/a/market.jpg') }), trimmed)).toBe(3);
+});
