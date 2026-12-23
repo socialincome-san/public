@@ -16,10 +16,10 @@ Child and join tables belong to one owner's snapshot and are written in
 that owner's write repository: contacts, phones, addresses and payment
 information to their person, program accesses, target focuses and survey
 schedules to the program, organization accesses to the user, focus links
-to the local partner, pending claims to the campaign. A module that
-writes another module's data goes through that module's service, e.g.
-the organization form sets program accesses through the programs service
-and members through the users service.
+and account mappings to the local partner, pending claims to the
+campaign. A module that writes another module's data goes through that
+module's service, e.g. the organization form sets program accesses
+through the programs service and members through the users service.
 
 ## Writing
 

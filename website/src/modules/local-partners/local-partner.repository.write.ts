@@ -77,13 +77,14 @@ export const deleteLocalPartner = async (audit: AuditContext, localPartnerId: st
 		},
 	);
 
-// The contact with its phone and address, the account and the focus links
-// belong to the local partner's snapshot.
+// The contact with its phone and address, the account, the account mappings
+// and the focus links belong to the local partner's snapshot.
 const localPartnerAuditSnapshotSelect = {
 	legacyFirestoreId: true,
 	name: true,
 	slug: true,
 	account: { select: { firebaseAuthUserId: true } },
+	accountMappings: { select: { accountId: true }, orderBy: { accountId: 'asc' } },
 	focuses: { select: { focusId: true }, orderBy: { focusId: 'asc' } },
 	contact: {
 		select: {

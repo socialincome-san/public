@@ -129,6 +129,7 @@ const auditEntityTypes: Record<string, AuditEntityType> = {
 			name: 'Name',
 			slug: 'Slug',
 			focuses: 'Focuses',
+			accountMappings: 'Linked accounts',
 			'account.firebaseAuthUserId': 'Firebase user',
 			'contact.firstName': 'First name',
 			'contact.lastName': 'Last name',

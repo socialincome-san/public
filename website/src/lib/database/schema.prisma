@@ -587,9 +587,9 @@ model Account {
 
   firebaseAuthUserId String @unique @map("firebase_auth_user_id")
 
-  contributor         Contributor?
-  user                User?
-  localPartner        LocalPartner?
+  contributor          Contributor?
+  user                 User?
+  localPartner         LocalPartner?
   localPartnerAccounts LocalPartnerAccount[]
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -851,15 +851,15 @@ model SurveySchedule {
 }
 
 model LocalPartner {
-  id                String              @id @default(cuid()) @map("id")
-  legacyFirestoreId String?             @unique @map("legacy_firestore_id")
-  name              String              @unique @map("name")
-  slug              String              @unique @map("slug")
+  id                String                @id @default(cuid()) @map("id")
+  legacyFirestoreId String?               @unique @map("legacy_firestore_id")
+  name              String                @unique @map("name")
+  slug              String                @unique @map("slug")
   focuses           LocalPartnerFocus[]
-  contactId         String              @unique @map("contact_id")
-  contact           Contact             @relation(fields: [contactId], references: [id])
-  accountId         String              @unique @map("account_id")
-  account           Account             @relation(fields: [accountId], references: [id])
+  contactId         String                @unique @map("contact_id")
+  contact           Contact               @relation(fields: [contactId], references: [id])
+  accountId         String                @unique @map("account_id")
+  account           Account               @relation(fields: [accountId], references: [id])
   accountMappings   LocalPartnerAccount[]
 
   recipients Recipient[]
