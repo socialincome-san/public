@@ -1,7 +1,13 @@
 import NextImage from 'next/image';
 import { useId } from 'react';
 import { projectWorldMapPoint, type WorldMapGeometry } from './world-map-geometry';
-import { fitWorldMapFrame, groupWorldMapAnchors, type WorldMapAnchor } from './world-map-layout';
+import {
+	fitWorldMapFrame,
+	groupWorldMapAnchors,
+	isInWorldMapFrame,
+	widenWorldMapFrame,
+	type WorldMapAnchor,
+} from './world-map-layout';
 import {
 	type WorldMapAppearance,
 	type WorldMapDisplay,
@@ -78,10 +84,6 @@ type WorldMapProps = {
 
 // Entries this close together gather into one cluster, as a share of the frame width
 const CLUSTER_RADIUS_SHARE = 0.032;
-// An entry slightly beyond the frame still widens it, like an island state on the africa map; one further out, such as
-// an American university on the Europe focus, is left off instead
-const OUTLIER_REACH = 0.12;
-const OUTLIER_MARGIN_SHARE = 0.055;
 // `auto` keeps pills while the map stays this calm
 const AUTO_PILL_GROUPS = 26;
 const AUTO_PILL_ENTRIES = 60;
@@ -149,35 +151,15 @@ export const WorldMap = ({
 		return centre ? [{ x: centre.x, y: centre.y, countryCode: code, entry }] : [];
 	});
 
-	let mapFrame = baseFrame;
-	if (fit === 'entries') {
-		// An entry far outside the region, which the frame would leave off, must not stretch the crop either
-		const reach = baseFrame.width * OUTLIER_REACH;
-		const eligible = anchors.filter(
-			({ x, y }) =>
-				x >= baseFrame.x - reach &&
-				x <= baseFrame.x + baseFrame.width + reach &&
-				y >= baseFrame.y &&
-				y <= baseFrame.y + baseFrame.height,
-		);
-		mapFrame = fitWorldMapFrame(baseFrame, eligible);
-	} else {
-		// The frame widens sideways for entries slightly beyond it, such as island states
-		const reach = baseFrame.width * OUTLIER_REACH;
-		const margin = baseFrame.width * OUTLIER_MARGIN_SHARE;
-		const outliers = anchors
-			.map(({ x }) => x)
-			.filter(
-				(x) =>
-					(x < baseFrame.x && x > baseFrame.x - reach) ||
-					(x > baseFrame.x + baseFrame.width && x < baseFrame.x + baseFrame.width + reach),
-			);
-		if (outliers.length > 0) {
-			const left = Math.min(baseFrame.x, ...outliers.map((x) => x - margin));
-			const right = Math.max(baseFrame.x + baseFrame.width, ...outliers.map((x) => x + margin));
-			mapFrame = { ...baseFrame, x: left, width: right - left };
-		}
-	}
+	const regionFrame = widenWorldMapFrame(baseFrame, anchors);
+	// An entry the region leaves off must not stretch the crop either
+	const mapFrame =
+		fit === 'entries'
+			? fitWorldMapFrame(
+					regionFrame,
+					anchors.filter((anchor) => isInWorldMapFrame(regionFrame, anchor)),
+				)
+			: regionFrame;
 
 	// What falls outside the frame stays off the map; the horizontal margin keeps widened outliers in
 	const inFrame = anchors.filter(
@@ -219,8 +201,6 @@ export const WorldMap = ({
 				byCountry.set(code, bucket);
 			}
 		}
-		const inMapFrame = (x: number, y: number) =>
-			x >= mapFrame.x && x <= mapFrame.x + mapFrame.width && y >= mapFrame.y && y <= mapFrame.y + mapFrame.height;
 
 		return [...byCountry]
 			.sort(([a], [b]) => a.localeCompare(b))
@@ -228,7 +208,7 @@ export const WorldMap = ({
 				// A crop can cut the country's centre off; the card then anchors on its entries instead
 				const shape = shapeByCode.get(code);
 				const centre =
-					shape && inMapFrame(shape.x, shape.y)
+					shape && isInWorldMapFrame(mapFrame, shape)
 						? shape
 						: { x: Math.round((sumX / list.length) * 10) / 10, y: Math.round((sumY / list.length) * 10) / 10 };
 

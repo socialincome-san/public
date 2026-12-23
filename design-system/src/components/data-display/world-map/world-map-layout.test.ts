@@ -1,6 +1,13 @@
+import { WORLD_MAP_AFRICA } from './geometry/africa';
 import { WORLD_MAP_WORLD } from './geometry/world';
 import { projectWorldMapPoint } from './world-map-geometry';
-import { fitWorldMapFrame, groupWorldMapAnchors, placeWorldMapPills } from './world-map-layout';
+import {
+	fitWorldMapFrame,
+	groupWorldMapAnchors,
+	isInWorldMapFrame,
+	placeWorldMapPills,
+	widenWorldMapFrame,
+} from './world-map-layout';
 
 describe('groupWorldMapAnchors', () => {
 	const entry = (id: string) => ({ id });
@@ -86,6 +93,31 @@ describe('fitWorldMapFrame', () => {
 		expect(frame.x + frame.width).toBeGreaterThan(800);
 		expect(frame.y).toBeLessThan(100);
 		expect(frame.y + frame.height).toBeGreaterThan(400);
+	});
+});
+
+describe('widenWorldMapFrame', () => {
+	const base = { x: 0, y: 0, width: 1000, height: 500 };
+
+	it('leaves the frame alone for points inside it or far outside', () => {
+		expect(
+			widenWorldMapFrame(base, [
+				{ x: 500, y: 250 },
+				{ x: 1500, y: 250 },
+			]),
+		).toEqual(base);
+	});
+
+	it('keeps Réunion on the africa map, also when the view is fitted to the entries', () => {
+		const frame = WORLD_MAP_AFRICA.frames.africa;
+		const reunion = WORLD_MAP_AFRICA.anchors?.re;
+		if (!frame || !reunion) {
+			throw new Error('The africa geometry has no frame or no anchor for Réunion');
+		}
+		const widened = widenWorldMapFrame(frame, [reunion]);
+
+		expect(isInWorldMapFrame(widened, reunion)).toBe(true);
+		expect(isInWorldMapFrame(fitWorldMapFrame(widened, [reunion]), reunion)).toBe(true);
 	});
 });
 

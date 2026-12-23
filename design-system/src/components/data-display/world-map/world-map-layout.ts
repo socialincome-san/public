@@ -89,6 +89,31 @@ export const groupWorldMapAnchors = <T extends { id: string }>(
 	}));
 };
 
+// An entry slightly beyond the frame still widens it, like an island state on the africa map; one further out, such as
+// an American university on the Europe focus, is left off instead
+const OUTLIER_REACH = 0.12;
+const OUTLIER_MARGIN_SHARE = 0.055;
+
+export const isInWorldMapFrame = (frame: WorldMapFrame, { x, y }: { x: number; y: number }) =>
+	x >= frame.x && x <= frame.x + frame.width && y >= frame.y && y <= frame.y + frame.height;
+
+// The frame, widened sideways for points slightly beyond it
+export const widenWorldMapFrame = (base: WorldMapFrame, points: { x: number; y: number }[]): WorldMapFrame => {
+	const reach = base.width * OUTLIER_REACH;
+	const margin = base.width * OUTLIER_MARGIN_SHARE;
+	const baseRight = base.x + base.width;
+	const outliers = points
+		.map(({ x }) => x)
+		.filter((x) => (x < base.x && x > base.x - reach) || (x > baseRight && x < baseRight + reach));
+	if (outliers.length === 0) {
+		return base;
+	}
+	const left = Math.min(base.x, ...outliers.map((x) => x - margin));
+	const right = Math.max(baseRight, ...outliers.map((x) => x + margin));
+
+	return { ...base, x: left, width: right - left };
+};
+
 // A frame fitted around the given points, padded, and no smaller than `minShare` of the base frame, so a handful of
 // close entries does not zoom in absurdly far. Falls back to the base frame without points.
 export const fitWorldMapFrame = (
