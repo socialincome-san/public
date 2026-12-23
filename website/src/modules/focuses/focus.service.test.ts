@@ -158,6 +158,8 @@ describe('focus service', () => {
 			expect([...firstPage.tableRows, ...secondPage.tableRows].map(({ id }) => id)).toEqual(expectedIds);
 			expect(firstPage.tableRows).toHaveLength(2);
 			expect(firstPage.totalCount).toBe(3);
+			expect(mockFindFocusTableSource).toHaveBeenNthCalledWith(1, { ...query, page: 1 }, false);
+			expect(mockFindFocusTableSource).toHaveBeenNthCalledWith(2, { ...query, page: 2 }, false);
 		});
 	});
 
