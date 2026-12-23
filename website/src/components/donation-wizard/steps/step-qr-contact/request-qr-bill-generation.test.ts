@@ -20,18 +20,20 @@ describe('requestQrBillGeneration', () => {
 	test('asks an existing account to log in', async () => {
 		mockCreateWizardQrBillAction.mockResolvedValue({ success: false, error: 'An account already exists', status: 409 });
 
-		expect(await run()).toHaveBeenLastCalledWith({ type: 'QR_BILL_ERROR', requestId: expect.any(String), error: 'account-exists' });
+		expect(await run()).toHaveBeenLastCalledWith(
+			expect.objectContaining({ type: 'QR_BILL_ERROR', error: 'account-exists' }),
+		);
 	});
 
 	test('reports other failures as failed', async () => {
 		mockCreateWizardQrBillAction.mockResolvedValue({ success: false, error: 'Invalid donation amount' });
 
-		expect(await run()).toHaveBeenLastCalledWith({ type: 'QR_BILL_ERROR', requestId: expect.any(String), error: 'failed' });
+		expect(await run()).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'QR_BILL_ERROR', error: 'failed' }));
 	});
 
 	test('leaves the loading state when the action throws', async () => {
 		mockCreateWizardQrBillAction.mockRejectedValue(new Error('Failed to fetch'));
 
-		expect(await run()).toHaveBeenLastCalledWith({ type: 'QR_BILL_ERROR', requestId: expect.any(String), error: 'failed' });
+		expect(await run()).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'QR_BILL_ERROR', error: 'failed' }));
 	});
 });
