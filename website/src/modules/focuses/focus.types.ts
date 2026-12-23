@@ -3,6 +3,10 @@ import type { CountryCode } from '@/generated/prisma/enums';
 export type FocusTableViewRow = {
 	id: string;
 	name: string;
+	programsCount: number;
+	localPartnersCount: number;
+	recipientsCount: number;
+	candidatesCount: number;
 	createdAt: Date;
 };
 

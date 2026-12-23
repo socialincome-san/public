@@ -5,7 +5,8 @@ import type { PublicFocusStatsBySlugMap } from './focus.types';
 
 const mockIsAdmin = jest.fn();
 const mockFindFocusById = jest.fn();
-const mockFindPaginatedFocuses = jest.fn();
+const mockFindFocusTableSource = jest.fn();
+const mockGroupRecipientCounts = jest.fn();
 const mockFindFocusOptions = jest.fn();
 const mockFindFocusStatsBySlugs = jest.fn();
 const mockCountRecipientsInProgramsForPartners = jest.fn();
@@ -28,7 +29,8 @@ jest.mock('@/modules/recipients/recipient.service', () => ({
 
 jest.mock('./focus.repository.read', () => ({
 	findFocusById: mockFindFocusById,
-	findPaginatedFocuses: mockFindPaginatedFocuses,
+	findFocusTableSource: mockFindFocusTableSource,
+	groupRecipientCountsByLocalPartnerAndProgram: mockGroupRecipientCounts,
 	findFocusOptions: mockFindFocusOptions,
 	findFocusStatsBySlugs: mockFindFocusStatsBySlugs,
 	findFocusByName: mockFindFocusByName,
@@ -73,7 +75,90 @@ describe('focus service', () => {
 			error: 'Permission denied',
 			status: undefined,
 		});
-		expect(mockFindPaginatedFocuses).not.toHaveBeenCalled();
+		expect(mockFindFocusTableSource).not.toHaveBeenCalled();
+	});
+
+	describe('focus table counts', () => {
+		const createdAt = new Date('2026-01-01');
+
+		beforeEach(() => {
+			mockFindFocusTableSource.mockResolvedValue({
+				focuses: [
+					{
+						id: 'health',
+						name: 'Health',
+						createdAt,
+						programs: [{ programId: 'program-1' }],
+						localPartners: [{ localPartnerId: 'partner-1' }, { localPartnerId: 'partner-2' }],
+					},
+					{ id: 'climate', name: 'Climate', createdAt, programs: [], localPartners: [] },
+					{
+						id: 'poverty',
+						name: 'Poverty',
+						createdAt,
+						programs: [{ programId: 'program-1' }, { programId: 'program-2' }],
+						localPartners: [{ localPartnerId: 'partner-1' }],
+					},
+				],
+				totalCount: 3,
+			});
+			mockGroupRecipientCounts.mockResolvedValue([
+				{ localPartnerId: 'partner-1', programId: 'program-1', _count: { _all: 4 } },
+				{ localPartnerId: 'partner-1', programId: 'program-2', _count: { _all: 5 } },
+				{ localPartnerId: 'partner-1', programId: null, _count: { _all: 1 } },
+				{ localPartnerId: 'partner-2', programId: null, _count: { _all: 2 } },
+			]);
+		});
+
+		test('counts programs, local partners, recipients and candidates per focus', async () => {
+			const data = expectSuccess(await getPaginatedFocusTableView('user-1', { page: 1, pageSize: 10, search: '' }));
+
+			expect(mockGroupRecipientCounts).toHaveBeenCalledWith(['partner-1', 'partner-2']);
+			expect(data.tableRows).toEqual([
+				{
+					id: 'health',
+					name: 'Health',
+					createdAt,
+					programsCount: 1,
+					localPartnersCount: 2,
+					recipientsCount: 4,
+					candidatesCount: 3,
+				},
+				{
+					id: 'climate',
+					name: 'Climate',
+					createdAt,
+					programsCount: 0,
+					localPartnersCount: 0,
+					recipientsCount: 0,
+					candidatesCount: 0,
+				},
+				{
+					id: 'poverty',
+					name: 'Poverty',
+					createdAt,
+					programsCount: 2,
+					localPartnersCount: 1,
+					recipientsCount: 9,
+					candidatesCount: 1,
+				},
+			]);
+		});
+
+		test.each([
+			['programsCount', ['poverty', 'health', 'climate']],
+			['localPartnersCount', ['health', 'poverty', 'climate']],
+			['recipientsCount', ['poverty', 'health', 'climate']],
+			['candidatesCount', ['health', 'poverty', 'climate']],
+		])('sorts by %s across all pages', async (sortBy, expectedIds) => {
+			const query = { pageSize: 2, search: '', sortBy, sortDirection: 'desc' as const };
+			const firstPage = expectSuccess(await getPaginatedFocusTableView('user-1', { ...query, page: 1 }));
+			const secondPage = expectSuccess(await getPaginatedFocusTableView('user-1', { ...query, page: 2 }));
+
+			expect([...firstPage.tableRows, ...secondPage.tableRows].map(({ id }) => id)).toEqual(expectedIds);
+			expect(firstPage.tableRows).toHaveLength(2);
+			expect(firstPage.totalCount).toBe(3);
+		});
 	});
 
 	test('returns slug-keyed public stats with deduplicated IDs', async () => {
