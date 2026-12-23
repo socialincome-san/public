@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/database/prisma';
+import { expectNoA11yViolations } from '../../../a11y';
 import { expect, test } from '../../../test';
 import { expectToHaveScreenshot } from '../../../utils';
 
@@ -47,6 +48,7 @@ test('management recipients: bulk edit sets the start date of future recipients 
 
 	const dialog = page.getByRole('dialog', { name: 'Set start date' });
 	await expect(dialog.getByRole('status')).toContainText('1 recipient will be skipped');
+	await expectNoA11yViolations(page);
 	await dialog.getByTestId('date-picker-button').click();
 	await page.getByLabel('Choose the Year').selectOption('2030');
 	await page.getByLabel('Choose the Month').selectOption('2');
