@@ -12,6 +12,9 @@ export const localPartnersTableConfig: DataTableConfig<LocalPartnerTableViewRow>
 		{ id: 'contactPerson', label: 'Contact person' },
 		{ id: 'email', label: 'Email' },
 		{ id: 'contactNumber', label: 'Contact number' },
+		{ id: 'focuses', label: 'Focuses' },
+		{ id: 'recipientsCount', label: 'Recipients' },
+		{ id: 'candidatesCount', label: 'Candidates' },
 		{ id: 'createdAt', label: 'Created' },
 		{ id: 'country', label: 'Country' },
 	],
@@ -24,5 +27,6 @@ export const focusLocalPartnersTableConfig: DataTableConfig<LocalPartnerTableVie
 	id: 'focus-local-partners',
 	title: 'Local partners',
 	searchKeys: localPartnersTableConfig.searchKeys.filter((key) => key !== 'focuses'),
+	sortOptions: localPartnersTableConfig.sortOptions?.filter(({ id }) => id !== 'focuses'),
 	makeColumns: () => makeLocalPartnerColumns(true),
 };
