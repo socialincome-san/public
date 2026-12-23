@@ -24,35 +24,37 @@ export const welcomeSender = {
 	email: 'aurelie@socialincome.org',
 } as const satisfies EmailSender;
 
+// Names as people see them on the SendGrid unsubscribe page, by the environment variable that holds the group id.
+export const unsubscribeGroupNames = {
+	SENDGRID_WELCOME_GROUP_ID: 'Welcome Emails',
+} as const;
+
 // Marketing emails go through the SendGrid unsubscribe group whose id is in the named environment variable.
 const welcomeSeriesEmail = {
 	category: 'marketing',
-	status: 'planned',
 	sender: welcomeSender,
 	unsubscribeGroupEnv: 'SENDGRID_WELCOME_GROUP_ID',
 } as const;
 
 const newsletterWelcomeEmail = {
 	...welcomeSeriesEmail,
-	trigger: 'Not sent yet: the welcome series in the code starts in a later step and replaces the SendGrid Automation.',
 	audience: 'subscriber',
 } as const;
 
 const donorWelcomeEmail = {
 	...welcomeSeriesEmail,
-	trigger:
-		'Not sent yet: a later step sends it on day 0, 2, 5 and 31 after the first donation and replaces the SendGrid draft.',
 	audience: 'contributor',
 } as const;
 
 // Every email the code sends is registered here and shown in the portal
 // under Admin › Emails. Staff receivers come from the named comma-separated
 // environment variable; every other type is sent to one person, given by the caller.
+// Emails in a series have no trigger: the catalog builds it from their delay in emailSequences.
 export const notificationTypes = {
 	'monthly-summary': {
 		name: 'Monthly summary',
 		description: 'Money in and out, new contributors, campaigns, programs and recipients, payouts per country and partner.',
-		trigger: 'Vercel cron on the 1st of every month at 08:00 UTC, for the previous month.',
+		trigger: '1st of every month, for the previous month.',
 		audience: 'staff',
 		category: 'internal',
 		languages: ['en'],
@@ -126,15 +128,107 @@ export const notificationTypes = {
 	},
 } as const satisfies Record<
 	string,
-	EmailDescription & {
+	Omit<EmailDescription, 'trigger'> & {
+		trigger?: string;
 		recipientsEnv?: string;
-		status?: 'planned';
 		sender?: EmailSender;
-		unsubscribeGroupEnv?: string;
+		unsubscribeGroupEnv?: keyof typeof unsubscribeGroupNames;
 	}
 >;
 
 export type NotificationType = keyof typeof notificationTypes;
+
+export type SequenceCondition = 'has-not-donated' | 'has-donated';
+
+const dayMinutes = 24 * 60;
+
+// A sequence is a series of emails after one event. The delay counts from the enrollment. The condition
+// is checked against our contributions when enrolling and again right before each send.
+export const emailSequences = {
+	'newsletter-welcome': [
+		{ type: 'newsletter-welcome-1', delayMinutes: 0, condition: 'has-not-donated' },
+		{ type: 'newsletter-welcome-2', delayMinutes: 4 * dayMinutes, condition: 'has-not-donated' },
+		{ type: 'newsletter-welcome-3', delayMinutes: 8 * dayMinutes, condition: 'has-not-donated' },
+		{ type: 'newsletter-welcome-4', delayMinutes: 12 * dayMinutes, condition: 'has-not-donated' },
+	],
+	'donor-welcome': [
+		// The Stripe webhook enrolls before the onboarding step has stored the language and the first name.
+		{ type: 'donor-welcome-1', delayMinutes: 30, condition: 'has-donated' },
+		{ type: 'donor-welcome-2', delayMinutes: 2 * dayMinutes, condition: 'has-donated' },
+		{ type: 'donor-welcome-3', delayMinutes: 5 * dayMinutes, condition: 'has-donated' },
+		{ type: 'donor-welcome-4', delayMinutes: 31 * dayMinutes, condition: 'has-donated' },
+	],
+} as const satisfies Record<
+	string,
+	readonly { type: NotificationType; delayMinutes: number; condition: SequenceCondition }[]
+>;
+
+export type EmailSequence = keyof typeof emailSequences;
+
+// enabled is false until the go-live, then nothing can be started or resumed. startable: not started yet, and
+// the person meets the condition of the series. sent leaves out emails that bounced or were dropped. pending
+// goes out by itself, resumable only after a resume. An email with unknown delivery counts as none of them.
+export type SequenceProgress = {
+	enabled: boolean;
+	total: number;
+	started: boolean;
+	startable: boolean;
+	sent: number;
+	pending: number;
+	resumable: number;
+};
+
+// Shown in the portal under Admin › Emails › Series. Keep in step with docs/email-notifications.md, section 3.6.
+export const emailSequenceDescriptions = {
+	'newsletter-welcome': {
+		name: 'Newsletter welcome',
+		starts: 'Newsletter signup with an address that is new in SendGrid.',
+		startEvent: 'the newsletter signup',
+		audience: 'Subscribers who have not donated',
+	},
+	'donor-welcome': {
+		name: 'Donor welcome',
+		starts:
+			'First successful contribution, from the Stripe charge webhook or the bank file import. Charges older than 14 days and contributions added in the portal start nothing.',
+		startEvent: 'the first donation',
+		audience: 'New contributors',
+	},
+} as const satisfies Record<EmailSequence, { name: string; starts: string; startEvent: string; audience: string }>;
+
+// Checked when enrolling and again right before each send. When it no longer holds, the rest of the series is skipped.
+export const sequenceConditionDescriptions = {
+	'has-not-donated': {
+		label: 'Has not donated: no pending or successful contribution',
+		stopsWhen: 'Donates or announces a bank transfer',
+	},
+	'has-donated': {
+		label: 'Has donated: at least one successful contribution',
+		stopsWhen: 'Has no successful contribution any more',
+	},
+} as const satisfies Record<SequenceCondition, { label: string; stopsWhen: string }>;
+
+export type EmailSequenceOverviewStep = {
+	type: NotificationType;
+	name: string;
+	delay: string;
+	condition: string;
+	stopsWhen: string[];
+	counts: Record<'scheduled' | 'sent' | 'skipped' | 'failed', number>;
+};
+
+export type EmailSequenceOverview = {
+	key: EmailSequence;
+	name: string;
+	starts: string;
+	audience: string;
+	sender: string;
+	steps: EmailSequenceOverviewStep[];
+};
+
+export type EmailSequencesOverview = {
+	enrollmentEnabled: boolean;
+	sequences: EmailSequenceOverview[];
+};
 
 type StaffNotificationType = {
 	[Type in NotificationType]: (typeof notificationTypes)[Type] extends { recipientsEnv: string } ? Type : never;
@@ -157,7 +251,7 @@ export const otherEmails: OtherEmail[] = [
 		key: 'welcome-series',
 		name: 'Welcome series',
 		description:
-			'Four emails introducing Social Income to new newsletter contacts who are not marked as contributors. No Italian version.',
+			'Replaced by Newsletter welcome 1 to 4 and paused since 24 November 2026. To be deleted in SendGrid, then here.',
 		trigger: 'SendGrid Automation when a contact enters the segment "Welcome Automation EN/DE/FR"; then every 4 days.',
 		audience: 'contributor',
 		category: 'marketing',
@@ -169,13 +263,12 @@ export const otherEmails: OtherEmail[] = [
 	{
 		key: 'donor-welcome-series',
 		name: 'Donor welcome series',
-		description:
-			'Four emails for new contributors, starting with "Your donation is already on its way". Draft, replaced by donor-welcome-1 to 4.',
+		description: 'Draft that was never sent, replaced by Donor welcome 1 to 4. To be deleted in SendGrid, then here.',
 		trigger: 'SendGrid Automation, entry segment limited to one test address.',
 		audience: 'contributor',
 		category: 'marketing',
 		languages: ['en'],
-		status: 'planned',
+		status: 'external',
 		source: 'SendGrid Automation (draft)',
 		sendgridAutomations: ['Donor Welcome Series'],
 	},
@@ -326,14 +419,20 @@ export type SendNotificationInput = {
 
 export type RenderedEmail = {
 	subject: string;
-	// Stored as the sent email body; SendGrid renders the template instead when one is given.
 	text: string;
 	html?: string;
-	template?: { id: string; data: Record<string, unknown> };
 };
+
+// A row that stays queued this long was left by a run that died during or after the SendGrid call,
+// or SendGrid accepted the email but its message ID could not be stored.
+export const STALE_QUEUED_MS = 15 * 60 * 1000;
+
+// Marks a failed row that may have reached the person already, so it is never sent again.
+export const DELIVERY_UNKNOWN_MESSAGE = 'The attempt stopped before its outcome was logged. Delivery unknown.';
 
 // SendGrid events arrive out of order; a status only replaces one with a lower rank.
 export const sentEmailStatusRank = {
+	scheduled: 0,
 	queued: 0,
 	failed: 0,
 	sent: 1,
@@ -343,6 +442,7 @@ export const sentEmailStatusRank = {
 	bounced: 5,
 	dropped: 5,
 	spam_reported: 5,
+	skipped: 5,
 } as const satisfies Record<SentEmailStatus, number>;
 
 export type EmailCatalogEntry = EmailDescription & {
@@ -362,7 +462,6 @@ export type EmailPreview = {
 	body: string;
 	html: string | null;
 	language: EmailLanguage;
-	sendgridTemplateId: string | null;
 };
 
 export type EmailAutomationView = {
@@ -372,6 +471,9 @@ export type EmailAutomationView = {
 };
 
 export type EmailCatalogDetail = EmailCatalogEntry & {
+	// Null for emails other systems send.
+	from: string | null;
+	unsubscribeGroup: string | null;
 	receivers: string[];
 	preview: EmailPreview | null;
 	previewError: string | null;

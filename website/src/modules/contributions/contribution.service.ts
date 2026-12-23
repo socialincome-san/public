@@ -377,6 +377,53 @@ export const hasSucceededContributionsBefore = async (contributorId: string, bef
 	}
 };
 
+export const hasOtherSucceededContributions = async (
+	contributorId: string,
+	contributionId: string,
+	newerIgnoredSince: Date,
+): Promise<Result<boolean>> => {
+	try {
+		const contribution = await contributionRepository.findContributionCreatedAt(contributionId);
+		if (!contribution) {
+			return resultFail('Could not find contribution');
+		}
+		const count = await contributionRepository.countOtherSucceededContributions(
+			contributorId,
+			{ id: contributionId, createdAt: contribution.createdAt },
+			newerIgnoredSince,
+		);
+
+		return resultOk(count > 0);
+	} catch (error) {
+		console.error(error);
+
+		return resultFail('Could not count other contributions');
+	}
+};
+
+export const hasContributionsByEmail = async (email: string, statuses: ContributionStatus[]): Promise<Result<boolean>> => {
+	try {
+		return resultOk((await contributionRepository.countContributionsByEmail(email, statuses)) > 0);
+	} catch (error) {
+		console.error(error);
+
+		return resultFail('Could not count contributions');
+	}
+};
+
+export const hasContributionsByContactId = async (
+	contactId: string,
+	statuses: ContributionStatus[],
+): Promise<Result<boolean>> => {
+	try {
+		return resultOk((await contributionRepository.countContributionsByContactId(contactId, statuses)) > 0);
+	} catch (error) {
+		console.error(error);
+
+		return resultFail('Could not count contributions');
+	}
+};
+
 export const getContributorContributionSummary = async (
 	contributorId: string,
 ): Promise<Result<ContributorContributionSummary>> => {

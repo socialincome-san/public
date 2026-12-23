@@ -6,8 +6,11 @@ type Props = {
 	leftColumn?: ReactNode;
 	rightColumn?: ReactNode;
 	columnRatio?: TwoColumnText['columnRatio'];
-	/** Blocks: the columns hold nested CMS blocks, whose own block spacing and width are reset */
-	content?: 'text' | 'blocks';
+	/**
+	 * Blocks: the columns hold nested CMS blocks, whose own block spacing and width are reset.
+	 * Cards: a column is a card, so the columns move closer together.
+	 */
+	content?: 'text' | 'blocks' | 'cards';
 };
 
 const defaultColumnRatio = 'oneThirdTwoThirds';
@@ -29,7 +32,7 @@ export const TwoColumnLayout = ({ leftColumn, rightColumn, columnRatio, content 
 	const widthClasses = widthClassesByColumnRatio[columnRatio ?? defaultColumnRatio];
 
 	return (
-		<div className="text-foreground flex flex-col gap-6 text-lg sm:flex-row sm:gap-14">
+		<div className={cn('text-foreground flex flex-col gap-6 text-lg sm:flex-row', content !== 'cards' && 'sm:gap-14')}>
 			<div className={cn('min-w-0', widthClasses.left, content === 'blocks' && nestedBlockResetClass)}>{leftColumn}</div>
 			<div className={cn('min-w-0', widthClasses.right, content === 'blocks' && nestedBlockResetClass)}>{rightColumn}</div>
 		</div>

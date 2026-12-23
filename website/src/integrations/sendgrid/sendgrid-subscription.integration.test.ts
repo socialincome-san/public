@@ -1,6 +1,12 @@
 import { resultFail, resultOk } from '@/lib/result';
 import { Client } from '@sendgrid/client';
-import { searchSendgridNewsletterContact, upsertSendgridNewsletterSubscription } from './sendgrid-subscription.integration';
+import {
+	getSendgridSuppressedGroupIds,
+	isSendgridGroupSuppressed,
+	searchSendgridNewsletterContact,
+	setSendgridGroupSuppression,
+	upsertSendgridNewsletterSubscription,
+} from './sendgrid-subscription.integration';
 
 const mockSetApiKey = jest.fn();
 const mockRequest = jest.fn();
@@ -60,7 +66,7 @@ describe('sendgrid subscription integration', () => {
 				firstname: 'Ada',
 				status: 'subscribed',
 			}),
-		).resolves.toEqual(resultOk(undefined));
+		).resolves.toEqual(resultOk({ isNewContact: true }));
 		expect(mockRequest).toHaveBeenCalledTimes(3);
 	});
 
@@ -87,7 +93,7 @@ describe('sendgrid subscription integration', () => {
 				status: 'subscribed',
 				campaignId: 'campaign-new',
 			}),
-		).resolves.toEqual(resultOk(undefined));
+		).resolves.toEqual(resultOk({ isNewContact: false }));
 
 		expect(mockRequest).toHaveBeenNthCalledWith(3, {
 			method: 'PUT',
@@ -120,9 +126,89 @@ describe('sendgrid subscription integration', () => {
 				status: 'subscribed',
 				campaignId: 'campaign-123',
 			}),
-		).resolves.toEqual(resultOk(undefined));
+		).resolves.toEqual(resultOk({ isNewContact: false }));
 
 		expect(mockRequest).toHaveBeenCalledTimes(3);
+	});
+
+	test.each([
+		[true, true],
+		[false, false],
+	])('reports suppressed=%p in the asked unsubscribe group, whatever the other groups say', async (suppressed, expected) => {
+		mockRequest.mockResolvedValueOnce([
+			{},
+			{
+				suppressions: [
+					{ id: 42, suppressed: !suppressed },
+					{ id: 45640, suppressed },
+				],
+			},
+		]);
+
+		await expect(isSendgridGroupSuppressed('ada@example.com', 45640)).resolves.toEqual(resultOk(expected));
+		expect(mockRequest).toHaveBeenCalledWith({ method: 'GET', url: '/v3/asm/suppressions/ada%40example.com' });
+	});
+
+	test('encodes the address in the path', async () => {
+		mockRequest.mockResolvedValueOnce([{}, { suppressions: [] }]);
+
+		await isSendgridGroupSuppressed('ada+news#1@example.com', 45640);
+
+		expect(mockRequest).toHaveBeenCalledWith({
+			method: 'GET',
+			url: '/v3/asm/suppressions/ada%2Bnews%231%40example.com',
+		});
+	});
+
+	test('returns an error when the unsubscribe status cannot be read', async () => {
+		jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		mockRequest.mockRejectedValueOnce(new Error('timeout'));
+
+		await expect(isSendgridGroupSuppressed('ada@example.com', 45640)).resolves.toEqual(
+			resultFail('Could not get unsubscribe status'),
+		);
+	});
+
+	test('lists the groups an address is unsubscribed from', async () => {
+		mockRequest.mockResolvedValueOnce([
+			{},
+			{
+				suppressions: [
+					{ id: 42, suppressed: false },
+					{ id: 45640, suppressed: true },
+					{ id: 45641, suppressed: true },
+				],
+			},
+		]);
+
+		await expect(getSendgridSuppressedGroupIds('ada+news@example.com')).resolves.toEqual(resultOk([45640, 45641]));
+		expect(mockRequest).toHaveBeenCalledWith({ method: 'GET', url: '/v3/asm/suppressions/ada%2Bnews%40example.com' });
+	});
+
+	test('unsubscribes from and resubscribes to a group', async () => {
+		mockRequest.mockResolvedValue([{}, {}]);
+
+		await expect(setSendgridGroupSuppression('ada@example.com', 45640, true)).resolves.toEqual(resultOk(undefined));
+		await expect(setSendgridGroupSuppression('ada@example.com', 45640, false)).resolves.toEqual(resultOk(undefined));
+
+		expect(mockRequest).toHaveBeenNthCalledWith(1, {
+			method: 'POST',
+			url: '/v3/asm/groups/45640/suppressions',
+			body: { recipient_emails: ['ada@example.com'] },
+		});
+		expect(mockRequest).toHaveBeenNthCalledWith(2, {
+			method: 'DELETE',
+			url: '/v3/asm/groups/45640/suppressions/ada%40example.com',
+		});
+	});
+
+	test('returns an error when a group cannot be changed', async () => {
+		jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		mockRequest.mockRejectedValueOnce(new Error('timeout'));
+
+		await expect(setSendgridGroupSuppression('ada@example.com', 45640, true)).resolves.toEqual(
+			resultFail('Could not update unsubscribe status'),
+		);
 	});
 
 	test('includes the campaign ID when creating a new contact', async () => {

@@ -21,6 +21,7 @@ import { Alert, AlertDescription } from '@socialincome/design-system/feedback/al
 import { AppLoadingSkeleton } from '@socialincome/design-system/feedback/app-loading-skeleton/app-loading-skeleton';
 import { TabNavigation } from '@socialincome/design-system/navigation/tab-navigation/tab-navigation';
 import { Suspense } from 'react';
+import { SendTestEmailForm } from './send-test-email-form';
 
 type EmailPageProps = {
 	params: Promise<{ key: string }>;
@@ -51,8 +52,10 @@ const EmailDataLoader = async ({ params, searchParams }: EmailPageProps) => {
 
 	const email = result.data;
 	const tableQuery = tableQueryFromSearchParams(query);
-	const logResult = email.status === 'live' ? await getPaginatedSentEmailTableView(user.id, tableQuery, key) : null;
-	const automationsResult = email.status === 'live' ? null : await getEmailAutomations(key);
+	// Every type sent from the code has a log, even one switched off, e.g. the welcome series before the go-live.
+	const hasLog = email.sentCount !== null;
+	const logResult = hasLog ? await getPaginatedSentEmailTableView(user.id, tableQuery, key) : null;
+	const automationsResult = hasLog ? null : await getEmailAutomations(key);
 	const automations = automationsResult?.success ? automationsResult.data : [];
 	const automationsError = automationsResult && !automationsResult.success ? automationsResult.error : null;
 
@@ -72,10 +75,19 @@ const EmailDataLoader = async ({ params, searchParams }: EmailPageProps) => {
 					{ label: 'Receivers', value: receiversLabel(email) },
 					{ label: 'Sent', value: email.sentCount ?? 'Not tracked' },
 					{ label: 'Last sent', value: email.lastSentAt ? dateFormat.format(email.lastSentAt) : '—' },
+					{ label: 'From', value: email.from ?? '—' },
+					{ label: 'Unsubscribe group', value: email.unsubscribeGroup ?? '—' },
 				]}
 				section={{
 					title: sectionTitle(email, automations),
-					content: <EmailDetailSection email={email} automations={automations} automationsError={automationsError} />,
+					content: (
+						<EmailDetailSection
+							email={email}
+							automations={automations}
+							automationsError={automationsError}
+							adminEmail={user.email ?? ''}
+						/>
+					),
 				}}
 			/>
 
@@ -94,9 +106,10 @@ type EmailDetailSectionProps = {
 	email: EmailCatalogDetail;
 	automations: EmailAutomationView[];
 	automationsError: string | null;
+	adminEmail: string;
 };
 
-const EmailDetailSection = ({ email, automations, automationsError }: EmailDetailSectionProps) => {
+const EmailDetailSection = ({ email, automations, automationsError, adminEmail }: EmailDetailSectionProps) => {
 	const preview = email.preview;
 	if (preview) {
 		return (
@@ -112,6 +125,7 @@ const EmailDetailSection = ({ email, automations, automationsError }: EmailDetai
 						}))}
 					/>
 				)}
+				<SendTestEmailForm emailKey={email.key} language={preview.language} defaultEmail={adminEmail} />
 				<EmailPreview
 					headers={[
 						{ label: 'From', value: preview.from },
@@ -120,11 +134,7 @@ const EmailDetailSection = ({ email, automations, automationsError }: EmailDetai
 					]}
 					body={preview.body}
 					html={preview.html ? { document: preview.html, title: `Email: ${preview.subject}` } : undefined}
-					footnote={
-						preview.sendgridTemplateId
-							? `SendGrid renders the dynamic template ${preview.sendgridTemplateId} with the same data; this is the plain-text version stored in the log.`
-							: `Rendered with sample data in ${languageNames.of(preview.language) ?? preview.language}.`
-					}
+					footnote={`Rendered with sample data in ${languageNames.of(preview.language) ?? preview.language}.`}
 				/>
 			</div>
 		);

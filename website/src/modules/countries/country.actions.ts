@@ -19,16 +19,17 @@ import {
 	getProgramCountryFeasibility,
 	updateCountry,
 } from '@/modules/countries/country.service';
-import type {
-	CountryEligibilityRow,
-	CountryPageStats,
-	CountryPaginatedTableView,
-	CountryPayload,
-	CountryStatisticRow,
-	ProgramCountryFeasibilityView,
-	PublicCountryStatsMap,
+import {
+	COUNTRY_CACHE_TAG,
+	type CountryEligibilityRow,
+	type CountryPageStats,
+	type CountryPaginatedTableView,
+	type CountryPayload,
+	type CountryStatisticRow,
+	type ProgramCountryFeasibilityView,
+	type PublicCountryStatsMap,
 } from '@/modules/countries/country.types';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import {
 	getCountryEligibility,
 	getCountryPageStats,
@@ -62,6 +63,9 @@ export const createCountryAction = async (input: unknown): Promise<Result<Countr
 
 	const result = await createCountry(sessionResult.data, parsedInput.data);
 	revalidatePath(REVALIDATE_PATH);
+	if (result.success) {
+		updateTag(COUNTRY_CACHE_TAG);
+	}
 
 	return result;
 };
@@ -78,6 +82,9 @@ export const updateCountryAction = async (input: unknown): Promise<Result<Countr
 
 	const result = await updateCountry(sessionResult.data, parsedInput.data);
 	revalidatePath(REVALIDATE_PATH);
+	if (result.success) {
+		updateTag(COUNTRY_CACHE_TAG);
+	}
 
 	return result;
 };
@@ -94,6 +101,9 @@ export const deleteCountryAction = async (input: unknown): Promise<Result<{ id: 
 
 	const result = await deleteCountry(sessionResult.data, parsedInput.data);
 	revalidatePath(REVALIDATE_PATH);
+	if (result.success) {
+		updateTag(COUNTRY_CACHE_TAG);
+	}
 
 	return result;
 };

@@ -10,6 +10,8 @@ import { Tabs, TabsList, TabsTrigger } from '../tabs/tabs';
 export type LocaleCurrencyOption = {
 	value: string;
 	label: string;
+	icon?: ReactNode;
+	hint?: string;
 };
 
 type OptionGroup<TOption> = {
@@ -22,6 +24,7 @@ type OptionGroup<TOption> = {
 type SearchableOptionGroup<TOption> = OptionGroup<TOption> & {
 	searchPlaceholder: string;
 	emptyLabel: string;
+	pinnedOptions?: TOption[];
 };
 
 type LocaleCurrencySwitcherProps = {
@@ -54,10 +57,13 @@ const OptionTabs = ({ label, value, options, onChange }: OptionGroup<LocaleCurre
 	</div>
 );
 
+const toComboboxOption = ({ value, ...option }: LocaleCurrencyOption) => ({ id: value, ...option });
+
 const OptionCombobox = ({
 	label,
 	value,
 	options,
+	pinnedOptions,
 	onChange,
 	searchPlaceholder,
 	emptyLabel,
@@ -67,7 +73,8 @@ const OptionCombobox = ({
 		<Combobox
 			ariaLabel={label}
 			value={value}
-			options={options.map((option) => ({ id: option.value, label: option.label }))}
+			options={options.map(toComboboxOption)}
+			pinnedOptions={pinnedOptions?.map(toComboboxOption)}
 			onChange={onChange}
 			searchPlaceholder={searchPlaceholder}
 			emptyLabel={emptyLabel}

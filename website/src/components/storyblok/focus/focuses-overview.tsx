@@ -32,8 +32,9 @@ type Props = {
 
 export const FocusesOverview = async ({ focuses, lang, currency, searchParams, showFilters }: Props) => {
 	const focusSlugs = focuses.map((focus) => getFocusSlug(focus));
-	const [t, statsResult, resolvedSearchParams] = await Promise.all([
+	const [t, tSdg, statsResult, resolvedSearchParams] = await Promise.all([
 		getTranslations('website-common'),
+		getTranslations('website-sdg'),
 		getPublicFocusStatsBySlugsAction(focusSlugs),
 		searchParams,
 	]);
@@ -43,7 +44,10 @@ export const FocusesOverview = async ({ focuses, lang, currency, searchParams, s
 	const countryQuery = getCountryQuery(resolvedSearchParams);
 	const sdgQuery = getSdgQuery(resolvedSearchParams);
 	const countryOptions = getCountryFilterOptions(focuses, statsBySlug);
-	const sdgOptions = getSdgFilterOptions(focuses);
+	const sdgOptions = getSdgFilterOptions(focuses, {
+		getLabel: (goal) => tSdg('label', { goal, title: tSdg(`goals.${goal}.title`) }),
+		getShortLabel: (goal) => tSdg('short', { goal }),
+	});
 	const selectedCountryIsoCode = countryOptions.some((option) => option.value === countryQuery) ? countryQuery : undefined;
 	const selectedSdg = sdgOptions.some((option) => option.value === sdgQuery) ? sdgQuery : undefined;
 	const hasActiveFilters = Boolean(searchQuery) || Boolean(selectedCountryIsoCode) || Boolean(selectedSdg);

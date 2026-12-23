@@ -13,3 +13,16 @@ export const sendgridEventSchema = z.object({
 export const sendgridEventsSchema = z.array(z.unknown());
 
 export type SendgridEvent = z.infer<typeof sendgridEventSchema>;
+
+// Kept on a scheduled row for receivers who are not a contact, such as newsletter subscribers.
+export const scheduledEmailDataSchema = z.object({
+	firstName: z.string().nullable(),
+});
+
+export const sendTestEmailSchema = z.object({
+	key: z.string().trim().min(1),
+	language: z.string().trim().min(1),
+	email: z.string().trim().email(),
+});
+
+export type SendTestEmailInput = z.infer<typeof sendTestEmailSchema>;

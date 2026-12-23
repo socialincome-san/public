@@ -700,12 +700,15 @@ export const getOrCreateContributorByReferenceId = async (
 			contributorData,
 			firebaseResult.data.uid,
 		);
-		await subscribeToNewsletter({
-			firstname: contributorData.firstName,
-			lastname: contributorData.lastName,
-			email: contributorData.email,
-			language: toNewsletterLanguage(contributorData.language),
-		});
+		await subscribeToNewsletter(
+			{
+				firstname: contributorData.firstName,
+				lastname: contributorData.lastName,
+				email: contributorData.email,
+				language: toNewsletterLanguage(contributorData.language),
+			},
+			{ welcome: false },
+		);
 
 		return resultOk(newContributor);
 	} catch (error) {

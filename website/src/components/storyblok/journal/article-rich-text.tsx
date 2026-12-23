@@ -2,6 +2,9 @@
 
 import { IframeEmbedBlock } from '@/components/content-blocks/iframe-embed';
 import { LottieBlock } from '@/components/content-blocks/lottie';
+import { TextBlock } from '@/components/content-blocks/text';
+import { ThreeColumnTextBlock } from '@/components/content-blocks/three-column-text';
+import { TwoColumnTextBlock } from '@/components/content-blocks/two-column-text';
 import { NewsletterSignup } from '@/components/newsletter/newsletter-signup';
 import { ActionButtonBlock } from '@/components/storyblok/journal/rich-text/action-button';
 import { BannerSectionBlock } from '@/components/storyblok/journal/rich-text/banner-section';
@@ -27,6 +30,9 @@ import type {
 	QuotedText as QuotedTextBlok,
 	ReferencesGroup,
 	Table,
+	Text,
+	ThreeColumnText,
+	TwoColumnText,
 } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { StoryblokRichTextDoc } from '@/generated/storyblok/types/storyblok';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
@@ -72,7 +78,15 @@ export const ArticleRichText = ({ document, lang, currency, donationForm, server
 				return <ActionButtonBlock {...blok} />;
 			}
 			if (isRichTextBlok<Table>(blok, 'table')) {
-				return <TableBlock {...blok} />;
+				if (!blok.table?.tbody?.length) {
+					return null;
+				}
+
+				return (
+					<div className="my-8">
+						<TableBlock {...blok} />
+					</div>
+				);
 			}
 			if (isRichTextBlok<Lottie>(blok, 'lottie')) {
 				return <LottieBlock blok={blok} />;
@@ -84,6 +98,15 @@ export const ArticleRichText = ({ document, lang, currency, donationForm, server
 					</div>
 				);
 			}
+			if (isRichTextBlok<Text>(blok, 'text')) {
+				return <TextBlock blok={blok} placement="article" />;
+			}
+			if (isRichTextBlok<TwoColumnText>(blok, 'twoColumnText')) {
+				return <TwoColumnTextBlock blok={blok} placement="article" />;
+			}
+			if (isRichTextBlok<ThreeColumnText>(blok, 'threeColumnText')) {
+				return <ThreeColumnTextBlock blok={blok} placement="article" />;
+			}
 			switch (component) {
 				case 'newsletterSignup':
 					return <NewsletterSignup lang={lang} currency={currency} />;
@@ -91,8 +114,10 @@ export const ArticleRichText = ({ document, lang, currency, donationForm, server
 					return <div className="my-10">{donationForm}</div>;
 				case 'africaMap':
 				case 'countryReadiness':
+				case 'galleryBlock':
 				case 'peoplePill':
 				case 'selectionFunnel':
+				case 'journalTeasers':
 					return serverBlok(props);
 				default:
 					return null;

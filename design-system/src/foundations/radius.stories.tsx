@@ -23,6 +23,8 @@ const radii = [
 	'rounded-5xl',
 	'rounded-full',
 	'rounded-control',
+	'rounded-photo',
+	'rounded-tile',
 ];
 
 // rounded-full resolves to an effectively infinite radius

@@ -10,14 +10,16 @@ type SegmentedToggleProps = {
 	value: string;
 	onValueChange: (value: string) => void;
 	options: readonly Option[];
+	'aria-label'?: string;
 };
 
-export const SegmentedToggle = ({ value, onValueChange, options }: SegmentedToggleProps) => {
+export const SegmentedToggle = ({ value, onValueChange, options, 'aria-label': ariaLabel }: SegmentedToggleProps) => {
 	return (
 		<ToggleGroupPrimitive.Root
 			type="single"
 			value={value}
 			onValueChange={(v) => v && onValueChange(v)}
+			aria-label={ariaLabel}
 			className="bg-muted inline-flex h-9 rounded-full p-[3px]"
 		>
 			{options.map((opt) => (

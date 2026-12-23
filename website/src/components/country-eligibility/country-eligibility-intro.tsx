@@ -4,6 +4,7 @@ import {
 	COUNTRY_CONDITION_KEYS,
 	meetsAllConditions,
 } from '@/components/create-program-wizard/step-1/country-conditions';
+import type { Continent } from '@/lib/types/country-continents';
 import { CountryCondition, type CountryEligibilityRow } from '@/modules/countries/country.types';
 import { BreakdownList, BreakdownRow } from '@socialincome/design-system/data-display/breakdown-list/breakdown-list';
 import { PersonNote, PersonNoteLink } from '@socialincome/design-system/data-display/person-note/person-note';
@@ -13,13 +14,15 @@ import { getTranslations } from 'next-intl/server';
 
 type Props = {
 	rows: CountryEligibilityRow[];
+	// The continent the rows are limited to; without one they come from everywhere
+	continent?: '' | Continent;
 	// The person who maintains the data
 	contact?: CountryEligibilityContact;
 	// 1 on its own page, 2 as a block inside a page that has its own h1
 	headingLevel?: 1 | 2;
 };
 
-export const CountryEligibilityIntro = async ({ rows, contact, headingLevel = 2 }: Props) => {
+export const CountryEligibilityIntro = async ({ rows, continent, contact, headingLevel = 2 }: Props) => {
 	const t = await getTranslations('create-program-wizard');
 	const total = rows.length;
 
@@ -27,7 +30,7 @@ export const CountryEligibilityIntro = async ({ rows, contact, headingLevel = 2 
 		<SplitSection
 			headline={t.rich('country_eligibility_page.headline', { b: (chunks) => <strong>{chunks}</strong> })}
 			headingLevel={headingLevel}
-			description={`${t('country_eligibility_page.lead')}\n\n${t('country_eligibility_page.note')}`}
+			description={`${t(continent === 'africa' ? 'country_eligibility_page.lead' : 'country_eligibility_page.lead_general')}\n\n${t('country_eligibility_page.note')}`}
 			intro={
 				contact && (
 					<PersonNote name={contact.name} imageSrc={contact.imageSrc}>
