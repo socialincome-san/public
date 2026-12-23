@@ -22,7 +22,11 @@ import type { EmailPreferenceChange, EmailPreferences, WelcomeSeriesState } from
 // The dashboard is for contributors, so the welcome series they can see is the donor series.
 const welcomeSequence = 'donor-welcome';
 
-export const getEmailPreferences = async (contributor: ContributorSession): Promise<Result<EmailPreferences>> => {
+export const getEmailPreferences = async (
+	contributor: ContributorSession,
+	// SendGrid needs about a minute until it finds a contact that has just subscribed.
+	{ justSubscribed }: { justSubscribed: boolean },
+): Promise<Result<EmailPreferences>> => {
 	const email = contributor.email;
 	if (!email) {
 		return resultFail('Email missing in contributor');
@@ -42,7 +46,9 @@ export const getEmailPreferences = async (contributor: ContributorSession): Prom
 
 	const suppressed = suppressedResult.data;
 	const progress = progressResult.data;
-	const newsletter = newsletterResult.success ? { subscribed: newsletterResult.data?.status === 'subscribed' } : null;
+	const newsletter = newsletterResult.success
+		? { subscribed: newsletterResult.data ? newsletterResult.data.status === 'subscribed' : justSubscribed }
+		: null;
 	const welcomeSubscribed = welcomeGroupId !== null && !suppressed.includes(welcomeGroupId);
 	const donationsSubscribed = donationsGroupId !== null && !suppressed.includes(donationsGroupId);
 	const welcomeState = toWelcomeState(progress, !welcomeSubscribed);
@@ -101,15 +107,16 @@ export const changeEmailPreference = async (
 		case 'unsubscribe-donations':
 			return changeGroup('SENDGRID_DONATIONS_GROUP_ID', email, true);
 		case 'unsubscribe-all':
-			return unsubscribeFromAll(contributor, email);
+			return unsubscribeFromAll(contributor.id, email);
 	}
 };
 
-const unsubscribeFromAll = async (contributor: ContributorSession, email: string): Promise<Result<void>> => {
+const unsubscribeFromAll = async (contributorId: string, email: string): Promise<Result<void>> => {
 	const results = await Promise.all([
-		unsubscribeFromNewsletterIfSubscribed(contributor, email),
+		// Only the group: unsubscribeFromNewsletter would add someone who never subscribed to the newsletter list.
+		changeGroup('SENDGRID_SUPPRESSION_LIST_ID', email, true),
 		readGroupId('SENDGRID_WELCOME_GROUP_ID')
-			? changeWelcome(contributor.id, email, true, stopContributorSequence)
+			? changeWelcome(contributorId, email, true, stopContributorSequence)
 			: Promise.resolve(resultOk(undefined)),
 		readGroupId('SENDGRID_DONATIONS_GROUP_ID')
 			? changeGroup('SENDGRID_DONATIONS_GROUP_ID', email, true)
@@ -117,19 +124,6 @@ const unsubscribeFromAll = async (contributor: ContributorSession, email: string
 	]);
 
 	return results.every((result) => result.success) ? resultOk(undefined) : resultFail('Could not unsubscribe');
-};
-
-// Unsubscribing would add someone who never subscribed to the newsletter list.
-const unsubscribeFromNewsletterIfSubscribed = async (
-	contributor: ContributorSession,
-	email: string,
-): Promise<Result<void>> => {
-	const newsletterResult = await getActiveNewsletterSubscription(email);
-	if (!newsletterResult.success) {
-		return resultFail('Could not unsubscribe');
-	}
-
-	return newsletterResult.data?.status === 'subscribed' ? unsubscribeFromNewsletter(contributor) : resultOk(undefined);
 };
 
 // Checked before the group changes: the group also holds the newsletter series, so someone who cannot start
@@ -179,7 +173,7 @@ const nonEmpty = (value: string | null) => (value?.trim() ? value : undefined);
 
 type ChangeSequence = (sequence: typeof welcomeSequence, contributorId: string) => Promise<Result<unknown>>;
 
-type GroupEnv = 'SENDGRID_WELCOME_GROUP_ID' | 'SENDGRID_DONATIONS_GROUP_ID';
+type GroupEnv = 'SENDGRID_SUPPRESSION_LIST_ID' | 'SENDGRID_WELCOME_GROUP_ID' | 'SENDGRID_DONATIONS_GROUP_ID';
 
 const readGroupId = (env: GroupEnv) => {
 	const groupId = Number(process.env[env]);

@@ -1,16 +1,21 @@
 import { EmailPreferencesForm, type EmailPreferenceRow } from '@/components/email-preferences/email-preferences-form';
 import { getEmailPreferences } from '@/modules/email-preferences/email-preferences.service';
-import type { EmailPreferences } from '@/modules/email-preferences/email-preferences.types';
+import { JUST_SUBSCRIBED_COOKIE_NAME, type EmailPreferences } from '@/modules/email-preferences/email-preferences.types';
 import { requireSession } from '@/server/session';
 import { SummaryHeading } from '@socialincome/design-system/data-display/summary-heading/summary-heading';
 import { Alert, AlertDescription } from '@socialincome/design-system/feedback/alert/alert';
 import { getTranslations } from 'next-intl/server';
+import { cookies } from 'next/headers';
 
 type Translator = Awaited<ReturnType<typeof getTranslations<'website-me'>>>;
 
 export default async function Page() {
 	const contributor = await requireSession('contributor');
-	const [t, preferencesResult] = await Promise.all([getTranslations('website-me'), getEmailPreferences(contributor)]);
+	const justSubscribed = (await cookies()).get(JUST_SUBSCRIBED_COOKIE_NAME)?.value === contributor.id;
+	const [t, preferencesResult] = await Promise.all([
+		getTranslations('website-me'),
+		getEmailPreferences(contributor, { justSubscribed }),
+	]);
 
 	if (!preferencesResult.success) {
 		return (

@@ -66,6 +66,7 @@ const notStarted = { started: false, startable: true, sent: 0, pending: 0 };
 describe('email preferences service', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
+		process.env.SENDGRID_SUPPRESSION_LIST_ID = '51';
 		process.env.SENDGRID_WELCOME_GROUP_ID = '52';
 		process.env.SENDGRID_DONATIONS_GROUP_ID = '53';
 		mockGetNewsletter.mockResolvedValue(resultOk({ email: 'lea@example.com', status: 'subscribed' }));
@@ -80,6 +81,7 @@ describe('email preferences service', () => {
 	});
 
 	afterEach(() => {
+		delete process.env.SENDGRID_SUPPRESSION_LIST_ID;
 		delete process.env.SENDGRID_WELCOME_GROUP_ID;
 		delete process.env.SENDGRID_DONATIONS_GROUP_ID;
 	});
@@ -88,7 +90,7 @@ describe('email preferences service', () => {
 		test('combines the newsletter, the welcome series and the donations group', async () => {
 			mockGetSuppressedGroupIds.mockResolvedValue(resultOk([53]));
 
-			await expect(getEmailPreferences(contributor)).resolves.toEqual(
+			await expect(getEmailPreferences(contributor, { justSubscribed: false })).resolves.toEqual(
 				resultOk({
 					email: 'lea@example.com',
 					canUnsubscribeFromAll: true,
@@ -111,7 +113,7 @@ describe('email preferences service', () => {
 			mockGetProgress.mockResolvedValue(progress(overrides));
 			mockGetSuppressedGroupIds.mockResolvedValue(resultOk(suppressed));
 
-			const result = await getEmailPreferences(contributor);
+			const result = await getEmailPreferences(contributor, { justSubscribed: false });
 
 			expect(result.success && result.data.welcome?.state).toBe(state);
 		});
@@ -120,7 +122,7 @@ describe('email preferences service', () => {
 			delete process.env.SENDGRID_DONATIONS_GROUP_ID;
 			mockGetProgress.mockResolvedValue(progress({ ...notStarted, enabled: false }));
 
-			const result = await getEmailPreferences(contributor);
+			const result = await getEmailPreferences(contributor, { justSubscribed: false });
 
 			expect(result.success && result.data).toMatchObject({ welcome: null, donations: null });
 		});
@@ -128,7 +130,7 @@ describe('email preferences service', () => {
 		test('hides the welcome series from someone who has not donated', async () => {
 			mockGetProgress.mockResolvedValue(progress({ ...notStarted, startable: false }));
 
-			const result = await getEmailPreferences(contributor);
+			const result = await getEmailPreferences(contributor, { justSubscribed: false });
 
 			expect(result.success && result.data.welcome).toBeNull();
 		});
@@ -136,7 +138,7 @@ describe('email preferences service', () => {
 		test('keeps a running series visible after the switch is turned off, so it can be stopped', async () => {
 			mockGetProgress.mockResolvedValue(progress({ enabled: false }));
 
-			const result = await getEmailPreferences(contributor);
+			const result = await getEmailPreferences(contributor, { justSubscribed: false });
 
 			expect(result.success && result.data.welcome?.state).toBe('running');
 		});
@@ -151,16 +153,27 @@ describe('email preferences service', () => {
 			mockGetProgress.mockResolvedValue(progress(overrides));
 			mockGetSuppressedGroupIds.mockResolvedValue(resultOk(suppressed));
 
-			const result = await getEmailPreferences(contributor);
+			const result = await getEmailPreferences(contributor, { justSubscribed: false });
 
 			expect(result.success && result.data.canUnsubscribeFromAll).toBe(expected);
+		});
+
+		test.each([
+			[true, 'SendGrid does not find the new contact yet', null],
+			[false, 'SendGrid already knows about a later unsubscribe', { email: 'lea@example.com', status: 'unsubscribed' }],
+		])('shows someone who just subscribed as subscribed: %s when %s', async (expected, _case, contact) => {
+			mockGetNewsletter.mockResolvedValue(resultOk(contact));
+
+			const result = await getEmailPreferences(contributor, { justSubscribed: true });
+
+			expect(result.success && result.data.newsletter).toEqual({ subscribed: expected });
 		});
 
 		test('asks SendGrid for no groups when none is set up', async () => {
 			delete process.env.SENDGRID_WELCOME_GROUP_ID;
 			delete process.env.SENDGRID_DONATIONS_GROUP_ID;
 
-			await getEmailPreferences(contributor);
+			await getEmailPreferences(contributor, { justSubscribed: false });
 
 			expect(mockGetSuppressedGroupIds).not.toHaveBeenCalled();
 		});
@@ -169,7 +182,7 @@ describe('email preferences service', () => {
 			mockGetNewsletter.mockResolvedValue(resultFail('Could not get newsletter subscription'));
 			mockGetSuppressedGroupIds.mockResolvedValue(resultOk([52, 53]));
 
-			await expect(getEmailPreferences(contributor)).resolves.toEqual(
+			await expect(getEmailPreferences(contributor, { justSubscribed: false })).resolves.toEqual(
 				resultOk({
 					email: 'lea@example.com',
 					canUnsubscribeFromAll: true,
@@ -183,7 +196,9 @@ describe('email preferences service', () => {
 		test('fails when SendGrid cannot be read', async () => {
 			mockGetSuppressedGroupIds.mockResolvedValue(resultFail('Could not get unsubscribe status'));
 
-			await expect(getEmailPreferences(contributor)).resolves.toEqual(resultFail('Could not get email preferences'));
+			await expect(getEmailPreferences(contributor, { justSubscribed: false })).resolves.toEqual(
+				resultFail('Could not get email preferences'),
+			);
 		});
 	});
 
@@ -256,24 +271,20 @@ describe('email preferences service', () => {
 		test('unsubscribes from everything that is set up', async () => {
 			await expect(changeEmailPreference(contributor, 'unsubscribe-all')).resolves.toEqual(resultOk(undefined));
 
-			expect(mockUnsubscribeFromNewsletter).toHaveBeenCalledWith(contributor);
+			expect(mockSetGroupSuppression).toHaveBeenCalledWith('lea@example.com', 51, true);
 			expect(mockSetGroupSuppression).toHaveBeenCalledWith('lea@example.com', 52, true);
 			expect(mockStopSequence).toHaveBeenCalled();
 			expect(mockSetGroupSuppression).toHaveBeenCalledWith('lea@example.com', 53, true);
 		});
 
 		test('adds nobody to the newsletter list when unsubscribing from everything', async () => {
-			mockGetNewsletter.mockResolvedValue(resultOk(null));
-			delete process.env.SENDGRID_DONATIONS_GROUP_ID;
-
 			await changeEmailPreference(contributor, 'unsubscribe-all');
 
 			expect(mockUnsubscribeFromNewsletter).not.toHaveBeenCalled();
-			expect(mockSetGroupSuppression).toHaveBeenCalledTimes(1);
 		});
 
-		test('still leaves the other groups when the newsletter cannot be read', async () => {
-			mockGetNewsletter.mockResolvedValue(resultFail('Could not get newsletter subscription'));
+		test('still leaves the other groups when the newsletter group cannot be changed', async () => {
+			mockSetGroupSuppression.mockResolvedValueOnce(resultFail('Could not update unsubscribe status'));
 
 			await expect(changeEmailPreference(contributor, 'unsubscribe-all')).resolves.toEqual(
 				resultFail('Could not unsubscribe'),

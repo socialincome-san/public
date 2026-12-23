@@ -11,6 +11,9 @@ export const EMAIL_PREFERENCE_CHANGES = [
 
 export type EmailPreferenceChange = (typeof EMAIL_PREFERENCE_CHANGES)[number];
 
+// Holds the id of a contributor who subscribed to the newsletter in the last minutes.
+export const JUST_SUBSCRIBED_COOKIE_NAME = 'newsletter-just-subscribed';
+
 export type WelcomeSeriesState = 'not-started' | 'running' | 'stopped' | 'completed';
 
 // newsletter is null when its status could not be read. welcome and donations are null when their SendGrid
