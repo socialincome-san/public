@@ -53,10 +53,30 @@ class SurveyPageState extends State<SurveyPage> {
               _showNetworkError();
             }
           },
-          onNavigationRequest: (NavigationRequest request) => NavigationDecision.navigate,
+          onNavigationRequest: _onNavigationRequest,
         ),
       )
       ..loadRequest(Uri.parse(widget.mappedSurvey.surveyUrl));
+  }
+
+  // The WebView itself only navigates within the survey site; other https links
+  // open outside the app. Other schemes are blocked, because a script on the page
+  // could otherwise open the dialer or another app without a tap.
+  NavigationDecision _onNavigationRequest(NavigationRequest request) {
+    final uri = Uri.tryParse(request.url);
+    final isHttps = uri != null && uri.scheme == "https";
+    if (isHttps && _isSurveyHost(uri.host)) {
+      return NavigationDecision.navigate;
+    }
+
+    return NavigationDecision.prevent;
+  }
+
+  // The apex domain redirects to www (308), and Android asks about redirects
+  // too, so both variants must be allowed.
+  bool _isSurveyHost(String host) {
+    final surveyHost = Uri.parse(widget.mappedSurvey.surveyUrl).host;
+    return host == surveyHost || host == "www.$surveyHost" || surveyHost == "www.$host";
   }
 
   void _showNetworkError() {
