@@ -38,6 +38,8 @@ export const Navbar = async ({ sessions, lang, currency, scope }: Props) => {
 		<SiteHeader
 			homeHref={getWebsiteBasePath(lang, currency)}
 			homeLinkLabel={t('logo.home-link-aria')}
+			// Measured with the menu from Storyblok: the German and French labels need about 80px more than the others
+			menuLabels={lang === 'de' || lang === 'fr' ? 'long' : 'short'}
 			desktopMenu={<MenuDesktop entries={menuEntries} />}
 			localeSwitcher={scope === 'website' && <VisitorLocaleCurrencySwitcher lang={lang} currency={currency} />}
 			account={<AccountSlot sessions={sessions} scope={scope} />}

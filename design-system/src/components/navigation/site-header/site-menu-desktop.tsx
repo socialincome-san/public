@@ -22,8 +22,9 @@ const preventHoverOpen = (event: PointerEvent) => {
 	event.preventDefault();
 };
 
+// The paddings and the gap between the items give way while the site header is short of room
 const itemClassName =
-	'hover:bg-muted data-[state=open]:bg-muted flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-bold whitespace-nowrap transition-colors';
+	'hover:bg-muted data-[state=open]:bg-muted flex items-center gap-1.5 rounded-full px-[calc(0.75rem-var(--site-header-squeeze,0px))] py-2 text-sm font-bold whitespace-nowrap transition-colors';
 
 const columnSurfaces = ['bg-card', 'bg-backstage', 'bg-banner-yellow'];
 
@@ -134,7 +135,7 @@ type SiteMenuDesktopProps = {
 
 export const SiteMenuDesktop = ({ entries, currentHref }: SiteMenuDesktopProps) => (
 	<NavigationMenu.Root>
-		<NavigationMenu.List className="flex items-center gap-1">
+		<NavigationMenu.List className="flex items-center gap-[calc(0.25rem-var(--site-header-squeeze,0px))]">
 			{entries.map((entry) =>
 				entry.type === 'link' ? (
 					<NavigationMenu.Item key={entry.id}>
