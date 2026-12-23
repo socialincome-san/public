@@ -1,0 +1,120 @@
+name: PR review labels
+
+on:
+  schedule:
+    - cron: '3 * * * *'
+  workflow_dispatch:
+
+permissions:
+  pull-requests: write
+  checks: read
+  statuses: read
+  contents: read
+
+concurrency:
+  group: pr-review-labels
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/github-script@v8
+        with:
+          retries: 2
+          script: |
+            const repo = context.repo
+            const { issues, pulls, checks, repos } = github.rest
+            const yes = '🐰 ✓', no = '🐰 ✕', open = 'Unresolved'
+            const definitions = [
+              [yes, '2DA44E', 'CodeRabbit completed its review of the latest commit'],
+              [no, 'D1242F', 'CodeRabbit was limited, skipped, cancelled or failed'],
+              [open, 'FBCA04', 'At least one review thread is unresolved']
+            ]
+            for (const [name, color, description] of definitions) {
+              try {
+                await issues.getLabel({ ...repo, name })
+              } catch (e) {
+                if (e.status !== 404) throw e
+                await issues.createLabel({ ...repo, name, color, description })
+              }
+            }
+
+            async function rabbit(ref) {
+              const args = { ...repo, ref, per_page: 100 }
+              const runs = await github.paginate(checks.listForRef, {
+                ...args, check_name: 'CodeRabbit', filter: 'all'
+              })
+              const run = runs.sort((a, b) => b.id - a.id)[0]
+              let text, state
+              if (run) {
+                if (run.status !== 'completed') return null
+                state = run.conclusion
+                text = [run.output?.title, run.output?.summary].join('\n')
+              } else {
+                const statuses = await github.paginate(repos.listCommitStatusesForRef, args)
+                const latest = statuses.find(s => s.context.toLowerCase() === 'coderabbit')
+                if (!latest || latest.state === 'pending') return null
+                state = latest.state
+                text = latest.description || ''
+              }
+              // A passing status alone does not prove a review happened.
+              if (/rate[ -]limit|quota (exceeded|exhausted)|review (skipped|paused|failed|cancelled)|no files to review|too many files|could not be published/i.test(text)) return no
+              if (['failure','error','cancelled','skipped','timed_out','action_required','startup_failure'].includes(state)) return no
+              if (state === 'success' && /^(finished|review completed|review approved)\s*$|result:\s*success\s*[-–]\s*review completed/im.test(text.trim())) return yes
+              return null
+            }
+
+            async function hasOpenThread(number) {
+              let cursor = null
+              do {
+                const { repository } = await github.graphql(`
+                  query($owner:String!, $repo:String!, $number:Int!, $cursor:String) {
+                    repository(owner:$owner, name:$repo) {
+                      pullRequest(number:$number) {
+                        reviewThreads(first:100, after:$cursor) {
+                          nodes { isResolved }
+                          pageInfo { hasNextPage endCursor }
+                        }
+                      }
+                    }
+                  }`, { ...repo, number, cursor })
+                const threads = repository.pullRequest.reviewThreads
+                if (threads.nodes.some(t => !t.isResolved)) return true
+                cursor = threads.pageInfo.hasNextPage ? threads.pageInfo.endCursor : null
+              } while (cursor)
+              return false
+            }
+
+            const prs = await github.paginate(pulls.list, { ...repo, state: 'open', per_page: 100 })
+            let errors = 0
+            for (const pr of prs) {
+              try {
+                const status = await rabbit(pr.head.sha)
+                const unresolved = await hasOpenThread(pr.number)
+                const desired = new Set([status, unresolved ? open : null])
+                const current = new Set(pr.labels.map(l => l.name.toLowerCase()))
+                const changed = [yes, no, open].filter(n => current.has(n.toLowerCase()) !== desired.has(n))
+                if (!changed.length) continue
+                // Avoid applying a previous commit's result after a push.
+                const { data } = await pulls.get({ ...repo, pull_number: pr.number })
+                if (data.state !== 'open' || data.head.sha !== pr.head.sha) continue
+                const args = { ...repo, issue_number: pr.number }
+                for (const name of changed.filter(n => !desired.has(n))) {
+                  try {
+                    await issues.removeLabel({ ...args, name })
+                  } catch (e) {
+                    // Label is already gone, e.g. removed by hand during this run.
+                    if (e.status !== 404) throw e
+                  }
+                }
+                const labels = changed.filter(n => desired.has(n))
+                if (labels.length) await issues.addLabels({ ...args, labels })
+                core.info('#' + pr.number + ' updated: ' + changed.join(', '))
+              } catch (e) {
+                core.warning('#' + pr.number + ': ' + e.message)
+                errors++
+              }
+            }
+            if (errors) core.setFailed(errors + ' PR(s) could not be synced')
