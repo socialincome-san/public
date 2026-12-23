@@ -30,13 +30,16 @@ const Table = ({
 		// A sticky header sticks to its nearest scroll container, so the wrapper must not be one: with overflow-x set,
 		// overflow-y can no longer stay visible or clip. The TableFrame or the page scrolls instead.
 		// A table that scrolls itself is focusable, so keyboard users can scroll it sideways without a frame around it.
+		// The focus indicator is an inset outline rather than a ring: a ring is painted under the cells, so a header
+		// or selected-row background hides the part of it that crosses them, while an outline is painted last and
+		// stays inside the wrapper that a clipping parent cuts off.
 		<div
 			role={!stickyHeader && scrollLabel ? 'region' : undefined}
 			aria-label={!stickyHeader ? scrollLabel : undefined}
 			tabIndex={!stickyHeader ? 0 : undefined}
 			className={cn(
 				'relative w-full',
-				!stickyHeader && 'overflow-auto focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset focus-visible:outline-none',
+				!stickyHeader && 'overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
 				surface === 'card' && 'bg-card shadow-card rounded-xl border',
 			)}
 		>
