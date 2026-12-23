@@ -64,7 +64,12 @@ export const CountryEligibilityBlock = async ({ blok, lang, currency }: Props) =
 		<BlockWrapper {...blockMargins(blok)} {...storyblokEditable(blok)}>
 			<div className="space-y-10">
 				{blok.showIntro ? (
-					<CountryEligibilityIntro rows={rows} contact={contact} headingLevel={blok.headingLevel === '1' ? 1 : 2} />
+					<CountryEligibilityIntro
+						rows={rows}
+						continent={blok.continent}
+						contact={contact}
+						headingLevel={blok.headingLevel === '1' ? 1 : 2}
+					/>
 				) : null}
 				<CountryEligibilityTable
 					rows={rows}
