@@ -11,8 +11,7 @@ type ProfileLayoutProps = {
 
 export default function ProfileLayout({ children }: ProfileLayoutProps) {
 	const breadcrumbLinks = [
-		{ href: '/', label: 'Website' },
-		{ href: '/portal', label: 'Portal' },
+		{ href: '/portal', label: 'Home' },
 		{ href: '/portal/profile/account', label: 'Profile' },
 	];
 

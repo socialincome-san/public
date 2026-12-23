@@ -18,8 +18,7 @@ export default async function ManagementLayout({ children }: ManagementLayoutPro
 	}
 
 	const breadcrumbLinks = [
-		{ href: '/', label: 'Website' },
-		{ href: '/portal', label: 'Portal' },
+		{ href: '/portal', label: 'Home' },
 		{ href: '/portal/management', label: 'Management' },
 	];
 

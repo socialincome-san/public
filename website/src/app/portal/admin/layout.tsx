@@ -14,8 +14,7 @@ export default async function DeliveryLayout({ children }: MonitoringLayoutProps
 	await requireAdmin();
 
 	const breadcrumbLinks = [
-		{ href: '/', label: 'Website' },
-		{ href: '/portal', label: 'Portal' },
+		{ href: '/portal', label: 'Home' },
 		{ href: '/portal/admin', label: 'Admin' },
 	];
 

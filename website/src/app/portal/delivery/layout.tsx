@@ -18,8 +18,7 @@ export default async function DeliveryLayout({ children }: MonitoringLayoutProps
 	}
 
 	const breadcrumbLinks = [
-		{ href: '/', label: 'Website' },
-		{ href: '/portal', label: 'Portal' },
+		{ href: '/portal', label: 'Home' },
 		{ href: '/portal/delivery', label: 'Delivery' },
 	];
 

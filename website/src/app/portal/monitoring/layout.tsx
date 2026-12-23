@@ -18,8 +18,7 @@ export default async function MonitoringLayout({ children }: MonitoringLayoutPro
 	}
 
 	const breadcrumbLinks = [
-		{ href: '/', label: 'Website' },
-		{ href: '/portal', label: 'Portal' },
+		{ href: '/portal', label: 'Home' },
 		{ href: '/portal/monitoring', label: 'Monitoring' },
 	];
 

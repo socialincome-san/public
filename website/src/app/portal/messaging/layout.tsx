@@ -14,8 +14,7 @@ export default async function MessagingLayout({ children }: MessagingLayoutProps
 	await requireAdmin();
 
 	const breadcrumbLinks = [
-		{ href: '/', label: 'Website' },
-		{ href: '/portal', label: 'Portal' },
+		{ href: '/portal', label: 'Home' },
 		{ href: '/portal/messaging/templates', label: 'Messaging' },
 	];
 

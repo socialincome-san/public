@@ -15,10 +15,7 @@ export default function PortalPage() {
 const PortalDataLoader = async () => {
 	const user = await requireSession('user');
 
-	const breadcrumbLinks = [
-		{ href: '/', label: 'Website' },
-		{ href: '/portal', label: 'Portal' },
-	];
+	const breadcrumbLinks = [{ href: '/portal', label: 'Home' }];
 
 	return (
 		<>
