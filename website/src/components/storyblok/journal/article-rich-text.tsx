@@ -19,6 +19,7 @@ import {
 	journalRichTextMarkResolvers as storyblokRichTextMarkResolvers,
 	journalRichTextNodeResolvers as storyblokRichTextNodeResolvers,
 } from '@/components/storyblok/rich-text/journal-resolvers';
+import type { ServerBloks } from '@/components/storyblok/rich-text/rich-text.types';
 import { isRichTextBlok, renderRichText } from '@/components/storyblok/rich-text/shared-resolvers';
 import type {
 	ActionButton,
@@ -36,7 +37,7 @@ import type {
 } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { StoryblokRichTextDoc } from '@/generated/storyblok/types/storyblok';
 import type { WebsiteLanguage } from '@/lib/i18n/utils';
-import { ReactElement, ReactNode } from 'react';
+import { ReactNode } from 'react';
 
 type StoryblokBlockProps = Record<string, unknown>;
 
@@ -44,8 +45,7 @@ type Props = {
 	document: StoryblokRichTextDoc;
 	lang: WebsiteLanguage;
 	donationForm: ReactNode;
-	// Blocks that load data on the server come in already rendered, by the `_uid` of their block
-	serverBloks?: Partial<Record<string, ReactElement>>;
+	serverBloks?: ServerBloks;
 	variant?: 'article' | 'footnotes';
 };
 
@@ -98,7 +98,7 @@ export const ArticleRichText = ({ document, lang, donationForm, serverBloks = {}
 				);
 			}
 			if (isRichTextBlok<Text>(blok, 'text')) {
-				return <TextBlock blok={blok} placement="article" />;
+				return <TextBlock blok={blok} placement="article" serverBloks={serverBloks} />;
 			}
 			if (isRichTextBlok<TwoColumnText>(blok, 'twoColumnText')) {
 				return <TwoColumnTextBlock blok={blok} placement="article" />;

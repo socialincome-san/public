@@ -1,6 +1,11 @@
 import type { StoryblokRichTextDoc } from '@/generated/storyblok/types/storyblok';
+import { NextIntlClientProvider } from 'next-intl';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { RichTextRenderer } from './rich-text-renderer';
+
+jest.mock('@storyblok/react', () => ({
+	storyblokEditable: () => ({}),
+}));
 
 jest.mock('@/components/content-blocks/lottie', () => ({
 	LottieBlock: () => null,
@@ -76,5 +81,84 @@ describe('RichTextRenderer', () => {
 
 		expect(html).toContain('<h2 class="text-2xl');
 		expect(html).toContain('<h3 class="text-xl');
+	});
+
+	it('renders tables and server-rendered blocks placed in the text', () => {
+		const document: unknown = {
+			type: 'doc',
+			content: [
+				text('Meet the team.'),
+				{
+					type: 'blok',
+					attrs: {
+						body: [
+							{ component: 'peoplePill', _uid: 'pill', people: [] },
+							{ component: 'peoplePill', _uid: 'not-rendered', people: [] },
+							{
+								component: 'table',
+								_uid: 'table',
+								table: { thead: [], tbody: [{ _uid: 'row', body: [{ _uid: 'cell', value: 'Freetown' }] }] },
+							},
+						],
+					},
+				},
+			],
+		};
+
+		if (!isRichTextDoc(document)) {
+			throw new Error('Invalid rich text document');
+		}
+		const html = renderToStaticMarkup(
+			<RichTextRenderer richTextDocument={document} serverBloks={{ pill: <span>Ada Lovelace</span> }} />,
+		);
+
+		expect(html).toContain('Meet the team.');
+		expect(html.match(/Ada Lovelace/g)).toHaveLength(1);
+		expect(html).toContain('Freetown');
+	});
+
+	it('renders buttons, banners, videos and embeds placed in the text', () => {
+		const document: unknown = {
+			type: 'doc',
+			content: [
+				{
+					type: 'blok',
+					attrs: {
+						body: [
+							{ component: 'actionButton', _uid: 'button', text: 'Join us', url: 'https://example.org/join' },
+							{
+								component: 'bannerSection',
+								_uid: 'banner',
+								color: 'blue',
+								text: { type: 'doc', content: [text('Good to know')] },
+							},
+							{ component: 'embeddedVideo', _uid: 'video', muxPlaybackId: 'embedded123', caption: 'Meet the team' },
+							{ component: 'muxVideo', _uid: 'mux', playbackId: 'mux123', title: 'Interview' },
+							{
+								component: 'iframeEmbed',
+								_uid: 'embed',
+								code: '<iframe src="https://example.org/calendar" height="400"></iframe>',
+							},
+						],
+					},
+				},
+			],
+		};
+
+		if (!isRichTextDoc(document)) {
+			throw new Error('Invalid rich text document');
+		}
+		const html = renderToStaticMarkup(
+			<NextIntlClientProvider locale="en" timeZone="UTC" messages={{ 'website-journal': { banner: {} } }}>
+				<RichTextRenderer richTextDocument={document} />
+			</NextIntlClientProvider>,
+		);
+
+		expect(html).toContain('href="https://example.org/join"');
+		expect(html).toContain('Good to know');
+		expect(html).toContain('embedded123');
+		expect(html).toContain('Meet the team');
+		expect(html).toContain('mux123');
+		expect(html).toContain('src="https://example.org/calendar"');
 	});
 });
