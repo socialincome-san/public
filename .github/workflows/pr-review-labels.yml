@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/github-script@v8
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         with:
           retries: 2
           script: |
@@ -46,7 +46,9 @@ jobs:
               const runs = await github.paginate(checks.listForRef, {
                 ...args, check_name: 'CodeRabbit', filter: 'all'
               })
-              const run = runs.sort((a, b) => b.id - a.id)[0]
+              runs.sort((a, b) => b.id - a.id)
+              // During a re-review, keep the last finished result for this commit.
+              const run = runs.find(r => r.status === 'completed') || runs[0]
               let text, state
               if (run) {
                 if (run.status !== 'completed') return null
