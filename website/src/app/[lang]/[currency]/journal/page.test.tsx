@@ -8,6 +8,8 @@ import Page, { generateMetadata } from './page';
 
 jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({ getStoryWithFallback: jest.fn() }));
 
+jest.mock('@/modules/campaigns/campaign.cache', () => ({ getPersonCampaigns: jest.fn() }));
+
 jest.mock('@/components/content-types/page', () => ({ PageBlocks: () => null }));
 
 jest.mock('../page-metadata', () => ({ getPageMetadata: jest.fn() }));

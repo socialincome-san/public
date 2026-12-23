@@ -38,7 +38,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'One kind of contribution of a person: a sentence that sums it up and the list behind it, with a link and badges per row. Shows six rows (two on phones) and reveals six more per click. External items open in a new tab. When the list holds only the first of all items, `totalCount` tells the counter how many there are. Several cards sit in a grid.',
+					'One kind of contribution of a person: a sentence that sums it up and the list behind it, with an optional link and badges per row. Shows six rows (two on phones) and reveals six more per click. External items open in a new tab. When the list holds only the first of all items, `totalCount` tells the counter how many there are. Several cards sit in a grid.',
 			},
 		},
 	},
@@ -90,6 +90,14 @@ export const WithIcons: Story = {
 			...item,
 			icon: <span className="bg-muted size-full" />,
 		})),
+	},
+};
+
+// Items that are over keep their row but have no page to go to
+export const SomeWithoutLink: Story = {
+	args: {
+		summary: summary(4),
+		items: makeItems(4).map((item, index) => (index < 2 ? item : { ...item, href: undefined })),
 	},
 };
 

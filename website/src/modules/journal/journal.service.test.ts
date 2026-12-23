@@ -28,6 +28,7 @@ const mockGetPersonContributions = jest.fn();
 const mockGetPersonAssessments = jest.fn();
 const mockGetPullRequestContributions = jest.fn();
 const mockGetPersonDocuments = jest.fn();
+const mockGetPersonCampaigns = jest.fn();
 
 jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({
 	getOverviewArticleTypes: mockGetOverviewArticleTypes,
@@ -60,6 +61,10 @@ jest.mock('@/modules/community/community.cache', () => ({
 	getPersonContributions: mockGetPersonContributions,
 	getPersonAssessments: mockGetPersonAssessments,
 	getPersonDocuments: mockGetPersonDocuments,
+}));
+
+jest.mock('@/modules/campaigns/campaign.cache', () => ({
+	getPersonCampaigns: mockGetPersonCampaigns,
 }));
 
 jest.mock('@/modules/github/github.cache', () => ({
@@ -141,6 +146,7 @@ beforeEach(() => {
 	mockGetPersonContributions.mockResolvedValue({ success: true, data: [] });
 	mockGetPersonAssessments.mockResolvedValue({ success: true, data: [] });
 	mockGetPersonDocuments.mockResolvedValue({ success: true, data: [] });
+	mockGetPersonCampaigns.mockResolvedValue({ success: true, data: { raisedAmount: 0, items: [] } });
 });
 
 describe('getJournalOverviewPageData', () => {
@@ -355,6 +361,30 @@ describe('getJournalPersonPageData', () => {
 			'zoe',
 			'zoe',
 		]);
+	});
+});
+
+describe('getJournalPersonPageData campaigns', () => {
+	const request = { lang: 'en', currency: 'USD', slug: 'ada' } as const;
+
+	test('loads the campaigns of the person in the currency of the visitor', async () => {
+		const campaigns = { raisedAmount: 120, items: [{ id: 'c1', title: 'Run', href: '/run', isActive: true }] };
+		mockGetPersonCampaigns.mockResolvedValue({ success: true, data: campaigns });
+
+		const result = await getJournalPersonPageData(request);
+
+		expect(mockGetPersonCampaigns).toHaveBeenCalledWith('author-1', 'en', 'USD');
+		expect(result.success && result.data.campaigns).toEqual(campaigns);
+		expect(result.success && result.data.campaignsUnavailable).toBe(false);
+	});
+
+	test('renders the page without campaigns when they cannot be loaded', async () => {
+		mockGetPersonCampaigns.mockResolvedValue({ success: false, error: 'Could not load the person campaigns.' });
+
+		const result = await getJournalPersonPageData(request);
+
+		expect(result.success && result.data.campaigns).toEqual({ raisedAmount: 0, items: [] });
+		expect(result.success && result.data.campaignsUnavailable).toBe(true);
 	});
 });
 

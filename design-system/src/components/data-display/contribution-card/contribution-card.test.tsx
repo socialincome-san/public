@@ -162,6 +162,16 @@ describe('ContributionCard', () => {
 		expect(counter()?.textContent).toBe('2 of 86 of 8');
 	});
 
+	it('shows an item without a link as plain text and still moves the focus to it', () => {
+		setViewport(true);
+		renderCard(0, { items: makeItems(8).map((item, index) => (index === 6 ? { ...item, href: undefined } : item)) });
+		clickShowMore();
+
+		expect(container.querySelectorAll('a')).toHaveLength(7);
+		expect(rows()[6].querySelector('svg')).toBeNull();
+		expect(document.activeElement?.textContent).toBe('Page 7');
+	});
+
 	it('opens external items in a new tab and says so to screen readers', () => {
 		renderCard(0, {
 			items: [

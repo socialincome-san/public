@@ -129,6 +129,14 @@ describe('string-utils', () => {
 			);
 		});
 
+		test('writes the currency code instead of the symbol on request', () => {
+			const options = { currencyDisplay: 'code' } as const;
+
+			expect(formatCurrencyLocale(3788, 'USD', 'en', options)).toBe('USD\u00a03,788');
+			expect(formatCurrencyLocale(3788, 'EUR', 'de', options)).toBe('3.788\u00a0EUR');
+			expect(formatCurrencyLocale(3788, 'CHF', 'en', options)).toBe("CHF\u00a03'788");
+		});
+
 		test('falls back for invalid currency', () => {
 			const result = formatCurrencyLocale(1000, 'XXX', 'de-CH');
 			expect(result).toContain('XXX');

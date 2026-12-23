@@ -376,11 +376,8 @@ export const getPrograms = async (language: string): Promise<Result<ISbStoryData
 	return fetchStoryblokPrograms(language, version);
 };
 
-export const getCampaigns = async (language: string): Promise<Result<ISbStoryData<Campaign>[]>> => {
-	const result = await fetchFilteredStoriesWithDraftFallback(language, STORIES_PATH_PARAMS.campaigns, isListedCampaignStory);
-
-	return result.success ? result : resultOk([]);
-};
+export const getCampaigns = async (language: string): Promise<Result<ISbStoryData<Campaign>[]>> =>
+	fetchFilteredStoriesWithDraftFallback(language, STORIES_PATH_PARAMS.campaigns, isListedCampaignStory);
 
 export const getProgramBySlug = async (slug: string, language: string): Promise<Result<ISbStoryData<Program>>> => {
 	const result = await fetchStoryWithOptionalLanguageFallback<ISbStoryData<Program>>(

@@ -18,6 +18,7 @@ import {
 	groupVolunteersByUniversity,
 	toStringArray,
 } from '@/lib/storyblok/storyblok-utils';
+import * as campaigns from '@/modules/campaigns/campaign.cache';
 import * as community from '@/modules/community/community.cache';
 import * as github from '@/modules/github/github.cache';
 import * as storyblokContent from '@/modules/storyblok-content/storyblok-content.cache';
@@ -273,6 +274,7 @@ export const getJournalPersonPageData = async (
 			assessmentsResult,
 			codeContributionsResult,
 			documentsResult,
+			campaignsResult,
 		] = await Promise.all([
 			storyblokContent.getArticlesByAuthor(person.uuid, lang),
 			storyblokContent.getPrimaryRoleLabels(lang),
@@ -284,6 +286,7 @@ export const getJournalPersonPageData = async (
 			community.getPersonAssessments(person.uuid, lang, currency),
 			githubName ? github.getPullRequestContributions(githubName) : null,
 			community.getPersonDocuments(person.uuid, lang),
+			campaigns.getPersonCampaigns(person.uuid, lang, currency),
 		]);
 		const articles = articlesResult.success ? articlesResult.data : [];
 		const roleLabels = roleLabelsResult.success ? roleLabelsResult.data : {};
@@ -312,6 +315,8 @@ export const getJournalPersonPageData = async (
 			assessments: assessmentsResult.success ? assessmentsResult.data : [],
 			codeContributions: codeContributionsResult?.success ? codeContributionsResult.data : { total: 0, items: [] },
 			documents: documentsResult.success ? documentsResult.data : [],
+			campaigns: campaignsResult.success ? campaignsResult.data : { raisedAmount: 0, items: [] },
+			campaignsUnavailable: !campaignsResult.success,
 			otherPersons: pickOtherPersons(person, persons),
 			universityVolunteerCounts: Object.fromEntries(
 				Object.entries(groupVolunteersByUniversity(persons)).map(([uuid, volunteers]) => [uuid, volunteers.length]),

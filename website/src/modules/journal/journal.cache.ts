@@ -2,7 +2,7 @@ import type { Result } from '@/lib/result';
 import { cacheResult } from '@/lib/result-cache';
 import type { JournalRssArticle } from '@/lib/storyblok/journal-rss';
 import type { ISbStoryData } from '@storyblok/js';
-import { cacheTag } from 'next/cache';
+import { cacheLife, cacheTag } from 'next/cache';
 import * as service from './journal.service';
 import {
 	JOURNAL_CACHE_TAG,
@@ -45,7 +45,13 @@ export const getJournalPersonPageData = async (
 	'use cache';
 	cacheTag(JOURNAL_CACHE_TAG);
 
-	return cacheResult(service.getJournalPersonPageData(request));
+	const result = await cacheResult(service.getJournalPersonPageData(request));
+	if (result.success && result.data.campaignsUnavailable) {
+		// The shorter lifetime wins over the one cacheResult set
+		cacheLife('minutes');
+	}
+
+	return result;
 };
 
 export const getJournalArticle = async (language: string, slug: string): Promise<Result<ISbStoryData<JournalArticle>>> => {

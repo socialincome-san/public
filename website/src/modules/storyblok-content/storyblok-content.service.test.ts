@@ -18,6 +18,7 @@ jest.mock('next/headers', () => ({
 
 import {
 	getArticle,
+	getCampaigns,
 	getCountries,
 	getLatestArticlesByArticleType,
 	getLatestArticlesByAuthor,
@@ -309,6 +310,14 @@ describe('getVolunteerOpportunity', () => {
 		mockFetchStoryblokStory.mockResolvedValue({ success: true, data: story });
 
 		expect(await getVolunteerOpportunity('frontend-engineer', 'en')).toEqual({ success: true, data: story });
+	});
+});
+
+describe('getCampaigns', () => {
+	it('passes on a failed request instead of an empty list', async () => {
+		mockFetchStoryblokStories.mockResolvedValue({ success: false, error: 'Failed.' });
+
+		expect((await getCampaigns('en')).success).toBe(false);
 	});
 });
 

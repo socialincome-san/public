@@ -485,3 +485,6 @@ const readCampaignSubmissionFormDataFields = (formData: FormData) => ({
 	linkWebsite: formData.get('linkWebsite'),
 	tiktokHandle: formData.get('tiktokHandle'),
 });
+
+// Storyblok sends the owners as uuids, or as stories where relations are resolved
+export const campaignOwnersSchema = z.array(z.union([z.string(), z.object({ uuid: z.string() })]));
