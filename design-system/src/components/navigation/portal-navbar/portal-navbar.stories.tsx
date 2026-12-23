@@ -28,6 +28,8 @@ const meta = {
 				{ href: '/portal/programs/liberia/overview', label: 'Liberia' },
 			],
 			emptyLabel: 'No programs',
+			allProgramsHref: '/portal',
+			allProgramsLabel: 'Show all programs',
 			createProgramLabel: 'Create new program',
 			onCreateProgram: () => undefined,
 		},

@@ -1,7 +1,7 @@
 'use client';
 
 import { cva } from 'class-variance-authority';
-import { ChevronDown, Wallet } from 'lucide-react';
+import { ChevronDown, LayoutGrid, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import {
 	DropdownMenu,
@@ -23,6 +23,8 @@ export type PortalProgramMenuProps = {
 	label: string;
 	programs: PortalProgramMenuProgram[];
 	emptyLabel: string;
+	allProgramsHref: string;
+	allProgramsLabel: string;
 	createProgramLabel: string;
 	// The app renders its dialog outside the menu: content inside closes with it, e.g. when the window loses focus
 	onCreateProgram: () => void;
@@ -50,6 +52,8 @@ export const PortalProgramMenu = ({
 	label,
 	programs,
 	emptyLabel,
+	allProgramsHref,
+	allProgramsLabel,
 	createProgramLabel,
 	onCreateProgram,
 	active = false,
@@ -76,6 +80,12 @@ export const PortalProgramMenu = ({
 
 			<DropdownMenuSeparator />
 
+			<DropdownMenuItem asChild>
+				<Link href={allProgramsHref}>
+					<LayoutGrid />
+					{allProgramsLabel}
+				</Link>
+			</DropdownMenuItem>
 			<DropdownMenuItem onSelect={onCreateProgram}>
 				<Wallet />
 				{createProgramLabel}
