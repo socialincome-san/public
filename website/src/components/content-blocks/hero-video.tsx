@@ -132,6 +132,8 @@ export const HeroVideoBlock = ({ blok, lang, translations, donationForm, disable
 					className="z-10 size-full object-cover"
 					playbackId={muxPlaybackId}
 					disableCookies
+					// Mux would otherwise send playback analytics without the visitor's consent
+					disableTracking
 					poster={posterUrl}
 					capRenditionToPlayerSize
 					_hlsConfig={HLS_CONFIG}

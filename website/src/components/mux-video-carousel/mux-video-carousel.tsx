@@ -30,6 +30,8 @@ export const MuxVideoCarousel = async ({ title, description, videos }: Props) =>
 						title={video.title}
 						poster={getMuxPosterUrl(video.playbackId, POSTER_WIDTH)}
 						disableCookies
+						// Mux would otherwise send playback analytics without the visitor's consent
+						disableTracking
 						controls
 						preload="metadata"
 						playsInline
