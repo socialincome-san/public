@@ -108,6 +108,10 @@ describe('widenWorldMapFrame', () => {
 		).toEqual(base);
 	});
 
+	it('ignores points above or below the frame', () => {
+		expect(widenWorldMapFrame(base, [{ x: 1020, y: -400 }])).toEqual(base);
+	});
+
 	it('keeps Réunion on the africa map, also when the view is fitted to the entries', () => {
 		const frame = WORLD_MAP_AFRICA.frames.africa;
 		const reunion = WORLD_MAP_AFRICA.anchors?.re;

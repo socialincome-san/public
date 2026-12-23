@@ -58,9 +58,10 @@ export const WorldMapBlock = async ({ blok, lang, currency, placement = 'page' }
 	if (option(blok.selection) === 'selected') {
 		entries = entries.filter(({ id }) => selectedUuids.has(id));
 	}
-	const filterCodes = (blok.filterCountries ?? []).flatMap((value) => toCountryCode(String(value)) ?? []);
-	if (filterCodes.length > 0) {
-		const allowed = new Set(filterCodes.map((code) => code.toLowerCase()));
+	const filterCountries = blok.filterCountries ?? [];
+	if (filterCountries.length > 0) {
+		// A value that is no country code matches nobody, rather than lifting the filter
+		const allowed = new Set(filterCountries.map((value) => String(value).trim().toLowerCase()));
 		entries = entries.filter(({ countryCode }) => countryCode && allowed.has(countryCode.toLowerCase()));
 	}
 

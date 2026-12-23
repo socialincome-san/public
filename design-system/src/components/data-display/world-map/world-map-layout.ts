@@ -103,6 +103,8 @@ export const widenWorldMapFrame = (base: WorldMapFrame, points: { x: number; y: 
 	const margin = base.width * OUTLIER_MARGIN_SHARE;
 	const baseRight = base.x + base.width;
 	const outliers = points
+		// A point above or below the frame stays off the map, so it must not widen it
+		.filter(({ y }) => y >= base.y && y <= base.y + base.height)
 		.map(({ x }) => x)
 		.filter((x) => (x < base.x && x > base.x - reach) || (x > baseRight && x < baseRight + reach));
 	if (outliers.length === 0) {

@@ -102,8 +102,9 @@ export const WORLD_MAP_OCEANIA: WorldMapGeometry = {
 		{
 			code: 'pw',
 			d: 'M205.1,-1.6L204.6,-1.5L204.6,-1.7L204.8,-2L205.1,-2.1L205.3,-2L205.3,-1.9Z',
-			x: 249.7,
-			y: -65.4,
+			// The islands lie just above the frame; the centre sits right below its edge so that the marker shows
+			x: 205,
+			y: 6,
 			r: 0.7,
 		},
 		{
