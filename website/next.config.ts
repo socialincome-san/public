@@ -58,8 +58,6 @@ const nextConfig: NextConfig = {
 	experimental: {
 		// The website, portal, partner space and API docs have separate root layouts.
 		globalNotFound: true,
-		// Prerendering ~4000 pages with one worker per core ran out of the 16 GB on Vercel's build machine.
-		cpus: 4,
 		serverActions: {
 			bodySizeLimit: '4.5mb',
 		},
