@@ -27,7 +27,7 @@ import {
 } from '@socialincome/design-system/overlays/dialog/dialog';
 import { ArrowUpRight, Trophy } from 'lucide-react';
 import { useLocale } from 'next-intl';
-import { type ReactNode, useSyncExternalStore } from 'react';
+import { type ReactNode, useRef, useSyncExternalStore } from 'react';
 
 export type MaxRows = 1 | 2 | 3 | 4;
 
@@ -148,6 +148,8 @@ export const ContributorsList = ({
 	commitPluralLabel,
 }: Props) => {
 	const locale = useLocale();
+	const statsButtonRef = useRef<HTMLButtonElement>(null);
+	const openerRef = useRef<Element | null>(null);
 	const hash = useSyncExternalStore(subscribeToHash, getHash, getServerHash);
 	const statsOpen = contributors.length > 0 && (hash === STATS_HASH || hash.startsWith(`${STATS_HASH}/`));
 	const selectedId = contributors.find(({ name }) => getStatsHash(name).toLowerCase() === hash.toLowerCase())?.id;
@@ -243,7 +245,7 @@ export const ContributorsList = ({
 			</ul>
 			{contributors.length > 0 && (
 				<div className="mt-10 flex justify-center">
-					<Button onClick={() => setHash(STATS_HASH)}>
+					<Button ref={statsButtonRef} onClick={() => setHash(STATS_HASH)}>
 						<Trophy aria-hidden="true" />
 						{statsButtonLabel}
 					</Button>
@@ -266,10 +268,18 @@ export const ContributorsList = ({
 					// Opened by a link nobody has clicked or typed yet: focusing the body would draw its focus ring around
 					// the whole list, so the dialog itself takes the focus
 					onOpenAutoFocus={(event) => {
+						openerRef.current = document.activeElement;
 						if (event.currentTarget instanceof HTMLElement) {
 							event.preventDefault();
 							event.currentTarget.focus();
 						}
+					}}
+					// The dialog has no trigger to return the focus to. Nothing had it when the address opened the dialog
+					onCloseAutoFocus={(event) => {
+						event.preventDefault();
+						const opener = openerRef.current;
+						const target = opener instanceof HTMLElement && opener !== document.body ? opener : statsButtonRef.current;
+						target?.focus({ preventScroll: true });
 					}}
 				>
 					<DialogHeader>
