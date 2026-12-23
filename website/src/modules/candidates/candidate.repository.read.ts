@@ -158,6 +158,7 @@ export const candidatePayloadSelect = {
 
 const candidateTableSelect = {
 	id: true,
+	createdAt: true,
 	suspendedAt: true,
 	suspensionReason: true,
 	contact: {
@@ -253,6 +254,7 @@ const buildCandidateOrderBy = (query: CandidatesTableQuery): Prisma.RecipientOrd
 		'dateOfBirth',
 		'contactNumber',
 		'localPartnerName',
+		'onListSince',
 	] as const);
 
 	switch (sortBy) {
@@ -270,6 +272,9 @@ const buildCandidateOrderBy = (query: CandidatesTableQuery): Prisma.RecipientOrd
 			return [{ contact: { phone: { number: direction } } }];
 		case 'localPartnerName':
 			return [{ localPartner: { name: direction } }];
+		case 'onListSince':
+			// Shown as a number of days, so the fewest days are the latest dates
+			return [{ createdAt: direction === 'asc' ? 'desc' : 'asc' }];
 		default:
 			return [{ createdAt: 'desc' }];
 	}

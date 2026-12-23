@@ -9,12 +9,14 @@ type CountQuery = {
 };
 
 const mockCount = jest.fn<Promise<number>, [CountQuery]>();
+const mockRecipientFindMany = jest.fn<Promise<unknown[]>, [unknown]>();
 const mockPartnerFindMany = jest.fn<Promise<{ id: string; name: string }[]>, [unknown]>();
 
 jest.mock('@/lib/database/prisma', () => ({
 	prisma: {
 		recipient: {
 			count: mockCount,
+			findMany: mockRecipientFindMany,
 		},
 		localPartner: {
 			findMany: mockPartnerFindMany,
@@ -22,7 +24,7 @@ jest.mock('@/lib/database/prisma', () => ({
 	},
 }));
 
-import { countCandidates } from './candidate.repository.read';
+import { countCandidates, findPaginatedCandidates } from './candidate.repository.read';
 import type { UnassignedCandidateFilter } from './candidate.types';
 
 const countryFilter = {
@@ -135,5 +137,21 @@ describe('candidate pool filtering', () => {
 			]),
 		);
 		expect(andFilters).toHaveLength(4);
+	});
+});
+
+describe('candidate table sorting', () => {
+	test.each([
+		['asc', 'desc'],
+		['desc', 'asc'],
+	] as const)('sorts days on the list %s by creation date %s', async (sortDirection, createdAt) => {
+		mockCount.mockResolvedValue(0);
+		mockRecipientFindMany.mockResolvedValue([]);
+
+		await findPaginatedCandidates({
+			query: { page: 1, pageSize: 10, search: '', sortBy: 'onListSince', sortDirection },
+		});
+
+		expect(mockRecipientFindMany).toHaveBeenCalledWith(expect.objectContaining({ orderBy: [{ createdAt }] }));
 	});
 });
