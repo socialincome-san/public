@@ -4,6 +4,7 @@ import { requireSession } from '@/server/session';
 import { Card } from '@socialincome/design-system/data-display/card/card';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
 
+import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { ReactNode } from 'react';
 
@@ -17,8 +18,10 @@ export default async function DeliveryLayout({ children }: MonitoringLayoutProps
 		redirect('/portal/programs');
 	}
 
+	const t = await getTranslations('website-common');
+
 	const breadcrumbLinks = [
-		{ href: '/portal', label: 'Home' },
+		{ href: '/portal', label: t('breadcrumb.home') },
 		{ href: '/portal/delivery', label: 'Delivery' },
 	];
 

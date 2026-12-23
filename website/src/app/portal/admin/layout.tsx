@@ -4,6 +4,7 @@ import { Card } from '@socialincome/design-system/data-display/card/card';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
 
 import { requireAdmin } from '@/server/session';
+import { getTranslations } from 'next-intl/server';
 import { ReactNode } from 'react';
 
 type MonitoringLayoutProps = {
@@ -13,8 +14,10 @@ type MonitoringLayoutProps = {
 export default async function DeliveryLayout({ children }: MonitoringLayoutProps) {
 	await requireAdmin();
 
+	const t = await getTranslations('website-common');
+
 	const breadcrumbLinks = [
-		{ href: '/portal', label: 'Home' },
+		{ href: '/portal', label: t('breadcrumb.home') },
 		{ href: '/portal/admin', label: 'Admin' },
 	];
 
