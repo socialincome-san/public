@@ -1,4 +1,4 @@
-import type { ArticleType, Person } from '@/generated/storyblok/types/109655/storyblok-components';
+import type { ArticleType, Person, VolunteerOpportunity } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency } from '@/lib/i18n/utils';
 import type { PersonAssessment, PersonContribution, PersonDocument } from '@/modules/community/community.types';
 import type { GithubPullRequestContributions } from '@/modules/github/github.types';
@@ -97,6 +97,8 @@ export type JournalPersonPageData = {
 	codeContributions: GithubPullRequestContributions;
 	documents: PersonDocument[];
 	otherPersons: ISbStoryData<Person>[];
+	// The openings that name the person as direct colleague, whatever their posting period
+	volunteerOpportunities: ISbStoryData<VolunteerOpportunity>[];
 	// By university uuid: the active and former volunteers linked to it
 	universityVolunteerCounts: Record<string, number>;
 };
