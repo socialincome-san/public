@@ -4,7 +4,7 @@ import { type ReactNode } from 'react';
 import { cn } from '../../../cn';
 import { Button } from '../../actions/button/button';
 import { StatusDot } from '../../feedback/status-dot/status-dot';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../../overlays/tool-tip/tool-tip';
+import { TermTooltip } from '../../overlays/term-tooltip/term-tooltip';
 import { heroDescriptionVariants, HeroShell, heroTitleVariants } from '../hero-shell/hero-shell';
 
 type SpotlightHeroStat = {
@@ -46,19 +46,9 @@ const SpotlightHeroStats = ({ stats }: { stats: SpotlightHeroStat[] }) => (
 			<div key={stat.label} className="flex flex-col-reverse gap-1">
 				<dt className="text-primary-foreground/75 text-sm">
 					{stat.description ? (
-						<Tooltip>
-							<TooltipTrigger asChild>
-								<button
-									type="button"
-									className="decoration-primary-foreground/50 hover:text-primary-foreground focus-visible:ring-primary-foreground cursor-help rounded-xs underline decoration-dotted underline-offset-4 transition-colors focus-visible:ring-2 focus-visible:outline-hidden"
-								>
-									{stat.label}
-								</button>
-							</TooltipTrigger>
-							<TooltipContent variant="light" sideOffset={8}>
-								{stat.description}
-							</TooltipContent>
-						</Tooltip>
+						<TermTooltip description={stat.description} surface="dark">
+							{stat.label}
+						</TermTooltip>
 					) : (
 						stat.label
 					)}

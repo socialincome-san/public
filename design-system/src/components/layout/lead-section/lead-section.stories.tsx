@@ -11,7 +11,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'A large lead paragraph with a small label beside it (above it on small screens), e.g. the biography on a person page. The opening is set in the normal text color and the rest is muted.',
+					'A large lead text with a small label beside it (above it on small screens), e.g. the biography on a person page. The text is one paragraph or several; an optional rest after the opening is muted.',
 			},
 		},
 	},
@@ -36,6 +36,23 @@ export const Default: Story = {};
 
 export const ShortBio: Story = {
 	args: { children: 'Founder of Social Income.', rest: undefined },
+};
+
+export const Paragraphs: Story = {
+	args: {
+		children: (
+			<>
+				<p>
+					Aminata leads the programs in Sierra Leone. She joined in 2021 after years in <b>community health</b>.
+				</p>
+				<p>
+					Today she coordinates the local teams and wrote{' '}
+					<a href="https://www.socialincome.org/en/int/journal">how recipients are selected</a>.
+				</p>
+			</>
+		),
+		rest: undefined,
+	},
 };
 
 export const WithFooter: Story = {
