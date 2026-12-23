@@ -8,6 +8,8 @@ import "package:app/data/datasource/local/app_cache_database.dart";
 import "package:app/data/datasource/remote/payout_remote_data_source.dart";
 import "package:app/data/datasource/remote/survey_remote_data_source.dart";
 import "package:app/data/datasource/remote/user_remote_data_source.dart";
+import "package:app/data/models/api/recipient_self_update.dart";
+import "package:app/data/models/recipient.dart";
 import "package:app/data/repositories/repositories.dart";
 import "package:app/data/services/connectivity_service.dart";
 import "package:app/demo_manager.dart";
@@ -55,12 +57,15 @@ void main() {
 
     setUp(() {
       remote = MockUserRemoteDataSource();
+      when(() => remote.currentFirebaseUser).thenReturn(user);
+      final connectivity = MockConnectivityService();
+      when(() => connectivity.isOnline).thenReturn(true);
       repository = UserRepository(
         remoteDataSource: remote,
         demoDataSource: userDemo,
         demoManager: DemoManager(),
         cacheDatabase: cache,
-        connectivityService: MockConnectivityService(),
+        connectivityService: connectivity,
       );
     });
 
@@ -69,6 +74,32 @@ void main() {
 
       await expectLater(repository.fetchRecipient(user), emitsInOrder([recipient, emitsDone]));
       expect(await cache.get("recipient"), recipient.toJson());
+    });
+
+    test("drops a response that was overtaken by a profile update", () async {
+      const selfUpdate = RecipientSelfUpdate(firstName: "New");
+      final updated = recipient.copyWith(contact: recipient.contact.copyWith(firstName: "New"));
+      final response = Completer<Recipient?>();
+      when(() => remote.fetchRecipient(user)).thenAnswer((_) => response.future);
+      when(() => remote.updateRecipient(selfUpdate)).thenAnswer((_) async => updated);
+
+      final emitted = repository.fetchRecipient(user).toList();
+      await untilCalled(() => remote.fetchRecipient(user));
+      await repository.updateRecipient(selfUpdate);
+      response.complete(recipient);
+
+      expect(await emitted, isEmpty);
+      expect(await cache.get("recipient"), updated.toJson());
+    });
+
+    test("drops a response that arrives after sign-out", () async {
+      when(() => remote.fetchRecipient(user)).thenAnswer((_) async {
+        when(() => remote.currentFirebaseUser).thenReturn(null);
+        return recipient;
+      });
+
+      await expectLater(repository.fetchRecipient(user), emitsDone);
+      expect(await cache.get("recipient"), isNull);
     });
 
     for (final MapEntry(key: name, value: error) in networkErrors.entries) {

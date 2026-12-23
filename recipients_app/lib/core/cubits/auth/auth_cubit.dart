@@ -32,7 +32,7 @@ class AuthCubit extends Cubit<AuthState> {
     /// changes for whatever reason.
     _authSubscription = authService.authStateChanges().listen((user) async{
       if (user != null) {
-        await _listenToRecipient(user);
+        _listenToRecipient(user);
       } else {
         await _recipientSubscription?.cancel();
         _recipientSubscription = null;
@@ -41,8 +41,10 @@ class AuthCubit extends Cubit<AuthState> {
     });
   }
 
-  Future<void> _listenToRecipient(User user) async {
-    await _recipientSubscription?.cancel();
+  void _listenToRecipient(User user) {
+    // Not awaited: overlapping calls would otherwise each attach a listener, and only the last one could be
+    // cancelled on sign-out. Errors of the replaced fetch are ignored, as nobody waits for its result anymore.
+    _recipientSubscription?.cancel().ignore();
     _recipientSubscription = userRepository
         .fetchRecipient(user)
         .listen(
@@ -90,16 +92,16 @@ class AuthCubit extends Cubit<AuthState> {
     final user = userRepository.currentUser;
 
     if (user != null) {
-      await _listenToRecipient(user);
+      _listenToRecipient(user);
     } else {
       emit(const AuthState());
     }
   }
 
-  Future<void> refreshRecipient() async {
+  void refreshRecipient() {
     final user = state.firebaseUser;
     if (user != null && state.status != AuthStatus.updatingRecipient) {
-      await _listenToRecipient(user);
+      _listenToRecipient(user);
     }
   }
 

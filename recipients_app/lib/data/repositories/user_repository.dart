@@ -21,7 +21,9 @@ class UserRepository {
   final AppCacheDatabase cacheDatabase;
   final ConnectivityService connectivityService;
 
-  const UserRepository({
+  int _updateCount = 0;
+
+  UserRepository({
     required this.remoteDataSource,
     required this.demoDataSource,
     required this.demoManager,
@@ -53,8 +55,13 @@ class UserRepository {
     }
 
     // Then fetch from network
+    final updateCountBeforeFetch = _updateCount;
     try {
       final recipient = await remoteDataSource.fetchRecipient(firebaseUser);
+      // Drop the response if the profile was updated or the user signed out in the meantime. It would overwrite
+      // the newer profile, or put personal data back into the cache that sign-out clears.
+      if (_updateCount != updateCountBeforeFetch || currentUser == null) return;
+
       if (recipient != null) {
         await cacheDatabase.put(_kRecipientCacheKey, recipient.toJson());
       }
@@ -74,6 +81,7 @@ class UserRepository {
     }
 
     final recipient = await _activeDataSource.updateRecipient(selfUpdate);
+    _updateCount++;
     if (!demoManager.isDemoEnabled) {
       await cacheDatabase.put(_kRecipientCacheKey, recipient.toJson());
     }

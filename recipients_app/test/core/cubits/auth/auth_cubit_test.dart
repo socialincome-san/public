@@ -110,4 +110,49 @@ void main() {
       await cubit.close();
     });
   });
+
+  group("refreshRecipient", () {
+    test("emits the newly fetched recipient", () async {
+      final cubit = await startCubit();
+      recipients.add(recipient);
+      await pump();
+
+      final refreshed = recipient.copyWith(program: recipient.program.copyWith(payoutPerInterval: 999));
+      when(() => userRepository.fetchRecipient(any())).thenAnswer((_) => Stream.value(refreshed));
+      cubit.refreshRecipient();
+      await pump();
+
+      expect(cubit.state.recipient, refreshed);
+      await cubit.close();
+    });
+
+    test("leaves only one active listener when refreshes overlap", () async {
+      final cubit = await startCubit();
+      recipients.add(recipient);
+      await pump();
+
+      final refreshes = [StreamController<Recipient?>(), StreamController<Recipient?>()];
+      var next = 0;
+      when(() => userRepository.fetchRecipient(any())).thenAnswer((_) => refreshes[next++].stream);
+      cubit
+        ..refreshRecipient()
+        ..refreshRecipient();
+      await pump();
+
+      expect(refreshes.map((refresh) => refresh.hasListener), [false, true]);
+      await cubit.close();
+      expect(refreshes.last.hasListener, isFalse);
+    });
+
+    test("does nothing without a signed-in recipient", () async {
+      final cubit = await startCubit();
+      recipients.add(null);
+      await pump();
+
+      cubit.refreshRecipient();
+
+      verify(() => userRepository.fetchRecipient(any())).called(1);
+      await cubit.close();
+    });
+  });
 }
