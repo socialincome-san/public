@@ -99,7 +99,7 @@
 		"recipient-waiting-singular": "bénéficiaire en attente",
 		"recipient-waiting-plural": "bénéficiaires en attente",
 		"candidates-ready-to-enroll": "{count, plural, one {{count} candidat prêt à s'inscrire} other {{count} candidats prêts à s'inscrire}}",
-		"no-candidates": "Il n'y a actuellement aucun candidat",
+		"no-candidates": "Aucun candidat en attente de financement",
 		"about": "À propos de",
 		"view-details": "Voir les détails",
 		"teaser-title": "Ancré localement.",
@@ -126,6 +126,19 @@
 		"website": "Site web",
 		"assessment": "Évaluation de l’ONG menée par <leadLink>{lead}</leadLink>",
 		"assessment-with-reviewer": "Évaluation de l’ONG menée par <leadLink>{lead}</leadLink>, relue par <reviewerLink>{reviewer}</reviewerLink>"
+	},
+	"universities-page": {
+		"empty": "Pas encore d’universités avec des bénévoles.",
+		"no-results": "Aucune université ne correspond aux filtres sélectionnés.",
+		"loading": "Chargement des universités…",
+		"load-error": "Impossible de charger les universités.",
+		"search-label": "Rechercher des universités",
+		"search-placeholder": "Rechercher",
+		"search-placeholder-count": "Rechercher parmi {count, plural, one {# université} other {# universités}}",
+		"university-count": "{count, plural, one {# université} other {# universités}}",
+		"all-countries": "Tous les pays ({count})",
+		"sort-name": "Nom A–Z",
+		"sort-volunteers": "Le plus de bénévoles"
 	},
 	"downloads": {
 		"all-years": "Toutes les années ({count})",
@@ -299,6 +312,13 @@
 		"login-to-manage": "Se connecter pour gérer",
 		"manage": "Gérer",
 		"payout-forecast-info": "La prévision est calculée à partir des bénéficiaires actuellement éligibles, de la durée de versement restante et des derniers taux de change.",
+		"tab-overview": "Aperçu",
+		"tab-recipients": "Bénéficiaires",
+		"tab-finances": "Finances",
+		"tab-fundraising": "Collecte de fonds",
+		"tab-surveys": "Enquêtes",
+		"fundraising-info": "Affiche les campagnes de collecte de fonds de ce programme.",
+		"fundraising-operators-only": "Seuls les opérateurs du programme peuvent voir les campagnes de collecte de fonds de ce programme.",
 		"sent-to-recipients": "Versé aux bénéficiaires à ce jour",
 		"payouts-total-title": "Versé aux bénéficiaires dans le cadre de ce programme",
 		"total-program-costs": "Coûts totaux du programme",
@@ -513,6 +533,7 @@
 	"circles": {
 		"title": "Cercles",
 		"empty": "Pas encore de cercles.",
+		"projects-empty": "Pas encore de projets.",
 		"active-count": "{count, plural, one {# Membre} other {# Membres}}",
 		"interested-count": "{count, plural, one {# Abonné} other {# Abonnés}}",
 		"legend-active": "Membres du cercle",
@@ -575,6 +596,10 @@
 		"decline": "Refuser",
 		"settings": "Paramètres des cookies"
 	},
+	"announcement": {
+		"label": "Annonce",
+		"dismiss": "Fermer l'annonce"
+	},
 	"video-carousel": {
 		"show-video": "Afficher la vidéo {index}"
 	},
@@ -584,6 +609,130 @@
 	},
 	"people-pill": {
 		"volunteer-since": "Bénévole depuis {date}",
-		"circle-more": "{circle} et {count, plural, one {# autre cercle} other {# autres cercles}}"
+		"circle-more": "{circle} et {count, plural, one {# autre cercle} other {# autres cercles}}",
+		"project-more": "{project} et {count, plural, one {# autre projet} other {# autres projets}}"
+	},
+	"volunteering": {
+		"eyebrow": "Mission bénévole",
+		"empty": "Aucune mission n’est ouverte pour le moment.",
+		"hours": "{hours} heures par semaine",
+		"open": "Ouverte aux candidatures",
+		"open-until": "Ouverte jusqu’au {date}",
+		"opens-on": "Ouverte à partir du {date}",
+		"closed": "Cette mission n’est plus ouverte",
+		"facts-title": "En bref",
+		"circle": "Cercle",
+		"hours-label": "Heures par semaine",
+		"onboarding": "Accueil par",
+		"contacts-title": "Avec qui tu travailles",
+		"direct-colleague": "Collègue direct",
+		"contact-person": "Personne de contact"
+	},
+	"selection-funnel": {
+		"previous": "Étape précédente",
+		"next-step": "Étape suivante",
+		"next": "Suivant : {name}",
+		"start-over": "Recommencer",
+		"pool": "Groupe pour le tirage au sort",
+		"candidates": "Candidats",
+		"recipients": "Bénéficiaires"
+	},
+	"photo-gallery": {
+		"close": "Fermer",
+		"previous": "Photo précédente",
+		"next": "Photo suivante",
+		"open": "Ouvrir la photo {index} sur {total} : {alt}",
+		"open-without-alt": "Ouvrir la photo {index} sur {total}",
+		"photo": "Photo {index} sur {total}"
+	},
+	"program-stats": {
+		"title": "Statistiques",
+		"load-error": "Impossible de charger les statistiques financières",
+		"contributions": {
+			"title": "Progression des contributions",
+			"total": "Total des contributions",
+			"total-info": "Le total des contributions est la somme des montants en CHF des contributions au statut réussi.",
+			"program-cost": "Coût total du programme",
+			"program-cost-info": "Le coût total du programme en CHF correspond aux versements effectués jusqu'ici plus les versements restants prévus. La prévision tient compte des bénéficiaires actifs et futurs et des paramètres actuels du programme pour la durée, l'intervalle et le montant versé.",
+			"contributors": "Contributeurs",
+			"contributors-info": "Nombre distinct de contributeurs parmi les contributions réussies.",
+			"count": "Contributions",
+			"count-info": "Nombre de contributions au statut réussi.",
+			"average": "Contribution moy.",
+			"average-info": "La contribution moyenne est le total des contributions réussies en CHF divisé par leur nombre.",
+			"via-stripe": "Via Stripe",
+			"via-stripe-info": "Somme en CHF des contributions réussies dont le type de paiement est Stripe.",
+			"via-wire-transfer": "Par virement",
+			"via-wire-transfer-info": "Somme en CHF des contributions réussies dont le type de paiement est le virement bancaire.",
+			"others": "Autres",
+			"others-info": "Somme en CHF des contributions réussies avec un autre type de paiement que Stripe ou le virement bancaire, y compris celles sans événement de paiement."
+		},
+		"payouts": {
+			"title": "Progression des versements",
+			"paid-out": "Versé jusqu'ici",
+			"paid-out-info": "Somme des versements au statut payé ou confirmé.",
+			"program-cost": "Coût total du programme",
+			"program-cost-info": "Le coût total du programme en devise du programme correspond aux versements effectués jusqu'ici plus les versements restants prévus. La prévision utilise le montant, l'intervalle et le nombre d'intervalles attendus actuels.",
+			"per-interval": "Versement / intervalle",
+			"per-interval-info": "Montant versé par intervalle actuellement configuré pour le programme.",
+			"interval": "Intervalle",
+			"interval-info": "Rythme des versements actuellement configuré pour le programme.",
+			"duration": "Durée du programme",
+			"duration-value": "{count, plural, one {{value} mois} other {{value} mois}}",
+			"duration-info": "Durée actuellement configurée du programme, en mois.",
+			"projected-remaining": "Restant prévu",
+			"projected-remaining-info": "Pour chaque bénéficiaire actif ou futur, les versements restants sont les versements attendus moins ceux déjà payés ou confirmés, au minimum zéro. Le montant restant prévu est le nombre de versements restants multiplié par le versement par intervalle, puis additionné.",
+			"done": "Versements effectués",
+			"done-info": "Compte tous les versements, quel que soit leur statut.",
+			"remaining": "Versements restants",
+			"remaining-info": "Nombre total de versements encore attendus pour les bénéficiaires actifs et futurs jusqu'à la fin du programme."
+		},
+		"credits": {
+			"title": "Crédits disponibles",
+			"intervals-value": "{count, plural, one {{value} intervalle} other {{value} intervalles}}",
+			"intervals-info-label": "Afficher le calcul des intervalles disponibles",
+			"intervals-info": "Les crédits disponibles en CHF sont les contributions réussies moins les versements payés et confirmés. Les intervalles disponibles sont les crédits disponibles divisés par le coût par intervalle.",
+			"available": "Crédits disponibles",
+			"available-info": "Les crédits disponibles en devise du programme sont convertis depuis les crédits en CHF avec les derniers taux de change.",
+			"cost-per-interval": "Coût / intervalle",
+			"cost-per-interval-info": "Le coût par intervalle est le nombre de bénéficiaires actifs multiplié par le versement par intervalle, en devise du programme.",
+			"status": "Statut des crédits",
+			"status-info": "Le statut compare les intervalles disponibles à des seuils et aux intervalles attendus.",
+			"remaining-intervals": "Intervalles restants",
+			"remaining-intervals-info": "Plus grand nombre d'intervalles restants parmi les bénéficiaires actifs et futurs.",
+			"status-not-secured": "Non assuré",
+			"status-not-secured-info": "Les crédits disponibles couvrent moins d'un intervalle. Ajoutez des fonds pour couvrir le premier intervalle et lancer les versements.",
+			"status-fully-funded": "Entièrement financé",
+			"status-fully-funded-info": "Les crédits couvrent tous les intervalles attendus du programme.",
+			"status-healthy": "Crédits suffisants",
+			"status-healthy-info": "Les crédits couvrent plus de quelques intervalles et offrent une bonne réserve.",
+			"status-low": "Crédits faibles",
+			"status-low-info": "Les crédits ne couvrent que peu d'intervalles. Pensez à ajouter des fonds pour renforcer la réserve.",
+			"status-unknown": "Inconnu",
+			"status-unknown-info": "Le statut des crédits n'a pas pu être déterminé."
+		},
+		"recipients": {
+			"title": "Statut des bénéficiaires",
+			"total-value": "{count, plural, one {{value} bénéficiaire} other {{value} bénéficiaires}}",
+			"total-info-label": "Afficher l'explication du nombre de bénéficiaires",
+			"total-info": "Nombre total de bénéficiaires liés à ce programme.",
+			"future": "Futurs",
+			"future-info": "Les bénéficiaires futurs ont une date de début dans le futur et ne reçoivent pas encore de versements.",
+			"active": "Actifs",
+			"active-info": "Les bénéficiaires actifs ont commencé, ne sont pas suspendus et n'ont pas terminé.",
+			"suspended": "Suspendus",
+			"suspended-info": "Les bénéficiaires suspendus ont une date de suspension atteinte et ne comptent pas comme actifs.",
+			"interrupted": "Interrompus",
+			"interrupted-info": "Les bénéficiaires interrompus (p. ex. décédés) ne reçoivent plus de versements ni d'enquêtes.",
+			"completed": "Terminés",
+			"completed-info": "Les bénéficiaires terminés ont au moins autant de versements payés ou confirmés que d'intervalles attendus selon la configuration actuelle du programme."
+		},
+		"surveys": {
+			"title": "Progression des enquêtes",
+			"completed": "Enquêtes terminées",
+			"completed-info": "Compte les enquêtes au statut terminé.",
+			"total": "Total des enquêtes",
+			"total-info": "Compte toutes les enquêtes liées aux bénéficiaires de ce programme."
+		}
 	}
 }

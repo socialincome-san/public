@@ -18,19 +18,23 @@ export const ProgramFinances = async ({ displayAmounts, programId, lang, currenc
 	const financesCard = <ProgramFinancesCard displayAmounts={displayAmounts} lang={lang} embedded />;
 
 	return (
-		<DetailPanel title={t('navigation.finances')}>
+		<DetailPanel
+			title={t('navigation.finances')}
+			action={
+				<ProgramFinancesDialog
+					dialogTitle={t('program-detail-page.program-finances-title')}
+					viewBreakdownLabel={t('program-detail-page.view-breakdown')}
+					manageLabel={<ProgramManageLabel />}
+					manageHref={`/portal/programs/${programId}/finances`}
+					payoutForecastInfoTooltip={t('program-detail-page.payout-forecast-info')}
+					financesCard={financesCard}
+					programId={programId}
+					lang={lang}
+					currency={currency}
+				/>
+			}
+		>
 			{financesCard}
-			<ProgramFinancesDialog
-				dialogTitle={t('program-detail-page.program-finances-title')}
-				viewBreakdownLabel={t('program-detail-page.view-breakdown')}
-				manageLabel={<ProgramManageLabel />}
-				manageHref={`/portal/programs/${programId}/finances`}
-				payoutForecastInfoTooltip={t('program-detail-page.payout-forecast-info')}
-				financesCard={financesCard}
-				programId={programId}
-				lang={lang}
-				currency={currency}
-			/>
 		</DetailPanel>
 	);
 };

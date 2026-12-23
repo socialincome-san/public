@@ -377,6 +377,53 @@ export const hasSucceededContributionsBefore = async (contributorId: string, bef
 	}
 };
 
+export const hasOtherSucceededContributions = async (
+	contributorId: string,
+	contributionId: string,
+	newerIgnoredSince: Date,
+): Promise<Result<boolean>> => {
+	try {
+		const contribution = await contributionRepository.findContributionCreatedAt(contributionId);
+		if (!contribution) {
+			return resultFail('Could not find contribution');
+		}
+		const count = await contributionRepository.countOtherSucceededContributions(
+			contributorId,
+			{ id: contributionId, createdAt: contribution.createdAt },
+			newerIgnoredSince,
+		);
+
+		return resultOk(count > 0);
+	} catch (error) {
+		console.error(error);
+
+		return resultFail('Could not count other contributions');
+	}
+};
+
+export const hasContributionsByEmail = async (email: string, statuses: ContributionStatus[]): Promise<Result<boolean>> => {
+	try {
+		return resultOk((await contributionRepository.countContributionsByEmail(email, statuses)) > 0);
+	} catch (error) {
+		console.error(error);
+
+		return resultFail('Could not count contributions');
+	}
+};
+
+export const hasContributionsByContactId = async (
+	contactId: string,
+	statuses: ContributionStatus[],
+): Promise<Result<boolean>> => {
+	try {
+		return resultOk((await contributionRepository.countContributionsByContactId(contactId, statuses)) > 0);
+	} catch (error) {
+		console.error(error);
+
+		return resultFail('Could not count contributions');
+	}
+};
+
 export const getContributorContributionSummary = async (
 	contributorId: string,
 ): Promise<Result<ContributorContributionSummary>> => {
@@ -641,17 +688,34 @@ export const upsertFromStripeEvent = async (
 					audit,
 					existing.contribution.id,
 					contributionData,
-					paymentEventData,
+					keepStoredCheckoutSessionId(paymentEventData, existing.metadata),
 				)
 			: await contributionWriteRepository.createContributionFromStripe(audit, contributionData, paymentEventData);
 
 		return resultOk(toContributionRecord(contribution));
 	} catch (error) {
+		// A parallel webhook stored this charge between our lookup and insert. The caller retries with a fresh charge,
+		// since writing our snapshot as an update could overwrite newer data.
+		if (isDuplicatePaymentEventError(error)) {
+			return resultFail('Stripe payment event already exists', 409);
+		}
 		console.error(error);
 
 		return resultFail('Could not create or update contribution from Stripe event');
 	}
 };
+
+// Only payment_event.transaction_id can collide here: the contribution and its contribution_id are new.
+const isDuplicatePaymentEventError = (error: unknown): boolean =>
+	typeof error === 'object' &&
+	error !== null &&
+	'code' in error &&
+	error.code === 'P2002' &&
+	'meta' in error &&
+	typeof error.meta === 'object' &&
+	error.meta !== null &&
+	'modelName' in error.meta &&
+	error.meta.modelName === 'PaymentEvent';
 
 export const upsertFromBankTransfer = async (
 	audit: AuditContext,
@@ -673,6 +737,42 @@ export const upsertFromBankTransfer = async (
 
 		return resultFail('Could not create payment events with contributions');
 	}
+};
+
+export const getContributionCampaignIdByTransactionId = async (
+	transactionId: string,
+	contributorId: string,
+): Promise<Result<string | undefined>> => {
+	try {
+		const existing = await contributionRepository.findPaymentEventByTransactionId(transactionId);
+
+		return resultOk(existing?.contribution?.contributorId === contributorId ? existing.contribution.campaignId : undefined);
+	} catch (error) {
+		console.error(error);
+
+		return resultFail('Could not load contribution');
+	}
+};
+
+// The update replaces the stored metadata, so a later charge event whose session lookup failed would erase the ID.
+const keepStoredCheckoutSessionId = (
+	paymentEventData: PaymentEventCreateData,
+	storedMetadata: unknown,
+): PaymentEventCreateData => {
+	if (
+		paymentEventData.metadata?.checkoutSessionId ||
+		typeof storedMetadata !== 'object' ||
+		storedMetadata === null ||
+		!('checkoutSessionId' in storedMetadata) ||
+		typeof storedMetadata.checkoutSessionId !== 'string'
+	) {
+		return paymentEventData;
+	}
+
+	return {
+		...paymentEventData,
+		metadata: { ...paymentEventData.metadata, checkoutSessionId: storedMetadata.checkoutSessionId },
+	};
 };
 
 const validateCreateInput = (input: CreateContributionInput): Result<CreateContributionInput> => {

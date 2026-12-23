@@ -124,7 +124,7 @@ const OPEN_GRAPH_LOCALES: Partial<Record<WebsiteLanguage, string>> = {
 const getWebsitePath = (language: WebsiteLanguage, pathTail: string) =>
 	getWebsitePublicPath(language, defaultCurrency, pathTail);
 
-const getContentLanguage = (lang: WebsiteLanguage, pathTails: LanguagePathTails) => {
+export const getContentLanguage = (lang: WebsiteLanguage, pathTails: LanguagePathTails) => {
 	const languages = mainWebsiteLanguages.filter((language) => pathTails.has(language));
 
 	return pathTails.has(lang) ? lang : (languages.find((language) => language === defaultLanguage) ?? languages[0]);
@@ -159,6 +159,7 @@ export type WebsitePageMetadata = {
 	article?: { publishedTime?: string; modifiedTime?: string; authors: string[]; section: string; tags: string[] };
 	authors?: Metadata['authors'];
 	keywords?: Metadata['keywords'];
+	robots?: Metadata['robots'];
 };
 
 /**

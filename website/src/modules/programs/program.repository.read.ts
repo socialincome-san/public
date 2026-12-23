@@ -29,6 +29,7 @@ const publicProgramSelect = {
 	programDurationInMonths: true,
 	payoutPerInterval: true,
 	payoutInterval: true,
+	hideDonationForm: true,
 	country: { select: { isoCode: true, currency: true } },
 	programAccesses: {
 		select: {
@@ -247,6 +248,7 @@ export const findProgramSettings = async (programId: string) =>
 			amountOfRecipientsForStart: true,
 			coveredByReserves: true,
 			isConcluded: true,
+			hideDonationForm: true,
 			programDurationInMonths: true,
 			payoutPerInterval: true,
 			payoutInterval: true,

@@ -21,11 +21,14 @@
 		"commitPlural": "Commits"
 	},
 	"issues": {
-		"title": "Einsteigerfreundliche Issues",
-		"header": "Issue",
-		"link": "Issue ansehen",
-		"filter": "Alle Labels",
-		"showAll": "Alle {count} Issues anzeigen",
+		"goodFirstIssues": "Einsteigerfreundliche Issues",
+		"helpWanted": "Hilfe gesucht",
+		"startCoding": "Jetzt coden",
+		"startCodingShort": "Start",
+		"startCodingLabel": "Jetzt coden: {title}",
+		"completedCount": "{count, plural, one {# Issue mit diesem Label wurde} other {# Issues mit diesem Label wurden}} bereits gelöst.",
+		"reviewNote": "Jeder Pull Request wird vom Team geprüft.",
+		"reviewLink": "Lerne dein Review-Team kennen",
 		"empty": "Keine Issues gefunden."
 	},
 	"error": {

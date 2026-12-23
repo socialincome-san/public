@@ -7,6 +7,8 @@ import { type WebsiteCurrency, type WebsiteLanguage } from '@/lib/i18n/utils';
 import {
 	createWebsitePeoplePath,
 	createWebsitePersonLink,
+	getDocumentAuthorUuids,
+	getDocumentYear,
 	getPersonAvatarSrc,
 	getPersonDisplayName,
 	resolveStoryblokLink,
@@ -29,11 +31,6 @@ type Props = {
 const YEAR_QUERY_KEY = 'year';
 const DOCUMENT_QUERY_KEY = 'document';
 
-// Storyblok doesn't resolve relations nested inside resolved relations, so authors arrive as uuids and the people are
-// loaded separately
-const getAuthorUuids = (document: ISbStoryData<Document>) =>
-	document.content.authors?.filter((author) => typeof author === 'string').slice(0, 3) ?? [];
-
 type DocumentAuthor = DownloadDocument['authors'][number];
 
 const toAuthor = (person: ISbStoryData<Person>, lang: WebsiteLanguage, currency: WebsiteCurrency): DocumentAuthor => {
@@ -50,16 +47,12 @@ const toAuthor = (person: ISbStoryData<Person>, lang: WebsiteLanguage, currency:
 // Storyblok sends an empty field as ""
 const nonEmpty = (value?: string) => (value?.length ? value : undefined);
 
-// Year is meant to be required; until every document has one, the publish date stands in
-const getYear = ({ content, first_published_at }: ISbStoryData<Document>) =>
-	Number(nonEmpty(content.year) ?? (nonEmpty(content.publishedAt) ?? first_published_at ?? '').slice(0, 4));
-
 const toDownloadDocument = (document: ISbStoryData<Document>, authors: DocumentAuthor[]): DownloadDocument => ({
 	id: document.uuid,
 	title: document.content.title ?? document.name,
 	note: nonEmpty(document.content.note),
 	category: document.content.category,
-	year: getYear(document),
+	year: getDocumentYear(document),
 	thumbnailUrl: document.content.thumbnail?.filename ?? undefined,
 	authors,
 	boardApproved: document.content.boardApproved === true,
@@ -76,7 +69,7 @@ export const DownloadsBlock = async ({ blok, lang, currency, searchParams }: Pro
 	}
 
 	const fixedYear = nonEmpty(blok.year?.trim());
-	const authorUuids = [...new Set(storyDocuments.flatMap(getAuthorUuids))];
+	const authorUuids = [...new Set(storyDocuments.flatMap(getDocumentAuthorUuids))];
 	const [t, resolvedSearchParams, personsResult] = await Promise.all([
 		getTranslations('website-common'),
 		searchParams,
@@ -89,7 +82,7 @@ export const DownloadsBlock = async ({ blok, lang, currency, searchParams }: Pro
 		.map((document) =>
 			toDownloadDocument(
 				document,
-				getAuthorUuids(document)
+				getDocumentAuthorUuids(document)
 					.map((uuid) => authorsByUuid.get(uuid))
 					.filter((author) => author !== undefined),
 			),

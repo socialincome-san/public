@@ -96,17 +96,22 @@ export const QrBillStep = ({ state, send }: DonationWizardStepProps) => {
 
 			<QrBillPaymentCard display={qrBillDisplay} paymentTypeLabel={paymentTypeLabel} />
 
-			<QrWizardStepFooter
-				onContinue={() => void onConfirm()}
-				continueLabel={confirming ? t('stepQrBill.confirming') : confirmLabel}
-				continueDisabled={confirming}
-				continueVariant="foreground"
-				summary={{
-					amount: view.summary.amount,
-					currency,
-					showPerMonth: view.summary.showPerMonth,
-				}}
-			/>
+			{/* Pinned to the bottom of the sheet: on phones the button sat below the whole bill and was easy to miss.
+			    The negative offsets and margins match the dialog body's padding, so the bar spans the sheet edge to edge
+			    and nothing scrolls by underneath. */}
+			<div className="sticky -bottom-6 z-10 -mx-4 -mb-6 sm:-bottom-9 sm:-mx-6 sm:-mb-9 md:-mx-9">
+				<QrWizardStepFooter
+					surface="dock"
+					onContinue={() => void onConfirm()}
+					continueLabel={confirming ? t('stepQrBill.confirming') : confirmLabel}
+					continueDisabled={confirming}
+					summary={{
+						amount: view.summary.amount,
+						currency,
+						showPerMonth: view.summary.showPerMonth,
+					}}
+				/>
+			</div>
 		</div>
 	);
 };

@@ -18,6 +18,13 @@ export const getCountryPageStats = async (isoCode: string): Promise<Result<Count
 	return cacheResult(service.getCountryPageStats(isoCode));
 };
 
+export const getCountryAverageMonthlyIncome = async (isoCode: CountryCode): Promise<Result<number | null>> => {
+	'use cache';
+	cacheTag(COUNTRY_CACHE_TAG);
+
+	return cacheResult(service.getCountryAverageMonthlyIncome(isoCode));
+};
+
 export const getPublicCountryStatsByIsoCodes = async (isoCodes: string[]): Promise<Result<PublicCountryStatsMap>> => {
 	'use cache';
 	cacheTag(COUNTRY_CACHE_TAG);

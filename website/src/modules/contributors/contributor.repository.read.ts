@@ -252,7 +252,7 @@ export const findContributorByAccountId = async (accountId: string) =>
 
 export const findContributorPaymentReferenceByEmail = async (email: string) =>
 	prisma.contributor.findFirst({
-		where: { contact: { email } },
+		where: { contact: { email: { equals: email, mode: 'insensitive' } } },
 		select: { id: true, contact: { select: { email: true } }, paymentReferenceId: true },
 	});
 
@@ -270,7 +270,7 @@ export const findContributorByPaymentReferenceId = async (paymentReferenceId: st
 
 export const findContributorIdByEmail = async (email: string) =>
 	prisma.contributor.findFirst({
-		where: { contact: { email } },
+		where: { contact: { email: { equals: email, mode: 'insensitive' } } },
 		select: { id: true, paymentReferenceId: true },
 	});
 

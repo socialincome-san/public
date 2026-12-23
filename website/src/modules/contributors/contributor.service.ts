@@ -600,10 +600,10 @@ export const getOrCreateReferenceIdByEmail = async (email: string): Promise<Resu
 	try {
 		const existingContributor = await contributorRepository.findContributorPaymentReferenceByEmail(email);
 		if (existingContributor) {
-			return resultFail('An account already exists for this email. Please sign in.');
+			return resultFail('An account already exists for this email. Please sign in.', 409);
 		}
 
-		return mintPaymentReferenceId();
+		return await mintPaymentReferenceId();
 	} catch (error) {
 		console.error(error);
 
@@ -700,12 +700,15 @@ export const getOrCreateContributorByReferenceId = async (
 			contributorData,
 			firebaseResult.data.uid,
 		);
-		await subscribeToNewsletter({
-			firstname: contributorData.firstName,
-			lastname: contributorData.lastName,
-			email: contributorData.email,
-			language: toNewsletterLanguage(contributorData.language),
-		});
+		await subscribeToNewsletter(
+			{
+				firstname: contributorData.firstName,
+				lastname: contributorData.lastName,
+				email: contributorData.email,
+				language: toNewsletterLanguage(contributorData.language),
+			},
+			{ welcome: false },
+		);
 
 		return resultOk(newContributor);
 	} catch (error) {

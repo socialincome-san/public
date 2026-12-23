@@ -44,6 +44,7 @@ export type CountryPayload = {
 	isActive: boolean;
 	currency: Currency;
 	defaultPayoutAmount: number;
+	averageMonthlyIncome?: number | null;
 	microfinanceIndex?: number | null;
 	cashConditionOverride: boolean;
 	populationCoverage?: number | null;
@@ -147,3 +148,8 @@ export const NETWORK_TECH_LABELS: Record<NetworkTechnology, string> = {
 };
 
 export const COUNTRY_CACHE_TAG = 'countries';
+
+// The donation calculator starts from this income in the website currency (CHF, EUR, USD), without conversion
+export const AVERAGE_MONTHLY_INCOME_MIN = 100;
+export const AVERAGE_MONTHLY_INCOME_MAX = 16_000;
+export const AVERAGE_MONTHLY_INCOME_STEP = 100;

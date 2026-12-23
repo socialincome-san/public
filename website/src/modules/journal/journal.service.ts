@@ -14,14 +14,18 @@ import {
 	getArticleTitle,
 	getArticleTypeLabel,
 	getPersonAvatarSrc,
+	getPersonDisplayName,
+	groupVolunteersByUniversity,
 	toStringArray,
 } from '@/lib/storyblok/storyblok-utils';
 import * as community from '@/modules/community/community.cache';
+import * as github from '@/modules/github/github.cache';
 import * as storyblokContent from '@/modules/storyblok-content/storyblok-content.cache';
 import type { ISbStoryData } from '@storyblok/js';
 import type {
 	JournalArticle,
 	JournalArticlePageData,
+	JournalArticlesSummary,
 	JournalBreadcrumbLink,
 	JournalOverviewPageData,
 	JournalOverviewRequest,
@@ -33,6 +37,46 @@ import type {
 
 const JOURNAL_RELATED_ARTICLES_COUNT = 3;
 const OTHER_PERSONS_COUNT = 8;
+const LATEST_AUTHORS_COUNT = 3;
+// The shared byline of the team is no person, so it is not shown as one of the faces behind the articles
+const TEAM_AUTHOR_SLUG = 'team';
+
+// Expects the articles newest first
+const summarizeArticles = (articles: ISbStoryData<JournalArticle>[]): JournalArticlesSummary => {
+	const authors = new Map<string, ISbStoryData<Person>>();
+	for (const author of articles.flatMap((article) => getArticleAuthors(article.content))) {
+		if (author.slug !== TEAM_AUTHOR_SLUG && !authors.has(author.uuid)) {
+			authors.set(author.uuid, author);
+		}
+	}
+
+	return {
+		count: articles.length,
+		latestAuthors: [...authors.values()].slice(0, LATEST_AUTHORS_COUNT).map((author) => ({
+			name: getPersonDisplayName(author),
+			avatarSrc: getPersonAvatarSrc(author) ?? undefined,
+		})),
+	};
+};
+
+// The same lists a visitor gets without a filter and for each article type, so the numbers match
+const getArticleSummaries = async (lang: string, articleTypes: JournalOverviewPageData['articleTypes']) => {
+	const [overviewResult, ...articleTypeResults] = await Promise.all([
+		storyblokContent.getOverviewArticles(lang),
+		...articleTypes.map((articleType) => storyblokContent.getArticlesByArticleType(articleType.uuid, lang)),
+	]);
+
+	return {
+		allArticlesSummary: summarizeArticles(overviewResult.success ? overviewResult.data : []),
+		articleTypeSummaries: Object.fromEntries(
+			articleTypes.map((articleType, index) => {
+				const result = articleTypeResults[index];
+
+				return [articleType.slug, summarizeArticles(result?.success ? result.data : [])];
+			}),
+		),
+	};
+};
 
 // Active volunteers with a portrait, those sharing a circle with the person first
 const pickOtherPersons = (person: ISbStoryData<Person>, persons: ISbStoryData<Person>[]) => {
@@ -56,14 +100,9 @@ export const getJournalOverviewPageData = async (
 		const { lang, currency, labels, filter } = request;
 		const journalPath = createWebsiteJournalPath(lang, currency);
 		const pathname = buildJournalOverviewPathname(journalPath, filter);
-		const [authorsResult, articleTypesResult, roleLabelsResult] = await Promise.all([
-			storyblokContent.getOverviewAuthors(lang),
-			storyblokContent.getOverviewArticleTypes(lang),
-			storyblokContent.getPrimaryRoleLabels(lang),
-		]);
-		const authors = authorsResult.success ? authorsResult.data : [];
+		const articleTypesResult = await storyblokContent.getOverviewArticleTypes(lang);
 		const articleTypes = articleTypesResult.success ? articleTypesResult.data : [];
-		const roleLabels = roleLabelsResult.success ? roleLabelsResult.data : {};
+		const summaries = await getArticleSummaries(lang, articleTypes);
 
 		if (filter?.tagSlug) {
 			const tagResult = await storyblokContent.getTag(filter.tagSlug, lang);
@@ -78,8 +117,8 @@ export const getJournalOverviewPageData = async (
 
 			return resultOk({
 				articles,
-				authors,
 				articleTypes,
+				...summaries,
 				showMoreArticlesLink: totalInDefault > articles.length,
 				pageTitle: tagResult.data.content.value,
 				pageDescription: tagResult.data.content.description?.trim(),
@@ -90,7 +129,6 @@ export const getJournalOverviewPageData = async (
 					label: tagResult.data.content.value,
 					href: createWebsiteJournalTagLink(filter.tagSlug, lang, currency),
 				}),
-				roleLabels,
 			});
 		}
 
@@ -109,8 +147,8 @@ export const getJournalOverviewPageData = async (
 
 			return resultOk({
 				articles,
-				authors,
 				articleTypes,
+				...summaries,
 				showMoreArticlesLink: totalInDefault > articles.length,
 				pageTitle: articleTypeLabel,
 				pageDescription: articleType.content.description?.trim(),
@@ -121,7 +159,6 @@ export const getJournalOverviewPageData = async (
 					label: articleTypeLabel,
 					href: createWebsiteJournalArticleTypeLink(filter.articleTypeSlug, lang, currency),
 				}),
-				roleLabels,
 			});
 		}
 
@@ -133,15 +170,14 @@ export const getJournalOverviewPageData = async (
 
 		return resultOk({
 			articles,
-			authors,
 			articleTypes,
+			...summaries,
 			showMoreArticlesLink: totalInDefault > articles.length,
 			pageTitle: labels.overviewTitle,
 			pageDescription: labels.overviewDescription,
 			journalPath,
 			pathname,
 			breadcrumbs: buildJournalOverviewBreadcrumbs(labels, journalPath, lang, currency),
-			roleLabels,
 		});
 	} catch (error) {
 		console.error('Could not load journal overview', { error });
@@ -225,22 +261,29 @@ export const getJournalPersonPageData = async (
 			return resultFail('Journal person not found', personResult.status);
 		}
 		const person = personResult.data;
+		const githubName = person.content.githubName?.trim();
 		const [
 			articlesResult,
 			roleLabelsResult,
 			circleLabelsResult,
+			projectLabelsResult,
 			workStyleLabelsResult,
 			personsResult,
 			contributionsResult,
 			assessmentsResult,
+			codeContributionsResult,
+			documentsResult,
 		] = await Promise.all([
 			storyblokContent.getArticlesByAuthor(person.uuid, lang),
 			storyblokContent.getPrimaryRoleLabels(lang),
 			storyblokContent.getCircleLabels(lang),
+			storyblokContent.getProjectLabels(lang),
 			storyblokContent.getWorkStyleLabels(lang),
 			storyblokContent.getAllPersons(lang),
 			community.getPersonContributions(person.uuid, lang, currency),
 			community.getPersonAssessments(person.uuid, lang, currency),
+			githubName ? github.getPullRequestContributions(githubName) : null,
+			community.getPersonDocuments(person.uuid, lang),
 		]);
 		const articles = articlesResult.success ? articlesResult.data : [];
 		const roleLabels = roleLabelsResult.success ? roleLabelsResult.data : {};
@@ -263,10 +306,16 @@ export const getJournalPersonPageData = async (
 			activePeopleCount: persons.filter((other) => other.content.volunteerStatus === 'active').length,
 			roleLabels,
 			circleLabels,
+			projectLabels: projectLabelsResult.success ? projectLabelsResult.data : {},
 			workStyleLabels: workStyleLabelsResult.success ? workStyleLabelsResult.data : {},
 			contributions: contributionsResult.success ? contributionsResult.data : [],
 			assessments: assessmentsResult.success ? assessmentsResult.data : [],
+			codeContributions: codeContributionsResult?.success ? codeContributionsResult.data : { total: 0, items: [] },
+			documents: documentsResult.success ? documentsResult.data : [],
 			otherPersons: pickOtherPersons(person, persons),
+			universityVolunteerCounts: Object.fromEntries(
+				Object.entries(groupVolunteersByUniversity(persons)).map(([uuid, volunteers]) => [uuid, volunteers.length]),
+			),
 		});
 	} catch (error) {
 		console.error('Could not load journal person', { error });
@@ -363,6 +412,21 @@ export const getJournalArticlesByArticleType = async (
 		return result.success ? result : resultFail('Could not load journal articles', result.status);
 	} catch (error) {
 		console.error('Could not load journal articles by article type', { error });
+
+		return resultFail('Could not load journal articles');
+	}
+};
+
+export const getJournalArticlesByAuthor = async (
+	language: string,
+	authorUuid: string,
+): Promise<Result<ISbStoryData<JournalArticle>[]>> => {
+	try {
+		const result = await storyblokContent.getLatestArticlesByAuthor(authorUuid, language);
+
+		return result.success ? result : resultFail('Could not load journal articles', result.status);
+	} catch (error) {
+		console.error('Could not load journal articles by author', { error });
 
 		return resultFail('Could not load journal articles');
 	}

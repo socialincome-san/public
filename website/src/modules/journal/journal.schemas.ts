@@ -11,6 +11,16 @@ export const journalPageRequestSchema = z.object({
 	homeLabel: z.string(),
 });
 
+export const journalOverviewRequestSchema = journalPageRequestSchema.pick({ lang: true, currency: true }).extend({
+	labels: z.object({
+		homeLabel: z.string(),
+		journalLabel: z.string(),
+		overviewTitle: z.string(),
+		overviewDescription: z.string(),
+	}),
+	filter: z.object({ tagSlug: z.string().optional(), articleTypeSlug: z.string().optional() }).optional(),
+});
+
 export const journalPersonPageRequestSchema = journalPageRequestSchema.pick({ lang: true, currency: true, slug: true });
 
 export const journalArticleRequestSchema = z.object({
@@ -37,4 +47,9 @@ export const journalArticlesByTagRequestSchema = z.object({
 export const journalArticlesByArticleTypeRequestSchema = z.object({
 	language: journalLanguageSchema,
 	articleTypeUuid: z.string().trim().min(1),
+});
+
+export const journalArticlesByAuthorRequestSchema = z.object({
+	language: journalLanguageSchema,
+	authorUuid: z.string().trim().min(1),
 });

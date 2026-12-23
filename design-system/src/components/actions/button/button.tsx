@@ -34,10 +34,14 @@ const buttonVariants = cva(
 				sm: 'h-8 px-3 text-xs whitespace-nowrap',
 				md: 'h-10 px-4 whitespace-nowrap',
 				nav: 'h-9 px-3 whitespace-nowrap',
+				// Like md, but a round icon button on phones, for labels hidden there
+				'md-icon-on-phone': 'h-10 px-4 whitespace-nowrap max-sm:w-10 max-sm:px-0',
 				lg: 'h-10 px-8 whitespace-nowrap',
 				'icon-sm': 'size-8',
 				icon: 'size-9',
 				'icon-lg': 'size-10',
+				// As tall as a default button, for an icon button next to one
+				'icon-xl': 'size-11',
 				inline: 'p-0 whitespace-nowrap',
 			},
 			fullWidth: {

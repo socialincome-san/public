@@ -84,6 +84,7 @@ export type PublicProgramDetails = {
 	payoutPerInterval: number;
 	payoutCurrency: Currency;
 	payoutInterval: PayoutInterval;
+	hideDonationForm: boolean;
 	recipientsCount: number;
 	totalPayoutsCount: number;
 	totalPayoutsSum: number;
@@ -140,6 +141,7 @@ export type ProgramSettingsPayload = {
 	amountOfRecipientsForStart: number | null;
 	coveredByReserves: boolean;
 	isConcluded: boolean;
+	hideDonationForm: boolean;
 	programDurationInMonths: number;
 	payoutPerInterval: number;
 	payoutInterval: PayoutInterval;

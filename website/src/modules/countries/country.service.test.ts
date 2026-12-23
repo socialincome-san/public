@@ -10,6 +10,7 @@ const mockFindUnassignedRecipientCountries = jest.fn();
 const mockFindPublicCountryStats = jest.fn();
 const mockCountCandidatesForLocalPartnerCountry = jest.fn();
 const mockFindCountryByIsoCode = jest.fn();
+const mockFindCountryAverageMonthlyIncome = jest.fn();
 const mockCreateCountry = jest.fn();
 const mockUpdateCountry = jest.fn();
 const mockFindCountryForDeletion = jest.fn();
@@ -36,6 +37,7 @@ jest.mock('./country.repository.read', () => ({
 	findCountriesForFeasibility: mockFindCountriesForFeasibility,
 	findPublicCountryStats: mockFindPublicCountryStats,
 	findCountryByIsoCode: mockFindCountryByIsoCode,
+	findCountryAverageMonthlyIncome: mockFindCountryAverageMonthlyIncome,
 	findCountryForDeletion: mockFindCountryForDeletion,
 }));
 
@@ -47,6 +49,7 @@ jest.mock('./country.repository.write', () => ({
 
 import {
 	deleteCountry,
+	getCountryAverageMonthlyIncome,
 	getCountryEligibility,
 	getCountryPageStats,
 	getCountryStatistics,
@@ -110,6 +113,19 @@ describe('country service', () => {
 		expect(mockFindPaginatedCountries).not.toHaveBeenCalled();
 	});
 
+	test('returns the country average monthly income as a number', async () => {
+		mockFindCountryAverageMonthlyIncome.mockResolvedValue({ averageMonthlyIncome: '8100.00' });
+
+		expect(expectSuccess(await getCountryAverageMonthlyIncome('CH'))).toBe(8100);
+		expect(mockFindCountryAverageMonthlyIncome).toHaveBeenCalledWith('CH');
+	});
+
+	test('returns null when the country has no average monthly income', async () => {
+		mockFindCountryAverageMonthlyIncome.mockResolvedValue({ averageMonthlyIncome: null });
+
+		expect(expectSuccess(await getCountryAverageMonthlyIncome('CH'))).toBeNull();
+	});
+
 	test('passes the provider filter to the country repository', async () => {
 		const query = { page: 1, pageSize: 10, search: '', mobileMoneyProviderId: 'provider-1' };
 		mockFindPaginatedCountries.mockResolvedValue({ countries: [], totalCount: 0 });
@@ -142,6 +158,19 @@ describe('country service', () => {
 		expect(data.rows.find((row) => row.id === 'country-ug')?.stats.candidateCount).toBe(0);
 	});
 
+	test('offers only African countries for programs', async () => {
+		mockFindCountriesForFeasibility.mockResolvedValue([
+			createCountry('country-ch', 'CH'),
+			createCountry('country-sl', 'SL'),
+			createCountry('country-in', 'IN'),
+		]);
+		mockFindUnassignedRecipientCountries.mockResolvedValue({ success: true, data: [] });
+
+		const data = expectSuccess(await getProgramCountryFeasibility());
+
+		expect(data.rows.map((row) => row.id)).toEqual(['country-sl']);
+	});
+
 	test('builds the public eligibility rows from the country query alone, without counts or payout settings', async () => {
 		mockFindCountriesForFeasibility.mockResolvedValue([createCountry('country-sl', 'SL')]);
 		mockFindUnassignedRecipientCountries.mockResolvedValue({ success: false, error: 'Could not load candidates' });
@@ -167,7 +196,16 @@ describe('country service', () => {
 		expect(mockCountCandidatesForLocalPartnerCountry).toHaveBeenCalledWith('SL');
 	});
 
-	test('keeps the other country page stats when the candidate count fails', async () => {
+	test('counts a country without a record as having no programs', async () => {
+		mockFindPublicCountryStats.mockResolvedValue([]);
+		mockCountCandidatesForLocalPartnerCountry.mockResolvedValue({ success: true, data: 0 });
+
+		const data = expectSuccess(await getCountryPageStats('SL'));
+
+		expect(data).toEqual({ activeProgramsCount: 0, recipientsCount: 0, candidatesCount: 0 });
+	});
+
+	test('fails the country page stats when a count fails, instead of reporting zero', async () => {
 		mockFindPublicCountryStats.mockResolvedValue([
 			{ ...createCountry('country-sl', 'SL'), programs: [{ _count: { recipients: 4 } }], _count: { programs: 1 } },
 		]);
@@ -176,9 +214,12 @@ describe('country service', () => {
 			error: 'Could not count candidates',
 		});
 
-		const data = expectSuccess(await getCountryPageStats('SL'));
+		expect(await getCountryPageStats('SL')).toEqual({ success: false, error: 'Could not count candidates' });
 
-		expect(data).toEqual({ activeProgramsCount: 1, recipientsCount: 4, candidatesCount: 0 });
+		mockFindPublicCountryStats.mockRejectedValue(new Error('connection lost'));
+		mockCountCandidatesForLocalPartnerCountry.mockResolvedValue({ success: true, data: 3 });
+
+		expect(await getCountryPageStats('SL')).toMatchObject({ success: false });
 	});
 
 	test('returns all country statistics entries including null values for missing indicators', async () => {

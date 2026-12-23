@@ -144,6 +144,11 @@ campaign submissions, or schema/type generation:
 - `STORYBLOK_PERSONAL_ACCESS_TOKEN`
 - `STORYBLOK_SPACE_ID`
 
+`GITHUB_PAT` is optional. The open source pages load without it, the code
+contributions on a person's page need it: without the token that card is
+left out. A fine-grained token with read-only access to public repositories
+is enough.
+
 ### 3. Start The Local Environment
 
 ```bash
@@ -549,6 +554,7 @@ We receive in-kind donations from
 [Storyblok](https://www.storyblok.com),
 [1Password](https://1password.com),
 [Mux](https://www.mux.com),
+[Monday.com](https://www.monday.com),
 [Neon](https://neon.com),
 [Sentry](https://sentry.io), [Make](https://make.com),
 [Lineto](https://www.lineto.com). Our tools also use open-source technologies

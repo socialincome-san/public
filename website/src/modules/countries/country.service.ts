@@ -3,6 +3,7 @@ import { fetchWorldBankIndicator } from '@/integrations/world-bank/world-bank.in
 import { getSessionAuditContext } from '@/lib/audit/audit-context';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { getCountryNameByCode, isValidCountryCode, toCountryCode } from '@/lib/types/country';
+import { COUNTRY_CONTINENTS } from '@/lib/types/country-continents';
 import { countCandidatesForCountry, getUnassignedRecipientCountries } from '@/modules/recipients/recipient.service';
 import { isAdmin } from '@/modules/users/user.service';
 import type { UserSession } from '@/modules/users/user.types';
@@ -84,6 +85,22 @@ export const getCountry = async (userId: string, countryId: string): Promise<Res
 	}
 };
 
+export const getCountryAverageMonthlyIncome = async (isoCode: CountryCode): Promise<Result<number | null>> => {
+	try {
+		const country = await countryRepository.findCountryAverageMonthlyIncome(isoCode);
+
+		return resultOk(
+			country?.averageMonthlyIncome === null || country?.averageMonthlyIncome === undefined
+				? null
+				: Number(country.averageMonthlyIncome),
+		);
+	} catch (error) {
+		console.error('Could not get country average monthly income', { isoCode, error });
+
+		return resultFail('Could not get country average monthly income');
+	}
+};
+
 export const getCountryIsoCode = async (countryId: string): Promise<Result<CountryCode>> => {
 	try {
 		const country = await countryRepository.findCountryById(countryId);
@@ -145,7 +162,9 @@ export const getProgramCountryFeasibility = async (): Promise<Result<ProgramCoun
 			}
 		}
 
-		const rows: ProgramCountryFeasibilityRow[] = countries.map((country) => ({
+		// Programs only run in Africa, but the country list holds countries from everywhere
+		const africanCountries = countries.filter(({ isoCode }) => COUNTRY_CONTINENTS[isoCode] === 'africa');
+		const rows: ProgramCountryFeasibilityRow[] = africanCountries.map((country) => ({
 			id: country.id,
 			country: {
 				isoCode: country.isoCode,
@@ -167,22 +186,6 @@ export const getProgramCountryFeasibility = async (): Promise<Result<ProgramCoun
 
 		return resultFail('Could not fetch program country feasibility');
 	}
-};
-
-const getPublicCountryStatsByIsoCode = async (isoCode: string): Promise<Result<PublicCountryStats>> => {
-	const normalizedIsoCode = isoCode.trim().toUpperCase();
-	if (!isValidCountryCode(normalizedIsoCode)) {
-		return resultFail(normalizedIsoCode ? 'Country not found' : 'Missing isoCode');
-	}
-
-	const statsByIsoCodesResult = await getPublicCountryStatsByIsoCodes([normalizedIsoCode]);
-	if (!statsByIsoCodesResult.success) {
-		return resultFail(statsByIsoCodesResult.error);
-	}
-
-	const countryStats = statsByIsoCodesResult.data[normalizedIsoCode];
-
-	return countryStats ? resultOk(countryStats) : resultFail('Country not found');
 };
 
 const emptyCountryPageStats: CountryPageStats = {
@@ -216,14 +219,24 @@ export const getCountryPageStats = async (isoCode: string): Promise<Result<Count
 	}
 
 	const [statsResult, candidatesCountResult] = await Promise.all([
-		getPublicCountryStatsByIsoCode(countryCode),
+		getPublicCountryStatsByIsoCodes([countryCode]),
 		countCandidatesForCountry(countryCode),
 	]);
+	// A failed count must not pass as zero: the result is cached, and a failure expires within minutes
+	if (!statsResult.success) {
+		return resultFail(statsResult.error);
+	}
+	if (!candidatesCountResult.success) {
+		return resultFail(candidatesCountResult.error);
+	}
+
+	// A country without a record has no programs yet
+	const stats: PublicCountryStats | undefined = statsResult.data[countryCode];
 
 	return resultOk({
-		activeProgramsCount: statsResult.success ? statsResult.data.programsCount : 0,
-		recipientsCount: statsResult.success ? statsResult.data.recipientsCount : 0,
-		candidatesCount: candidatesCountResult.success ? candidatesCountResult.data : 0,
+		activeProgramsCount: stats?.programsCount ?? 0,
+		recipientsCount: stats?.recipientsCount ?? 0,
+		candidatesCount: candidatesCountResult.data,
 	});
 };
 
@@ -346,6 +359,7 @@ const toCountryPayload = (country: CountryRecord): CountryPayload => ({
 	isActive: country.isActive,
 	currency: country.currency,
 	defaultPayoutAmount: Number(country.defaultPayoutAmount),
+	averageMonthlyIncome: country.averageMonthlyIncome ? Number(country.averageMonthlyIncome) : null,
 	microfinanceIndex: country.microfinanceIndex ? Number(country.microfinanceIndex) : null,
 	cashConditionOverride: country.cashConditionOverride ?? false,
 	populationCoverage: country.populationCoverage ? Number(country.populationCoverage) : null,

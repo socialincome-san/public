@@ -1,11 +1,26 @@
-import { defaultLanguage, isMainWebsiteLanguage, mainWebsiteLanguages, type WebsiteLanguage } from '@/lib/i18n/utils';
-import { getWebsitePathTailFromStoryblokSlug, isRoutableWebsiteStoryblokSlug } from '@/lib/storyblok/storyblok-paths';
 import {
+	defaultCurrency,
+	defaultLanguage,
+	isMainWebsiteLanguage,
+	mainWebsiteLanguages,
+	type WebsiteLanguage,
+} from '@/lib/i18n/utils';
+import { cacheResult } from '@/lib/result-cache';
+import {
+	getWebsitePathTailFromStoryblokSlug,
+	getWebsitePublicPath,
+	isRoutableWebsiteStoryblokSlug,
+} from '@/lib/storyblok/storyblok-paths';
+import {
+	formatPageDescription,
 	getCanonicalPath,
+	getContentLanguage,
 	getWebsitePageMetadata,
 	type LanguagePathTails,
 	type WebsitePageMetadata,
 } from '@/lib/utils/metadata';
+import { WEBSITE_ORIGIN } from '@/lib/utils/metadata-image';
+import { getWebPageStructuredData } from '@/lib/utils/structured-data';
 import { getPublishedPageLinks } from '@/modules/storyblok-content/storyblok-content.cache';
 import type { StoryblokPublishedLink } from '@/modules/storyblok-content/storyblok-content.types';
 
@@ -63,8 +78,11 @@ export const findPathTails = (links: StoryblokPublishedLink[], pathTail: string)
 	return pathTails.size > 0 ? pathTails : new Map(mainWebsiteLanguages.map((language) => [language, pathTail]));
 };
 
+// Cached per page: a prerendered page keeps a copy of each cache entry its render reads itself, which here would be
+// the links of all pages (about 200 KB).
 const getPagePathTails = async (pathTail: string) => {
-	const result = await getPublishedPageLinks();
+	'use cache';
+	const result = await cacheResult(getPublishedPageLinks());
 
 	return findPathTails(result.success ? result.data : [], pathTail);
 };
@@ -74,3 +92,20 @@ export const getPageCanonicalPath = async (lang: WebsiteLanguage, pathTail: stri
 
 export const getPageMetadata = async (lang: WebsiteLanguage, pathTail: string, page: WebsitePageMetadata) =>
 	getWebsitePageMetadata(lang, await getPagePathTails(pathTail), page);
+
+/** WebPage data with the canonical URL and content language that `getPageMetadata` gives the same page. */
+export const getPageStructuredData = async (
+	lang: WebsiteLanguage,
+	pathTail: string,
+	page: { title: string; description?: string | null },
+) => {
+	const pathTails = await getPagePathTails(pathTail);
+	const canonicalPath = getCanonicalPath(lang, pathTails) ?? getWebsitePublicPath(lang, defaultCurrency, pathTail);
+
+	return getWebPageStructuredData({
+		url: `${WEBSITE_ORIGIN}${canonicalPath}`,
+		name: page.title,
+		description: formatPageDescription(page.description),
+		inLanguage: getContentLanguage(lang, pathTails) ?? lang,
+	});
+};

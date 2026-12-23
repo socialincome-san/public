@@ -86,12 +86,44 @@ export const getCampaignStoryPath = (campaignSlug: string) => `${STORYBLOK_CAMPA
 const STORYBLOK_CIRCLES_FOLDER = `${STORYBLOK_PAGES_FOLDER}/circle`;
 
 export const WEBSITE_CIRCLE_PATH_SEGMENT = 'circle';
+// Where the project grid sits on the circles overview
+export const WEBSITE_PROJECTS_ANCHOR = 'projects';
 
 export const getCirclesOverviewStoryPath = () => `${STORYBLOK_CIRCLES_FOLDER}/${WEBSITE_CIRCLE_PATH_SEGMENT}`;
 
 export const getCircleStoryPath = (circleSlug: string) => `${STORYBLOK_CIRCLES_FOLDER}/${circleSlug}`;
 
 export const STORYBLOK_FAQ_FOLDER = `${STORYBLOK_GLOBALS_FOLDER}/faqs`;
+
+// Openings are kept with the globals, but each one has a page below the openings overview (pages/volunteering/openings)
+export const STORYBLOK_VOLUNTEER_OPPORTUNITIES_FOLDER = `${STORYBLOK_GLOBALS_FOLDER}/volunteer-opportunities`;
+
+// Every path one level below belongs to an opening, so a page saved in pages/volunteering/openings is never shown
+export const WEBSITE_VOLUNTEER_OPENINGS_PATH = 'volunteering/openings';
+
+// The preview route of the openings overview has this path, so an opening with this slug could not be reached
+const VOLUNTEER_OPENINGS_PREVIEW_SEGMENT = 'preview';
+
+const volunteerOpportunitiesPrefix = `${STORYBLOK_VOLUNTEER_OPPORTUNITIES_FOLDER}/`;
+
+export const getVolunteerOpportunityStoryPath = (opportunitySlug: string) =>
+	`${volunteerOpportunitiesPrefix}${opportunitySlug}`;
+
+// Only stories directly in the folder have a page: one in a subfolder, e.g. an archive, has none. The start page of
+// a subfolder ends with a slash, which normalizing would drop.
+export const getVolunteerOpportunitySlugFromStoryblokSlug = (storyblokSlug: string): string | undefined => {
+	if (storyblokSlug.endsWith('/')) {
+		return undefined;
+	}
+	const slug = normalizeStoryblokSlug(storyblokSlug);
+	const opportunitySlug = slug.startsWith(volunteerOpportunitiesPrefix)
+		? slug.slice(volunteerOpportunitiesPrefix.length)
+		: '';
+
+	return opportunitySlug && !opportunitySlug.includes('/') && opportunitySlug !== VOLUNTEER_OPENINGS_PREVIEW_SEGMENT
+		? opportunitySlug
+		: undefined;
+};
 
 const STORYBLOK_PERSONS_FOLDER = `${STORYBLOK_PAGES_FOLDER}/persons`;
 
@@ -110,6 +142,8 @@ const STORYBLOK_GLOBALS_JOURNAL_FOLDER = `${STORYBLOK_GLOBALS_FOLDER}/journal`;
 const STORYBLOK_JOURNAL_TAGS_FOLDER = `${STORYBLOK_GLOBALS_JOURNAL_FOLDER}/tags`;
 
 const STORYBLOK_JOURNAL_ARTICLE_TYPES_FOLDER = `${STORYBLOK_GLOBALS_JOURNAL_FOLDER}/article-types`;
+
+export const getJournalOverviewStoryPath = () => `${STORYBLOK_JOURNAL_FOLDER}/${WEBSITE_JOURNAL_PATH_SEGMENT}`;
 
 export const getJournalArticleStoryPath = (articleSlug: string) => `${STORYBLOK_JOURNAL_FOLDER}/${articleSlug}`;
 
@@ -161,6 +195,10 @@ export const normalizeStoryblokSlug = (rawSlug: string): string => {
 
 	if (slug === STORYBLOK_CAMPAIGNS_OVERVIEW_SLUG || slug === STORYBLOK_CAMPAIGNS_FOLDER) {
 		return getCampaignsOverviewStoryPath();
+	}
+
+	if (slug === WEBSITE_JOURNAL_PATH_SEGMENT || slug === STORYBLOK_JOURNAL_FOLDER) {
+		return getJournalOverviewStoryPath();
 	}
 
 	if (slug.startsWith('programs/') && !slug.startsWith(`${STORYBLOK_PROGRAMS_FOLDER}/`)) {
@@ -275,12 +313,21 @@ export const getWebsitePathTailFromStoryblokSlug = (storyblokSlug: string): stri
 		return `${WEBSITE_PERSON_PATH_SEGMENT}/${slug.slice(STORYBLOK_PERSONS_FOLDER.length + 1)}`;
 	}
 
+	if (slug === getJournalOverviewStoryPath()) {
+		return WEBSITE_JOURNAL_PATH_SEGMENT;
+	}
+
 	if (slug.startsWith(`${STORYBLOK_JOURNAL_FOLDER}/`)) {
 		return `${WEBSITE_JOURNAL_PATH_SEGMENT}/${slug.slice(STORYBLOK_JOURNAL_FOLDER.length + 1)}`;
 	}
 
 	if (slug.startsWith(`${STORYBLOK_JOURNAL_TAGS_FOLDER}/`)) {
 		return getJournalTagWebsitePathTail(slug.slice(STORYBLOK_JOURNAL_TAGS_FOLDER.length + 1));
+	}
+
+	const volunteerOpportunitySlug = getVolunteerOpportunitySlugFromStoryblokSlug(storyblokSlug);
+	if (volunteerOpportunitySlug) {
+		return `${WEBSITE_VOLUNTEER_OPENINGS_PATH}/${volunteerOpportunitySlug}`;
 	}
 
 	if (isFolderOverviewStoryblokSlug(slug)) {
@@ -316,11 +363,19 @@ export const getWebsitePublicPath = (lang: string, currency: WebsiteCurrency, we
 	return `${getWebsiteBasePath(lang, currency)}${relativePath}`;
 };
 
-export const isRoutableWebsiteStoryblokSlug = (storyblokSlug: string) => {
-	const slug = normalizeStoryblokSlug(storyblokSlug);
+const isPageBehindOpeningRoute = (slug: string) => {
+	const openingsPrefix = `${WEBSITE_VOLUNTEER_OPENINGS_PATH}/`;
+	const pathTail = getWebsitePathTailFromStoryblokSlug(slug);
 
-	return slug.startsWith(pagesPrefix);
+	return pathTail.startsWith(openingsPrefix) && !pathTail.slice(openingsPrefix.length).includes('/');
 };
+
+const isShownPageStoryblokSlug = (slug: string) => slug.startsWith(pagesPrefix) && !isPageBehindOpeningRoute(slug);
+
+export const isRoutableWebsiteStoryblokSlug = (storyblokSlug: string) =>
+	isShownPageStoryblokSlug(normalizeStoryblokSlug(storyblokSlug)) ||
+	// Not normalized: the trailing slash tells the start page of a subfolder from an opening
+	getVolunteerOpportunitySlugFromStoryblokSlug(storyblokSlug) !== undefined;
 
 type PublishedLink = {
 	slug: string;
@@ -363,7 +418,7 @@ const DEDICATED_ROUTE_FOLDERS = [
 export const isContentPageStoryblokSlug = (storyblokSlug: string) => {
 	const slug = normalizeStoryblokSlug(storyblokSlug);
 
-	return slug.startsWith(pagesPrefix) && !DEDICATED_ROUTE_FOLDERS.some((folder) => slug.startsWith(`${folder}/`));
+	return isShownPageStoryblokSlug(slug) && !DEDICATED_ROUTE_FOLDERS.some((folder) => slug.startsWith(`${folder}/`));
 };
 
 export const isAllowedStoryblokPreviewSlug = (rawSlug: string) => {
@@ -373,5 +428,5 @@ export const isAllowedStoryblokPreviewSlug = (rawSlug: string) => {
 		return false;
 	}
 
-	return slug.startsWith(pagesPrefix) || slug === STORYBLOK_LAYOUT_PATH;
+	return isRoutableWebsiteStoryblokSlug(rawSlug) || slug === STORYBLOK_LAYOUT_PATH;
 };

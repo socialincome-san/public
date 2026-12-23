@@ -44,3 +44,18 @@ export const WithActionHint: Story = {
 		action: <Button>Send again</Button>,
 	},
 };
+
+export const AlignedStart: Story = {
+	args: {
+		padding: 'compact',
+		align: 'start',
+		action: (
+			<>
+				<Button fullWidth>Log in</Button>
+				<Button variant="outline" fullWidth>
+					Close
+				</Button>
+			</>
+		),
+	},
+};
