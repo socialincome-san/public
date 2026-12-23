@@ -1,27 +1,49 @@
+import { ContentImage } from '@/components/content-blocks/content-image';
 import { RichTextRenderer } from '@/components/storyblok/rich-text-renderer';
 import type { Text } from '@/generated/storyblok/types/109655/storyblok-components';
-import type { StoryblokRichtext } from '@/generated/storyblok/types/storyblok';
+import type { StoryblokAsset, StoryblokRichtext } from '@/generated/storyblok/types/storyblok';
 import { Card } from '@socialincome/design-system/data-display/card/card';
+import type { ReactNode } from 'react';
 
 type Background = Text['background'];
 
-type Props = {
-	content: StoryblokRichtext;
+type SurfaceProps = {
 	background?: Background;
+	children: ReactNode;
+};
+
+type RichTextSurfaceProps = {
+	content?: StoryblokRichtext;
+	background?: Background;
+	// Shown above the text
+	image?: StoryblokAsset;
 };
 
 export const isCardBackground = (background: Background) => background === 'white' || background === 'darkBlue';
 
-export const RichTextSurface = ({ content, background }: Props) => {
-	const text = <RichTextRenderer richTextDocument={content} />;
+export const Surface = ({ background, children }: SurfaceProps) =>
+	isCardBackground(background) ? (
+		<Card surface={background === 'darkBlue' ? 'primary' : 'default'} elevation="flat" fullHeight>
+			{children}
+		</Card>
+	) : (
+		children
+	);
 
-	if (!isCardBackground(background)) {
-		return text;
+export const RichTextSurface = ({ content, background, image }: RichTextSurfaceProps) => {
+	const text = content && <RichTextRenderer richTextDocument={content} />;
+	const trimmedText = text && <div className="[&>*:first-child]:mt-0 [&>*:last-child]:mb-0">{text}</div>;
+
+	if (image?.filename) {
+		return (
+			<Surface background={background}>
+				<div className="flex flex-col gap-6">
+					<ContentImage image={image} />
+					{trimmedText}
+				</div>
+			</Surface>
+		);
 	}
 
-	return (
-		<Card surface={background === 'darkBlue' ? 'primary' : 'default'} elevation="flat" fullHeight>
-			<div className="[&>*:first-child]:mt-0 [&>*:last-child]:mb-0">{text}</div>
-		</Card>
-	);
+	return <Surface background={background}>{isCardBackground(background) ? trimmedText : text}</Surface>;
 };
