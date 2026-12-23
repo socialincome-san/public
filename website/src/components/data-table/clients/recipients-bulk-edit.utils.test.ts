@@ -2,7 +2,7 @@ import { Gender } from '@/generated/prisma/enums';
 import type { RecipientTableViewRow } from '@/modules/recipients/recipient.types';
 import {
 	formatGenderLabel,
-	partitionStartDateTargets,
+	getStartDateTargets,
 	summarizeCurrentGenders,
 	summarizeCurrentStartDates,
 	toUtcCalendarDate,
@@ -57,15 +57,16 @@ describe('recipients bulk edit utils', () => {
 		expect(toUtcCalendarDate(new Date(2027, 0, 1, 23, 30))).toEqual(new Date('2027-01-01T12:00:00.000Z'));
 	});
 
-	test('skips active recipients with an existing start date when bulk setting start dates', () => {
+	test('only future recipients can get a new start date', () => {
 		const rows = [
 			makeRow({ id: '1', status: 'future', startDate: new Date('2026-11-15T12:00:00.000Z') }),
 			makeRow({ id: '2', status: 'active', startDate: new Date('2026-10-15T12:00:00.000Z') }),
 			makeRow({ id: '3', status: 'future', startDate: null }),
+			makeRow({ id: '4', status: 'suspended' }),
+			makeRow({ id: '5', status: 'interrupted' }),
+			makeRow({ id: '6', status: 'completed' }),
 		];
 
-		const { editable, skippedActiveCount } = partitionStartDateTargets(rows);
-		expect(editable.map((row) => row.id)).toEqual(['1', '3']);
-		expect(skippedActiveCount).toBe(1);
+		expect(getStartDateTargets(rows).map((row) => row.id)).toEqual(['1', '3']);
 	});
 });

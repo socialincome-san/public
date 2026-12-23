@@ -129,6 +129,7 @@ describe('recipient bulk updates', () => {
 			success: true,
 			data: {
 				updatedCount: 2,
+				skippedCount: 0,
 				undoUpdates: [
 					{ recipientId: 'rec-1', startDate: null, replaces: pastDate },
 					{ recipientId: 'rec-2', startDate: futureDate, replaces: pastDate },
@@ -146,21 +147,25 @@ describe('recipient bulk updates', () => {
 		]);
 	});
 
-	test('skips active recipients even if the client sends them', async () => {
+	test('skips recipients that are not future even if the client sends them', async () => {
 		mockGetAccessiblePrograms.mockResolvedValue(operatorAccess);
 		mockFindRecipientsForBulkUpdate.mockResolvedValue([
 			makeRecipient({ id: 'active', startDate: pastDate }),
+			{ ...makeRecipient({ id: 'suspended', startDate: pastDate }), suspendedAt: pastDate },
+			{ ...makeRecipient({ id: 'interrupted' }), interruptedAt: pastDate },
 			makeRecipient({ id: 'future' }),
 		]);
 
 		const result = await bulkUpdateRecipientStartDates(userSession, {
 			updates: [
 				{ recipientId: 'active', startDate: futureDate },
+				{ recipientId: 'suspended', startDate: futureDate },
+				{ recipientId: 'interrupted', startDate: futureDate },
 				{ recipientId: 'future', startDate: futureDate },
 			],
 		});
 
-		expect(result).toMatchObject({ success: true, data: { updatedCount: 1 } });
+		expect(result).toMatchObject({ success: true, data: { updatedCount: 1, skippedCount: 3 } });
 		expect(mockBulkUpdateRecipientStartDates).toHaveBeenCalledWith(audit, [
 			{ recipientId: 'future', programId: 'prog-1', from: null, to: futureDate },
 		]);
@@ -199,6 +204,31 @@ describe('recipient bulk updates', () => {
 		expect(mockBulkUpdateRecipientGenders).not.toHaveBeenCalled();
 	});
 
+	test('leaves out recipients that already have the value', async () => {
+		mockGetAccessiblePrograms.mockResolvedValue(operatorAccess);
+		mockFindRecipientsForBulkUpdate.mockResolvedValue([
+			makeRecipient({ id: 'rec-1', startDate: futureDate, gender: Gender.female }),
+			makeRecipient({ id: 'rec-2' }),
+		]);
+
+		const genderResult = await bulkUpdateRecipientGenders(userSession, {
+			updates: [
+				{ recipientId: 'rec-1', gender: Gender.female },
+				{ recipientId: 'rec-2', gender: Gender.female },
+			],
+		});
+		const startDateResult = await bulkUpdateRecipientStartDates(userSession, {
+			updates: [{ recipientId: 'rec-1', startDate: futureDate }],
+		});
+
+		expect(genderResult).toMatchObject({ success: true, data: { updatedCount: 1 } });
+		expect(mockBulkUpdateRecipientGenders).toHaveBeenCalledWith(audit, [
+			{ recipientId: 'rec-2', programId: 'prog-1', from: null, to: Gender.female },
+		]);
+		expect(startDateResult.success).toBe(false);
+		expect(mockBulkUpdateRecipientStartDates).not.toHaveBeenCalled();
+	});
+
 	test('updates genders for authorized operator recipients', async () => {
 		mockGetAccessiblePrograms.mockResolvedValue(operatorAccess);
 		mockFindRecipientsForBulkUpdate.mockResolvedValue([makeRecipient({ id: 'rec-1' })]);
@@ -209,7 +239,11 @@ describe('recipient bulk updates', () => {
 
 		expect(result).toEqual({
 			success: true,
-			data: { updatedCount: 1, undoUpdates: [{ recipientId: 'rec-1', gender: null, replaces: Gender.female }] },
+			data: {
+				updatedCount: 1,
+				skippedCount: 0,
+				undoUpdates: [{ recipientId: 'rec-1', gender: null, replaces: Gender.female }],
+			},
 		});
 		expect(mockBulkUpdateRecipientGenders).toHaveBeenCalledWith(audit, [
 			{ recipientId: 'rec-1', programId: 'prog-1', from: null, to: Gender.female },

@@ -77,7 +77,7 @@ export const auditedWrite = async <T, Snapshot extends Prisma.InputJsonObject>(
 
 			return result;
 		},
-		{ timeout: options.timeout },
+		{ isolationLevel: options.isolationLevel, timeout: options.timeout },
 	);
 
 const hasChanged = async (

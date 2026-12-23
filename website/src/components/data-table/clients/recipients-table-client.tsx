@@ -177,18 +177,22 @@ export const RecipientsTableClient = ({
 		setBulkEditMode(null);
 		setSelectedIds(new Set());
 		router.refresh();
-		const { updatedCount, undoUpdates } = result.data;
-		showUndoToast(`${label} for ${updatedCount} ${updatedCount === 1 ? 'recipient' : 'recipients'}`, async () => {
-			const undoResult = await save({ updates: undoUpdates }).catch(() =>
-				resultFail('Could not undo the change. Please try again later.'),
-			);
-			if (!undoResult.success) {
-				toast.error(undoResult.error);
+		const { updatedCount, skippedCount, undoUpdates } = result.data;
+		const skippedNote = skippedCount > 0 ? ` (${skippedCount} skipped)` : '';
+		showUndoToast(
+			`${label} for ${updatedCount} ${updatedCount === 1 ? 'recipient' : 'recipients'}${skippedNote}`,
+			async () => {
+				const undoResult = await save({ updates: undoUpdates }).catch(() =>
+					resultFail('Could not undo the change. Please try again later.'),
+				);
+				if (!undoResult.success) {
+					toast.error(undoResult.error);
 
-				return;
-			}
-			router.refresh();
-		});
+					return;
+				}
+				router.refresh();
+			},
+		);
 	};
 
 	const handleApplyBulkStartDate = (selectedDate: Date, targets: RecipientTableViewRow[]) => {
@@ -336,17 +340,11 @@ export const RecipientsTableClient = ({
 					/>
 					{bulkEditMode !== null ? (
 						<RecipientsBulkEditDialog
-							open
 							mode={bulkEditMode}
 							selectedRows={selectedRows}
 							isSubmitting={isBulkSubmitting}
 							errorMessage={bulkError}
-							onOpenChange={(open) => {
-								if (!open) {
-									setBulkEditMode(null);
-									setBulkError(null);
-								}
-							}}
+							onClose={() => setBulkEditMode(null)}
 							onReturnFocus={() => {
 								// Applying clears the selection, which unmounts the triggers.
 								const triggerRef = bulkEditMode === 'gender' ? genderTriggerRef : startDateTriggerRef;

@@ -1,6 +1,6 @@
 'use client';
 
-import { Gender } from '@/generated/prisma/enums';
+import type { Gender } from '@/generated/prisma/enums';
 import type { RecipientTableViewRow } from '@/modules/recipients/recipient.types';
 import { Button } from '@socialincome/design-system/actions/button/button';
 import { DatePicker } from '@socialincome/design-system/forms/date-picker/date-picker';
@@ -24,35 +24,30 @@ import {
 import { useState } from 'react';
 import {
 	GENDER_OPTIONS,
-	partitionStartDateTargets,
+	getStartDateTargets,
 	summarizeCurrentGenders,
 	summarizeCurrentStartDates,
 } from './recipients-bulk-edit.utils';
 
 export type BulkEditMode = 'startDate' | 'gender';
 
-const isGender = (value: string): value is Gender =>
-	value === Gender.male || value === Gender.female || value === Gender.other || value === Gender.private;
-
 type Props = {
-	open: boolean;
 	mode: BulkEditMode;
 	selectedRows: RecipientTableViewRow[];
 	isSubmitting: boolean;
 	errorMessage: string | null;
-	onOpenChange: (open: boolean) => void;
-	onReturnFocus?: () => void;
+	onClose: () => void;
+	onReturnFocus: () => void;
 	onApplyStartDate: (date: Date, targets: RecipientTableViewRow[]) => void;
 	onApplyGender: (gender: Gender, targets: RecipientTableViewRow[]) => void;
 };
 
 export const RecipientsBulkEditDialog = ({
-	open,
 	mode,
 	selectedRows,
 	isSubmitting,
 	errorMessage,
-	onOpenChange,
+	onClose,
 	onReturnFocus,
 	onApplyStartDate,
 	onApplyGender,
@@ -61,9 +56,9 @@ export const RecipientsBulkEditDialog = ({
 	const [selectedGender, setSelectedGender] = useState<Gender | undefined>(undefined);
 
 	const isStartDate = mode === 'startDate';
-	const { editable: startDateTargets, skippedActiveCount } = partitionStartDateTargets(selectedRows);
-	const targetRows = isStartDate ? startDateTargets : selectedRows;
+	const targetRows = isStartDate ? getStartDateTargets(selectedRows) : selectedRows;
 	const targetCount = targetRows.length;
+	const skippedCount = selectedRows.length - targetCount;
 	const currentValuesSummary = isStartDate
 		? summarizeCurrentStartDates(selectedRows)
 		: summarizeCurrentGenders(selectedRows);
@@ -84,21 +79,17 @@ export const RecipientsBulkEditDialog = ({
 
 	return (
 		<Dialog
-			open={open}
-			onOpenChange={(nextOpen) => {
-				if (!nextOpen) {
-					setSelectedDate(undefined);
-					setSelectedGender(undefined);
+			open
+			onOpenChange={(open) => {
+				if (!open) {
+					onClose();
 				}
-				onOpenChange(nextOpen);
 			}}
 		>
 			<DialogContent
 				onCloseAutoFocus={(event) => {
-					if (onReturnFocus) {
-						event.preventDefault();
-						onReturnFocus();
-					}
+					event.preventDefault();
+					onReturnFocus();
 				}}
 			>
 				<DialogHeader>
@@ -110,9 +101,9 @@ export const RecipientsBulkEditDialog = ({
 
 				<DialogBody>
 					<div className="space-y-4">
-						{isStartDate && skippedActiveCount > 0 ? (
+						{skippedCount > 0 ? (
 							<p className="border-warning bg-warning-foreground/40 text-foreground rounded-lg border px-3 py-2 text-sm">
-								{`${skippedActiveCount} active ${skippedActiveCount === 1 ? 'recipient' : 'recipients'} will be skipped as they already started.`}
+								{`${skippedCount} ${skippedCount === 1 ? 'recipient' : 'recipients'} will be skipped, because only future recipients can get a new start date.`}
 							</p>
 						) : null}
 
@@ -137,11 +128,9 @@ export const RecipientsBulkEditDialog = ({
 								<Label htmlFor="bulk-gender">Gender</Label>
 								<Select
 									value={selectedGender}
-									onValueChange={(value) => {
-										if (isGender(value)) {
-											setSelectedGender(value);
-										}
-									}}
+									onValueChange={(value) =>
+										setSelectedGender(GENDER_OPTIONS.find((option) => option.value === value)?.value)
+									}
 									disabled={isSubmitting || targetCount === 0}
 								>
 									<SelectTrigger id="bulk-gender" data-testid="bulk-gender-trigger">
@@ -163,7 +152,7 @@ export const RecipientsBulkEditDialog = ({
 				</DialogBody>
 
 				<DialogFooter>
-					<Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+					<Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
 						Cancel
 					</Button>
 					<Button type="button" onClick={handleSubmit} disabled={!canApply} data-testid="bulk-edit-apply-button">

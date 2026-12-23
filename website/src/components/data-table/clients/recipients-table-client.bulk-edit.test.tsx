@@ -156,7 +156,7 @@ describe('RecipientsTableClient bulk edit', () => {
 	});
 
 	test('moves focus to the select-all checkbox after applying', async () => {
-		mockSaveGenders.mockResolvedValue({ success: true, data: { updatedCount: 1, undoUpdates: [] } });
+		mockSaveGenders.mockResolvedValue({ success: true, data: { updatedCount: 1, skippedCount: 0, undoUpdates: [] } });
 		await click('Select Aminata K.');
 		await click('Set gender');
 

@@ -166,6 +166,8 @@ export type BulkRecipientWrite<Value> = {
 
 export type BulkRecipientUpdateResult<Update> = {
 	updatedCount: number;
+	/** Recipients that may not be changed, e.g. because they started after the table was loaded. */
+	skippedCount: number;
 	/** Sent back as the updates of a new request, these restore the values from before. */
 	undoUpdates: Update[];
 };

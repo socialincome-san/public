@@ -256,6 +256,7 @@ export const bulkUpdateRecipientStartDates = async (
 
 		const nowDate = now();
 		const writes: BulkRecipientWrite<Date | null>[] = [];
+		let skippedCount = 0;
 		for (const { recipientId, startDate, replaces } of input.updates) {
 			const recipient = recipientsResult.data.get(recipientId);
 			if (!recipient) {
@@ -265,19 +266,23 @@ export const bulkUpdateRecipientStartDates = async (
 				if (recipient.startDate?.getTime() !== replaces?.getTime()) {
 					return resultFail(BULK_UNDO_CONFLICT);
 				}
-			} else if (isActiveRecipient(recipient, nowDate)) {
+			} else if (!isFutureRecipient(recipient, nowDate)) {
+				skippedCount += 1;
 				continue;
 			}
-			writes.push({ recipientId, programId: recipient.programId, from: recipient.startDate, to: startDate });
+			if (recipient.startDate?.getTime() !== startDate?.getTime()) {
+				writes.push({ recipientId, programId: recipient.programId, from: recipient.startDate, to: startDate });
+			}
 		}
 		if (writes.length === 0) {
-			return resultFail('Active recipients keep their start date.');
+			return resultFail(skippedCount > 0 ? 'Only future recipients can get a new start date.' : BULK_NO_CHANGES);
 		}
 
 		await recipientWriteRepository.updateRecipientStartDatesBulk(getSessionAuditContext(session), writes);
 
 		return resultOk({
 			updatedCount: writes.length,
+			skippedCount,
 			undoUpdates: writes.map(({ recipientId, from, to }) => ({ recipientId, startDate: from, replaces: to })),
 		});
 	} catch (error) {
@@ -309,13 +314,19 @@ export const bulkUpdateRecipientGenders = async (
 			if (replaces !== undefined && recipient.contact.gender !== replaces) {
 				return resultFail(BULK_UNDO_CONFLICT);
 			}
-			writes.push({ recipientId, programId: recipient.programId, from: recipient.contact.gender, to: gender });
+			if (recipient.contact.gender !== gender) {
+				writes.push({ recipientId, programId: recipient.programId, from: recipient.contact.gender, to: gender });
+			}
+		}
+		if (writes.length === 0) {
+			return resultFail(BULK_NO_CHANGES);
 		}
 
 		await recipientWriteRepository.updateRecipientGendersBulk(getSessionAuditContext(session), writes);
 
 		return resultOk({
 			updatedCount: writes.length,
+			skippedCount: 0,
 			undoUpdates: writes.map(({ recipientId, from, to }) => ({ recipientId, gender: from, replaces: to })),
 		});
 	} catch (error) {
@@ -326,6 +337,7 @@ export const bulkUpdateRecipientGenders = async (
 };
 
 const BULK_UNDO_CONFLICT = 'Could not undo, because some recipients were changed in the meantime.';
+const BULK_NO_CHANGES = 'The selected recipients already have this value.';
 
 type BulkUpdateRecipient = Awaited<ReturnType<typeof recipientRepository.findRecipientsForBulkUpdate>>[number];
 
@@ -353,9 +365,9 @@ const getRecipientsForBulkUpdate = async (
 	return resultOk(new Map(recipients.map((recipient) => [recipient.id, recipient])));
 };
 
-const isActiveRecipient = (recipient: BulkUpdateRecipient, nowDate: Date): boolean => {
+const isFutureRecipient = (recipient: BulkUpdateRecipient, nowDate: Date): boolean => {
 	if (!recipient.program) {
-		return false;
+		return true;
 	}
 
 	const paidCountResult = countPaidOrConfirmedPayouts(recipient.payouts);
@@ -369,7 +381,7 @@ const isActiveRecipient = (recipient: BulkUpdateRecipient, nowDate: Date): boole
 		nowDate,
 	});
 
-	return statusResult.success && statusResult.data === 'active';
+	return statusResult.success && statusResult.data === 'future';
 };
 
 export const updateRecipient = async (
