@@ -389,7 +389,9 @@ agree:
 
 - _Monthly newsletter_: group "Monthly Newsletter"
   (`SENDGRID_SUPPRESSION_LIST_ID`), the toggle that was in the profile.
-  When its status cannot be read, the other rows still work.
+  When its status cannot be read, the other rows still work. SendGrid
+  finds a new contact only after about a minute, so a cookie keeps the
+  row on "Subscribed" for the first five minutes.
 - _Welcome series_: the donor series, with how many of its emails the
   person received. Stop unsubscribes from "Welcome Emails"
   (`SENDGRID_WELCOME_GROUP_ID`) and skips the rest. Resume subscribes
