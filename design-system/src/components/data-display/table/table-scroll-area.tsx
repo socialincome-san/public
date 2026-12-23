@@ -27,9 +27,17 @@ export const TableScrollArea = ({ children, label, surface }: TableScrollAreaPro
 		if (area.firstElementChild) {
 			resizeObserver.observe(area.firstElementChild);
 		}
-		// Content can overflow without any box changing size, e.g. a longer word in a fixed-layout cell
+		// Content can overflow without any box changing size, e.g. a longer word in a fixed-layout cell, or a class or
+		// style change that widens a column. Only class and style are watched, so the tabindex and role set here don't
+		// report back.
 		const mutationObserver = new MutationObserver(update);
-		mutationObserver.observe(area, { childList: true, subtree: true, characterData: true });
+		mutationObserver.observe(area, {
+			childList: true,
+			subtree: true,
+			characterData: true,
+			attributes: true,
+			attributeFilter: ['class', 'style'],
+		});
 
 		return () => {
 			resizeObserver.disconnect();

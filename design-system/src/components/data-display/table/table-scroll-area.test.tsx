@@ -44,7 +44,7 @@ describe('TableScrollArea', () => {
 		Object.defineProperty(area, 'clientWidth', { configurable: true, get: () => 100 });
 		Object.defineProperty(area, 'scrollWidth', { configurable: true, get: () => contentWidth });
 
-		return { area, text: cell.firstChild };
+		return { area, cell, text: cell.firstChild };
 	};
 
 	const changeText = async (text: ChildNode, value: string, width: number) => {
@@ -52,6 +52,14 @@ describe('TableScrollArea', () => {
 		// MutationObserver reports in a microtask, so let it run inside act
 		await act(async () => {
 			text.textContent = value;
+			await Promise.resolve();
+		});
+	};
+
+	const changeAttribute = async (element: Element, name: string, value: string, width: number) => {
+		contentWidth = width;
+		await act(async () => {
+			element.setAttribute(name, value);
 			await Promise.resolve();
 		});
 	};
@@ -89,6 +97,26 @@ describe('TableScrollArea', () => {
 
 		expect(area.getAttribute('tabindex')).toBeNull();
 		expect(area.getAttribute('role')).toBeNull();
+	});
+
+	test('updates the tab stop when a class or style change alters the width without a resize', async () => {
+		const { area, cell } = renderArea();
+
+		await changeAttribute(cell, 'class', 'min-w-96', 300);
+		expect(area.getAttribute('tabindex')).toBe('0');
+		expect(area.getAttribute('role')).toBe('region');
+
+		await changeAttribute(cell, 'style', 'width: 50px', 100);
+		expect(area.getAttribute('tabindex')).toBeNull();
+		expect(area.getAttribute('role')).toBeNull();
+	});
+
+	test('ignores other attribute changes', async () => {
+		const { area, cell } = renderArea();
+
+		await changeAttribute(cell, 'data-state', 'open', 300);
+
+		expect(area.getAttribute('tabindex')).toBeNull();
 	});
 
 	test('stops watching its content when it unmounts', () => {
