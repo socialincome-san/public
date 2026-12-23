@@ -52,6 +52,8 @@ export const TeaserCarousel = ({ label, items, linkLabel, previousLabel, nextLab
 		return () => {
 			api.off('select', updateSelectedIndex);
 			api.off('reInit', updateSelectedIndex);
+			// The next carousel, e.g. after the list was empty, starts at the first slide without a select event
+			setSelectedIndex(0);
 		};
 	}, [api]);
 
