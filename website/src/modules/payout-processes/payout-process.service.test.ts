@@ -389,6 +389,31 @@ describe('payout process orchestration', () => {
 		}
 	});
 
+	it('names stopped recipients without exchange rates when all other payouts are already recorded', async () => {
+		const recorded = createRecipient(CountryCode.SL, '+23231000001', [
+			{ paymentAt: new Date('2026-11-15T12:00:00.000Z'), status: PayoutStatus.paid },
+		]);
+		const stopped = {
+			...createRecipient(CountryCode.SL, '+23231000002'),
+			suspendedAt: new Date('2026-12-01T12:00:00.000Z'),
+		};
+		jest.mocked(getPayoutProcessRecipients).mockResolvedValue({ success: true, data: [recorded, stopped] });
+		jest.mocked(getLatestRates).mockResolvedValue({ success: false, error: 'No exchange rates' });
+
+		const result = await generateOrangeCurrentMonthPayouts(user, {
+			mobileMoneyProviderId: 'orange-1',
+			selectedDate: new Date('2026-11-15T12:00:00.000Z'),
+		});
+
+		expect(getLatestRates).not.toHaveBeenCalled();
+		expect(createPayoutProcessPayouts).not.toHaveBeenCalled();
+		expect(result).toEqual(expect.objectContaining({ success: true }));
+		if (result.success) {
+			expect(result.data).toContain('No payouts to create for this month');
+			expect(result.data).toContain('Amie Kamara (+23231000002)');
+		}
+	});
+
 	it('converts preview amounts to CHF using the latest rates', async () => {
 		const selectedDate = new Date('2026-08-15T12:00:00.000Z');
 		jest.mocked(getPayoutProcessRecipients).mockResolvedValue({

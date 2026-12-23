@@ -308,7 +308,8 @@ const previewCurrentMonthPayouts = async (
 	recipients: PayoutProcessRecipient[],
 	selectedDate: Date,
 ): Promise<Result<PreviewPayout[]>> => {
-	if (recipients.length === 0) {
+	const unpaidRecipients = withoutCurrentMonthPayout(recipients, selectedDate);
+	if (unpaidRecipients.length === 0) {
 		return resultOk([]);
 	}
 
@@ -321,7 +322,7 @@ const previewCurrentMonthPayouts = async (
 		const rates = exchangeRateResult.data;
 
 		return resultOk(
-			withoutCurrentMonthPayout(recipients, selectedDate).map((recipient) => {
+			unpaidRecipients.map((recipient) => {
 				const rateCurrency = rates[recipient.program.payoutCurrency];
 				const rateChf = rates.CHF;
 				const amountChf = rateCurrency && rateChf ? (recipient.program.payoutPerInterval / rateCurrency) * rateChf : null;
