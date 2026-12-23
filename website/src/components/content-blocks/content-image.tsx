@@ -1,6 +1,6 @@
 import type { StoryblokAsset } from '@/generated/storyblok/types/storyblok';
 import { getScaledDimensions } from '@/lib/storyblok/storyblok-utils';
-import NextImage from 'next/image';
+import { RoundedImage } from '@socialincome/design-system/data-display/rounded-image/rounded-image';
 
 type Props = {
 	image: StoryblokAsset;
@@ -21,16 +21,11 @@ export const ContentImage = ({ image }: Props) => {
 		return null;
 	}
 
+	const alt = image.alt ?? '';
+
 	if (isSvgAsset(filename, image.content_type)) {
-		// SVGs bypass the Storyblok raster loader to stay vector
 		return (
-			<img
-				src={filename}
-				alt={image.alt ?? ''}
-				width={image.width ?? undefined}
-				height={image.height ?? undefined}
-				className="h-auto w-full rounded-2xl"
-			/>
+			<RoundedImage src={filename} alt={alt} width={image.width ?? undefined} height={image.height ?? undefined} vector />
 		);
 	}
 
@@ -39,13 +34,5 @@ export const ContentImage = ({ image }: Props) => {
 		height: image.height ?? IMAGE_MAX_WIDTH,
 	};
 
-	return (
-		<NextImage
-			src={filename}
-			alt={image.alt ?? ''}
-			width={dimensions.width}
-			height={dimensions.height}
-			className="h-auto w-full rounded-2xl"
-		/>
-	);
+	return <RoundedImage src={filename} alt={alt} {...dimensions} />;
 };
