@@ -41,7 +41,7 @@ const PayoutProcessGrid = ({
 }) => {
 	const [recipientCounts, setRecipientCounts] = useState<Record<string, PayoutRecipientCount>>({});
 	const [countsError, setCountsError] = useState<string | null>(null);
-	const requestKey = `${format(selectedDate, 'yyyy-MM')}-${options.map((option) => option.id).join(',')}`;
+	const requestKey = `${format(selectedDate, 'yyyy-MM-dd')}-${options.map((option) => option.id).join(',')}`;
 	const [loadedRequestKey, setLoadedRequestKey] = useState<string | null>(null);
 	const loading = options.length > 0 && loadedRequestKey !== requestKey;
 	const processGroups = groupByPayoutProcess(options);

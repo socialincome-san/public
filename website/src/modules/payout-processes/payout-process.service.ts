@@ -244,49 +244,58 @@ const getRecipientsReadyForPayout = async (
 		}
 
 		const readyProgramIds: string[] = [];
-		for (const program of operatorPrograms) {
-			const readinessResult = await isReadyForFirstPayoutInterval(program.programId);
-			if (readinessResult.success && readinessResult.data) {
-				readyProgramIds.push(program.programId);
-			}
+		const otherProgramIds: string[] = [];
+		for (const { programId } of operatorPrograms) {
+			const readinessResult = await isReadyForFirstPayoutInterval(programId);
+			const isReady = readinessResult.success && readinessResult.data;
+			(isReady ? readyProgramIds : otherProgramIds).push(programId);
 		}
 
 		const recipientsResult = await getPayoutProcessRecipients(readyProgramIds, providerIds);
 		if (!recipientsResult.success) {
 			return resultFail(recipientsResult.error);
 		}
+		// A program is not ready once all its recipients have stopped, but they still have to be named
+		const otherRecipientsResult =
+			otherProgramIds.length > 0 ? await getPayoutProcessRecipients(otherProgramIds, providerIds) : resultOk([]);
+		if (!otherRecipientsResult.success) {
+			return resultFail(otherRecipientsResult.error);
+		}
 
-		const eligibleRecipients = recipientsResult.data.filter((recipient) => {
-			const paidCountResult = recipientStatusService.countPaidOrConfirmedPayouts(recipient.payouts);
-			if (!paidCountResult.success) {
-				return false;
-			}
-
-			const eligibilityResult = recipientStatusService.isRecipientEligibleForPayout({
-				startDate: recipient.startDate,
-				suspendedAt: recipient.suspendedAt,
-				interruptedAt: recipient.interruptedAt,
-				paidOrConfirmedCount: paidCountResult.data,
-				programDurationInMonths: recipient.program.programDurationInMonths,
-				payoutInterval: recipient.program.payoutInterval,
-				nowDate: referenceDate,
-			});
-
-			return eligibilityResult.success && eligibilityResult.data;
-		});
+		const eligibleRecipients = recipientsResult.data.filter((recipient) => isEligibleOn(recipient, referenceDate));
+		const otherEligibleRecipients = otherRecipientsResult.data.filter((recipient) => isEligibleOn(recipient, referenceDate));
 		// The selected date can be in the past, so separate recipients stopped since then.
 		// Stop dates are stored at noon, so one dated today counts for the whole day.
 		const today = endOfDay(now());
 
 		return resultOk({
 			ready: eligibleRecipients.filter((recipient) => !isStoppedOn(recipient, today)),
-			stopped: eligibleRecipients.filter((recipient) => isStoppedOn(recipient, today)),
+			stopped: [...eligibleRecipients, ...otherEligibleRecipients].filter((recipient) => isStoppedOn(recipient, today)),
 		});
 	} catch (error) {
 		console.error('Could not fetch payout recipients', { userId, error });
 
 		return resultFail('Could not fetch payout recipients');
 	}
+};
+
+const isEligibleOn = (recipient: PayoutProcessRecipient, date: Date): boolean => {
+	const paidCountResult = recipientStatusService.countPaidOrConfirmedPayouts(recipient.payouts);
+	if (!paidCountResult.success) {
+		return false;
+	}
+
+	const eligibilityResult = recipientStatusService.isRecipientEligibleForPayout({
+		startDate: recipient.startDate,
+		suspendedAt: recipient.suspendedAt,
+		interruptedAt: recipient.interruptedAt,
+		paidOrConfirmedCount: paidCountResult.data,
+		programDurationInMonths: recipient.program.programDurationInMonths,
+		payoutInterval: recipient.program.payoutInterval,
+		nowDate: date,
+	});
+
+	return eligibilityResult.success && eligibilityResult.data;
 };
 
 const isStoppedOn = ({ suspendedAt, interruptedAt }: PayoutProcessRecipient, date: Date): boolean =>

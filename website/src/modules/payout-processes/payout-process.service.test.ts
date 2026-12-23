@@ -249,6 +249,34 @@ describe('payout process orchestration', () => {
 		);
 	});
 
+	it('names stopped recipients of a program that is not ready, without paying its other recipients', async () => {
+		jest.mocked(isReadyForFirstPayoutInterval).mockResolvedValue({ success: true, data: false });
+		const active = createRecipient(CountryCode.SL, '+23231000001');
+		const stopped = {
+			...createRecipient(CountryCode.SL, '+23231000002'),
+			suspendedAt: new Date('2026-12-01T12:00:00.000Z'),
+		};
+		jest
+			.mocked(getPayoutProcessRecipients)
+			.mockImplementation(async (programIds) =>
+				Promise.resolve({ success: true, data: programIds.includes('program-1') ? [active, stopped] : [] }),
+			);
+		jest.mocked(getLatestRates).mockResolvedValue({ success: true, data: { [Currency.CHF]: 1 } });
+
+		const input = { mobileMoneyProviderId: 'orange-1', selectedDate: new Date('2026-11-15T12:00:00.000Z') };
+		const csvResult = await generateOrangePayoutCsv('user-1', input);
+		const generateResult = await generateOrangeCurrentMonthPayouts(user, input);
+
+		expect(csvResult).toEqual(expect.objectContaining({ success: true }));
+		expect(generateResult).toEqual(expect.objectContaining({ success: true }));
+		if (csvResult.success && generateResult.success) {
+			expect(csvResult.data.split('\n')).toHaveLength(1);
+			expect(generateResult.data).toContain('No payouts to create for this month');
+			expect(generateResult.data).toContain('Amie Kamara (+23231000002)');
+			expect(generateResult.data).not.toContain('+23231000001');
+		}
+	});
+
 	it('selects the same recipients for the registration and payout CSV on the selected date', async () => {
 		const selectedDate = new Date('2026-12-15T12:00:00.000Z');
 		const startsBeforePayout = {
