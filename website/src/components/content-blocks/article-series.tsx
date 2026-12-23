@@ -101,9 +101,10 @@ export const ArticleSeriesBlock = async ({ blok, lang, currency, placement = 'pa
 	);
 
 	if (placement === 'article') {
-		// `not-prose` keeps the article's text styles off the heading, list and links
+		// `not-prose` keeps the article's text styles off the heading and list, `data-own-link-styles` its link styles
+		// off the buttons
 		return (
-			<div className="not-prose my-8" {...storyblokEditable(blok)}>
+			<div className="not-prose my-8" data-own-link-styles {...storyblokEditable(blok)}>
 				{series}
 			</div>
 		);

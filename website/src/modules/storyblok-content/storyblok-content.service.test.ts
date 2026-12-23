@@ -138,6 +138,17 @@ describe('articles of a series', () => {
 		);
 	});
 
+	test('leaves out an unpublished article without a title instead of showing its internal name', async () => {
+		mockFetchStoryblokStoriesPage
+			.mockResolvedValueOnce(storiesPage([createArticle('a')]))
+			.mockResolvedValueOnce(storiesPage([{ ...draft, content: { ...draft.content, title: '' } }]));
+
+		expect(await getSeriesArticles('en', ['a', 'c'])).toEqual({
+			success: true,
+			data: [{ status: 'published', article: createArticle('a') }],
+		});
+	});
+
 	test('shows an untranslated article in the default language instead of as upcoming', async () => {
 		mockFetchStoryblokStoriesPage
 			.mockResolvedValueOnce(storiesPage([]))

@@ -676,8 +676,11 @@ export const getSeriesArticles = async (language: string, articleUuids: string[]
 	if (!draftsResult.success) {
 		return draftsResult;
 	}
-	for (const { uuid, name, content } of draftsResult.data.filter(isArticleStory)) {
-		articles.set(uuid, { status: 'upcoming', uuid, title: content.title || name });
+	for (const { uuid, content } of draftsResult.data.filter(isArticleStory)) {
+		// The internal story name is not meant for visitors, so a draft without a title is left out
+		if (content.title) {
+			articles.set(uuid, { status: 'upcoming', uuid, title: content.title });
+		}
 	}
 
 	return resultOk(uuids.flatMap((uuid) => articles.get(uuid) ?? []));

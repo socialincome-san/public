@@ -93,7 +93,7 @@ export const ArticleDetailBody = async ({ story, slug, lang, currency }: Props) 
 				languageName={article.originalLanguage ? tCommon(`language-name.${article.originalLanguage}`) : ''}
 			/>
 
-			<div className="prose text-foreground prose-a:text-primary max-w-none [&_a]:[font-size:inherit]! [&_a]:[font-weight:inherit]! [&_a]:[color:inherit]!">
+			<div className="prose text-foreground prose-a:text-primary max-w-none [&_a:not([data-own-link-styles]_a)]:[font-size:inherit]! [&_a:not([data-own-link-styles]_a)]:[font-weight:inherit]! [&_a:not([data-own-link-styles]_a)]:[color:inherit]!">
 				<ArticleRichText document={article.content} lang={lang} donationForm={<DonationForm />} serverBloks={serverBloks} />
 			</div>
 
