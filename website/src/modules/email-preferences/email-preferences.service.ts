@@ -19,7 +19,7 @@ import {
 } from '@/modules/newsletter/newsletter.service';
 import type { EmailPreferenceChange, EmailPreferences, WelcomeSeriesState } from './email-preferences.types';
 
-// Everyone in the dashboard has donated, so the welcome series they can see is the donor series.
+// The dashboard is for contributors, so the welcome series they can see is the donor series.
 const welcomeSequence = 'donor-welcome';
 
 export const getEmailPreferences = async (contributor: ContributorSession): Promise<Result<EmailPreferences>> => {
@@ -41,19 +41,21 @@ export const getEmailPreferences = async (contributor: ContributorSession): Prom
 
 	const suppressed = suppressedResult.data;
 	const progress = progressResult.data;
+	const newsletterSubscribed = newsletterResult.data?.status === 'subscribed';
+	const welcomeSubscribed = welcomeGroupId !== null && !suppressed.includes(welcomeGroupId);
+	const donationsSubscribed = donationsGroupId !== null && !suppressed.includes(donationsGroupId);
+	const welcomeState = toWelcomeState(progress, !welcomeSubscribed);
+	// Switched off, the series starts for nobody, but the dispatch still sends what is planned.
+	const welcomeShown = progress.enabled ? progress.started || progress.startable : welcomeState === 'running';
+	const welcomeCanSend = progress.enabled ? welcomeState !== 'completed' : welcomeState === 'running';
 
 	return resultOk({
 		email,
-		newsletter: { subscribed: newsletterResult.data?.status === 'subscribed' },
-		welcome:
-			welcomeGroupId && progress.enabled
-				? {
-						state: toWelcomeState(progress, suppressed.includes(welcomeGroupId)),
-						received: progress.sent,
-						total: progress.total,
-					}
-				: null,
-		donations: donationsGroupId ? { subscribed: !suppressed.includes(donationsGroupId) } : null,
+		// A series that has not started counts too: the first donation would start it.
+		canUnsubscribeFromAll: newsletterSubscribed || donationsSubscribed || (welcomeSubscribed && welcomeCanSend),
+		newsletter: { subscribed: newsletterSubscribed },
+		welcome: welcomeGroupId && welcomeShown ? { state: welcomeState, received: progress.sent, total: progress.total } : null,
+		donations: donationsGroupId ? { subscribed: donationsSubscribed } : null,
 	});
 };
 
@@ -83,7 +85,7 @@ export const changeEmailPreference = async (
 		case 'unsubscribe-newsletter':
 			return unsubscribeFromNewsletter(contributor);
 		case 'start-welcome':
-			return changeWelcome(contributor.id, email, false, startContributorSequence);
+			return startWelcome(contributor.id, email);
 		case 'resume-welcome':
 			return changeWelcome(contributor.id, email, false, resumeContributorSequence);
 		case 'stop-welcome':
@@ -98,16 +100,8 @@ export const changeEmailPreference = async (
 };
 
 const unsubscribeFromAll = async (contributor: ContributorSession, email: string): Promise<Result<void>> => {
-	const newsletterResult = await getActiveNewsletterSubscription(email);
-	if (!newsletterResult.success) {
-		return resultFail('Could not unsubscribe');
-	}
-
 	const results = await Promise.all([
-		// Unsubscribing would add someone who never subscribed to the newsletter list.
-		newsletterResult.data?.status === 'subscribed'
-			? unsubscribeFromNewsletter(contributor)
-			: Promise.resolve(resultOk(undefined)),
+		unsubscribeFromNewsletterIfSubscribed(contributor, email),
 		readGroupId('SENDGRID_WELCOME_GROUP_ID')
 			? changeWelcome(contributor.id, email, true, stopContributorSequence)
 			: Promise.resolve(resultOk(undefined)),
@@ -117,6 +111,30 @@ const unsubscribeFromAll = async (contributor: ContributorSession, email: string
 	]);
 
 	return results.every((result) => result.success) ? resultOk(undefined) : resultFail('Could not unsubscribe');
+};
+
+// Unsubscribing would add someone who never subscribed to the newsletter list.
+const unsubscribeFromNewsletterIfSubscribed = async (
+	contributor: ContributorSession,
+	email: string,
+): Promise<Result<void>> => {
+	const newsletterResult = await getActiveNewsletterSubscription(email);
+	if (!newsletterResult.success) {
+		return resultFail('Could not unsubscribe');
+	}
+
+	return newsletterResult.data?.status === 'subscribed' ? unsubscribeFromNewsletter(contributor) : resultOk(undefined);
+};
+
+// Checked before the group changes: the group also holds the newsletter series, so someone who cannot start
+// the donor series keeps their unsubscribe.
+const startWelcome = async (contributorId: string, email: string): Promise<Result<void>> => {
+	const progressResult = await getContributorSequenceProgress(welcomeSequence, contributorId);
+	if (!progressResult.success || !progressResult.data.enabled || !progressResult.data.startable) {
+		return resultFail('Could not start the welcome series');
+	}
+
+	return changeWelcome(contributorId, email, false, startContributorSequence);
 };
 
 // The group decides what SendGrid sends, so it changes first. The rows only follow it.
@@ -161,7 +179,7 @@ const toWelcomeState = (progress: SequenceProgress, suppressed: boolean): Welcom
 	if (!progress.started) {
 		return 'not-started';
 	}
-	if (progress.sent >= progress.total) {
+	if (progress.pending === 0 && progress.resumable === 0) {
 		return 'completed';
 	}
 

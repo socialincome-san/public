@@ -272,15 +272,18 @@ export const updateSentEmailForRetry = async (
 
 // Skips the given row, unless another run has claimed it since it was read, and what is still planned
 // of the same series for that person. A linked contact is matched by its ID: a send after an email change
-// stores the new address on its own row only.
+// stores the new address on its own row only. Rows changed since checkedAt stay: the person may have resumed
+// the series after the check that led here.
 export const updateSentEmailsToSkipped = async (
 	row: { id: string; toEmail: string; contactId: string | null; attempts: number },
 	types: string[],
 	reason: string,
+	checkedAt: Date,
 ) =>
 	prisma.sentEmail.updateMany({
 		where: {
 			providerMessageId: null,
+			AND: [{ OR: [{ statusUpdatedAt: null }, { statusUpdatedAt: { lt: checkedAt } }] }],
 			OR: [
 				{ id: row.id, attempts: row.attempts, OR: unclaimedStatuses },
 				{
@@ -294,16 +297,16 @@ export const updateSentEmailsToSkipped = async (
 		data: { status: 'skipped', errorMessage: reason, statusUpdatedAt: new Date() },
 	});
 
-export const findContactIdOfContributor = async (contributorId: string) =>
+export const findContactOfContributor = async (contributorId: string) =>
 	prisma.contact.findFirst({
 		where: { contributor: { id: contributorId } },
-		select: { id: true },
+		select: { id: true, email: true },
 	});
 
 export const findSentEmailsOfContributor = async (contributorId: string, types: string[]) =>
 	prisma.sentEmail.findMany({
 		where: { contact: { contributor: { id: contributorId } }, type: { in: types } },
-		select: { id: true, type: true, status: true },
+		select: { id: true, type: true, status: true, scheduledFor: true, attempts: true },
 	});
 
 export const updateScheduledSentEmailsOfContributorToSkipped = async (
@@ -322,12 +325,18 @@ export const updateScheduledSentEmailsOfContributorToSkipped = async (
 		data: { status: 'skipped', errorMessage: reason, statusUpdatedAt: new Date() },
 	});
 
-// Only rows that are still skipped come back, so a row sent or rescheduled in the meantime stays as it is.
-export const updateSkippedSentEmailsToScheduled = async (rows: { id: string; scheduledFor: Date }[]) =>
+// A row claimed or sent in the meantime stays as it is, and so does one whose delivery is unknown: it has no
+// scheduledFor.
+export const updateUnsentEmailsToScheduled = async (rows: { id: string; scheduledFor: Date }[]) =>
 	prisma.$transaction(
 		rows.map((row) =>
 			prisma.sentEmail.updateMany({
-				where: { id: row.id, status: 'skipped', providerMessageId: null },
+				where: {
+					id: row.id,
+					status: { in: ['skipped', 'scheduled', 'failed'] },
+					scheduledFor: { not: null },
+					providerMessageId: null,
+				},
 				data: {
 					status: 'scheduled',
 					scheduledFor: row.scheduledFor,

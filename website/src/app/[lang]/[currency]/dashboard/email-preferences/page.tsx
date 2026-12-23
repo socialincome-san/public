@@ -25,10 +25,6 @@ export default async function Page() {
 
 	const preferences = preferencesResult.data;
 	const rows = toRows(preferences, t);
-	const subscribedToAny =
-		preferences.newsletter.subscribed ||
-		preferences.welcome?.state === 'running' ||
-		preferences.donations?.subscribed === true;
 
 	return (
 		<div className="flex flex-col gap-6">
@@ -38,7 +34,9 @@ export default async function Page() {
 			/>
 			<EmailPreferencesForm
 				rows={rows}
-				unsubscribeAll={subscribedToAny ? { label: t('email-preferences.actions.unsubscribe-all') } : undefined}
+				unsubscribeAll={
+					preferences.canUnsubscribeFromAll ? { label: t('email-preferences.actions.unsubscribe-all') } : undefined
+				}
 				essential={{
 					title: t('email-preferences.essential.title'),
 					description: t('email-preferences.essential.description'),

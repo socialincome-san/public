@@ -7,6 +7,7 @@ const mockContactFindFirst = jest.fn();
 
 jest.mock('@/lib/database/prisma', () => ({
 	prisma: {
+		$transaction: (queries: Promise<unknown>[]) => Promise.all(queries),
 		contact: { findFirst: mockContactFindFirst },
 		sentEmail: {
 			findMany: mockFindMany,
@@ -30,6 +31,7 @@ import {
 	updateSentEmailsToSkipped,
 	updateStaleClaimsToFailed,
 	updateStaleClaimToFailed,
+	updateUnsentEmailsToScheduled,
 } from './mail.repository';
 
 describe('mail repository', () => {
@@ -220,16 +222,22 @@ describe('mail repository', () => {
 		});
 	});
 
+	// A series resumed after the check must not be skipped again.
+	const checkedAt = new Date('2026-12-10T11:59:59.000Z');
+	const unchangedSinceCheck = [{ OR: [{ statusUpdatedAt: null }, { statusUpdatedAt: { lt: checkedAt } }] }];
+
 	test('skips the unclaimed row and the unsent rest of the series for an address without a contact', async () => {
 		await updateSentEmailsToSkipped(
 			{ id: 'email-1', toEmail: 'lea@example.com', contactId: null, attempts: 1 },
 			['newsletter-welcome-1', 'newsletter-welcome-2'],
 			'Has donated since the signup',
+			checkedAt,
 		);
 
 		expect(mockUpdateMany).toHaveBeenCalledWith({
 			where: {
 				providerMessageId: null,
+				AND: unchangedSinceCheck,
 				OR: [
 					{ id: 'email-1', attempts: 1, OR: unclaimed },
 					{
@@ -249,11 +257,13 @@ describe('mail repository', () => {
 			{ id: 'email-1', toEmail: 'new@example.com', contactId: 'contact-1', attempts: 2 },
 			['donor-welcome-1', 'donor-welcome-2'],
 			'Unsubscribed from these emails',
+			checkedAt,
 		);
 
 		expect(mockUpdateMany).toHaveBeenCalledWith({
 			where: {
 				providerMessageId: null,
+				AND: unchangedSinceCheck,
 				OR: [
 					{ id: 'email-1', attempts: 2, OR: unclaimed },
 					{
@@ -265,6 +275,29 @@ describe('mail repository', () => {
 				],
 			},
 			data: { status: 'skipped', errorMessage: 'Unsubscribed from these emails', statusUpdatedAt: now },
+		});
+	});
+
+	test('reschedules unsent rows only, never one that was claimed or whose delivery is unknown', async () => {
+		const scheduledFor = new Date('2026-12-12T12:00:00.000Z');
+
+		await updateUnsentEmailsToScheduled([{ id: 'email-1', scheduledFor }]);
+
+		expect(mockUpdateMany).toHaveBeenCalledWith({
+			where: {
+				id: 'email-1',
+				status: { in: ['skipped', 'scheduled', 'failed'] },
+				scheduledFor: { not: null },
+				providerMessageId: null,
+			},
+			data: {
+				status: 'scheduled',
+				scheduledFor,
+				sentAt: scheduledFor,
+				attempts: 0,
+				errorMessage: null,
+				statusUpdatedAt: now,
+			},
 		});
 	});
 

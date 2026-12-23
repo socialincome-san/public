@@ -50,7 +50,18 @@ const contributor: ContributorSession = {
 };
 
 const progress = (overrides: Record<string, unknown> = {}) =>
-	resultOk({ enabled: true, total: 4, started: true, sent: 2, pending: 2, ...overrides });
+	resultOk({
+		enabled: true,
+		total: 4,
+		started: true,
+		startable: false,
+		sent: 2,
+		pending: 2,
+		resumable: 0,
+		...overrides,
+	});
+
+const notStarted = { started: false, startable: true, sent: 0, pending: 0 };
 
 describe('email preferences service', () => {
 	beforeEach(() => {
@@ -80,6 +91,7 @@ describe('email preferences service', () => {
 			await expect(getEmailPreferences(contributor)).resolves.toEqual(
 				resultOk({
 					email: 'lea@example.com',
+					canUnsubscribeFromAll: true,
 					newsletter: { subscribed: true },
 					welcome: { state: 'running', received: 2, total: 4 },
 					donations: { subscribed: false },
@@ -89,9 +101,10 @@ describe('email preferences service', () => {
 		});
 
 		test.each([
-			['not-started', 'nothing was planned', { started: false, sent: 0, pending: 0 }, []],
+			['not-started', 'nothing was planned', notStarted, []],
 			['completed', 'every email was sent', { sent: 4, pending: 0 }, []],
-			['stopped', 'the rest was skipped', { pending: 0 }, []],
+			['completed', 'the rest bounced or has an unknown delivery', { pending: 0 }, []],
+			['stopped', 'the rest was skipped', { pending: 0, resumable: 2 }, []],
 			// Before the dispatch skipped the rest
 			['stopped', 'an email link unsubscribed', {}, [52]],
 		])('shows the welcome series as %s when %s', async (state, _case, overrides, suppressed) => {
@@ -105,11 +118,42 @@ describe('email preferences service', () => {
 
 		test('leaves out what is not set up or not live yet', async () => {
 			delete process.env.SENDGRID_DONATIONS_GROUP_ID;
-			mockGetProgress.mockResolvedValue(progress({ enabled: false }));
+			mockGetProgress.mockResolvedValue(progress({ ...notStarted, enabled: false }));
 
 			const result = await getEmailPreferences(contributor);
 
 			expect(result.success && result.data).toMatchObject({ welcome: null, donations: null });
+		});
+
+		test('hides the welcome series from someone who has not donated', async () => {
+			mockGetProgress.mockResolvedValue(progress({ ...notStarted, startable: false }));
+
+			const result = await getEmailPreferences(contributor);
+
+			expect(result.success && result.data.welcome).toBeNull();
+		});
+
+		test('keeps a running series visible after the switch is turned off, so it can be stopped', async () => {
+			mockGetProgress.mockResolvedValue(progress({ enabled: false }));
+
+			const result = await getEmailPreferences(contributor);
+
+			expect(result.success && result.data.welcome?.state).toBe('running');
+		});
+
+		test.each([
+			[true, 'the series has not started', notStarted, [53]],
+			[true, 'the switch is off but the series still runs', { enabled: false }, [53]],
+			[false, 'the series is completed', { sent: 4, pending: 0 }, [53]],
+			[false, 'the welcome group is left too', notStarted, [52, 53]],
+		])('offers to unsubscribe from all: %s when %s', async (expected, _case, overrides, suppressed) => {
+			mockGetNewsletter.mockResolvedValue(resultOk(null));
+			mockGetProgress.mockResolvedValue(progress(overrides));
+			mockGetSuppressedGroupIds.mockResolvedValue(resultOk(suppressed));
+
+			const result = await getEmailPreferences(contributor);
+
+			expect(result.success && result.data.canUnsubscribeFromAll).toBe(expected);
 		});
 
 		test('asks SendGrid for no groups when none is set up', async () => {
@@ -153,6 +197,8 @@ describe('email preferences service', () => {
 		});
 
 		test('resubscribes to the group before resuming or starting the series', async () => {
+			mockGetProgress.mockResolvedValue(progress(notStarted));
+
 			await changeEmailPreference(contributor, 'resume-welcome');
 			await changeEmailPreference(contributor, 'start-welcome');
 
@@ -160,6 +206,16 @@ describe('email preferences service', () => {
 			expect(mockSetGroupSuppression).toHaveBeenCalledWith('lea@example.com', 52, false);
 			expect(mockResumeSequence).toHaveBeenCalledWith('donor-welcome', 'contributor-1');
 			expect(mockStartSequence).toHaveBeenCalledWith('donor-welcome', 'contributor-1');
+		});
+
+		test('keeps the unsubscribe of someone who cannot start the series', async () => {
+			mockGetProgress.mockResolvedValue(progress({ ...notStarted, startable: false }));
+
+			await expect(changeEmailPreference(contributor, 'start-welcome')).resolves.toEqual(
+				resultFail('Could not start the welcome series'),
+			);
+			expect(mockSetGroupSuppression).not.toHaveBeenCalled();
+			expect(mockStartSequence).not.toHaveBeenCalled();
 		});
 
 		test('leaves the series alone when the group cannot be changed', async () => {
@@ -194,6 +250,16 @@ describe('email preferences service', () => {
 
 			expect(mockUnsubscribeFromNewsletter).not.toHaveBeenCalled();
 			expect(mockSetGroupSuppression).toHaveBeenCalledTimes(1);
+		});
+
+		test('still leaves the other groups when the newsletter cannot be read', async () => {
+			mockGetNewsletter.mockResolvedValue(resultFail('Could not get newsletter subscription'));
+
+			await expect(changeEmailPreference(contributor, 'unsubscribe-all')).resolves.toEqual(
+				resultFail('Could not unsubscribe'),
+			);
+			expect(mockSetGroupSuppression).toHaveBeenCalledWith('lea@example.com', 52, true);
+			expect(mockSetGroupSuppression).toHaveBeenCalledWith('lea@example.com', 53, true);
 		});
 
 		test('fails without an email address', async () => {

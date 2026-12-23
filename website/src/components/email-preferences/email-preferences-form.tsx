@@ -30,8 +30,13 @@ export const EmailPreferencesForm = ({ rows, unsubscribeAll, essential, updateEr
 
 	const change = (preferenceChange: EmailPreferenceChange) =>
 		startTransition(async () => {
-			const result = await changeEmailPreferenceAction(preferenceChange);
-			handleResult(result, { onError: () => toast.error(updateError) });
+			try {
+				const result = await changeEmailPreferenceAction(preferenceChange);
+				handleResult(result, { onError: () => toast.error(updateError) });
+			} catch {
+				// Offline, for example. Uncaught, it would replace the page with the error boundary.
+				toast.error(updateError);
+			}
 		});
 
 	return (

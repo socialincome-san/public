@@ -393,12 +393,15 @@ agree:
   person received. Stop unsubscribes from "Welcome Emails"
   (`SENDGRID_WELCOME_GROUP_ID`) and skips the rest. Resume subscribes
   again and plans the rest from now with the same gaps. Start enrolls
-  someone who never had it. Shown only while `WELCOME_SEQUENCES_ENABLED`
-  is on.
+  someone who has donated but never had it. While
+  `WELCOME_SEQUENCES_ENABLED` is off, only a running series is shown, so
+  it can be stopped. A series with nothing left to send counts as
+  completed, even if an email bounced or its delivery is unknown.
 - _Donations & impact_: group in `SENDGRID_DONATIONS_GROUP_ID`, shown
   only when it is set.
-- "Unsubscribe from all optional emails" leaves the groups above. Auth
-  emails and receipts send without a group and cannot be turned off.
+- "Unsubscribe from all optional emails" leaves the groups above, also
+  before the welcome series has started. Auth emails and receipts send
+  without a group and cannot be turned off.
 
 ### 3.9 Catalogue
 

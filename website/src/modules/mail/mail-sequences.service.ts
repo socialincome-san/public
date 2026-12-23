@@ -116,13 +116,20 @@ export const getContributorSequenceProgress = async (
 			contributorId,
 			steps.map((step) => step.type),
 		);
+		const started = rows.length > 0;
+		const startableResult = started ? resultOk(false) : await canStartSequence(sequence, contributorId);
+		if (!startableResult.success) {
+			return resultFail(startableResult.error);
+		}
 
 		return resultOk({
 			enabled: sequencesEnabled(),
 			total: steps.length,
-			started: rows.length > 0,
-			sent: rows.filter((row) => row.status !== 'skipped' && !pendingStatuses.has(row.status)).length,
-			pending: rows.filter((row) => pendingStatuses.has(row.status)).length,
+			started,
+			startable: startableResult.data,
+			sent: rows.filter((row) => sentStatuses.has(row.status)).length,
+			pending: rows.filter(isPending).length,
+			resumable: rows.filter((row) => isUnsent(row) && !isPending(row)).length,
 		});
 	} catch (error) {
 		console.error('Could not get sequence progress', { sequence, contributorId, error });
@@ -136,7 +143,7 @@ export const startContributorSequence = async (
 	contributorId: string,
 ): Promise<Result<{ scheduled: number }>> => {
 	try {
-		const contact = await mailRepository.findContactIdOfContributor(contributorId);
+		const contact = await mailRepository.findContactOfContributor(contributorId);
 		if (!contact) {
 			return resultFail('Contributor not found');
 		}
@@ -165,7 +172,8 @@ export const stopContributorSequence = async (sequence: EmailSequence, contribut
 	}
 };
 
-// The emails not sent yet start again from now, with the same gaps between them as before.
+// The emails not sent yet start again from now, with the same gaps between them as before. After an
+// unsubscribe through an email link they are still scheduled until the next dispatch skips them.
 export const resumeContributorSequence = async (
 	sequence: EmailSequence,
 	contributorId: string,
@@ -183,7 +191,7 @@ export const resumeContributorSequence = async (
 		const remaining = steps.flatMap((step) => {
 			const row = rows.find((candidate) => candidate.type === step.type);
 
-			return row?.status === 'skipped' ? [{ id: row.id, step }] : [];
+			return row && isUnsent(row) ? [{ id: row.id, step }] : [];
 		});
 		if (remaining.length === 0) {
 			return resultOk({ scheduled: 0 });
@@ -191,7 +199,7 @@ export const resumeContributorSequence = async (
 
 		const now = Date.now();
 		const firstDelay = remaining[0].step.delayMinutes;
-		const updated = await mailRepository.updateSkippedSentEmailsToScheduled(
+		const updated = await mailRepository.updateUnsentEmailsToScheduled(
 			remaining.map(({ id, step }) => ({
 				id,
 				scheduledFor: new Date(now + (step.delayMinutes - firstDelay) * 60 * 1000),
@@ -269,8 +277,28 @@ const alertGaveUp = (ids: { failedIds: string[]; deliveryUnknownIds: string[]; u
 
 const sequencesEnabled = () => process.env.WELCOME_SEQUENCES_ENABLED === 'true';
 
-// Rows the dispatch will still send. A failed row is retried until it runs out of attempts.
-const pendingStatuses = new Set<SentEmailStatus>(['scheduled', 'queued', 'failed']);
+type SequenceRow = Awaited<ReturnType<typeof mailRepository.findSentEmailsOfContributor>>[number];
+
+const sentStatuses = new Set<SentEmailStatus>(['sent', 'deferred', 'delivered', 'opened', 'spam_reported']);
+const unsentStatuses = new Set<SentEmailStatus>(['scheduled', 'failed', 'skipped']);
+
+// A failed row without scheduledFor has an unknown delivery and is never sent again.
+const isUnsent = (row: SequenceRow) => unsentStatuses.has(row.status) && row.scheduledFor !== null;
+
+// Goes out without anyone doing something: a failed row is retried until it runs out of attempts.
+const isPending = (row: SequenceRow) =>
+	row.status === 'queued' ||
+	row.status === 'scheduled' ||
+	(row.status === 'failed' && row.scheduledFor !== null && row.attempts < maxAttempts);
+
+const canStartSequence = async (sequence: EmailSequence, contributorId: string): Promise<Result<boolean>> => {
+	const contact = await mailRepository.findContactOfContributor(contributorId);
+	if (!contact?.email) {
+		return resultOk(false);
+	}
+
+	return sequenceConditions[emailSequences[sequence][0].condition]({ toEmail: contact.email, contactId: contact.id });
+};
 
 const maxAttempts = 5;
 const batchSize = 50;
@@ -347,10 +375,11 @@ const scheduleRetry = async (sentEmail: DueSentEmail, errorMessage: string) => {
 };
 
 const dispatch = async (sentEmail: DueSentEmail): Promise<DispatchOutcome> => {
+	const checkedAt = new Date();
 	try {
 		const sequenceStep = findSequenceStep(sentEmail.type);
 		if (!sequenceStep) {
-			await mailRepository.updateSentEmailsToSkipped(sentEmail, [], 'Not part of a sequence');
+			await mailRepository.updateSentEmailsToSkipped(sentEmail, [], 'Not part of a sequence', checkedAt);
 
 			return 'skipped';
 		}
@@ -363,7 +392,7 @@ const dispatch = async (sentEmail: DueSentEmail): Promise<DispatchOutcome> => {
 			return 'failed';
 		}
 		if (!conditionResult.data) {
-			await mailRepository.updateSentEmailsToSkipped(sentEmail, types, skipReasons[step.condition]);
+			await mailRepository.updateSentEmailsToSkipped(sentEmail, types, skipReasons[step.condition], checkedAt);
 
 			return 'skipped';
 		}
@@ -387,7 +416,7 @@ const dispatch = async (sentEmail: DueSentEmail): Promise<DispatchOutcome> => {
 			return 'failed';
 		}
 		if (sendResult.data === 'unsubscribed') {
-			await mailRepository.updateSentEmailsToSkipped(sentEmail, types, 'Unsubscribed from these emails');
+			await mailRepository.updateSentEmailsToSkipped(sentEmail, types, 'Unsubscribed from these emails', checkedAt);
 
 			return 'skipped';
 		}

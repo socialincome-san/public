@@ -13,9 +13,11 @@ export type EmailPreferenceChange = (typeof EMAIL_PREFERENCE_CHANGES)[number];
 
 export type WelcomeSeriesState = 'not-started' | 'running' | 'stopped' | 'completed';
 
-// welcome and donations are null when their SendGrid group is not set up, or the series is not live yet.
+// welcome and donations are null when their SendGrid group is not set up. welcome is null too when the person
+// can neither start, stop nor resume the series.
 export type EmailPreferences = {
 	email: string;
+	canUnsubscribeFromAll: boolean;
 	newsletter: { subscribed: boolean };
 	welcome: { state: WelcomeSeriesState; received: number; total: number } | null;
 	donations: { subscribed: boolean } | null;
