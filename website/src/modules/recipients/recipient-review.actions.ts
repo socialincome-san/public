@@ -21,7 +21,7 @@ export const getRecipientReviewAction = async (recipientId: unknown): Promise<Re
 	return getRecipientReview(sessionResult.data, recipientIdResult.data);
 };
 
-export const addRecipientReviewNoteAction = async (input: unknown): Promise<Result<RecipientReview>> => {
+export const addRecipientReviewNoteAction = async (input: unknown): Promise<Result<RecipientReview | null>> => {
 	const sessionResult = await getSessionByType('user');
 	if (!sessionResult.success) {
 		return sessionResult;

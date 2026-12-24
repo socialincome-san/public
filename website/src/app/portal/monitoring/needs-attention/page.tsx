@@ -23,7 +23,11 @@ const NeedsAttentionDataLoader = async ({ searchParams }: SearchParamsPageProps)
 		<NeedsAttentionTableClient
 			rows={result.success ? result.data.tableRows : []}
 			error={result.success ? null : result.error}
-			query={{ ...tableQuery, totalRows: result.success ? result.data.totalCount : 0 }}
+			query={{
+				...tableQuery,
+				page: result.success ? result.data.page : tableQuery.page,
+				totalRows: result.success ? result.data.totalCount : 0,
+			}}
 			programFilterOptions={result.success ? result.data.programFilterOptions : []}
 			localPartnerFilterOptions={result.success ? result.data.localPartnerFilterOptions : []}
 		/>

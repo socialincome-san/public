@@ -360,6 +360,7 @@ type RecipientLocalPartnerRecord = {
 };
 
 export const RECIPIENT_REVIEW_NOTE_MIN_LENGTH = 20;
+export const RECIPIENT_REVIEW_NOTE_MAX_LENGTH = 2000;
 
 export type RecipientReviewReason =
 	| { type: 'too-many-payouts'; payoutCount: number; expectedPayoutCount: number; since: Date }
@@ -421,6 +422,8 @@ export type NeedsAttentionTableViewRow = {
 export type NeedsAttentionTableView = {
 	tableRows: NeedsAttentionTableViewRow[];
 	totalCount: number;
+	/** The page shown: the last one if the requested page is past the end */
+	page: number;
 	programFilterOptions: RecipientProgramFilterOption[];
 	localPartnerFilterOptions: { id: string; name: string }[];
 };

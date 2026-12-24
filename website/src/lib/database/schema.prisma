@@ -810,7 +810,7 @@ model RecipientReviewNote {
   author       User?                 @relation(fields: [authorUserId], references: [id], onDelete: SetNull)
   /// Display name at the time of writing, kept when the user is deleted.
   authorName   String                @map("author_name")
-  /// The flag the note belongs to: the id of the flag note, or `automatic-<ms>` for one the automatic check raised.
+  /// The flag the note belongs to: the id of the flag note, or `automatic-<ms>-<payout id>` for one the automatic check raised.
   /// Null for the flag note itself.
   caseId       String?               @map("case_id")
 

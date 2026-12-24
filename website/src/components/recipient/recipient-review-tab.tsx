@@ -5,6 +5,7 @@ import { resultFail } from '@/lib/result';
 import { handleResult } from '@/lib/result-client';
 import { addRecipientReviewNoteAction, getRecipientReviewAction } from '@/modules/recipients/recipient-review.actions';
 import {
+	RECIPIENT_REVIEW_NOTE_MAX_LENGTH,
 	RECIPIENT_REVIEW_NOTE_MIN_LENGTH,
 	type RecipientReview,
 	type RecipientReviewHistoryEntry,
@@ -81,8 +82,16 @@ export const RecipientReviewTab = ({ recipientId }: { recipientId: string }) => 
 		entry.type === 'case' && entry.reviewCase.status === 'open' ? [entry.reviewCase] : [],
 	)[0];
 	const target: ComposerTarget = selected ?? openCase?.id ?? NEW_FLAG;
-	const missingCharacters = RECIPIENT_REVIEW_NOTE_MIN_LENGTH - text.trim().length;
-	const cannotSave = isPending || missingCharacters > 0;
+	const noteLength = text.trim().length;
+	const missingCharacters = RECIPIENT_REVIEW_NOTE_MIN_LENGTH - noteLength;
+	const excessCharacters = noteLength - RECIPIENT_REVIEW_NOTE_MAX_LENGTH;
+	const cannotSave = isPending || missingCharacters > 0 || excessCharacters > 0;
+	const lengthHint =
+		excessCharacters > 0
+			? `At most ${RECIPIENT_REVIEW_NOTE_MAX_LENGTH} characters, ${excessCharacters} too many.`
+			: noteLength > 0 && missingCharacters > 0
+				? `At least ${RECIPIENT_REVIEW_NOTE_MIN_LENGTH} characters, ${missingCharacters} more needed.`
+				: undefined;
 
 	const select = (next: ComposerTarget) => {
 		// Switching would clear the draft that is being saved, which is needed again if the save fails
@@ -101,7 +110,11 @@ export const RecipientReviewTab = ({ recipientId }: { recipientId: string }) => 
 			);
 			handleResult(result, {
 				onSuccess: (review) => {
-					setLoaded({ review, error: null });
+					setLoaded(
+						review
+							? { review, error: null }
+							: { review: null, error: 'The note was saved, but the review could not be reloaded. Please reopen it.' },
+					);
 					setNow(new Date());
 					// After a flag or unflag the form follows to the open flag, or to flagging anew
 					setSelected(action === 'note' ? (caseId ?? null) : null);
@@ -118,11 +131,7 @@ export const RecipientReviewTab = ({ recipientId }: { recipientId: string }) => 
 			value={text}
 			onChange={setText}
 			placeholder={placeholder}
-			hint={
-				text.trim() && missingCharacters > 0
-					? `At least ${RECIPIENT_REVIEW_NOTE_MIN_LENGTH} characters, ${missingCharacters} more needed.`
-					: undefined
-			}
+			hint={lengthHint}
 			error={saveError}
 			disabled={isPending}
 			actions={actions}

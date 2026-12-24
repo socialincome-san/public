@@ -1034,8 +1034,8 @@ const recipientReviewSourceSelect = {
 	program: { select: { id: true, name: true, programDurationInMonths: true, payoutInterval: true } },
 	localPartner: { select: { name: true } },
 	payouts: {
-		orderBy: [{ paymentAt: 'asc' }, { createdAt: 'asc' }],
-		select: { paymentAt: true, createdAt: true, status: true },
+		orderBy: [{ paymentAt: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+		select: { id: true, paymentAt: true, createdAt: true, status: true },
 	},
 	reviewNotes: {
 		orderBy: { createdAt: 'desc' },

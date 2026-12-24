@@ -69,6 +69,9 @@ test('monitoring needs attention: a manual flag lists the recipient until a note
 	const flagButton = reviewTab(page).getByRole('button', { name: 'Flag for review' });
 	await reviewTab(page).getByRole('textbox', { name: 'Review note' }).fill('Too short');
 	await expect(flagButton).toBeDisabled();
+	await reviewTab(page).getByRole('textbox', { name: 'Review note' }).fill('x'.repeat(2001));
+	await expect(reviewTab(page)).toContainText('At most 2000 characters, 1 too many.');
+	await expect(flagButton).toBeDisabled();
 	await writeNote(page, 'Flag for review', 'Reported a second phone number in the last survey.');
 	await expect(reviewHistory(page).getByRole('listitem').first()).toContainText('Flagged for review');
 	await expect(reviewHistory(page).getByRole('listitem').first()).toContainText('Flagged');
@@ -152,7 +155,7 @@ test('monitoring needs attention: more payouts than planned list the recipient a
 	).toEqual([
 		{
 			action: 'unflag',
-			caseId: expect.stringMatching(/^automatic-\d+$/),
+			caseId: expect.stringMatching(/^automatic-\d+-.+$/),
 			text: 'The extra payout was a duplicate import and is refunded.',
 			authorName: 'si_power_user global_owner',
 		},

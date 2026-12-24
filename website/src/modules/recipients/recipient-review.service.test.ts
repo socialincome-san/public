@@ -52,6 +52,7 @@ const userSession: UserSession = {
 
 const payoutsOn = (count: number, createdAt = new Date('2026-01-01T00:00:00.000Z')) =>
 	Array.from({ length: count }, (_, index) => ({
+		id: `payout-${index + 1}`,
 		paymentAt: new Date(Date.UTC(2023, index, 15)),
 		createdAt,
 		status: PayoutStatus.paid,
@@ -127,7 +128,12 @@ describe('getRecipientReview', () => {
 			makeSource({
 				payouts: [
 					...payoutsOn(40),
-					{ paymentAt: new Date(), createdAt: new Date('2026-03-01T00:00:00.000Z'), status: PayoutStatus.paid },
+					{
+						id: 'later-payout',
+						paymentAt: new Date(),
+						createdAt: new Date('2026-03-01T00:00:00.000Z'),
+						status: PayoutStatus.paid,
+					},
 				],
 				reviewNotes: [unflag],
 			}),
@@ -145,10 +151,11 @@ describe('getRecipientReview', () => {
 			action: 'unflag' as const,
 			text: 'Duplicate import, refunded by the partner.',
 			authorName: 'Aminata Kamara',
-			caseId: 'automatic-1767225600000',
+			caseId: 'automatic-1767225600000-payout-37',
 			createdAt: new Date('2026-02-01T00:00:00.000Z'),
 		};
 		const laterPayout = {
+			id: 'later-payout',
 			paymentAt: new Date('2026-11-15T00:00:00.000Z'),
 			createdAt: new Date('2026-11-16T00:00:00.000Z'),
 			status: PayoutStatus.paid,
@@ -170,10 +177,11 @@ describe('getRecipientReview', () => {
 			action: 'unflag' as const,
 			text: 'Duplicate import, refunded by the partner.',
 			authorName: 'Aminata Kamara',
-			caseId: 'automatic-1767225600000',
+			caseId: 'automatic-1767225600000-payout-37',
 			createdAt: new Date('2026-02-01T00:00:00.000Z'),
 		};
 		const backdatedPayout = {
+			id: 'backdated-payout',
 			paymentAt: new Date('2022-12-15T00:00:00.000Z'),
 			createdAt: new Date('2026-11-16T00:00:00.000Z'),
 			status: PayoutStatus.paid,
@@ -192,6 +200,7 @@ describe('getRecipientReview', () => {
 
 	test('dates a flag by its own payout when an earlier payout was marked failed since', async () => {
 		const addedBy = {
+			id: 'added-by',
 			paymentAt: new Date('2026-01-20T00:00:00.000Z'),
 			createdAt: new Date('2026-02-01T00:00:00.000Z'),
 			status: PayoutStatus.paid,
@@ -208,7 +217,7 @@ describe('getRecipientReview', () => {
 						action: 'note',
 						text: 'Asked the partner about the extra payout.',
 						authorName: 'Aminata Kamara',
-						caseId: `automatic-${addedBy.createdAt.getTime()}`,
+						caseId: `automatic-${addedBy.createdAt.getTime()}-added-by`,
 						createdAt: new Date('2026-02-02T00:00:00.000Z'),
 					},
 				],
@@ -225,11 +234,13 @@ describe('getRecipientReview', () => {
 	test('dates a flag by its paid payout, not by a failed one recorded at the same time', async () => {
 		const recordedAt = new Date('2026-02-01T00:00:00.000Z');
 		const failedPayout = {
+			id: 'failed-payout',
 			paymentAt: new Date('2026-01-10T00:00:00.000Z'),
 			createdAt: recordedAt,
 			status: PayoutStatus.failed,
 		};
 		const addedBy = {
+			id: 'added-by',
 			paymentAt: new Date('2026-01-20T00:00:00.000Z'),
 			createdAt: recordedAt,
 			status: PayoutStatus.paid,
@@ -246,7 +257,7 @@ describe('getRecipientReview', () => {
 						action: 'note',
 						text: 'Asked the partner about the extra payout.',
 						authorName: 'Aminata Kamara',
-						caseId: `automatic-${recordedAt.getTime()}`,
+						caseId: `automatic-${recordedAt.getTime()}-added-by`,
 						createdAt: new Date('2026-02-02T00:00:00.000Z'),
 					},
 				],
@@ -260,9 +271,50 @@ describe('getRecipientReview', () => {
 		]);
 	});
 
+	test('keeps the payout that added a flag when an earlier one of its batch is marked failed', async () => {
+		const recordedAt = new Date('2026-02-01T00:00:00.000Z');
+		const batchPayout = (id: string, day: number, status: PayoutStatus = PayoutStatus.paid) => ({
+			id,
+			paymentAt: new Date(Date.UTC(2026, 0, day)),
+			createdAt: recordedAt,
+			status,
+		});
+		const addedBy = batchPayout('added-by', 20);
+		mockFindRecipientReviewSource.mockResolvedValueOnce(
+			makeSource({ payouts: [...payoutsOn(35), batchPayout('earlier', 10), addedBy] }),
+		);
+		const [entry] = expectSuccess(await getRecipientReview(userSession, 'recipient-1')).history;
+		const caseId = entry.type === 'case' ? entry.reviewCase.id : null;
+		expect(caseId).toBe(`automatic-${recordedAt.getTime()}-added-by`);
+
+		mockFindRecipientReviewSource.mockResolvedValueOnce(
+			makeSource({
+				payouts: [...payoutsOn(35), batchPayout('earlier', 10, PayoutStatus.failed), addedBy],
+				reviewNotes: [
+					{
+						id: 'note-1',
+						action: 'note',
+						text: 'Asked the partner about the extra payout.',
+						authorName: 'Aminata Kamara',
+						caseId,
+						createdAt: new Date('2026-02-02T00:00:00.000Z'),
+					},
+				],
+			}),
+		);
+
+		const review = expectSuccess(await getRecipientReview(userSession, 'recipient-1'));
+
+		expect(review.reasons).toEqual([
+			{ type: 'too-many-payouts', payoutCount: 36, expectedPayoutCount: 36, since: addedBy.paymentAt },
+		]);
+		expect(review.history).toMatchObject([{ type: 'case', reviewCase: { id: caseId, notes: [{ id: 'note-1' }] } }]);
+	});
+
 	test('keeps notes and the unflag with an automatic flag after its extra payout was marked failed', async () => {
-		const caseId = 'automatic-1767225600000';
+		const caseId = 'automatic-1767225600000-failed-payout';
 		const failedPayout = {
+			id: 'failed-payout',
 			paymentAt: new Date('2026-01-15T00:00:00.000Z'),
 			createdAt: new Date('2026-01-01T00:00:00.000Z'),
 			status: PayoutStatus.failed,
@@ -345,11 +397,16 @@ describe('getRecipientReview', () => {
 			makeSource({
 				payouts: [
 					...payoutsOn(36),
-					{ paymentAt: new Date(), createdAt: new Date(Date.UTC(2026, 11, 10)), status: PayoutStatus.paid },
+					{
+						id: 'later-payout',
+						paymentAt: new Date(),
+						createdAt: new Date(Date.UTC(2026, 11, 10)),
+						status: PayoutStatus.paid,
+					},
 				],
 				reviewNotes: [
 					note('6', 'note', 12, '2'),
-					note('5', 'note', 11, 'automatic-1796860800000'),
+					note('5', 'note', 11, 'automatic-1796860800000-later-payout'),
 					note('4', 'unflag', 5),
 					note('3', 'note', 4),
 					note('2', 'flag', 3),
@@ -452,6 +509,20 @@ describe('addRecipientReviewNote', () => {
 			...author,
 		});
 		expect(unknown).toMatchObject({ success: false, error: 'The flag this note is about was not found.' });
+	});
+
+	test('reports a saved note as saved when the review cannot be reloaded', async () => {
+		mockFindRecipientReviewSource.mockResolvedValueOnce(makeSource());
+		mockFindRecipientReviewSource.mockResolvedValueOnce(null);
+
+		const result = await addRecipientReviewNote(userSession, {
+			recipientId: 'recipient-1',
+			action: 'flag',
+			text: 'Second phone number reported.',
+		});
+
+		expect(mockCreateRecipientReviewNote).toHaveBeenCalledTimes(1);
+		expect(result).toEqual({ success: true, data: null });
 	});
 
 	test('rejects notes shorter than the minimum', async () => {
@@ -603,6 +674,18 @@ describe('getPaginatedNeedsAttentionTableView', () => {
 			{ id: 'partner-2', name: 'Alpha' },
 			{ id: 'partner-1', name: 'Partner 1' },
 		]);
+	});
+
+	test('shows the last page when the requested one is past the end', async () => {
+		mockFindProgramPayoutPlans.mockResolvedValue([]);
+		mockFindRecipientReviewSources.mockResolvedValue(
+			Array.from({ length: 10 }, (_, index) => makeSource({ id: `recipient-${index}`, flaggedForReview: true })),
+		);
+
+		const view = expectSuccess(await getPaginatedNeedsAttentionTableView('user-1', { ...tableQuery, page: 2 }));
+
+		expect(view).toMatchObject({ page: 1, totalCount: 10 });
+		expect(view.tableRows).toHaveLength(10);
 	});
 
 	test('returns no rows for a program filter the user does not operate', async () => {

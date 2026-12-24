@@ -33,10 +33,11 @@ export const getRecipientReview = async (session: UserSession, recipientId: stri
 	}
 };
 
+/** Returns null if the note was saved but the review could not be reloaded, so nobody saves the note again. */
 export const addRecipientReviewNote = async (
 	session: UserSession,
 	input: RecipientReviewNoteInput,
-): Promise<Result<RecipientReview>> => {
+): Promise<Result<RecipientReview | null>> => {
 	const inputResult = recipientReviewNoteSchema.safeParse(input);
 	if (!inputResult.success) {
 		return resultFail('Invalid input.');
@@ -77,10 +78,7 @@ export const addRecipientReviewNote = async (
 
 		const review = await getRecipientReview(session, note.recipientId);
 
-		// The note is stored, so saving it again would add it twice
-		return review.success
-			? review
-			: resultFail('The note was saved, but the review could not be reloaded. Please reopen it.');
+		return resultOk(review.success ? review.data : null);
 	} catch (error) {
 		console.error('Could not save recipient review note', { recipientId: note.recipientId, error });
 
@@ -107,7 +105,7 @@ export const getPaginatedNeedsAttentionTableView = async (
 			.map(({ programId }) => programId)
 			.filter((programId) => !selectedProgramId || programId === selectedProgramId);
 		if (programIds.length === 0) {
-			return resultOk({ tableRows: [], totalCount: 0, programFilterOptions, localPartnerFilterOptions: [] });
+			return resultOk({ tableRows: [], totalCount: 0, page: 1, programFilterOptions, localPartnerFilterOptions: [] });
 		}
 
 		const statusFilter = query.reviewStatus === 'resolved' || query.reviewStatus === 'all' ? query.reviewStatus : 'open';
@@ -129,11 +127,14 @@ export const getPaginatedNeedsAttentionTableView = async (
 			: rows;
 		const searchedRows = filterRows(partnerRows, query.search);
 		const sortedRows = sortRows(searchedRows, query);
-		const skip = (query.page - 1) * query.pageSize;
+		// Unflagging the last recipient of the last page leaves the requested page empty
+		const page = Math.min(query.page, Math.max(1, Math.ceil(sortedRows.length / query.pageSize)));
+		const skip = (page - 1) * query.pageSize;
 
 		return resultOk({
 			tableRows: sortedRows.slice(skip, skip + query.pageSize),
 			totalCount: sortedRows.length,
+			page,
 			programFilterOptions,
 			localPartnerFilterOptions,
 		});
@@ -191,12 +192,15 @@ type ReviewNote = RecipientReviewSource['reviewNotes'][number];
 const getReachedPayouts = (source: RecipientReviewSource) =>
 	source.payouts.filter(({ status }) => status !== PayoutStatus.failed);
 
+/** The payout that put the recipient on the list, and when it was recorded */
+type AutomaticStart = { startedAt: number; payoutId: string };
+
 type ReviewCase = {
-	/** The flag note's id, or `automatic-<ms>` for a case the automatic check opened; stored on the case's notes */
+	/** The flag note's id, or `automatic-<ms>-<payout id>` for a case the automatic check opened; stored on the case's notes */
 	id: string;
 	openedAt: Date | null;
-	/** When the automatic rule added the case, null if only flagged manually */
-	automaticStartedAt: number | null;
+	/** Null if only flagged manually */
+	automaticStart: AutomaticStart | null;
 	manual: boolean;
 	flagNote: ReviewNote | null;
 	notes: ReviewNote[];
@@ -205,12 +209,12 @@ type ReviewCase = {
 
 type ReviewTimeline = { cases: ReviewCase[]; looseNotes: ReviewNote[] };
 
-const automaticCaseId = (startedAt: number) => `automatic-${startedAt}`;
+const automaticCaseId = ({ startedAt, payoutId }: AutomaticStart) => `automatic-${startedAt}-${payoutId}`;
 
-const parseAutomaticCaseId = (caseId: string | null): number | null => {
-	const match = caseId?.match(/^automatic-(\d+)$/);
+const parseAutomaticCaseId = (caseId: string | null): AutomaticStart | null => {
+	const match = caseId?.match(/^automatic-(\d+)-(.+)$/);
 
-	return match ? Number(match[1]) : null;
+	return match ? { startedAt: Number(match[1]), payoutId: match[2] } : null;
 };
 
 /**
@@ -218,29 +222,24 @@ const parseAutomaticCaseId = (caseId: string | null): number | null => {
  * with each such payout recorded after an unflag. Starts that notes were saved against are kept even when the
  * payouts changed since, e.g. one marked failed, so those notes stay with their case.
  */
-const getAutomaticStarts = (source: RecipientReviewSource, notes: ReviewNote[]): number[] => {
+const getAutomaticStarts = (source: RecipientReviewSource, notes: ReviewNote[]): AutomaticStart[] => {
 	const expectedPayoutCount = getExpectedPayoutCount(source.program);
-	const recordedTimes = getReachedPayouts(source)
-		.map(({ createdAt }) => createdAt.getTime())
-		.sort((left, right) => left - right);
-	const exceedsPlanAt = (time: number) =>
-		expectedPayoutCount !== null && recordedTimes.filter((recordedAt) => recordedAt <= time).length > expectedPayoutCount;
+	// In the order they were recorded, as a late recorded payout can have an earlier payment date
+	const recordedStarts = getReachedPayouts(source)
+		.map(({ id, createdAt }) => ({ startedAt: createdAt.getTime(), payoutId: id }))
+		.sort((left, right) => left.startedAt - right.startedAt);
+	const exceedingStarts = expectedPayoutCount === null ? [] : recordedStarts.slice(expectedPayoutCount);
 	const referencedStarts = notes.flatMap(({ caseId }) => parseAutomaticCaseId(caseId) ?? []);
 	const unflagTimes = notes.filter(({ action }) => action === 'unflag').map(({ createdAt }) => createdAt.getTime());
-	const nextStartAfter = (time: number) => {
-		const candidates = [
-			...referencedStarts.filter((startedAt) => startedAt > time),
-			...recordedTimes.filter((recordedAt) => recordedAt > time && exceedsPlanAt(recordedAt)),
-		];
+	// The sort is stable, so among payouts recorded in one batch the one notes refer to wins
+	const candidates = [...referencedStarts, ...exceedingStarts].sort((left, right) => left.startedAt - right.startedAt);
+	const nextStartAfter = (time: number) => candidates.find(({ startedAt }) => startedAt > time);
 
-		return candidates.length > 0 ? Math.min(...candidates) : undefined;
-	};
-
-	const starts: number[] = [];
+	const starts: AutomaticStart[] = [];
 	let start = nextStartAfter(Number.NEGATIVE_INFINITY);
 	while (start !== undefined) {
 		starts.push(start);
-		const startedAt = start;
+		const { startedAt } = start;
 		const resolvedAt = unflagTimes.find((time) => time >= startedAt);
 		start = resolvedAt === undefined ? undefined : nextStartAfter(resolvedAt);
 	}
@@ -258,8 +257,10 @@ const buildReviewTimeline = (source: RecipientReviewSource): ReviewTimeline => {
 	const automaticStarts = getAutomaticStarts(source, notes);
 	// At the same moment, the automatic start comes first, so an unflag recorded with it resolves it
 	const events = [
-		...automaticStarts.map((at) => ({ at, note: null })),
-		...notes.filter((note) => !linkedNotes.includes(note)).map((note) => ({ at: note.createdAt.getTime(), note })),
+		...automaticStarts.map((start) => ({ at: start.startedAt, start, note: null })),
+		...notes
+			.filter((note) => !linkedNotes.includes(note))
+			.map((note) => ({ at: note.createdAt.getTime(), start: null, note })),
 	].sort((left, right) => left.at - right.at || (left.note ? 1 : 0) - (right.note ? 1 : 0));
 
 	const cases: ReviewCase[] = [];
@@ -269,7 +270,7 @@ const buildReviewTimeline = (source: RecipientReviewSource): ReviewTimeline => {
 		const reviewCase: ReviewCase = {
 			id,
 			openedAt,
-			automaticStartedAt: null,
+			automaticStart: null,
 			manual: false,
 			flagNote: null,
 			notes: [],
@@ -280,10 +281,10 @@ const buildReviewTimeline = (source: RecipientReviewSource): ReviewTimeline => {
 		return reviewCase;
 	};
 
-	for (const { at, note } of events) {
+	for (const { start, note } of events) {
 		if (!note) {
-			openCase ??= open(automaticCaseId(at), new Date(at));
-			openCase.automaticStartedAt = at;
+			openCase ??= open(automaticCaseId(start), new Date(start.startedAt));
+			openCase.automaticStart = start;
 		} else if (note.action === 'flag' && !openCase?.manual) {
 			openCase ??= open(note.id, note.createdAt);
 			openCase.manual = true;
@@ -331,35 +332,15 @@ const getCaseReasons = (source: RecipientReviewSource, reviewCase: ReviewCase): 
 	const reachedPayouts = getReachedPayouts(source);
 	const payouts = resolvedAt ? reachedPayouts.filter(({ createdAt }) => createdAt <= resolvedAt) : reachedPayouts;
 	const expectedPayoutCount = getExpectedPayoutCount(source.program);
-	// The payout that added this case: past the plan and past those recorded before, so for a case added again after
-	// an unflag it is the newly recorded one, not the first extra payout. Counted in the order they were recorded, as a
-	// late recorded payout can have an earlier payment date
-	const startedAt = reviewCase.automaticStartedAt ?? 0;
-	// Payouts recorded in one batch share their createdAt, so a failed one goes last and never stands in for a paid one
-	const recordedBy = (candidates: RecipientReviewSource['payouts']) =>
-		candidates
-			.filter(({ createdAt }) => createdAt.getTime() <= startedAt)
-			.sort(
-				(left, right) =>
-					left.createdAt.getTime() - right.createdAt.getTime() ||
-					Number(left.status === PayoutStatus.failed) - Number(right.status === PayoutStatus.failed),
-			);
-	const reachedByStart = recordedBy(reachedPayouts);
-	// A case kept by its notes may no longer exceed the plan, e.g. after a payout was marked failed. Then the payout
-	// that added it is found among all recorded payouts, whether it is the failed one or still paid
-	const reachedExplainStart =
-		reachedByStart.length > (expectedPayoutCount ?? 0) &&
-		reachedByStart.some(({ createdAt }) => createdAt.getTime() === startedAt);
-	const recordedByStart = reachedExplainStart ? reachedByStart : recordedBy(source.payouts);
-	const recordedBefore = recordedByStart.filter(({ createdAt }) => createdAt.getTime() < startedAt).length;
-	const addedBy = recordedByStart[Math.min(Math.max(expectedPayoutCount ?? 0, recordedBefore), recordedByStart.length - 1)];
+	const { automaticStart } = reviewCase;
+	const addedBy = source.payouts.find(({ id }) => id === automaticStart?.payoutId);
 	const tooManyPayouts: RecipientReviewReason | null =
-		reviewCase.automaticStartedAt !== null && expectedPayoutCount !== null
+		automaticStart && expectedPayoutCount !== null
 			? {
 					type: 'too-many-payouts',
 					payoutCount: payouts.length,
 					expectedPayoutCount,
-					since: addedBy?.paymentAt ?? new Date(reviewCase.automaticStartedAt),
+					since: addedBy?.paymentAt ?? new Date(automaticStart.startedAt),
 				}
 			: null;
 	const flagNote = reviewCase.flagNote;
