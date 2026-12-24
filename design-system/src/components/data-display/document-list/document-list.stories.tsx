@@ -183,6 +183,26 @@ export const Group: Story = {
 	),
 };
 
+export const GroupWithoutHeader: Story = {
+	parameters: { standalone: true },
+	render: () => (
+		<div className="w-160 max-w-full">
+			<DocumentListGroup>
+				<DocumentListItem
+					title="Annual Report 2025"
+					authors={[sara]}
+					downloads={[{ label: 'English & German', href: '#annual-2025', ariaLabel: 'Download Annual Report 2025' }]}
+				/>
+				<DocumentListItem
+					title="Annual Report 2024"
+					authors={[kerstin]}
+					downloads={[{ label: 'English & German', href: '#annual-2024', ariaLabel: 'Download Annual Report 2024' }]}
+				/>
+			</DocumentListGroup>
+		</div>
+	),
+};
+
 export const Empty: Story = {
 	parameters: { standalone: true },
 	render: () => <DocumentListEmpty message="No documents match your search." />,

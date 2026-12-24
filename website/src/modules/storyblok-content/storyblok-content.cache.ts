@@ -117,6 +117,12 @@ export const getProjectLabels = async (language: string): Promise<Result<Record<
 	return withStoryblokCache(service.getProjectLabels(language));
 };
 
+export const getDocumentCategoryLabels = async (language: string): Promise<Result<Record<string, string>>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getDocumentCategoryLabels(language));
+};
+
 export const getWorkStyleLabels = async (language: string): Promise<Result<Record<string, string>>> => {
 	'use cache';
 
