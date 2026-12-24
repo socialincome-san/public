@@ -44,7 +44,7 @@ const headingVariants = cva('text-foreground', {
 const descriptionVariants = cva('', {
 	variants: {
 		variant: {
-			page: 'text-foreground max-w-2xl text-base leading-6 sm:text-lg sm:leading-7',
+			page: 'text-foreground max-w-2xl text-lg',
 			section: 'text-muted-foreground text-base leading-7',
 		},
 	},
