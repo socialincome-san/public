@@ -19,6 +19,7 @@ import {
 	getDocumentsAction,
 	getPersonsByUuidsAction,
 } from '@/modules/storyblok-content/storyblok-content.actions';
+import { Alert, AlertDescription } from '@socialincome/design-system/feedback/alert/alert';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
 import { FilterBar } from '@socialincome/design-system/layout/filter-bar/filter-bar';
 import type { ISbStoryData } from '@storyblok/js';
@@ -75,7 +76,11 @@ export const DownloadsBlock = async ({ blok, lang, currency, searchParams }: Pro
 
 		return (
 			<BlockWrapper {...storyblokEditable(blok)}>
-				<p className="text-destructive mx-auto max-w-220">{t('downloads.load-error')}</p>
+				<div className="mx-auto max-w-220">
+					<Alert variant="destructive">
+						<AlertDescription>{t('downloads.load-error')}</AlertDescription>
+					</Alert>
+				</div>
 			</BlockWrapper>
 		);
 	}

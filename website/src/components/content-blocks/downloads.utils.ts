@@ -1,4 +1,5 @@
 import type { Document, Downloads } from '@/generated/storyblok/types/109655/storyblok-components';
+import { getOptionCode } from '@/lib/storyblok/storyblok-utils';
 import { humanizeIdentifier } from '@/lib/utils/string-utils';
 import type { ISbStoryData } from '@storyblok/js';
 
@@ -20,23 +21,23 @@ export const selectDocuments = ({
 		excludedDocuments.map((document) => (typeof document === 'string' ? document : document.uuid)),
 	);
 	const categoryDocuments = categories.flatMap((category) =>
-		allDocuments.filter((document) => document.content.category === category),
+		allDocuments.filter((document) => getOptionCode(document.content.category) === getOptionCode(category)),
 	);
 	const documents = new Map([...specificDocuments, ...categoryDocuments].map((document) => [document.uuid, document]));
 
 	return [...documents.values()].filter((document) => !excludedUuids.has(document.uuid));
 };
 
-// In the order of the labels. When the labels could not be loaded, the codes stand in, so that the filter and links to a
-// category keep working
-export const getCategoryOptions = (categories: string[], labels?: Record<string, string>) => {
+// In the order of the labels. A category without a label, e.g. because the labels could not be loaded, follows with its
+// code as the name, so that the filter and links to it keep working
+export const getCategoryOptions = (categories: string[], labels: Partial<Record<string, string>> = {}) => {
 	const used = new Set(categories.filter(Boolean));
+	const labelled = Object.keys(labels).filter((category) => used.has(category));
 
-	return labels
-		? Object.entries(labels)
-				.filter(([category]) => used.has(category))
-				.map(([value, label]) => ({ value, label }))
-		: [...used].map((value) => ({ value, label: humanizeIdentifier(value) }));
+	return [...new Set([...labelled, ...used])].map((value) => ({
+		value,
+		label: labels[value] ?? humanizeIdentifier(value),
+	}));
 };
 
 type DocumentGroup<T> = { title: string; documents: T[] };

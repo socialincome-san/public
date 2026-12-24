@@ -54,6 +54,13 @@ describe('getCategoryOptions', () => {
 		]);
 	});
 
+	it('adds a used category that has no label', () => {
+		expect(getCategoryOptions(categories, { 'annual-report': 'Jahresbericht' })).toEqual([
+			{ value: 'annual-report', label: 'Jahresbericht' },
+			{ value: 'audit-report', label: 'Audit Report' },
+		]);
+	});
+
 	it('keeps the used categories when the labels could not be loaded', () => {
 		expect(getCategoryOptions(categories)).toEqual([
 			{ value: 'audit-report', label: 'Audit Report' },
