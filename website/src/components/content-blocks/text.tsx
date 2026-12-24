@@ -30,7 +30,13 @@ export const TextBlock = ({ blok, placement = 'page' }: Props) => {
 
 	return (
 		<TextBlockFrame blok={blok} placement={placement}>
-			<div className={cn('text-foreground text-lg', widthClass, align === 'center' && 'mx-auto text-center')}>
+			<div
+				className={cn(
+					'text-foreground text-lg in-[.scheme-dark]:text-inherit',
+					widthClass,
+					align === 'center' && 'mx-auto text-center',
+				)}
+			>
 				<RichTextSurface content={content} background={background} />
 			</div>
 		</TextBlockFrame>
