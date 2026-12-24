@@ -312,7 +312,7 @@
 		"available-credits": "Available credits",
 		"about-title": "About this program",
 		"program-owner": "Program Owner",
-		"local-program-partner": "Local Program Partner",
+		"local-program-partner": "{count, plural, one {Local Program Partner} other {Local Program Partners}}",
 		"program-operator": "Program Operator",
 		"duration": "Duration",
 		"month-singular": "month",
