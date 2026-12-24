@@ -66,14 +66,15 @@ type DonationMachineTypes = {
 		| { type: 'PROCEED_TO_PAYMENT' }
 		| { type: 'COMPLETE' }
 		| { type: 'START_QR_FLOW' }
-		| { type: 'QR_CONTACT_SUBMIT'; donor: Omit<QrDonorContext, 'language'>; language: string }
+		| { type: 'QR_CONTACT_SUBMIT'; requestId: string; donor: Omit<QrDonorContext, 'language'>; language: string }
 		| {
 				type: 'QR_BILL_READY';
+				requestId: string;
 				contributorReferenceId: string;
 				contributionReferenceId: string;
 				display: QrBillDisplay;
 		  }
-		| { type: 'QR_BILL_ERROR'; error: QrBillError }
+		| { type: 'QR_BILL_ERROR'; requestId: string; error: QrBillError }
 		| { type: 'QR_CONTACT_EDIT' }
 		| { type: 'QR_PAYMENT_CONFIRMED' }
 		| { type: 'START_STRIPE_CHECKOUT' }
@@ -440,6 +441,7 @@ export const donationWizardMachine = setup({
 			on: {
 				QR_CONTACT_SUBMIT: {
 					actions: assign({
+						qrBillRequestId: ({ event }) => event.requestId,
 						qrDonor: ({ event }) => ({
 							...event.donor,
 							language: event.language,
@@ -449,6 +451,7 @@ export const donationWizardMachine = setup({
 					}),
 				},
 				QR_BILL_READY: {
+					guard: ({ context, event }) => event.requestId === context.qrBillRequestId,
 					target: 'stepQrBill',
 					actions: assign({
 						qrContributorReferenceId: ({ event }) => event.contributorReferenceId,
@@ -459,6 +462,7 @@ export const donationWizardMachine = setup({
 					}),
 				},
 				QR_BILL_ERROR: {
+					guard: ({ context, event }) => event.requestId === context.qrBillRequestId,
 					actions: assign({
 						qrBillStatus: () => 'error' as const,
 						qrBillError: ({ event }) => event.error,

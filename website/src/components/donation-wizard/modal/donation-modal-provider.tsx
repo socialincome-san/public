@@ -116,12 +116,12 @@ export const DonationModalProvider = ({ children }: Props) => {
 	const isPostCheckoutStep = isThankYou || isOnboardingPersonal || isOnboardingReferral;
 	const campaignId = state.context.campaignId;
 	const { payback } = state.context;
-	// A payback link fixes the amount, the currency and the one-time cadence
-	const canChangeCurrency = state.hasTag('currencyEditable') && !payback;
+	const canChangeCurrency = state.hasTag('currencyEditable');
 	const showWizardHeader = !isPostCheckoutStep;
 	const campaignTitle = useDonationCampaignTitle(campaignId, isOpen && showWizardHeader);
 	const activeStep = getActiveWizardStep(state);
 	const { isPlanStep } = getDonationWizardLayout(activeStep);
+	// A payback link fixes the amount and the one-time cadence, but not the currency
 	const showCadenceToggle = (isPlanStep || activeStep === 'stepAmount') && !payback;
 	const canGoBack = state.can({ type: 'BACK' });
 	const title = (

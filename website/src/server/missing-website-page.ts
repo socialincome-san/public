@@ -11,9 +11,9 @@ const MISSING_RECHECK_INTERVAL_MS = 10_000;
 
 const PREVIEW_SEGMENT = 'preview';
 
-// Every route below src/app/[lang]/[currency] outside the [slug] route, except open-research/country-eligibility,
-// which only exists while its story is published. Some of the others render a Storyblok story too; without it they
-// show the not-found page, but with status 200, because the response is already streaming. A route missing here
+// Every route below src/app/[lang]/[currency] outside the [slug] route, except open-research/country-eligibility and
+// payback, which only exist while their story is published. Some of the others render a Storyblok story too; without
+// it they show the not-found page, but with status 200, because the response is already streaming. A route missing here
 // answers 404 in production only, which missing-website-page.test.ts prevents by comparing this with the app folder.
 const STATIC_PATH_TAILS = new Set([
 	'campaigns',
@@ -27,7 +27,7 @@ const STATIC_PATH_TAILS = new Set([
 	'programs',
 ]);
 const PAYBACK_PATH_SEGMENT = 'payback';
-const STATIC_FIRST_SEGMENTS = new Set(['auth', 'dashboard', PAYBACK_PATH_SEGMENT, SDG_PATH_SEGMENT, 'survey']);
+const STATIC_FIRST_SEGMENTS = new Set(['auth', 'dashboard', SDG_PATH_SEGMENT, 'survey']);
 
 let publishedPathTails: Set<string> | undefined;
 let refreshedAt = 0;
@@ -42,12 +42,13 @@ export const isStoryblokPagePath = (pathTail: string) => {
 		// Previews render drafts, which the published links do not list
 		segments.at(-1) !== PREVIEW_SEGMENT &&
 		!STATIC_PATH_TAILS.has(pathTail) &&
-		!STATIC_FIRST_SEGMENTS.has(segments[0] ?? '')
+		!STATIC_FIRST_SEGMENTS.has(segments[0] ?? '') &&
+		!pathTail.startsWith(`${PAYBACK_PATH_SEGMENT}/`)
 	);
 };
 
-// Below sdg/ only the pages of the 17 goals exist and below payback/ only those of the two audiences. Any other
-// path there would reach a page that can only call notFound() after streaming a 200.
+// Below sdg/ only the pages of the 17 goals exist and below payback/ only those of the two audiences and the preview
+// of the Storyblok editor. Any other path there would reach a page that can only call notFound() after streaming a 200.
 const isUnknownChildPath = (pathTail: string) => {
 	const [firstSegment, childSegment, ...rest] = pathTail.split('/');
 	if (childSegment === undefined) {
@@ -57,7 +58,7 @@ const isUnknownChildPath = (pathTail: string) => {
 		return rest.length > 0 || !SDG_SLUG_REGEX.test(childSegment);
 	}
 	if (firstSegment === PAYBACK_PATH_SEGMENT) {
-		return rest.length > 0 || !isPaybackAudience(childSegment);
+		return rest.length > 0 || !(isPaybackAudience(childSegment) || childSegment === PREVIEW_SEGMENT);
 	}
 
 	return false;

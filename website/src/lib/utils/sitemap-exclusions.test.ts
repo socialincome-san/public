@@ -21,8 +21,8 @@ describe('isExcludedFromSitemap', () => {
 		expect(isExcludedFromSitemap(pathTail)).toBe(true);
 	});
 
-	it.each(['login', 'auth', 'auth/sign-in', 'dashboard', 'dashboard/contributions'])(
-		'excludes the sign-in and account route %s',
+	it.each(['login', 'auth', 'auth/sign-in', 'dashboard', 'dashboard/contributions', 'payback'])(
+		'excludes the route %s, which is not indexed',
 		(pathTail) => {
 			expect(isExcludedFromSitemap(pathTail)).toBe(true);
 		},

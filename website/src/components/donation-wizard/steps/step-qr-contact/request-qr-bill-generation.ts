@@ -10,8 +10,10 @@ type RequestQrBillGenerationInput = {
 };
 
 export const requestQrBillGeneration = async ({ context, donor, send }: RequestQrBillGenerationInput) => {
+	const requestId = crypto.randomUUID();
 	send({
 		type: 'QR_CONTACT_SUBMIT',
+		requestId,
 		donor: {
 			firstName: donor.firstName,
 			lastName: donor.lastName,
@@ -32,18 +34,19 @@ export const requestQrBillGeneration = async ({ context, donor, send }: RequestQ
 	}).catch(() => null);
 
 	if (!result) {
-		send({ type: 'QR_BILL_ERROR', error: 'failed' });
+		send({ type: 'QR_BILL_ERROR', requestId, error: 'failed' });
 
 		return;
 	}
 	if (!result.success) {
-		send({ type: 'QR_BILL_ERROR', error: result.status === 409 ? 'account-exists' : 'failed' });
+		send({ type: 'QR_BILL_ERROR', requestId, error: result.status === 409 ? 'account-exists' : 'failed' });
 
 		return;
 	}
 
 	send({
 		type: 'QR_BILL_READY',
+		requestId,
 		contributorReferenceId: result.data.contributorReferenceId,
 		contributionReferenceId: result.data.contributionReferenceId,
 		display: result.data.display,

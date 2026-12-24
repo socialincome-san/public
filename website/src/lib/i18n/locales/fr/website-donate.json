@@ -5,8 +5,6 @@
 		"donate-now": "Faire un don"
 	},
 	"payback": {
-		"title": "Lien de don",
-		"description": "Demande à quelqu'un de te rembourser ce qu'il te doit sous forme de don à Social Income. Le lien ouvre le formulaire de don avec le montant déjà saisi, en don unique.",
 		"amount": "Montant",
 		"amount-too-high": "C'est trop pour un lien de remboursement. Le maximum est de {currency} {max, number}.",
 		"currency": "Devise",
