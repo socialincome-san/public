@@ -462,6 +462,10 @@ export const deleteRecipient = async (session: Session, recipientId: string): Pr
 		if (!canReadRecipient(session, existing, accessResult.data)) {
 			return resultFail('Permission denied');
 		}
+		// Deleting the recipient also deletes the review notes, which partners cannot see.
+		if (session.type === 'local-partner' && existing._count.reviewNotes > 0) {
+			return resultFail('This recipient cannot be deleted. Please contact Social Income.');
+		}
 
 		await recipientWriteRepository.deleteRecipient(getSessionAuditContext(session), existing.id);
 

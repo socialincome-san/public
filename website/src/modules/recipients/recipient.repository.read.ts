@@ -147,6 +147,7 @@ export const findRecipientForDeletion = async (recipientId: string) =>
 			paymentInformationId: true,
 			programId: true,
 			localPartnerId: true,
+			_count: { select: { reviewNotes: true } },
 			contact: {
 				select: {
 					phoneId: true,
