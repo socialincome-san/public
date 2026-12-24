@@ -27,7 +27,6 @@ export const createProfileFormSchema = (messages: ProfileFormValidationMessages)
 		gender: z.nativeEnum(Gender).optional(),
 		referral: z.nativeEnum(ContributorReferralSource).optional(),
 		address: addressSchema,
-		newsletter: z.boolean().optional(),
 	});
 
 	const localPartnerSchema = z.object({

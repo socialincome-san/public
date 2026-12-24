@@ -57,7 +57,8 @@
 			"subscriptions": "Subscriptions",
 			"donation-certificates-long": "Donation certificates"
 		},
-		"campaigns": "Campaigns"
+		"campaigns": "Campaigns",
+		"email-preferences": "Email preferences"
 	},
 	"donate-now": "Donate now",
 	"contributions": {
@@ -204,8 +205,44 @@
 			"button_close": "Close"
 		}
 	},
-	"personal-info": {
-		"newsletter-switch": "I would like to receive the newsletter"
+	"email-preferences": {
+		"title": "Email preferences",
+		"intro": "Choose which emails you receive at {email}.",
+		"newsletter": {
+			"title": "Monthly newsletter",
+			"description": "Stories and updates from Social Income once a month."
+		},
+		"welcome": {
+			"title": "Welcome series",
+			"description": "A short series introducing you to Social Income."
+		},
+		"donations": {
+			"title": "Donations & impact",
+			"description": "Updates on the impact of your donations and new campaigns to support."
+		},
+		"status": {
+			"subscribed": "Subscribed",
+			"not-subscribed": "Not subscribed",
+			"not-started": "Not started",
+			"running": "{received} out of {total} emails received",
+			"stopped": "Stopped after {received} of {total} emails",
+			"completed": "Completed",
+			"unavailable": "Status currently unavailable"
+		},
+		"actions": {
+			"subscribe": "Subscribe",
+			"unsubscribe": "Unsubscribe",
+			"start": "Start series",
+			"stop": "Stop series",
+			"resume": "Resume series",
+			"unsubscribe-all": "Unsubscribe from all optional emails"
+		},
+		"essential": {
+			"title": "Essential emails",
+			"description": "You will still receive donation receipts, login links and security alerts when needed."
+		},
+		"load-error": "We could not load your email preferences. Please try again later.",
+		"update-error": "Your change could not be saved. Please try again."
 	},
 	"security": {
 		"sign-out": {

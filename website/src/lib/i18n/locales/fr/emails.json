@@ -9,6 +9,7 @@
 		"greeting-without-name": "Bonjour,",
 		"sign-off": "Salutations de Genève 💙",
 		"signer-role": "Communication",
+		"step": "{step} sur 4",
 		"series-note": "Voici le premier de quatre emails présentant notre travail et notre impact. <link>Tu peux te désabonner à tout moment.</link>"
 	},
 	"newsletter-welcome-1": {
@@ -51,8 +52,7 @@
 		"trust": "Faire un don, c'est faire confiance, <highlight>principalement aux personnes qui gèrent l'ONG</highlight> et à leur capacité à faire preuve de transparence et d'efficacité.",
 		"finances": "Pour établir cette confiance, nous publions depuis longtemps <link>nos comptes en temps réel</link>.",
 		"present-title": "Permettez-moi de vous présenter",
-		"field-workers": "Tout d’abord nos irremplaçables agents sur place en Sierra Leone, <link>Mabel et Mariatu</link>, qui sont en contact avec chacun des bénéficiaires et qui s’efforcent de <b>les aider à sortir de la pauvreté.</b>",
-		"team-alt": "Portraits de l’équipe en Sierra Leone",
+		"field-workers": "Tout d’abord, nos collègues dévoués dans nos bureaux nationaux, qui font vivre Social Income en <sierraLeone>Sierra Leone</sierraLeone>, au <ghana>Ghana</ghana> et au <liberia>Liberia</liberia> et travaillent en étroite collaboration avec les bénéficiaires pour les aider à sortir de la pauvreté.",
 		"volunteers": "Ensuite nos <link>bénévoles internationaux</link> qui communiquent, codent et lèvent des fonds. <highlight>Nous sommes tous convaincus</highlight> qu’aider des personnes dans le besoin est une responsabilité sociale.",
 		"volunteers-alt": "Portraits des bénévoles internationaux",
 		"volunteer-hours": "Les plus de 3000 heures de travail de nos bénévoles permettent de <highlight>limiter les frais généraux</highlight> qui sont présentés à la <link>page transparence</link>. <highlight>Nous maximisons</highlight> ainsi la partie de ton don qui va aux bénéficiaires.",

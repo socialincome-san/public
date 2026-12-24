@@ -9,7 +9,8 @@
 		"greeting-without-name": "Hallo",
 		"sign-off": "Grüsse aus Genf",
 		"signer-role": "Kommunikation",
-		"series-note": "<b>Willkommen:</b> Dies ist die erste von vier E-Mails über unsere Arbeit und Impact. <link>Abbestellen</link>"
+		"step": "{step} von 4",
+		"series-note": "<b>Willkommen:</b> Dies ist die erste von vier E-Mails über unsere Arbeit und unseren Impact. <link>Jederzeit abbestellen</link>"
 	},
 	"newsletter-welcome-1": {
 		"subject": "Willkommen {name} | Social Income",
@@ -20,7 +21,7 @@
 		"intro": "Nun bist du Teil einer engagierten Gemeinschaft, die Ungleichheit und Armut mit Direktzahlungen angeht. Das machen wir so:",
 		"connecting": "<b>Matching:</b> Wir bringen diejenigen zusammen, die helfen können, mit denen, die davon am meisten profitieren.",
 		"solidarity": "<b>Solidarität:</b> Wir werden von Menschen finanziert, die 1% ihres monatlichen Einkommens spenden.",
-		"technology": "<b>Technology:</b> Wir haben eine Software entwickelt, die Spenden und mobile Geldzahlungen an Menschen in Armut ermöglicht – <link>100% Open Source</link>.",
+		"technology": "<b>Technologie:</b> Wir haben eine Software entwickelt, die Spenden und mobile Geldzahlungen an Menschen in Armut ermöglicht – <link>100% Open Source</link>.",
 		"achieved-title": "Was haben wir bereits erreicht?",
 		"achieved": "Seit 2020 konnten wir bereits <link>tausende</link> von Social Income Zahlungen an Bedürftige leisten. <highlight>Mit welchem Impact?</highlight>",
 		"recipients": "Empfänger:innen erzählen:",
@@ -51,8 +52,7 @@
 		"trust": "Spenden beruhen vor allem auf dem <highlight>Vertrauen in die Personen, die die NGO leiten,</highlight> und ihre Fähigkeit, transparent und effizient zu handeln.",
 		"finances": "Um Vertrauen zu schaffen, veröffentlichen wir schon seit Langem unsere <link>Finanzen in Echtzeit</link>.",
 		"present-title": "Darf ich vorstellen",
-		"field-workers": "Zuerst unsere Mitarbeiterinnen vor Ort – <link>Mabel und Mariatu</link>. Sie stehen mit allen Empfänger:innen in direktem Kontakt und unterstützen diese auf <b>dem Weg aus der Armut.</b>",
-		"team-alt": "Porträts des Teams in Sierra Leone",
+		"field-workers": "Allen voran unsere engagierten Kolleg:innen in den Länderbüros, die Social Income in <sierraLeone>Sierra Leone</sierraLeone>, <ghana>Ghana</ghana> und <liberia>Liberia</liberia> leiten und die Empfänger:innen eng begleiten, um ihnen einen Weg aus der Armut zu ermöglichen.",
 		"volunteers": "Dann unser weltweites <link>Netzwerk von Freiwilligen</link> – wir <highlight>engagieren uns ehrenamtlich,</highlight> sei es Kommunizieren, Spendensammeln oder Programmieren. Uns eint die Überzeugung, dass die <highlight>Hilfe für Menschen in Not</highlight> eine soziale Verantwortung ist.",
 		"volunteers-alt": "Porträts der Freiwilligen weltweit",
 		"volunteer-hours": "Mit mehr als <highlight>3000 Stunden Freiwilligenarbeit pro Jahr</highlight> minimieren wir unsere <link>administrativen Kosten,</link> sodass die grösstmögliche Summe an Spendengeldern ausbezahlt werden kann.",

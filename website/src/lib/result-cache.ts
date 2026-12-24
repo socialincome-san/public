@@ -7,6 +7,8 @@ export const PAGE_REVALIDATE_SECONDS = 3 * 60 * 60;
 
 // Call inside a 'use cache' scope. Failures expire within minutes so an outage does not stick for a full
 // revalidation period; a 404 is an answer and caches like a success.
+// A scope that wraps other cached reads needs no cacheTag: it inherits the tags of the entries it reads, so pass it
+// cached reads only.
 export const cacheResult = async <T>(pending: Promise<Result<T>>): Promise<Result<T>> => {
 	const result = await pending;
 	if (result.success || result.status === 404) {

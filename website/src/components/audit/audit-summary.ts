@@ -199,6 +199,7 @@ const auditEntityTypes: Record<string, AuditEntityType> = {
 			isActive: 'Active',
 			currency: 'Currency',
 			defaultPayoutAmount: 'Default payout amount',
+			averageMonthlyIncome: 'Average monthly income',
 			cashConditionOverride: 'Cash condition override',
 			microfinanceIndex: 'Microfinance index',
 			latestSurveyDate: 'Latest survey date',

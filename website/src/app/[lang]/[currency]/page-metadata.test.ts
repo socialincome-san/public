@@ -3,6 +3,7 @@ import type { StoryblokPublishedLink } from '@/modules/storyblok-content/storybl
 import { findPathTails, getLinkPathTails, getPageMetadata, getPageStructuredData } from './page-metadata';
 
 jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({ getPublishedPageLinks: jest.fn() }));
+jest.mock('next/cache', () => ({ cacheLife: jest.fn() }));
 jest.mock('next-intl/server', () => ({
 	getMessages: () =>
 		Promise.resolve({ 'website-common': { metadata: { title: 'Social Income', description: 'Description' } } }),
@@ -36,10 +37,14 @@ describe('findPathTails', () => {
 		expect([...findPathTails([homeLink], '').keys()]).toEqual(['en', 'de']);
 	});
 
-	it('lists every language of a page whose story only makes it linkable', () => {
+	it('lists only English for a page whose story has no published translation', () => {
 		const link = { ...homeLink, uuid: 'eligibility', slug: 'pages/open-research/country-eligibility', alternates: [] };
 
-		expect([...findPathTails([link], 'open-research/country-eligibility').keys()]).toEqual(['en', 'de', 'fr', 'it']);
+		expect([...findPathTails([link], 'open-research/country-eligibility').keys()]).toEqual(['en']);
+	});
+
+	it('falls back to every language for a path without a published story', () => {
+		expect([...findPathTails([homeLink], 'journal').keys()]).toEqual(['en', 'de', 'fr', 'it']);
 	});
 });
 

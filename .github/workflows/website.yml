@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
@@ -20,9 +22,16 @@ jobs:
           cache-dependency-path: package-lock.json
 
       - name: Install Safe Chain (CI)
+        # The pinned installer carries the checksums of the binaries it downloads
+        env:
+          SAFE_CHAIN_VERSION_TAG: 1.5.31
+          INSTALLER_SHA256: ab26b19f236e475fcde7d0c5ece39d981061c46babd02a31eb20ad016c86fb0b
         run: |
-          curl -fsSL https://github.com/AikidoSec/safe-chain/releases/latest/download/install-safe-chain.sh \
-            | sh -s -- --ci
+          curl -fsSL -o install-safe-chain.sh \
+            "https://github.com/AikidoSec/safe-chain/releases/download/$SAFE_CHAIN_VERSION_TAG/install-safe-chain.sh"
+          echo "$INSTALLER_SHA256  install-safe-chain.sh" | sha256sum -c -
+          sh install-safe-chain.sh --ci
+          rm install-safe-chain.sh
 
           echo "$HOME/.safe-chain/shims" >> $GITHUB_PATH
           echo "$HOME/.safe-chain/bin" >> $GITHUB_PATH
@@ -35,6 +44,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
@@ -51,6 +62,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
@@ -65,6 +78,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
@@ -81,6 +96,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
@@ -95,8 +112,16 @@ jobs:
   unit-test:
     name: "🧪 Website Unit Tests"
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: flakiness/authenticate-fork-prs@b84c39fb86796b063a9152bdec3020b71c870477 # v1.2.0
+        with:
+          flakiness-project: Social-Income/public
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
@@ -112,6 +137,9 @@ jobs:
     name: "📸 E2E Tests (${{ matrix.label }})"
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
     # Only the dependency scan gates installing; the other checks run in parallel
     needs:
       - safe-chain
@@ -138,7 +166,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:19-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
+        image: postgres:19-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
         env:
           POSTGRES_USER: social-income
           POSTGRES_PASSWORD: social-income
@@ -170,6 +198,10 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+
+      - uses: flakiness/authenticate-fork-prs@b84c39fb86796b063a9152bdec3020b71c870477 # v1.2.0
+        with:
+          flakiness-project: Social-Income/public
 
       - name: Initialize repository
         uses: ./.github/workflows/actions/init
@@ -285,7 +317,7 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: report.json
-        run: npx -y playwright@1.65.1 merge-reports --reporter html,json ./blob-reports
+        run: npx -y playwright@1.66.0 merge-reports --reporter html,json ./blob-reports
 
       # Retries hide flaky tests in the check; the PR comment of e2e-comment lists them
       - name: List flaky tests

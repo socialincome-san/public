@@ -73,12 +73,7 @@ const collectCampaignPathTails = async () => {
 };
 
 // Pages rendered by code, not from a Storyblok story
-const STATIC_PATH_TAILS = [
-	WEBSITE_JOURNAL_PATH_SEGMENT,
-	'open-research/country-eligibility',
-	getSdgPathTail(),
-	...SDG_GOALS.map((goal) => getSdgPathTail(goal)),
-];
+const STATIC_PATH_TAILS = [WEBSITE_JOURNAL_PATH_SEGMENT, getSdgPathTail(), ...SDG_GOALS.map((goal) => getSdgPathTail(goal))];
 
 /**
  * One entry per language URL that is its own canonical. A language without a published translation renders

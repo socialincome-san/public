@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, type ReactNode } from 'react';
 import { useDonationCampaignTitle } from '../hooks/use-donation-campaign-title';
 import { DonationModalContext } from '../hooks/use-donation-modal';
+import { useInitialMonthlyIncome } from '../hooks/use-initial-monthly-income';
 import { isPaybackSettledStep, parsePaybackRequest, removePaybackParams } from '../payback/payback-link';
 import { DonationResumeBar } from '../resume-bar/donation-resume-bar';
 import {
@@ -49,6 +50,7 @@ const completionEvents = new Set<Parameters<DonationWizardSend>[0]['type']>([
 export const DonationModalProvider = ({ children }: Props) => {
 	const [state, , actorRef] = useMachine(donationWizardMachine);
 	const websiteCurrency = useWebsiteCurrency();
+	const initialMonthlyIncome = useInitialMonthlyIncome();
 
 	// Every step sends through here, so the funnel is tracked in one place with the context after the transition.
 	const send = useCallback<DonationWizardSend>(
@@ -163,7 +165,7 @@ export const DonationModalProvider = ({ children }: Props) => {
 	}, [send, websiteCurrency]);
 
 	const openWizardAtAmountStep = () => {
-		send({ type: 'OPEN', currency: websiteCurrency });
+		send({ type: 'OPEN', currency: websiteCurrency, monthlyIncome: initialMonthlyIncome });
 	};
 
 	const openWizardWithFormAmount = (context: DonationAmountContext) => {

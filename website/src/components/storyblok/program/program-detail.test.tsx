@@ -71,7 +71,7 @@ jest.mock('@/components/content-blocks/faq-selection-content', () => ({
 }));
 
 jest.mock('@/components/storyblok/program/program-about', () => ({
-	ProgramAbout: jest.fn(() => <div />),
+	ProgramAbout: jest.fn(() => <div data-testid="program-about" />),
 }));
 
 jest.mock('@/components/storyblok/program/program-country', () => ({
@@ -300,7 +300,60 @@ describe('ProgramDetail', () => {
 				expect(container.querySelector('[data-testid="program-surveys"]')).toBeNull();
 				expect(ProgramSurveys).not.toHaveBeenCalled();
 			}
-			expect(recipients?.parentElement?.classList.contains('sm:grid-cols-2')).toBe(completedSurveysCount > 0);
+			// Without surveys, recipients take the whole key-figure row
+			expect(recipients?.parentElement?.classList.contains('sm:col-span-2')).toBe(completedSurveysCount === 0);
+		} finally {
+			act(() => root.unmount());
+		}
+	});
+
+	test.each<{ name: string; data: ProgramDetailData; country: ResolvedProgramCountry | undefined; rowClass: string }>([
+		{
+			name: 'below the finances',
+			data: { ...programDetailData, dashboardStats },
+			country: resolvedCountry,
+			rowClass: 'xl:row-start-2',
+		},
+		{
+			name: 'beside the key figures and the country when there are no finances',
+			data: programDetailData,
+			country: resolvedCountry,
+			rowClass: 'xl:row-[1/3]',
+		},
+		{
+			name: 'beside the key figures when there are no finances and no country',
+			data: programDetailData,
+			country: undefined,
+			rowClass: 'xl:row-start-1',
+		},
+	])('places the about card $name', async ({ data, country, rowClass }) => {
+		jest.mocked(resolveProgramCountry).mockResolvedValue(country);
+		const { container, root } = await renderProgramDetail(data);
+
+		try {
+			const about = container.querySelector('[data-testid="program-about"]');
+			expect(about?.parentElement?.classList.contains(rowClass)).toBe(true);
+		} finally {
+			act(() => root.unmount());
+		}
+	});
+
+	test.each<{ name: string; country: ResolvedProgramCountry | undefined; rowClass: string }>([
+		{ name: 'in the first row above the country', country: resolvedCountry, rowClass: 'xl:row-start-1' },
+		{ name: 'beside the finances and «About» without a country', country: undefined, rowClass: 'xl:row-[1/3]' },
+	])('places the key figures $name', async ({ country, rowClass }) => {
+		jest.mocked(resolveProgramCountry).mockResolvedValue(country);
+		const { container, root } = await renderProgramDetail({
+			...programDetailData,
+			programDetails: { ...programDetails, completedSurveysCount: 3 },
+			dashboardStats: { ...dashboardStats, completedSurveysCount: 3 },
+		});
+
+		try {
+			for (const testId of ['program-recipients', 'program-surveys']) {
+				const card = container.querySelector(`[data-testid="${testId}"]`);
+				expect(card?.parentElement?.classList.contains(rowClass)).toBe(true);
+			}
 		} finally {
 			act(() => root.unmount());
 		}

@@ -36,15 +36,15 @@ const compareRows = (left: CampaignTableViewRow, right: CampaignTableViewRow, so
 	}
 };
 
-const matchesSearch = (row: CampaignTableViewRow, search: string) => {
+type CampaignSearchField = keyof Pick<CampaignTableViewRow, 'id' | 'slug' | 'title' | 'programName' | 'link'>;
+
+const matchesSearch = (row: CampaignTableViewRow, search: string, searchFields: CampaignSearchField[]) => {
 	const normalizedSearch = search.trim().toLocaleLowerCase();
 	if (!normalizedSearch) {
 		return true;
 	}
 
-	return [row.id, row.slug, row.title, row.programName, row.link].some((value) =>
-		value?.toLocaleLowerCase().includes(normalizedSearch),
-	);
+	return searchFields.some((field) => row[field]?.toLocaleLowerCase().includes(normalizedSearch));
 };
 
 export const getCampaignTableView = (
@@ -52,6 +52,7 @@ export const getCampaignTableView = (
 	campaignStories: CampaignStory[],
 	programStories: ProgramStory[],
 	query: CampaignTableQuery,
+	searchFields: CampaignSearchField[] = ['id', 'slug', 'title', 'programName', 'link'],
 ): CampaignPaginatedTableView => {
 	const programStoryByPortalSlug = new Map(
 		programStories.map((story) => [getProgramPortalSlug(story.content), story] as const),
@@ -66,7 +67,7 @@ export const getCampaignTableView = (
 			programName: programStory ? getProgramTitle(programStory.content) : entry.programName,
 		};
 	});
-	const matchingRows = rows.filter((row) => matchesSearch(row, query.search));
+	const matchingRows = rows.filter((row) => matchesSearch(row, query.search, searchFields));
 	const direction = query.sortBy && query.sortDirection === 'asc' ? 1 : -1;
 	const sortedRows = matchingRows.sort((left, right) => direction * compareRows(left, right, query.sortBy));
 	const offset = (query.page - 1) * query.pageSize;

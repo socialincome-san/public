@@ -4,6 +4,7 @@ import { CountryEligibilityIntro } from '@/components/country-eligibility/countr
 import { CountryEligibilityTable } from '@/components/country-eligibility/country-eligibility-table';
 import { getCountryPageHrefs } from '@/components/country-eligibility/country-page-hrefs';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
+import { COUNTRY_CONTINENTS, type Continent } from '@/lib/types/country-continents';
 import { getCountryEligibilityAction } from '@/modules/countries/country.actions';
 import { Alert, AlertDescription } from '@socialincome/design-system/feedback/alert/alert';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
@@ -13,10 +14,13 @@ import { getTranslations } from 'next-intl/server';
 // Mirrors the `countryEligibility` component in Storyblok. Replace it with the generated type the next time
 // the Storyblok types are regenerated.
 export type CountryEligibilityBlok = {
+	continent?: '' | Continent;
 	showIntro?: boolean;
 	showSearch?: boolean;
 	showFilters?: boolean;
 	showExpandAll?: boolean;
+	// '1' when the intro is the page's heading, which then needs no other h1
+	headingLevel?: '' | '1' | '2';
 	marginTop?: '' | 'none' | 'sm' | 'md' | 'lg' | 'xl';
 	marginBottom?: '' | 'none' | 'sm' | 'md' | 'lg' | 'xl';
 	component: 'countryEligibility';
@@ -50,14 +54,25 @@ export const CountryEligibilityBlock = async ({ blok, lang, currency }: Props) =
 		);
 	}
 
+	const rows = blok.continent
+		? result.data.filter(({ country }) => COUNTRY_CONTINENTS[country.isoCode] === blok.continent)
+		: result.data;
+
 	// Storyblok omits booleans that were never saved, so only an explicit false hides a table option. The intro
 	// was added later and is off unless switched on, so blocks placed before it look the same.
 	return (
 		<BlockWrapper {...blockMargins(blok)} {...storyblokEditable(blok)}>
 			<div className="space-y-10">
-				{blok.showIntro ? <CountryEligibilityIntro rows={result.data} contact={contact} /> : null}
+				{blok.showIntro ? (
+					<CountryEligibilityIntro
+						rows={rows}
+						continent={blok.continent}
+						contact={contact}
+						headingLevel={blok.headingLevel === '1' ? 1 : 2}
+					/>
+				) : null}
 				<CountryEligibilityTable
-					rows={result.data}
+					rows={rows}
 					countryPageHrefs={countryPageHrefs}
 					showSearch={blok.showSearch !== false}
 					showFilters={blok.showFilters !== false}

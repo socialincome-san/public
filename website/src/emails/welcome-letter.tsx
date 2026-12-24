@@ -21,6 +21,7 @@ export const highlight = (chunks: ReactNode) => <LetterHighlight>{chunks}</Lette
 export const linkTo = (href: string) => (chunks: ReactNode) => <LetterLink href={href}>{chunks}</LetterLink>;
 
 type WelcomeLetterProps = WelcomeLetterInput & {
+	step: 1 | 2 | 3 | 4;
 	preview: string;
 	title: ReactNode;
 	notice?: ReactNode;
@@ -32,6 +33,7 @@ export const WelcomeLetter = ({
 	messages,
 	firstName,
 	unsubscribe,
+	step,
 	preview,
 	title,
 	notice,
@@ -44,6 +46,7 @@ export const WelcomeLetter = ({
 			language={language}
 			preview={preview}
 			title={title}
+			bylineNote={t('welcome-letter.step', { step })}
 			notice={notice}
 			signer={{
 				name: 'Aurélie Schmiedlin',
@@ -55,10 +58,12 @@ export const WelcomeLetter = ({
 			}}
 			footer={{
 				address: t('layout.address'),
-				preferencesLabel: t('layout.preferences'),
-				preferencesUrl: unsubscribe.preferencesUrl,
-				unsubscribeLabel: t('layout.unsubscribe'),
-				unsubscribeUrl: unsubscribe.unsubscribeUrl,
+				unsubscribe: {
+					preferencesLabel: t('layout.preferences'),
+					preferencesUrl: unsubscribe.preferencesUrl,
+					unsubscribeLabel: t('layout.unsubscribe'),
+					unsubscribeUrl: unsubscribe.unsubscribeUrl,
+				},
 			}}
 		>
 			<LetterParagraph>

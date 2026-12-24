@@ -39,7 +39,11 @@ const IMG_SRC = [
 	'https://www.socialincome.org/assets/email/',
 ] as const;
 
-const FONT_SRC = ["'self'"] as const;
+const FONT_SRC = [
+	"'self'",
+	// Email font: the letter layout loads it from there, also in the portal's email preview.
+	'https://storage.googleapis.com/si-fonts-public/',
+] as const;
 
 const PRODUCTION_CONNECT_SRC = [
 	"'self'",
