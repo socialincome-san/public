@@ -104,7 +104,7 @@ const HIDE_AFTER_ROWS: Record<MaxRows, string> = {
 type Props = {
 	contributors: GithubContributor[];
 	// Volunteer profiles by GitHub name in lower case
-	profiles: Record<string, ContributorProfile>;
+	profiles: Map<string, ContributorProfile>;
 	maxRows: MaxRows;
 	// Stands in the ranking below the last person with this many commits
 	profileMinCommits: number;
@@ -165,7 +165,7 @@ export const ContributorsList = ({
 		onClick: () => setHash(getStatsHash(name)),
 	});
 	const getRankedProps = ({ id, name, commits, avatarUrl }: GithubContributor) => {
-		const profile = profiles[name.toLowerCase()];
+		const profile = profiles.get(name.toLowerCase());
 		const isSelected = id === selectedId;
 
 		return {

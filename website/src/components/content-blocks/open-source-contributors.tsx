@@ -32,7 +32,7 @@ export const OpenSourceContributorsBlock = async ({ blok, lang, currency }: Prop
 
 	const contributors = contributorsResult.success ? contributorsResult.data : [];
 	// Keyed by the GitHub name in lower case, as GitHub ignores the case of a name
-	const profiles = Object.fromEntries(
+	const profiles = new Map(
 		(personsResult.success ? personsResult.data : []).flatMap((person): [string, ContributorProfile][] => {
 			const { githubName, fullName, country } = person.content;
 			const key = githubName?.trim().toLowerCase();
