@@ -17,7 +17,7 @@ export const findFocusById = async (focusId: string) =>
 		select: focusPayloadSelect,
 	});
 
-export const findPaginatedFocuses = async (query: FocusTableQuery) => {
+export const findFocusTableSource = async (query: FocusTableQuery, paginate: boolean) => {
 	const search = query.search.trim();
 	const where: Prisma.FocusWhereInput | undefined = search
 		? {
@@ -31,16 +31,24 @@ export const findPaginatedFocuses = async (query: FocusTableQuery) => {
 				id: true,
 				name: true,
 				createdAt: true,
+				programs: { select: { programId: true } },
+				localPartners: { select: { localPartnerId: true } },
 			},
 			orderBy: buildFocusOrderBy(query),
-			skip: (query.page - 1) * query.pageSize,
-			take: query.pageSize,
+			...(paginate ? { skip: (query.page - 1) * query.pageSize, take: query.pageSize } : {}),
 		}),
 		prisma.focus.count({ where }),
 	]);
 
 	return { focuses, totalCount };
 };
+
+export const groupRecipientCountsByLocalPartnerAndProgram = async (localPartnerIds: string[]) =>
+	prisma.recipient.groupBy({
+		by: ['localPartnerId', 'programId'],
+		where: { localPartnerId: { in: localPartnerIds } },
+		_count: { _all: true },
+	});
 
 export const findFocusOptions = async () =>
 	prisma.focus.findMany({

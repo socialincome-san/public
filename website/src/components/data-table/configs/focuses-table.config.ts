@@ -7,10 +7,6 @@ export const focusesTableConfig: DataTableConfig<FocusTableViewRow> = {
 	title: 'Focuses',
 	emptyMessage: 'No focuses found',
 	searchKeys: ['id', 'name'],
-	sortOptions: [
-		{ id: 'name', label: 'Name' },
-		{ id: 'createdAt', label: 'Created' },
-	],
 	makeColumns: makeFocusColumns,
 	showColumnVisibilitySelector: true,
 };
