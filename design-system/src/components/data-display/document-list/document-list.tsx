@@ -20,9 +20,9 @@ type DocumentListGroupProps = {
 export const DocumentListGroup = ({ title, tag, children, footer }: DocumentListGroupProps) => (
 	<Card padding="none" elevation="soft">
 		<section>
-			{title || tag ? (
+			{title !== undefined || tag ? (
 				<div className="bg-muted/40 border-border flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-4 sm:px-6 sm:py-5">
-					{title ? <h3 className="text-foreground text-2xl font-semibold">{title}</h3> : null}
+					{title !== undefined ? <h3 className="text-foreground text-2xl font-semibold">{title}</h3> : null}
 					{tag ? <Badge size="lg">{tag}</Badge> : null}
 				</div>
 			) : null}
