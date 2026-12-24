@@ -127,7 +127,7 @@ export const storyblokRichTextNodeResolvers = {
 // The library declares no return type for render
 export const renderRichText: (document: StoryblokRichTextDoc, options: RenderOptions) => ReactNode = render;
 
-type RichTextBlok = Record<string, unknown> & { component: string };
+export type RichTextBlok = Record<string, unknown> & { component: string };
 
 // The renderer drops `component` from the props it hands to `blokResolvers`, so bloks are resolved by name in
 // `defaultBlokResolver` and narrowed with this guard.

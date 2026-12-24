@@ -24,7 +24,8 @@ const fields = {
 };
 const blok: Downloads = fields;
 
-const renderBlock = async () => renderToStaticMarkup(await DownloadsInText({ blok, lang: 'en', currency: 'CHF' }));
+const renderBlock = async (block = blok) =>
+	renderToStaticMarkup(await DownloadsInText({ blok: block, lang: 'en', currency: 'CHF' }));
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -41,4 +42,11 @@ it('shows nothing when the documents could not be loaded', async () => {
 	jest.mocked(getDocumentsByUuidsAction).mockResolvedValue(resultFail('Could not fetch Storyblok stories'));
 
 	expect(await renderBlock()).toBe('');
+});
+
+it('shows nothing, not even its spacing, when there are no documents', async () => {
+	jest.mocked(getDocumentsByUuidsAction).mockResolvedValue(resultOk([]));
+
+	expect(await renderBlock()).toBe('');
+	expect(await renderBlock({ ...blok, documents: [] })).toBe('');
 });

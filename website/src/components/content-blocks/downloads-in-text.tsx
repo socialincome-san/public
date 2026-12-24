@@ -15,7 +15,7 @@ export const DownloadsInText = async ({ blok, lang, currency }: Props) => {
 	// Journal articles are loaded without resolving the documents, so they arrive as uuids
 	const uuids = getStoryUuids(blok.documents);
 	const documentsResult = uuids.length ? await getDocumentsByUuidsAction({ language: lang, values: uuids }) : undefined;
-	if (documentsResult && !documentsResult.success) {
+	if (!documentsResult?.success || !documentsResult.data.length) {
 		return null;
 	}
 
@@ -24,7 +24,7 @@ export const DownloadsInText = async ({ blok, lang, currency }: Props) => {
 		<div className="not-prose my-8 text-left [&>*]:m-0 [&>*]:w-full [&>*]:max-w-none [&>*]:px-0">
 			<DownloadsBlock
 				// The filters live in the URL, where they would also change other lists of the page
-				blok={{ ...blok, documents: documentsResult?.data ?? [], showFilters: false }}
+				blok={{ ...blok, documents: documentsResult.data, showFilters: false }}
 				lang={lang}
 				currency={currency}
 			/>

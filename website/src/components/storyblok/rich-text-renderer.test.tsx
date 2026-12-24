@@ -134,6 +134,8 @@ describe('RichTextRenderer', () => {
 							},
 							{ component: 'embeddedVideo', _uid: 'video', muxPlaybackId: 'embedded123', caption: 'Meet the team' },
 							{ component: 'muxVideo', _uid: 'mux', playbackId: 'mux123', title: 'Interview' },
+							{ component: 'muxVideo', _uid: 'mux-url', playbackId: 'https://player.mux.com/pasted123', title: 'Talk' },
+							{ component: 'muxVideo', _uid: 'mux-empty', playbackId: ' ', title: 'Empty' },
 							{
 								component: 'iframeEmbed',
 								_uid: 'embed',
@@ -159,6 +161,8 @@ describe('RichTextRenderer', () => {
 		expect(html).toContain('embedded123');
 		expect(html).toContain('Meet the team');
 		expect(html).toContain('mux123');
+		expect(html).toContain('src="https://player.mux.com/pasted123?');
+		expect(html.match(/player\.mux\.com/g)).toHaveLength(3);
 		expect(html).toContain('src="https://example.org/calendar"');
 	});
 });
