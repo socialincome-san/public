@@ -91,7 +91,7 @@ export const getOpenSourceStats = async (): Promise<Result<GithubRepoStats>> => 
 			since: period.since.toISOString(),
 			until: period.until.toISOString(),
 			weeklyCommits: weeklyCommits.data,
-			// GitHub lists stargazers only with a token. The other numbers are still worth showing without this one.
+			// GitHub lists stargazers only with a token
 			stars: recentStars.success ? recentStars.data : null,
 			forks: recentForks.data,
 		},
@@ -267,16 +267,16 @@ const findLastPage = (linkHeader: string | null): number | null => {
 
 const loadWeeklyCommits = async ({ since, until }: Period): Promise<Result<number[]>> => {
 	const weeklyCommits = Array.from({ length: RECENT_WEEKS }, () => 0);
-	// Asked in whole days: an address with the current millisecond would never repeat, so the fetch cache could not
-	// answer it. The commits of the two partial days are sorted out below.
-	const wholeDay = (date: Date, round: (days: number) => number) =>
-		new Date(round(date.getTime() / DAY_MS) * DAY_MS).toISOString();
-	const days = `since=${wholeDay(since, Math.floor)}&until=${wholeDay(until, Math.ceil)}`;
+	// A commit pushed between two requests moves the page boundary, so the next page can repeat a commit
+	const seen = new Set<string>();
+	// Whole days, so the requests repeat during a day and the fetch cache can answer them
+	const firstDay = new Date(Math.floor(since.getTime() / DAY_MS) * DAY_MS).toISOString();
+	const lastDay = new Date(Math.ceil(until.getTime() / DAY_MS) * DAY_MS).toISOString();
 	let page = 1;
 	let hasMore = true;
 
 	while (hasMore) {
-		const result = await fetchGithubData(`/commits?${days}&per_page=${PAGE_SIZE}&page=${page}`);
+		const result = await fetchGithubData(`/commits?since=${firstDay}&until=${lastDay}&per_page=${PAGE_SIZE}&page=${page}`);
 		if (!result.success) {
 			return resultFail(result.error);
 		}
@@ -284,11 +284,12 @@ const loadWeeklyCommits = async ({ since, until }: Period): Promise<Result<numbe
 			return resultFail('GitHub commit data is invalid');
 		}
 
-		for (const { commit } of result.data.data) {
+		for (const { sha, commit } of result.data.data) {
 			const committed = new Date(commit.committer.date);
-			if (committed >= since && committed <= until) {
+			if (!seen.has(sha) && committed >= since && committed <= until) {
+				seen.add(sha);
 				const week = Math.floor((committed.getTime() - since.getTime()) / WEEK_MS);
-				// A commit of the very last moment belongs to the last week, so the weeks add up to all commits
+				// A commit at exactly `until` would fall into a week of its own
 				weeklyCommits[Math.min(week, RECENT_WEEKS - 1)] += 1;
 			}
 		}
@@ -309,8 +310,8 @@ const countRecentStars = async (period: Period): Promise<Result<number>> => {
 	}
 
 	let newStars = 0;
-	// Stargazers are listed oldest first, so the recent ones are on the last pages. The list itself says how many
-	// there are: the total of the repository is cached separately and can be behind.
+	// Oldest first, so the recent ones are on the last pages. Not derived from the total of the repository, which is
+	// cached separately and can be behind.
 	let page = findLastPage(firstPage.data.linkHeader) ?? 1;
 	let reachedOlder = false;
 
@@ -348,7 +349,6 @@ const countRecentForks = async (period: Period): Promise<Result<number>> => {
 
 		const dates = result.data.data.map(({ created_at: createdAt }) => new Date(createdAt));
 		newForks += countWithin(dates, period);
-		// Newest first: after the first fork from before the period only older ones follow
 		hasMore = dates.length === PAGE_SIZE && !dates.some((date) => date < period.since);
 		page++;
 	}
@@ -408,11 +408,12 @@ const isForkResponse = (value: unknown): value is { created_at: string }[] =>
 const isStargazerResponse = (value: unknown): value is { starred_at: string }[] =>
 	Array.isArray(value) && value.every((item) => isRecord(item) && typeof item.starred_at === 'string');
 
-const isCommitResponse = (value: unknown): value is { commit: { committer: { date: string } } }[] =>
+const isCommitResponse = (value: unknown): value is { sha: string; commit: { committer: { date: string } } }[] =>
 	Array.isArray(value) &&
 	value.every(
 		(item) =>
 			isRecord(item) &&
+			typeof item.sha === 'string' &&
 			isRecord(item.commit) &&
 			isRecord(item.commit.committer) &&
 			typeof item.commit.committer.date === 'string',

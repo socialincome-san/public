@@ -8,7 +8,7 @@ import {
 describe('getOpenSourceStats', () => {
 	const NOW = '2026-06-15T12:00:00.000Z';
 	const daysAgo = (days: number) => new Date(Date.parse(NOW) - days * 24 * 60 * 60 * 1000).toISOString();
-	const commit = (days: number) => ({ commit: { committer: { date: daysAgo(days) } } });
+	const commit = (days: number, sha = `${days}`) => ({ sha, commit: { committer: { date: daysAgo(days) } } });
 	const fixedTime = process.env.NEXT_PUBLIC_FIXED_TIME;
 
 	let requested: string[] = [];
@@ -65,9 +65,9 @@ describe('getOpenSourceStats', () => {
 		if (path.startsWith('/commits?since=')) {
 			return {
 				data: path.endsWith('&page=1')
-					? Array.from({ length: 100 }, () => commit(1))
-					: // The last one is from the first requested day, but from before the period
-						[commit(10), commit(363), commit(364.4)],
+					? Array.from({ length: 100 }, (_, index) => commit(1, `page-1-${index}`))
+					: // The first one repeats page 1, the last one is from the first requested day, but from before the period
+						[commit(1, 'page-1-99'), commit(10), commit(363), commit(364.4)],
 			};
 		}
 		if (path.startsWith('/stargazers')) {

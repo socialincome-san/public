@@ -15,7 +15,7 @@ const bodyVariants = cva('group @container relative isolate flex h-full flex-col
 	},
 });
 
-const labelVariants = cva('flex min-w-0 items-center gap-2.5 text-sm font-medium', {
+const mutedVariants = cva('', {
 	variants: {
 		surface: {
 			default: 'text-muted-foreground',
@@ -46,7 +46,6 @@ const arrowVariants = cva(
 	},
 );
 
-// Sized by the width of the card, not of the screen: the same card sits in a narrow column or across the page
 const valueVariants = cva('animate-rise-in leading-none font-medium tracking-tight motion-reduce:animate-none', {
 	variants: {
 		surface: {
@@ -65,15 +64,6 @@ const changeVariants = cva('font-medium', {
 		surface: {
 			default: 'text-foreground',
 			primary: 'text-gold',
-		},
-	},
-});
-
-const changeLabelVariants = cva('', {
-	variants: {
-		surface: {
-			default: 'text-muted-foreground',
-			primary: 'text-primary-foreground/80',
 		},
 	},
 });
@@ -131,7 +121,7 @@ export const StatCard = ({
 			) : null}
 
 			<div className="flex items-center justify-between gap-4">
-				<p className={labelVariants({ surface })}>
+				<p className={mutedVariants({ surface, class: 'flex min-w-0 items-center gap-2.5 text-sm font-medium' })}>
 					{icon ? (
 						<span aria-hidden className={iconVariants({ surface })}>
 							{icon}
@@ -142,8 +132,7 @@ export const StatCard = ({
 							href={href}
 							target="_blank"
 							rel="noopener noreferrer"
-							// The link covers the card, also its positioned children such as the chart, so the whole card can be
-							// clicked while its name stays the label
+							// Covers the card, above positioned children such as the chart, while its name stays the label
 							className="after:ring-ring after:absolute after:inset-0 after:z-10 after:rounded-3xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset"
 						>
 							{label}
@@ -160,7 +149,7 @@ export const StatCard = ({
 				{change ? (
 					<p className="animate-rise-in flex flex-wrap gap-x-1.5 text-sm [animation-delay:120ms] motion-reduce:animate-none">
 						<span className={changeVariants({ surface })}>{change}</span>
-						{changeLabel ? <span className={changeLabelVariants({ surface })}>{changeLabel}</span> : null}
+						{changeLabel ? <span className={mutedVariants({ surface })}>{changeLabel}</span> : null}
 					</p>
 				) : null}
 			</div>

@@ -1,7 +1,6 @@
-// The oldest bar is this faint, the newest is solid, so the eye lands on now. Any fainter, and the bars fall below
-// the contrast of 3:1 that WCAG asks of graphics, on a white card first.
+// Any fainter, and the oldest bars fall below the 3:1 contrast WCAG asks of graphics
 const OLDEST_OPACITY = 0.55;
-// The last bar starts to grow this long after the first
+// Delay between the first and the last bar
 const SWEEP_MS = 700;
 
 type TrendBarsProps = {
@@ -27,7 +26,6 @@ export const TrendBars = ({ values, description, startLabel, endLabel }: TrendBa
 					{values.map((value, index) => (
 						<span
 							key={index}
-							// A week without anything keeps a stub, so the rhythm of the bars stays readable
 							className="animate-grow-y min-h-1 flex-1 origin-bottom rounded-full bg-current motion-reduce:animate-none"
 							style={{
 								height: `${max > 0 ? (Math.max(0, value) / max) * 100 : 0}%`,

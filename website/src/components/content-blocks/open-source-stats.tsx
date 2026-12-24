@@ -21,7 +21,6 @@ export const OpenSourceStatsBlock = async ({ blok, lang }: Props) => {
 			{statsResult.success ? (
 				<StatsOverview stats={statsResult.data} lang={lang} />
 			) : (
-				// No cards of zeros: they would state that the project has no commits
 				<OpenSourceUnavailableMessage message={t('error.unavailable')} />
 			)}
 		</BlockWrapper>
