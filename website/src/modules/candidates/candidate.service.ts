@@ -445,6 +445,7 @@ const getPaginatedCandidates = async (
 			contactNumber: candidate.contact?.phone?.number ?? null,
 			gender: candidate.contact?.gender ?? null,
 			localPartnerName: localPartnerId ? null : (candidate.localPartner?.name ?? null),
+			createdAt: candidate.createdAt,
 			suspendedAt: candidate.suspendedAt,
 			suspensionReason: candidate.suspensionReason,
 		}));

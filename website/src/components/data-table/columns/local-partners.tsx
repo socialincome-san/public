@@ -13,8 +13,12 @@ export const makeLocalPartnerColumns = (hideFocuses = false): ColumnDef<LocalPar
 	const columns: ColumnDef<LocalPartnerTableViewRow>[] = [
 		{
 			accessorKey: 'country',
-			header: (ctx) => <SortableHeader ctx={ctx}>Flag</SortableHeader>,
-			cell: (ctx) => <CountryFlagCell country={ctx.row.original.country} />,
+			header: (ctx) => (
+				<SortableHeader ctx={ctx} sortable>
+					Flag
+				</SortableHeader>
+			),
+			cell: (ctx) => <CountryFlagCell country={ctx.row.original.country} size="md" />,
 		},
 		{
 			accessorKey: 'firebaseAuthUserId',
@@ -23,22 +27,38 @@ export const makeLocalPartnerColumns = (hideFocuses = false): ColumnDef<LocalPar
 		},
 		{
 			accessorKey: 'name',
-			header: (ctx) => <SortableHeader ctx={ctx}>Name</SortableHeader>,
+			header: (ctx) => (
+				<SortableHeader ctx={ctx} sortable>
+					Name
+				</SortableHeader>
+			),
 			cell: (ctx) => <TextCell ctx={ctx} />,
 		},
 		{
 			accessorKey: 'contactPerson',
-			header: (ctx) => <SortableHeader ctx={ctx}>Contact Person</SortableHeader>,
+			header: (ctx) => (
+				<SortableHeader ctx={ctx} sortable>
+					Contact Person
+				</SortableHeader>
+			),
 			cell: (ctx) => <TextCell ctx={ctx} />,
 		},
 		{
 			accessorKey: 'email',
-			header: (ctx) => <SortableHeader ctx={ctx}>Email</SortableHeader>,
+			header: (ctx) => (
+				<SortableHeader ctx={ctx} sortable>
+					Email
+				</SortableHeader>
+			),
 			cell: (ctx) => <TextCell ctx={ctx} />,
 		},
 		{
 			accessorKey: 'contactNumber',
-			header: (ctx) => <SortableHeader ctx={ctx}>Contact Number</SortableHeader>,
+			header: (ctx) => (
+				<SortableHeader ctx={ctx} sortable>
+					Contact Number
+				</SortableHeader>
+			),
 			cell: (ctx) => <TextCell ctx={ctx} />,
 		},
 	];
@@ -46,7 +66,11 @@ export const makeLocalPartnerColumns = (hideFocuses = false): ColumnDef<LocalPar
 	if (!hideFocuses) {
 		columns.push({
 			accessorKey: 'focuses',
-			header: (ctx) => <SortableHeader ctx={ctx}>Focuses</SortableHeader>,
+			header: (ctx) => (
+				<SortableHeader ctx={ctx} sortable>
+					Focuses
+				</SortableHeader>
+			),
 			cell: (ctx) => <TextCell ctx={ctx} />,
 		});
 	}
@@ -54,17 +78,29 @@ export const makeLocalPartnerColumns = (hideFocuses = false): ColumnDef<LocalPar
 	columns.push(
 		{
 			accessorKey: 'recipientsCount',
-			header: 'Recipients',
+			header: (ctx) => (
+				<SortableHeader ctx={ctx} sortable>
+					Recipients
+				</SortableHeader>
+			),
 			cell: (ctx) => <TextCell ctx={ctx} />,
 		},
 		{
 			accessorKey: 'candidatesCount',
-			header: 'Candidates',
+			header: (ctx) => (
+				<SortableHeader ctx={ctx} sortable>
+					Candidates
+				</SortableHeader>
+			),
 			cell: (ctx) => <TextCell ctx={ctx} />,
 		},
 		{
 			accessorKey: 'createdAt',
-			header: (ctx) => <SortableHeader ctx={ctx}>Created</SortableHeader>,
+			header: (ctx) => (
+				<SortableHeader ctx={ctx} sortable>
+					Created
+				</SortableHeader>
+			),
 			cell: (ctx) => <DateCell ctx={ctx} />,
 		},
 		{

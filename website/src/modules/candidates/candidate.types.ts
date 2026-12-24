@@ -57,6 +57,7 @@ export type CandidatesTableViewRow = {
 	contactNumber: string | null;
 	gender: Gender | null;
 	localPartnerName: string | null;
+	createdAt: Date;
 	suspendedAt: Date | null;
 	suspensionReason: string | null;
 };

@@ -4,7 +4,7 @@ import type { UserSession } from '@/modules/users/user.types';
 
 const mockFindPublicLocalPartnersByProgramId = jest.fn();
 const mockIsAdmin = jest.fn();
-const mockFindPaginatedLocalPartners = jest.fn();
+const mockFindLocalPartnerTableSource = jest.fn();
 const mockFindLocalPartnersBySlugs = jest.fn();
 const mockFindLocalPartnerOptions = jest.fn();
 const mockFindLocalPartnerIds = jest.fn();
@@ -36,7 +36,7 @@ jest.mock('./local-partner.repository.write', () => ({
 
 jest.mock('./local-partner.repository.read', () => ({
 	findPublicLocalPartnersByProgramId: mockFindPublicLocalPartnersByProgramId,
-	findPaginatedLocalPartners: mockFindPaginatedLocalPartners,
+	findLocalPartnerTableSource: mockFindLocalPartnerTableSource,
 	findLocalPartnersBySlugs: mockFindLocalPartnersBySlugs,
 	findLocalPartnerOptions: mockFindLocalPartnerOptions,
 	findLocalPartnerIds: mockFindLocalPartnerIds,
@@ -79,11 +79,42 @@ describe('local partner service', () => {
 
 	test('passes the focus filter to the local partner repository', async () => {
 		const query = { page: 1, pageSize: 10, search: '', focusId: 'focus-1' };
-		mockFindPaginatedLocalPartners.mockResolvedValue({ partners: [], totalCount: 0, assignedRecipientGroups: [] });
+		mockFindLocalPartnerTableSource.mockResolvedValue({ partners: [], totalCount: 0, assignedRecipientGroups: [] });
 
 		await getPaginatedLocalPartnerTableView('admin-1', query);
 
-		expect(mockFindPaginatedLocalPartners).toHaveBeenCalledWith(query);
+		expect(mockFindLocalPartnerTableSource).toHaveBeenCalledWith(query, true);
+	});
+
+	test.each([
+		['recipientsCount', ['beta', 'alpha', 'gamma']],
+		['candidatesCount', ['gamma', 'alpha', 'beta']],
+		['focuses', ['gamma', 'beta', 'alpha']],
+	])('sorts by %s across all pages', async (sortBy, expectedIds) => {
+		const partner = (id: string, recipients: number, focus: string) => ({
+			id,
+			name: id,
+			createdAt: new Date('2026-01-01'),
+			contact: null,
+			account: { firebaseAuthUserId: id },
+			focuses: [{ focus: { name: focus } }],
+			_count: { recipients },
+		});
+		mockFindLocalPartnerTableSource.mockResolvedValue({
+			partners: [partner('alpha', 3, 'Climate'), partner('beta', 5, 'Health'), partner('gamma', 9, 'Poverty')],
+			totalCount: 3,
+			assignedRecipientGroups: [
+				{ localPartnerId: 'alpha', _count: { _all: 2 } },
+				{ localPartnerId: 'beta', _count: { _all: 5 } },
+			],
+		});
+		const query = { pageSize: 2, search: '', sortBy, sortDirection: 'desc' as const };
+		const firstPage = expectSuccess(await getPaginatedLocalPartnerTableView('admin-1', { ...query, page: 1 }));
+		const secondPage = expectSuccess(await getPaginatedLocalPartnerTableView('admin-1', { ...query, page: 2 }));
+
+		expect(mockFindLocalPartnerTableSource).toHaveBeenCalledWith({ ...query, page: 1 }, false);
+		expect(firstPage.tableRows).toHaveLength(2);
+		expect([...firstPage.tableRows, ...secondPage.tableRows].map(({ id }) => id)).toEqual(expectedIds);
 	});
 
 	test('returns every local partner with recipients in the program', async () => {

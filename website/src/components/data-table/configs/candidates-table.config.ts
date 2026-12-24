@@ -26,6 +26,7 @@ export const candidatesTableConfig: DataTableConfig<CandidatesTableViewRow> = {
 		{ id: 'dateOfBirth', label: 'Age' },
 		{ id: 'contactNumber', label: 'Contact number' },
 		{ id: 'localPartnerName', label: 'Local partner' },
+		{ id: 'onListSince', label: 'On list since' },
 	],
 	makeColumns: makeCandidateColumns,
 	showColumnVisibilitySelector: true,

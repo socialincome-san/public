@@ -9,12 +9,14 @@ type CountQuery = {
 };
 
 const mockCount = jest.fn<Promise<number>, [CountQuery]>();
+const mockRecipientFindMany = jest.fn<Promise<unknown[]>, [{ where: { AND?: { id?: { in: string[] } }[] } }]>();
 const mockPartnerFindMany = jest.fn<Promise<{ id: string; name: string }[]>, [unknown]>();
 
 jest.mock('@/lib/database/prisma', () => ({
 	prisma: {
 		recipient: {
 			count: mockCount,
+			findMany: mockRecipientFindMany,
 		},
 		localPartner: {
 			findMany: mockPartnerFindMany,
@@ -22,7 +24,7 @@ jest.mock('@/lib/database/prisma', () => ({
 	},
 }));
 
-import { countCandidates } from './candidate.repository.read';
+import { countCandidates, findPaginatedCandidates } from './candidate.repository.read';
 import type { UnassignedCandidateFilter } from './candidate.types';
 
 const countryFilter = {
@@ -135,5 +137,81 @@ describe('candidate pool filtering', () => {
 			]),
 		);
 		expect(andFilters).toHaveLength(4);
+	});
+});
+
+describe('candidate table sorting', () => {
+	test.each([
+		['asc', 'desc'],
+		['desc', 'asc'],
+	] as const)('sorts days on the list %s by creation date %s', async (sortDirection, createdAt) => {
+		mockCount.mockResolvedValue(0);
+		mockRecipientFindMany.mockResolvedValue([]);
+
+		await findPaginatedCandidates({
+			query: { page: 1, pageSize: 10, search: '', sortBy: 'onListSince', sortDirection },
+		});
+
+		expect(mockRecipientFindMany).toHaveBeenCalledWith(expect.objectContaining({ orderBy: [{ createdAt }] }));
+	});
+
+	test.each([
+		['asc', 'desc'],
+		['desc', 'asc'],
+	] as const)('sorts age %s by birth date %s', async (sortDirection, sort) => {
+		mockCount.mockResolvedValue(0);
+		mockRecipientFindMany.mockResolvedValue([]);
+
+		await findPaginatedCandidates({
+			query: { page: 1, pageSize: 10, search: '', sortBy: 'dateOfBirth', sortDirection },
+		});
+
+		expect(mockRecipientFindMany).toHaveBeenCalledWith(
+			expect.objectContaining({ orderBy: [{ contact: { dateOfBirth: { sort, nulls: 'last' } } }] }),
+		);
+	});
+
+	test.each([
+		['asc', ['partner-gh', 'own-lr', 'partner-sl', 'none']],
+		['desc', ['partner-sl', 'own-lr', 'partner-gh', 'none']],
+	] as const)('sorts the displayed country %s across pages', async (sortDirection, expectedIds) => {
+		const candidate = (id: string, own: CountryCode | null, partner: CountryCode | null) => ({
+			id,
+			contact: { address: own ? { country: own } : null },
+			localPartner: { contact: { address: partner ? { country: partner } : null } },
+		});
+		const pool = [
+			candidate('none', null, null),
+			candidate('partner-sl', null, CountryCode.SL),
+			candidate('own-lr', CountryCode.LR, CountryCode.SL),
+			candidate('partner-gh', null, CountryCode.GH),
+		];
+		mockCount.mockResolvedValue(pool.length);
+		mockRecipientFindMany.mockImplementation(({ where }) => {
+			const ids = where.AND?.find(({ id }) => id)?.id?.in;
+
+			return Promise.resolve(ids ? pool.filter(({ id }) => ids.includes(id)) : [...pool]);
+		});
+		const query = { pageSize: 2, search: '', sortBy: 'country', sortDirection };
+		const firstPage = await findPaginatedCandidates({ query: { ...query, page: 1 } });
+		const secondPage = await findPaginatedCandidates({ query: { ...query, page: 2 } });
+
+		expect([...firstPage.candidates, ...secondPage.candidates].map(({ id }) => id)).toEqual(expectedIds);
+		expect(firstPage.candidates).toHaveLength(2);
+	});
+
+	test('keeps the partner and candidate filter when loading the page sorted by country', async () => {
+		mockCount.mockResolvedValue(0);
+		mockRecipientFindMany.mockReset();
+		mockRecipientFindMany.mockResolvedValue([]);
+
+		await findPaginatedCandidates({
+			query: { page: 1, pageSize: 10, search: '', sortBy: 'country', sortDirection: 'asc' },
+			localPartnerId: 'partner-1',
+		});
+
+		expect(mockRecipientFindMany).toHaveBeenCalledWith(
+			expect.objectContaining({ where: { AND: [{ programId: null, localPartnerId: 'partner-1' }, { id: { in: [] } }] } }),
+		);
 	});
 });
