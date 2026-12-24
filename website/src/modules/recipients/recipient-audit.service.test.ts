@@ -7,7 +7,6 @@ const mockWriteRepository = {
 	removeRecipientFromProgram: jest.fn(),
 	deleteRecipient: jest.fn(),
 };
-const mockCountReviewNotes = jest.fn<number, []>();
 const mockGetAccessiblePrograms = jest.fn();
 const mockCreateFirebaseUser = jest.fn();
 const mockDeleteFirebaseUser = jest.fn();
@@ -35,7 +34,6 @@ jest.mock('./recipient.repository.read', () => ({
 			paymentInformationId: 'payment-1',
 			programId: 'program-1',
 			localPartnerId: 'partner-1',
-			_count: { reviewNotes: mockCountReviewNotes() },
 			contact: { phoneId: null, addressId: null },
 			paymentInformation: { phone: { id: 'phone-1', number: '+23270000001' } },
 		}),
@@ -140,7 +138,6 @@ describe('recipient write attribution', () => {
 			success: true,
 			data: [{ programId: 'program-1', programName: 'Program 1', permission: ProgramPermission.operator }],
 		});
-		mockCountReviewNotes.mockReturnValue(0);
 		mockCreateFirebaseUser.mockResolvedValue({ success: true, data: undefined });
 		mockDeleteFirebaseUser.mockResolvedValue({ success: true, data: undefined });
 		mockRemoveOutstandingSurveysForInterruptedRecipient.mockResolvedValue({ success: true, data: undefined });
@@ -210,22 +207,10 @@ describe('recipient write attribution', () => {
 		expect(mockDeleteFirebaseUser).toHaveBeenCalledWith('+23270000001');
 	});
 
-	test('keeps partners from deleting a recipient with review notes', async () => {
-		mockCountReviewNotes.mockReturnValue(1);
-
-		await expect(deleteRecipient(partner, 'recipient-1')).resolves.toEqual({
-			success: false,
-			error: 'This recipient cannot be deleted. Please contact Social Income.',
-		});
+	test('keeps partners from deleting their recipients', async () => {
+		await expect(deleteRecipient(partner, 'recipient-1')).resolves.toEqual({ success: false, error: 'Permission denied' });
 		expect(mockWriteRepository.deleteRecipient).not.toHaveBeenCalled();
 		expect(mockDeleteFirebaseUser).not.toHaveBeenCalled();
-
-		await expect(deleteRecipient(operator, 'recipient-1')).resolves.toMatchObject({ success: true });
-	});
-
-	test('lets partners delete a recipient without review notes', async () => {
-		await expect(deleteRecipient(partner, 'recipient-1')).resolves.toMatchObject({ success: true });
-		expect(mockWriteRepository.deleteRecipient).toHaveBeenCalledTimes(1);
 	});
 
 	test('links CSV imported recipients with one import id', async () => {

@@ -318,6 +318,11 @@ export const deleteCandidate = async (session: Session, candidateId: string): Pr
 		if (!accessResult.success) {
 			return accessResult;
 		}
+		// Candidates are recipients without a program, so the id can belong to a recipient partners may not delete.
+		// One that was in a program before can also have review notes, which partners cannot see.
+		if (session.type === 'local-partner' && (existing.programId !== null || existing._count.reviewNotes > 0)) {
+			return resultFail('Permission denied');
+		}
 
 		await candidateWriteRepository.deleteCandidate(recipientAuditedEntity, getSessionAuditContext(session), candidateId);
 

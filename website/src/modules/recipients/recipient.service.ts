@@ -28,6 +28,7 @@ import { removeOutstandingSurveysForInterruptedRecipient } from '@/modules/surve
 import { differenceInCalendarDays, startOfDay, subDays } from 'date-fns';
 import {
 	canCreateRecipient,
+	canDeleteRecipient,
 	canExportRecipients,
 	canReadRecipient,
 	canRemoveRecipientFromProgram,
@@ -459,12 +460,8 @@ export const deleteRecipient = async (session: Session, recipientId: string): Pr
 		if (!accessResult.success) {
 			return resultFail(accessResult.error);
 		}
-		if (!canReadRecipient(session, existing, accessResult.data)) {
+		if (!canDeleteRecipient(session, existing, accessResult.data)) {
 			return resultFail('Permission denied');
-		}
-		// Deleting the recipient also deletes the review notes, which partners cannot see.
-		if (session.type === 'local-partner' && existing._count.reviewNotes > 0) {
-			return resultFail('This recipient cannot be deleted. Please contact Social Income.');
 		}
 
 		await recipientWriteRepository.deleteRecipient(getSessionAuditContext(session), existing.id);

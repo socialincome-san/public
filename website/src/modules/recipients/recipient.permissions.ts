@@ -60,6 +60,12 @@ export const canRemoveRecipientFromProgram = (
 	return actor.type === 'user' && hasOperatorAccess(accessiblePrograms, programId);
 };
 
+export const canDeleteRecipient = (
+	actor: RecipientActor,
+	recipient: RecipientOwnership,
+	accessiblePrograms: AccessibleProgram[],
+): boolean => actor.type === 'user' && canReadRecipient(actor, recipient, accessiblePrograms);
+
 export const canReviewRecipient = (programId: string | null, accessiblePrograms: AccessibleProgram[]): boolean =>
 	programId !== null && hasOperatorAccess(accessiblePrograms, programId);
 

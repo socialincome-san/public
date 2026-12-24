@@ -83,6 +83,7 @@ export const findCandidateForDeletion = async (candidateId: string) =>
 			paymentInformationId: true,
 			programId: true,
 			localPartnerId: true,
+			_count: { select: { reviewNotes: true } },
 			contact: { select: { phoneId: true, addressId: true } },
 			paymentInformation: { select: { phone: { select: { id: true, number: true } } } },
 		},
