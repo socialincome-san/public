@@ -9,7 +9,8 @@ import { Badge } from '../badge/badge';
 import { Card } from '../card/card';
 
 type DocumentListGroupProps = {
-	title: ReactNode;
+	/** Without a title and tag, the group has no header */
+	title?: ReactNode;
 	/** Shown as a badge at the end of the header, e.g. what the documents of the group have in common */
 	tag?: string;
 	children: ReactNode;
@@ -19,10 +20,12 @@ type DocumentListGroupProps = {
 export const DocumentListGroup = ({ title, tag, children, footer }: DocumentListGroupProps) => (
 	<Card padding="none" elevation="soft">
 		<section>
-			<div className="bg-muted/40 border-border flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-4 sm:px-6 sm:py-5">
-				<h3 className="text-foreground text-2xl font-semibold">{title}</h3>
-				{tag ? <Badge size="lg">{tag}</Badge> : null}
-			</div>
+			{title || tag ? (
+				<div className="bg-muted/40 border-border flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-4 sm:px-6 sm:py-5">
+					{title ? <h3 className="text-foreground text-2xl font-semibold">{title}</h3> : null}
+					{tag ? <Badge size="lg">{tag}</Badge> : null}
+				</div>
+			) : null}
 			<ul className="@container/document-list">{children}</ul>
 			{footer}
 		</section>

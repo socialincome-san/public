@@ -128,16 +128,11 @@
 		"sort-volunteers": "Le plus de bénévoles"
 	},
 	"downloads": {
+		"load-error": "Impossible de charger les documents.",
+		"card-header": "Téléchargement",
 		"all-years": "Toutes les années ({count})",
 		"all-documents": "Tous les documents ({count})",
 		"document-count": "{count, plural, one {# document} other {# documents}}",
-		"categories": {
-			"annual-report": "Rapport annuel",
-			"financial-statement": "Comptes annuels",
-			"audit-report": "Rapport de révision",
-			"certification": "Certification",
-			"other": "Autre"
-		},
 		"search-label": "Rechercher des documents",
 		"search-placeholder": "Rechercher",
 		"search-placeholder-count": "Rechercher parmi {count, plural, one {# document} other {# documents}}",

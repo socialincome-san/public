@@ -9,17 +9,23 @@ import {
 	createWebsitePersonLink,
 	getDocumentAuthorUuids,
 	getDocumentYear,
+	getOptionCode,
 	getPersonAvatarSrc,
 	getPersonDisplayName,
 	resolveStoryblokLink,
 } from '@/lib/storyblok/storyblok-utils';
-import { getPersonsByUuidsAction } from '@/modules/storyblok-content/storyblok-content.actions';
+import {
+	getDocumentCategoryLabelsAction,
+	getDocumentsAction,
+	getPersonsByUuidsAction,
+} from '@/modules/storyblok-content/storyblok-content.actions';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
 import { FilterBar } from '@socialincome/design-system/layout/filter-bar/filter-bar';
 import type { ISbStoryData } from '@storyblok/js';
 import { storyblokEditable } from '@storyblok/react';
 import { getTranslations } from 'next-intl/server';
-import { DOCUMENT_CATEGORIES, type DownloadDocument, DownloadsList } from './downloads-list';
+import { type DownloadDocument, DownloadsList } from './downloads-list';
+import { getCategoryOptions, selectDocuments } from './downloads.utils';
 
 type Props = {
 	blok: Downloads;
@@ -51,7 +57,7 @@ const toDownloadDocument = (document: ISbStoryData<Document>, authors: DocumentA
 	id: document.uuid,
 	title: document.content.title ?? document.name,
 	note: nonEmpty(document.content.note),
-	category: document.content.category,
+	category: getOptionCode(document.content.category),
 	year: getDocumentYear(document),
 	thumbnailUrl: document.content.thumbnail?.filename ?? undefined,
 	authors,
@@ -62,7 +68,24 @@ const toDownloadDocument = (document: ISbStoryData<Document>, authors: DocumentA
 });
 
 export const DownloadsBlock = async ({ blok, lang, currency, searchParams }: Props) => {
-	const storyDocuments = blok.documents.filter((document) => typeof document !== 'string');
+	const allDocumentsResult = blok.categories?.length ? await getDocumentsAction(lang) : undefined;
+	// The specific documents alone would look like the complete list
+	if (allDocumentsResult && !allDocumentsResult.success) {
+		const t = await getTranslations('website-common');
+
+		return (
+			<BlockWrapper {...storyblokEditable(blok)}>
+				<p className="text-destructive mx-auto max-w-220">{t('downloads.load-error')}</p>
+			</BlockWrapper>
+		);
+	}
+
+	const storyDocuments = selectDocuments({
+		specificDocuments: (blok.documents ?? []).filter((document) => typeof document !== 'string'),
+		allDocuments: allDocumentsResult?.data ?? [],
+		categories: blok.categories,
+		excludedDocuments: blok.excludedDocuments,
+	});
 
 	if (!storyDocuments.length) {
 		return null;
@@ -70,10 +93,11 @@ export const DownloadsBlock = async ({ blok, lang, currency, searchParams }: Pro
 
 	const fixedYear = nonEmpty(blok.year?.trim());
 	const authorUuids = [...new Set(storyDocuments.flatMap(getDocumentAuthorUuids))];
-	const [t, resolvedSearchParams, personsResult] = await Promise.all([
+	const [t, resolvedSearchParams, personsResult, categoryLabelsResult] = await Promise.all([
 		getTranslations('website-common'),
 		searchParams,
 		authorUuids.length ? getPersonsByUuidsAction({ language: lang, values: authorUuids }) : undefined,
+		getDocumentCategoryLabelsAction(lang),
 	]);
 	const authorsByUuid = new Map(
 		(personsResult?.success ? personsResult.data : []).map((person) => [person.uuid, toAuthor(person, lang, currency)]),
@@ -96,9 +120,10 @@ export const DownloadsBlock = async ({ blok, lang, currency, searchParams }: Pro
 	const yearOptions = [...new Set(documents.map((document) => String(document.year)))]
 		.sort((a, b) => b.localeCompare(a))
 		.map((year) => ({ value: year, label: year }));
-	const categoryOptions = DOCUMENT_CATEGORIES.filter((category) =>
-		documents.some((document) => document.category === category),
-	).map((category) => ({ value: category, label: t(`downloads.categories.${category}`) }));
+	const categoryOptions = getCategoryOptions(
+		documents.map((document) => document.category),
+		categoryLabelsResult.success ? categoryLabelsResult.data : undefined,
+	);
 	const yearQuery = getQueryValue(query, YEAR_QUERY_KEY);
 	const categoryQuery = getQueryValue(query, DOCUMENT_QUERY_KEY);
 	const searchQuery = getSearchQuery(query).toLowerCase();
@@ -148,6 +173,9 @@ export const DownloadsBlock = async ({ blok, lang, currency, searchParams }: Pro
 				) : null}
 				<DownloadsList
 					documents={visibleDocuments}
+					singleCard={blok.singleCard === true}
+					cardHeader={blok.cardHeader ?? 'year'}
+					hideFooter={blok.hideFooter === true}
 					// There is no board page yet; the people page introduces the board
 					boardHref={boardHref === '#' ? createWebsitePeoplePath(lang, currency) : boardHref}
 				/>

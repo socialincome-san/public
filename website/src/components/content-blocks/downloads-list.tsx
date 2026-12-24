@@ -1,4 +1,4 @@
-import type { Document, DocumentFile } from '@/generated/storyblok/types/109655/storyblok-components';
+import type { DocumentFile, Downloads } from '@/generated/storyblok/types/109655/storyblok-components';
 import {
 	DocumentListEmpty,
 	DocumentListGroup,
@@ -6,20 +6,13 @@ import {
 	DocumentListItem,
 } from '@socialincome/design-system/data-display/document-list/document-list';
 import { getTranslations } from 'next-intl/server';
-
-export const DOCUMENT_CATEGORIES: Document['category'][] = [
-	'annual-report',
-	'financial-statement',
-	'audit-report',
-	'certification',
-	'other',
-];
+import { groupDocuments } from './downloads.utils';
 
 export type DownloadDocument = {
 	id: string;
 	title: string;
 	note?: string;
-	category: Document['category'];
+	category: string;
 	year: number;
 	thumbnailUrl?: string;
 	authors: { name: string; firstName: string; avatarUrl?: string; href: string }[];
@@ -27,34 +20,30 @@ export type DownloadDocument = {
 	files: { language: DocumentFile['language']; url: string }[];
 };
 
-const groupByYear = (documents: DownloadDocument[]) => {
-	const groups = new Map<number, DownloadDocument[]>();
-	documents.forEach((document) => groups.set(document.year, [...(groups.get(document.year) ?? []), document]));
-
-	return [...groups.entries()].sort(([a], [b]) => b - a);
-};
-
 type Props = {
 	documents: DownloadDocument[];
 	boardHref: string;
+	singleCard: boolean;
+	cardHeader: NonNullable<Downloads['cardHeader']>;
+	hideFooter: boolean;
 };
 
-export const DownloadsList = async ({ documents, boardHref }: Props) => {
+export const DownloadsList = async ({ documents, boardHref, singleCard, cardHeader, hideFooter }: Props) => {
 	const t = await getTranslations('website-common');
 
 	if (documents.length === 0) {
 		return <DocumentListEmpty message={t('downloads.no-results')} />;
 	}
 
-	return groupByYear(documents).map(([year, yearDocuments]) => {
-		const approvedCount = yearDocuments.filter((document) => document.boardApproved).length;
+	return groupDocuments(documents, singleCard).map(({ title, documents: groupedDocuments }) => {
+		const approvedCount = groupedDocuments.filter((document) => document.boardApproved).length;
 
 		return (
 			<DocumentListGroup
-				key={year}
-				title={year}
+				key={title}
+				title={{ '': title, year: title, download: t('downloads.card-header'), none: undefined }[cardHeader]}
 				footer={
-					approvedCount > 0 ? (
+					approvedCount > 0 && !hideFooter ? (
 						<DocumentListGroupFooter
 							message={t('downloads.board-approval.message', { count: approvedCount })}
 							linkLabel={t('downloads.board-approval.link')}
@@ -63,7 +52,7 @@ export const DownloadsList = async ({ documents, boardHref }: Props) => {
 					) : null
 				}
 			>
-				{yearDocuments.map((document) => (
+				{groupedDocuments.map((document) => (
 					<DocumentListItem
 						key={document.id}
 						title={document.title}

@@ -128,16 +128,11 @@
 		"sort-volunteers": "Most volunteers"
 	},
 	"downloads": {
+		"load-error": "Could not load the documents.",
+		"card-header": "Download",
 		"all-years": "All years ({count})",
 		"all-documents": "All documents ({count})",
 		"document-count": "{count, plural, one {# document} other {# documents}}",
-		"categories": {
-			"annual-report": "Annual Report",
-			"financial-statement": "Financial Statement",
-			"audit-report": "Audit Report",
-			"certification": "Certification",
-			"other": "Other"
-		},
 		"search-label": "Search documents",
 		"search-placeholder": "Search",
 		"search-placeholder-count": "Search {count, plural, one {# document} other {# documents}}",

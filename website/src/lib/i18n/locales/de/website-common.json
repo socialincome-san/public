@@ -128,16 +128,11 @@
 		"sort-volunteers": "Meiste Freiwillige"
 	},
 	"downloads": {
+		"load-error": "Die Dokumente konnten nicht geladen werden.",
+		"card-header": "Download",
 		"all-years": "Alle Jahre ({count})",
 		"all-documents": "Alle Dokumente ({count})",
 		"document-count": "{count, plural, one {# Dokument} other {# Dokumente}}",
-		"categories": {
-			"annual-report": "Jahresbericht",
-			"financial-statement": "Jahresrechnung",
-			"audit-report": "Revisionsbericht",
-			"certification": "Zertifizierung",
-			"other": "Sonstiges"
-		},
 		"search-label": "Dokumente durchsuchen",
 		"search-placeholder": "Suchen",
 		"search-placeholder-count": "{count, plural, one {# Dokument} other {# Dokumente}} durchsuchen",
