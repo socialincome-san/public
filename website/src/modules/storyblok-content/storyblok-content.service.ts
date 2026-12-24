@@ -213,6 +213,23 @@ export const getGalleriesByUuids = async (
 	});
 };
 
+export const getDocumentsByUuids = async (
+	language: string,
+	documentUuids: string[],
+): Promise<Result<ISbStoryData<Document>[]>> => {
+	const uuids = uniqueTrimmed(documentUuids);
+	if (uuids.length === 0) {
+		return resultOk([]);
+	}
+
+	return fetchStoryblokStories<ISbStoryData<Document>>({
+		...(await getStoryParams(language)),
+		per_page: uuids.length,
+		content_type: CONTENT_TYPE.document,
+		by_uuids_ordered: uuids.join(','),
+	});
+};
+
 export const getPersonsByCountryOffice = async (
 	language: string,
 	isoCodes: string[],

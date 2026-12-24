@@ -52,6 +52,7 @@ import { TeamGridBlock } from '@/components/content-blocks/team-grid';
 import { TestimonialCarouselBlock } from '@/components/content-blocks/testimonial-carousel';
 import { TestimonialBlock } from '@/components/content-blocks/testimonial-entry';
 import { TextBlock } from '@/components/content-blocks/text';
+import { renderTextServerBloks } from '@/components/content-blocks/text-server-bloks';
 import { ThreeColumnTextBlock } from '@/components/content-blocks/three-column-text';
 import { TimelineBlock } from '@/components/content-blocks/timeline';
 import { TransparencyCountriesBlock } from '@/components/content-blocks/transparency-countries-block';
@@ -214,7 +215,7 @@ const renderPageBlock = (
 		case 'testimonialCarousel':
 			return <TestimonialCarouselBlock blok={block} />;
 		case 'text':
-			return <TextBlock blok={block} />;
+			return <TextBlock blok={block} serverBloks={renderTextServerBloks(block, { lang, currency, circleSlug })} />;
 		case 'threeColumnText':
 			return <ThreeColumnTextBlock blok={block} />;
 		case 'timeline':
