@@ -54,11 +54,28 @@ describe('recipient table phone search', () => {
 			localPartnerId: undefined,
 			query: { page: 1, pageSize: 10, search: searchInput },
 			canSearchPrivateFields,
+			canSortByGender: true,
 			paginate: true,
 		});
 
 		return mockFindMany.mock.calls[0]?.[0].where;
 	};
+
+	test.each([
+		[true, [{ contact: { gender: 'asc' } }]],
+		[false, [{ createdAt: 'desc' }]],
+	])('sorts by gender only when allowed (%s)', async (canSortByGender, orderBy) => {
+		await findRecipientTableSource({
+			programIds: ['program-1'],
+			localPartnerId: undefined,
+			query: { page: 1, pageSize: 10, search: '', sortBy: 'gender', sortDirection: 'asc' },
+			canSearchPrivateFields: true,
+			canSortByGender,
+			paginate: true,
+		});
+
+		expect(mockFindMany.mock.calls[0]?.[0].orderBy).toEqual(orderBy);
+	});
 
 	test('normalizes a formatted international phone number before partial matching', async () => {
 		const where = await search('+232 798 184 28');

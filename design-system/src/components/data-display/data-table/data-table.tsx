@@ -18,6 +18,7 @@ export type DataTableRow = {
 	id: string;
 	cells: DataTableCell[];
 	onClick?: () => void;
+	selected?: boolean;
 };
 
 type DataTableProps = {
@@ -53,7 +54,7 @@ export const DataTable = ({
 				<TableBody>
 					{rows.length ? (
 						rows.map((row) => (
-							<TableRow key={row.id} onClick={row.onClick}>
+							<TableRow key={row.id} onClick={row.onClick} data-state={row.selected ? 'selected' : undefined}>
 								{row.cells.map((cell) => (
 									<TableCell key={cell.id}>{cell.content}</TableCell>
 								))}

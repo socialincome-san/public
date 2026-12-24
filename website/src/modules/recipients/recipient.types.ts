@@ -157,6 +157,26 @@ export type RecipientStatusBreakdownScope =
 
 export const RECIPIENT_CACHE_TAG = 'recipients';
 
+export type BulkRecipientWrite<Value> = {
+	recipientId: string;
+	programId: string | null;
+	from: Value;
+	to: Value;
+};
+
+export type BulkRecipientStartDateWrite = BulkRecipientWrite<Date | null> & {
+	suspendedAt: Date | null;
+	interruptedAt: Date | null;
+};
+
+export type BulkRecipientUpdateResult<Update> = {
+	updatedCount: number;
+	/** Recipients that may not be changed, e.g. because they started after the table was loaded. */
+	skippedCount: number;
+	/** Sent back as the updates of a new request, these restore the values from before. */
+	undoUpdates: Update[];
+};
+
 export type RecipientFilterOption = {
 	id: string;
 	name: string;
@@ -170,6 +190,7 @@ export type RecipientTableViewRow = {
 	lastName: string;
 	paymentCode: string | null;
 	dateOfBirth: Date | typeof OBFUSCATED_SENTINEL | null;
+	gender: Gender | null;
 	startDate: Date | null;
 	localPartnerName: string | null;
 	suspendedAt: Date | null;
