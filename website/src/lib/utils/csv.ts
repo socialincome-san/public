@@ -1,7 +1,12 @@
 import { Gender } from '@/generated/prisma/enums';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { format, isValid, parse } from 'date-fns';
-import { CSV_DOUBLE_QUOTES_REGEX, CSV_NEEDS_QUOTES_REGEX, CSV_PHONE_WITHOUT_PLUS_REGEX } from './regex';
+import {
+	CSV_DOUBLE_QUOTES_REGEX,
+	CSV_NEEDS_QUOTES_REGEX,
+	CSV_PHONE_WITHOUT_PLUS_REGEX,
+	CSV_QUOTED_TEXT_REGEX,
+} from './regex';
 
 export type CsvRow = Record<string, string>;
 
@@ -147,3 +152,6 @@ export const downloadCsv = (content: string, filename: string): void => {
 	link.click();
 	URL.revokeObjectURL(url);
 };
+
+// Quoted cells can contain line breaks, so only line breaks outside quotes separate rows
+export const countCsvDataRows = (csv: string): number => csv.replace(CSV_QUOTED_TEXT_REGEX, '').split('\n').length - 1;
