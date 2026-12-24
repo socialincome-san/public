@@ -27,6 +27,7 @@ jobs:
             const repo = context.repo
             const { issues, pulls, checks, repos } = github.rest
             const yes = '🐰 ✓', no = '🐰 ✕', open = 'Unresolved'
+            const dependencyBots = ['renovate[bot]', 'dependabot[bot]']
             const definitions = [
               [yes, '2DA44E', 'CodeRabbit completed its review of the latest commit'],
               [no, 'D1242F', 'CodeRabbit was limited, skipped, cancelled or failed'],
@@ -93,7 +94,8 @@ jobs:
             let errors = 0
             for (const pr of prs) {
               try {
-                const status = await rabbit(pr.head.sha)
+                // CodeRabbit does not review dependency updates, so they get no 🐰 label.
+                const status = dependencyBots.includes(pr.user?.login) ? null : await rabbit(pr.head.sha)
                 const unresolved = await hasOpenThread(pr.number)
                 const desired = new Set([status, unresolved ? open : null])
                 const current = new Set(pr.labels.map(l => l.name.toLowerCase()))
