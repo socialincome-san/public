@@ -604,7 +604,8 @@ export const getLatestJournalArticles = async (
 	language: string,
 	limit = JOURNAL_TEASER_CANDIDATES,
 ): Promise<Result<ISbStoryData<ResolvedArticle>[]>> => {
-	const result = await getOverviewArticles(language, undefined, limit);
+	// A full page, so stories with unresolved relations can't leave the block short
+	const result = await getOverviewArticles(language, undefined, DEFAULT_PAGE_SIZE);
 
 	return resultOk(result.success ? result.data.slice(0, limit) : []);
 };

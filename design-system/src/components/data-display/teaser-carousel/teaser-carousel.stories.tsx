@@ -49,6 +49,14 @@ export const Narrow: Story = {
 	),
 };
 
+export const InNarrowColumn: Story = {
+	render: (args) => (
+		<div className="w-46">
+			<TeaserCarousel {...args} />
+		</div>
+	),
+};
+
 export const SingleItem: Story = {
 	args: { items: items.slice(0, 1) },
 };

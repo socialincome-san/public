@@ -34,7 +34,7 @@ const objectPositionStyle = (objectPosition = 'center'): CSSProperties & { '--te
 	'--teaser-object-position': objectPosition,
 });
 
-export const TeaserCarousel = ({ label, items, linkLabel, previousLabel, nextLabel }: TeaserCarouselProps) => {
+const TeaserCarouselSlides = ({ label, items, linkLabel, previousLabel, nextLabel }: TeaserCarouselProps) => {
 	const id = useId();
 	const [api, setApi] = useState<CarouselApi>();
 	const [selectedIndex, setSelectedIndex] = useState(0);
@@ -52,8 +52,6 @@ export const TeaserCarousel = ({ label, items, linkLabel, previousLabel, nextLab
 		return () => {
 			api.off('select', updateSelectedIndex);
 			api.off('reInit', updateSelectedIndex);
-			// The next carousel, e.g. after the list was empty, starts at the first slide without a select event
-			setSelectedIndex(0);
 		};
 	}, [api]);
 
@@ -97,7 +95,7 @@ export const TeaserCarousel = ({ label, items, linkLabel, previousLabel, nextLab
 										tabIndex={-1}
 										aria-hidden="true"
 										draggable={false}
-										className="relative block aspect-4/5 @lg:aspect-video"
+										className="relative block aspect-4/5 min-h-96 @lg:aspect-video @lg:min-h-0"
 									>
 										{item.image ? (
 											<Image
@@ -129,10 +127,11 @@ export const TeaserCarousel = ({ label, items, linkLabel, previousLabel, nextLab
 								{activeItem.title}
 							</h3>
 						</div>
-						<div className="pointer-events-auto flex shrink-0 items-center justify-between gap-3">
+						<div className="pointer-events-auto flex shrink-0 flex-wrap items-center justify-between gap-3">
 							<Button variant="outline" asChild>
 								<Link id={linkId} href={activeItem.href} aria-labelledby={`${linkId} ${titleId}`}>
-									{linkLabel}
+									{/* Wraps in a narrow column, also on a large screen */}
+									<span className="whitespace-normal">{linkLabel}</span>
 									<ArrowRight aria-hidden="true" />
 								</Link>
 							</Button>
@@ -187,3 +186,7 @@ export const TeaserCarousel = ({ label, items, linkLabel, previousLabel, nextLab
 		</div>
 	);
 };
+
+// An empty list unmounts the slides, so a list that comes back starts at the first one
+export const TeaserCarousel = (props: TeaserCarouselProps) =>
+	props.items.length ? <TeaserCarouselSlides {...props} /> : null;
