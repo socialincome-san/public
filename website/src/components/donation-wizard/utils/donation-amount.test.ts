@@ -28,8 +28,8 @@ describe('donation-amount', () => {
 		});
 
 		test('clamps country income to the supported range', () => {
-			expect(getInitialDonationContext('CHF', 500).monthlyIncome).toBe(1000);
-			expect(getInitialDonationContext('CHF', 20_000).monthlyIncome).toBe(15000);
+			expect(getInitialDonationContext('CHF', 50).monthlyIncome).toBe(100);
+			expect(getInitialDonationContext('CHF', 20_000).monthlyIncome).toBe(16000);
 		});
 
 		test('keeps the existing default when no country income exists', () => {

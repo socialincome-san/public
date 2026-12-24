@@ -19,6 +19,7 @@ jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({
 }));
 jest.mock('@/lib/utils/today', () => ({ getTodayMs: () => Promise.resolve(Date.parse('2026-12-10T12:00:00+01:00')) }));
 jest.mock('next/server', () => ({ connection: () => Promise.resolve() }));
+jest.mock('next/cache', () => ({ cacheLife: jest.fn() }));
 jest.mock('next-intl/server', () => ({
 	getMessages: () =>
 		Promise.resolve({ 'website-common': { metadata: { title: 'Social Income', description: 'Description' } } }),
@@ -46,6 +47,7 @@ const links: StoryblokPublishedLink[] = [
 	page('pages/about', { de: 'pages/about', fr: false, it: false }),
 	page('pages/journal/dad', { de: 'pages/journal/Länder', fr: false, it: false }),
 	page('pages/journal/english-only', { de: false, fr: false, it: false }),
+	page('pages/open-research/country-eligibility'),
 	page('pages/persons/jane'),
 	// A name, not a test page
 	page('pages/persons/testa-maria'),

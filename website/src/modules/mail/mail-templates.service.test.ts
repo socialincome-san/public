@@ -36,6 +36,10 @@ const keysOf = (tree: Record<string, unknown>, prefix = ''): string[] =>
 	);
 
 describe('renderNotification', () => {
+	afterEach(() => {
+		jest.restoreAllMocks();
+	});
+
 	test('renders the monthly summary in the letter design', async () => {
 		const result = await renderNotification({ type: 'monthly-summary', data: summary }, 'en', 'send');
 
@@ -68,6 +72,7 @@ describe('renderNotification', () => {
 	});
 
 	test('renders the campaign created email', async () => {
+		jest.spyOn(Date, 'now').mockReturnValue(new Date('2027-01-01T00:00:00.000Z').getTime());
 		const result = await renderNotification(
 			{
 				type: 'campaign-created',
@@ -88,15 +93,18 @@ describe('renderNotification', () => {
 		expect(result.success).toBe(true);
 		const email = result.success ? result.data : null;
 		expect(email?.subject).toBe('Campaign created: My Campaign');
-		expect(email?.text).toContain('Alex Creator created the campaign "My Campaign"');
+		expect(email?.text).toContain('Alex Creator created the public campaign "My Campaign"');
 		expect(email?.text).toContain('once it is approved in Storyblok');
 		expect(email?.text).toContain('Goal: CHF 5000');
-		expect(email?.text).toContain('Ends: 2027-01-31');
+		expect(email?.text).toContain('Ends: January 31, 2027 (30 days)');
 		expect(email?.text).toContain('The creator has no account yet');
 		expect(email?.html).toContain('class="letter-title"');
 		expect(email?.html).toContain('New campaign: My Campaign');
 		expect(email?.html).toContain('/stories/0/0/42');
 		expect(email?.html).toContain('/campaigns/my-campaign');
+		const html = email?.html ?? '';
+		expect(html.indexOf('View campaign')).toBeGreaterThan(-1);
+		expect(html.indexOf('View campaign')).toBeLessThan(html.indexOf('Open in Storyblok'));
 	});
 
 	test('says when a created campaign is private and has no goal', async () => {
@@ -118,7 +126,9 @@ describe('renderNotification', () => {
 		);
 
 		const text = result.success ? result.data.text : '';
-		expect(text).toContain('It is private and will not be listed.');
+		expect(text).toContain(
+			'Alex Creator created the private campaign "My Campaign". The campaign page is live. It will not be listed.',
+		);
 		expect(text).toContain('Goal: none');
 		expect(text).not.toContain('no account yet');
 	});
@@ -172,6 +182,14 @@ describe('renderNotification', () => {
 		const html = result.success ? result.data.html : null;
 		expect(html).toContain('<div style="background-color:#fdf6e8"><div style="background-image:radial-gradient(');
 		expect(html).toContain('class="letter-logo-plate"');
+	});
+
+	test('fills the screen in iOS Mail instead of framing the letter', async () => {
+		const result = await renderNotification({ type: 'newsletter-welcome-1', data: { firstName: 'Lea' } }, 'en', 'preview');
+
+		const html = result.success ? result.data.html : null;
+		expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1"/>');
+		expect(html).toContain('body { margin: 0 !important; padding: 0 !important; width: 100% !important; }');
 	});
 
 	test('greets newsletter subscribers without a first name', async () => {

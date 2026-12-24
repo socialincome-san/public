@@ -147,6 +147,6 @@ export const NETWORK_TECH_LABELS: Record<NetworkTechnology, string> = {
 export const COUNTRY_CACHE_TAG = 'countries';
 
 // The donation calculator starts from this income in the website currency (CHF, EUR, USD), without conversion
-export const AVERAGE_MONTHLY_INCOME_MIN = 1000;
-export const AVERAGE_MONTHLY_INCOME_MAX = 15_000;
+export const AVERAGE_MONTHLY_INCOME_MIN = 100;
+export const AVERAGE_MONTHLY_INCOME_MAX = 16_000;
 export const AVERAGE_MONTHLY_INCOME_STEP = 100;

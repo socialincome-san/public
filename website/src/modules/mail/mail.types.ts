@@ -24,6 +24,11 @@ export const welcomeSender = {
 	email: 'aurelie@socialincome.org',
 } as const satisfies EmailSender;
 
+// Names as people see them on the SendGrid unsubscribe page, by the environment variable that holds the group id.
+export const unsubscribeGroupNames = {
+	SENDGRID_WELCOME_GROUP_ID: 'Welcome Emails',
+} as const;
+
 // Marketing emails go through the SendGrid unsubscribe group whose id is in the named environment variable.
 const welcomeSeriesEmail = {
 	category: 'marketing',
@@ -127,7 +132,7 @@ export const notificationTypes = {
 		trigger?: string;
 		recipientsEnv?: string;
 		sender?: EmailSender;
-		unsubscribeGroupEnv?: string;
+		unsubscribeGroupEnv?: keyof typeof unsubscribeGroupNames;
 	}
 >;
 
@@ -159,6 +164,19 @@ export const emailSequences = {
 >;
 
 export type EmailSequence = keyof typeof emailSequences;
+
+// enabled is false until the go-live, then nothing can be started or resumed. startable: not started yet, and
+// the person meets the condition of the series. sent leaves out emails that bounced or were dropped. pending
+// goes out by itself, resumable only after a resume. An email with unknown delivery counts as none of them.
+export type SequenceProgress = {
+	enabled: boolean;
+	total: number;
+	started: boolean;
+	startable: boolean;
+	sent: number;
+	pending: number;
+	resumable: number;
+};
 
 // Shown in the portal under Admin › Emails › Series. Keep in step with docs/email-notifications.md, section 3.6.
 export const emailSequenceDescriptions = {
@@ -453,6 +471,9 @@ export type EmailAutomationView = {
 };
 
 export type EmailCatalogDetail = EmailCatalogEntry & {
+	// Null for emails other systems send.
+	from: string | null;
+	unsubscribeGroup: string | null;
 	receivers: string[];
 	preview: EmailPreview | null;
 	previewError: string | null;

@@ -3,6 +3,7 @@ import { fetchWorldBankIndicator } from '@/integrations/world-bank/world-bank.in
 import { getSessionAuditContext } from '@/lib/audit/audit-context';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { getCountryNameByCode, isValidCountryCode, toCountryCode } from '@/lib/types/country';
+import { COUNTRY_CONTINENTS } from '@/lib/types/country-continents';
 import { countCandidatesForCountry, getUnassignedRecipientCountries } from '@/modules/recipients/recipient.service';
 import { isAdmin } from '@/modules/users/user.service';
 import type { UserSession } from '@/modules/users/user.types';
@@ -161,7 +162,9 @@ export const getProgramCountryFeasibility = async (): Promise<Result<ProgramCoun
 			}
 		}
 
-		const rows: ProgramCountryFeasibilityRow[] = countries.map((country) => ({
+		// Programs only run in Africa, but the country list holds countries from everywhere
+		const africanCountries = countries.filter(({ isoCode }) => COUNTRY_CONTINENTS[isoCode] === 'africa');
+		const rows: ProgramCountryFeasibilityRow[] = africanCountries.map((country) => ({
 			id: country.id,
 			country: {
 				isoCode: country.isoCode,

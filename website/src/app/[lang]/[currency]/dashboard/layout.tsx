@@ -28,6 +28,7 @@ export default async function Layout({ children, params }: PropsWithChildren<Def
 		},
 		{ href: `${basePath}/dashboard/campaigns`, label: t('sections.campaigns') },
 		{ href: `${basePath}/dashboard/profile`, label: t('profile.link') },
+		{ href: `${basePath}/dashboard/email-preferences`, label: t('sections.email-preferences') },
 	];
 
 	const breadcrumbLinks = [

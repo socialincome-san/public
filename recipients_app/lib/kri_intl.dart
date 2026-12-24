@@ -594,7 +594,7 @@ class KriCupertinoLocalizations extends GlobalCupertinoLocalizations {
 
   @override
   String get cancelButtonLabel => "TAP YA";
-  
+
   @override
   String get collapsedHint => "Expanded";
 

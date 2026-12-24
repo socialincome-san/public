@@ -82,7 +82,8 @@ class PaymentTile extends StatelessWidget {
   }
 
   Widget _buildStatusIcon(MappedPayout mappedPayment) {
-    final text = "${mappedPayment.payout.currency.isEmpty ? "???" : mappedPayment.payout.currency} ${mappedPayment.payout.amount}";
+    final text =
+        "${mappedPayment.payout.currency.isEmpty ? "???" : mappedPayment.payout.currency} ${mappedPayment.payout.amount}";
 
     return PaymentStatusIconWithText(
       status: mappedPayment.uiStatus,

@@ -127,6 +127,8 @@ describe('mail catalog service', () => {
 		expect(result).toMatchObject({
 			success: true,
 			data: {
+				from: 'sender@example.com',
+				unsubscribeGroup: 'None',
 				receivers: ['staff@example.com'],
 				preview: {
 					from: 'sender@example.com',
@@ -163,6 +165,31 @@ describe('mail catalog service', () => {
 		});
 	});
 
+	test('opens a welcome email in English and names its sender and unsubscribe group', async () => {
+		process.env.SENDGRID_WELCOME_GROUP_ID = '52';
+
+		const result = await getEmailCatalogDetail('admin-1', 'newsletter-welcome-1');
+
+		expect(mockRenderNotification).toHaveBeenCalledWith(expect.anything(), 'en', 'preview');
+		expect(result).toMatchObject({
+			success: true,
+			data: {
+				languages: ['en', 'de', 'fr', 'it'],
+				from: 'Aurélie Schmiedlin (Social Income) <aurelie@socialincome.org>',
+				unsubscribeGroup: 'Welcome Emails (id 52)',
+			},
+		});
+	});
+
+	test('says when the unsubscribe group of a welcome email is not set', async () => {
+		delete process.env.SENDGRID_WELCOME_GROUP_ID;
+
+		await expect(getEmailCatalogDetail('admin-1', 'newsletter-welcome-1')).resolves.toMatchObject({
+			success: true,
+			data: { unsubscribeGroup: 'Welcome Emails (SENDGRID_WELCOME_GROUP_ID not set)' },
+		});
+	});
+
 	test('previews in the first language of the email when it is not written in the requested one', async () => {
 		await getEmailCatalogDetail('admin-1', 'campaign-edited', 'de');
 
@@ -172,7 +199,7 @@ describe('mail catalog service', () => {
 	test('has no preview for an email other systems send', async () => {
 		await expect(getEmailCatalogDetail('admin-1', 'welcome-series')).resolves.toMatchObject({
 			success: true,
-			data: { status: 'external', receivers: [], preview: null, previewError: null },
+			data: { status: 'external', from: null, unsubscribeGroup: null, receivers: [], preview: null, previewError: null },
 		});
 		expect(mockRenderNotification).not.toHaveBeenCalled();
 	});
