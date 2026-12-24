@@ -1,5 +1,5 @@
 import { CountryCode, Currency, NetworkTechnology } from '@/generated/prisma/enums';
-import { countryCreateInputSchema, countryUpdateInputSchema } from './country.schemas';
+import { countryCreateInputSchema, countryStatisticsSchema, countryUpdateInputSchema } from './country.schemas';
 
 describe('country schemas', () => {
 	test('applies defaults and coerces numeric input', () => {
@@ -34,5 +34,10 @@ describe('country schemas', () => {
 		});
 
 		expect(result.success).toBe(false);
+	});
+
+	test('validates a country statistics code', () => {
+		expect(countryStatisticsSchema.safeParse({ countryCode: CountryCode.SL }).success).toBe(true);
+		expect(countryStatisticsSchema.safeParse({ countryCode: 'INVALID' }).success).toBe(false);
 	});
 });
