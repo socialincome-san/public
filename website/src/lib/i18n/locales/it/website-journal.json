@@ -74,6 +74,13 @@
 		"author-circles": "Attivo/a in",
 		"author-article-count": "{count, plural, one {# articolo} other {# articoli}}"
 	},
+	"collection": {
+		"label": "Raccolta di articoli",
+		"read": "Leggi la storia",
+		"previous": "Storia precedente",
+		"next": "Storia successiva",
+		"show": "Mostra la storia: {title}"
+	},
 	"teasers": {
 		"heading-prefix": "Storie e aggiornamenti dal ",
 		"heading-emphasis": "nostro journal",
