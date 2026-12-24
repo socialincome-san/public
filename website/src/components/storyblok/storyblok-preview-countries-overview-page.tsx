@@ -2,6 +2,7 @@ import { CountriesOverviewPage } from '@/components/storyblok/country/countries-
 import { StoryblokPreviewStory } from '@/components/storyblok/storyblok-preview-story';
 import type { CountryOverview } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
+import { getCommunityPanelDataAction } from '@/modules/community/community.actions';
 import { getStoryWithFallbackAction } from '@/modules/storyblok-content/storyblok-content.actions';
 import type { ISbStoryData } from '@storyblok/js';
 
@@ -34,6 +35,13 @@ export const StoryblokPreviewCountriesOverviewPage = async ({
 
 			return storyResult.success ? storyResult.data : null;
 		},
-		renderStory: (overview) => <CountriesOverviewPage overview={overview} lang={lang} currency={currency} />,
+		renderStory: (overview) => (
+			<CountriesOverviewPage
+				overview={overview}
+				lang={lang}
+				currency={currency}
+				community={getCommunityPanelDataAction({ page: overview.content, language: lang, currency })}
+			/>
+		),
 	});
 };
