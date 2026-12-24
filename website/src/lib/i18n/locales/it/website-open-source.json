@@ -3,16 +3,16 @@
 		"title": "Approfondimenti open source"
 	},
 	"overview": {
+		"period": "negli ultimi 12 mesi",
 		"commits": {
 			"title": "Commit",
-			"time": "negli ultimi 12 mesi"
+			"chart": "Commit a settimana negli ultimi 12 mesi. Totali per trimestre, dal meno recente al più recente: {counts}"
 		},
 		"stars": {
 			"title": "Star"
 		},
 		"forks": {
-			"title": "Fork",
-			"time": "negli ultimi 12 mesi"
+			"title": "Fork"
 		}
 	},
 	"contributors": {
