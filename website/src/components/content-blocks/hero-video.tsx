@@ -59,7 +59,8 @@ export const HeroVideoBlock = ({ blok, lang, translations, donationForm, disable
 	const [showCaptions, setShowCaptions] = useState(true);
 	const posterUrl = getMuxPosterUrl(muxPlaybackId, 1600);
 	// The poster is the LCP element and <video> has no fetchpriority attribute.
-	preload(posterUrl, { as: 'image', fetchPriority: 'high' });
+	// Same crossOrigin as the video, or the browser downloads the poster a second time
+	preload(posterUrl, { as: 'image', fetchPriority: 'high', crossOrigin: 'anonymous' });
 
 	// The stream carries a subtitle track per language and the player turns on English by default.
 	useEffect(() => {
@@ -131,6 +132,8 @@ export const HeroVideoBlock = ({ blok, lang, translations, donationForm, disable
 					className="z-10 size-full object-cover"
 					playbackId={muxPlaybackId}
 					disableCookies
+					// Mux would otherwise send playback analytics without the visitor's consent
+					disableTracking
 					poster={posterUrl}
 					capRenditionToPlayerSize
 					_hlsConfig={HLS_CONFIG}

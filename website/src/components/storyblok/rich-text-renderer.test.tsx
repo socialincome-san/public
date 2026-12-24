@@ -1,4 +1,5 @@
 import type { StoryblokRichTextDoc } from '@/generated/storyblok/types/storyblok';
+import { NextIntlClientProvider } from 'next-intl';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { RichTextRenderer } from './rich-text-renderer';
 
@@ -76,5 +77,38 @@ describe('RichTextRenderer', () => {
 
 		expect(html).toContain('<h2 class="text-2xl');
 		expect(html).toContain('<h3 class="text-xl');
+	});
+
+	it('renders an embedded video', () => {
+		const document: unknown = {
+			type: 'doc',
+			content: [
+				{
+					type: 'blok',
+					attrs: {
+						id: 'video',
+						body: [{ _uid: 'video', component: 'embeddedVideo', muxPlaybackId: 'abc123', caption: 'Meet the team' }],
+					},
+				},
+			],
+		};
+
+		if (!isRichTextDoc(document)) {
+			throw new Error('Invalid rich text document');
+		}
+		const html = renderToStaticMarkup(
+			<NextIntlClientProvider
+				locale="de"
+				timeZone="UTC"
+				messages={{ 'website-common': { 'embedded-video': { 'player-label': 'Videoplayer' } } }}
+			>
+				<RichTextRenderer richTextDocument={document} />
+			</NextIntlClientProvider>,
+		);
+
+		expect(html).toContain('aria-label="Videoplayer"');
+		expect(html).toContain('poster="https://image.mux.com/abc123/thumbnail.webp?width=1280"');
+		expect(html).not.toContain('player.mux.com');
+		expect(html).toContain('Meet the team');
 	});
 });

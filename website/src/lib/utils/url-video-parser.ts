@@ -41,5 +41,6 @@ export const normalizeMuxPlaybackId = (value: string): string | null => {
 	return trimmed.match(/player\.mux\.com\/([^/?#]+)/)?.[1] ?? trimmed.match(/stream\.mux\.com\/([^/.?#]+)/)?.[1] ?? trimmed;
 };
 
+// Without a time, Mux uses the thumbnail picked for the asset, else the middle of the video
 export const getMuxPosterUrl = (playbackId: string, width: number) =>
-	`https://image.mux.com/${playbackId}/thumbnail.webp?time=2&width=${width}`;
+	`https://image.mux.com/${playbackId}/thumbnail.webp?width=${width}`;

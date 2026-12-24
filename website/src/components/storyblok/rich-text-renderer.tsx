@@ -1,6 +1,7 @@
 'use client';
 
 import { LottieBlock } from '@/components/content-blocks/lottie';
+import { EmbeddedVideoPlayer } from '@/components/storyblok/journal/rich-text/embedded-video';
 import {
 	createSubheadingResolver,
 	isRichTextBlok,
@@ -8,7 +9,7 @@ import {
 	storyblokRichTextMarkResolvers,
 	storyblokRichTextNodeResolvers,
 } from '@/components/storyblok/rich-text/shared-resolvers';
-import type { Lottie } from '@/generated/storyblok/types/109655/storyblok-components';
+import type { EmbeddedVideo, Lottie } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { StoryblokRichtext } from '@/generated/storyblok/types/storyblok';
 import { NODE_HEADING } from 'storyblok-rich-text-react-renderer';
 
@@ -27,7 +28,13 @@ export const RichTextRenderer = ({ richTextDocument, headings = 'sections' }: Ri
 				: storyblokRichTextNodeResolvers,
 		defaultBlokResolver: (component, props) => {
 			const blok = { ...props, component };
+			if (isRichTextBlok<Lottie>(blok, 'lottie')) {
+				return <LottieBlock blok={blok} />;
+			}
+			if (isRichTextBlok<EmbeddedVideo>(blok, 'embeddedVideo')) {
+				return <EmbeddedVideoPlayer {...blok} />;
+			}
 
-			return isRichTextBlok<Lottie>(blok, 'lottie') ? <LottieBlock blok={blok} /> : null;
+			return null;
 		},
 	});
