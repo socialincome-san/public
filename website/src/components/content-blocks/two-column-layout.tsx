@@ -38,8 +38,8 @@ export const TwoColumnLayout = ({
 	return (
 		<div
 			className={cn(
-				'text-foreground flex flex-col gap-6 text-lg sm:flex-row',
-				content !== 'cards' && 'in-[.scheme-dark]:text-inherit sm:gap-14',
+				'text-foreground flex flex-col gap-6 text-lg in-[.scheme-dark]:text-inherit sm:flex-row',
+				content !== 'cards' && 'sm:gap-14',
 			)}
 		>
 			<div className={cn(columnClass, widthClasses.left)}>{leftColumn}</div>

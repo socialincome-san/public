@@ -31,3 +31,9 @@ test('shows both columns without a card when no background is chosen', () => {
 
 	expect(left + right).not.toContain('rounded-3xl');
 });
+
+test('sets dark text on a white card, which can sit inside a dark one', () => {
+	const { left } = renderBlock({ leftBackground: 'white' });
+
+	expect(left).toMatch(/text-foreground h-full"><div class="[^"]*bg-background/);
+});

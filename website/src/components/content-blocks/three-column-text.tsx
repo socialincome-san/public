@@ -28,8 +28,8 @@ export const ThreeColumnTextBlock = ({ blok, placement = 'page' }: Props) => {
 			<div className="@container">
 				<div
 					className={cn(
-						'text-foreground grid gap-6 text-lg @4xl:grid-cols-3',
-						!hasCard && 'in-[.scheme-dark]:text-inherit @4xl:gap-14',
+						'text-foreground grid gap-6 text-lg in-[.scheme-dark]:text-inherit @4xl:grid-cols-3',
+						!hasCard && '@4xl:gap-14',
 					)}
 				>
 					{columns.map(({ key, text, background }) => (
