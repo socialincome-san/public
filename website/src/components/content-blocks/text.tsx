@@ -1,4 +1,4 @@
-import { RichTextSurface } from '@/components/content-blocks/rich-text-surface';
+import { isCardBackground, RichTextSurface } from '@/components/content-blocks/rich-text-surface';
 import { TextBlockFrame, type TextBlockPlacement } from '@/components/content-blocks/text-block-frame';
 import { Text } from '@/generated/storyblok/types/109655/storyblok-components';
 import { cn } from '@socialincome/design-system/cn';
@@ -30,7 +30,15 @@ export const TextBlock = ({ blok, placement = 'page' }: Props) => {
 
 	return (
 		<TextBlockFrame blok={blok} placement={placement}>
-			<div className={cn('text-foreground text-lg', widthClass, align === 'center' && 'mx-auto text-center')}>
+			<div
+				className={cn(
+					'text-foreground text-lg',
+					// In a dark card of a two-column block
+					!isCardBackground(background) && 'in-[.scheme-dark]:text-inherit',
+					widthClass,
+					align === 'center' && 'mx-auto text-center',
+				)}
+			>
 				<RichTextSurface content={content} background={background} />
 			</div>
 		</TextBlockFrame>

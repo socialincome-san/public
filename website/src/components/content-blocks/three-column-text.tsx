@@ -26,7 +26,12 @@ export const ThreeColumnTextBlock = ({ blok, placement = 'page' }: Props) => {
 			{/* The columns follow the width of the block, not of the screen: the text column of an article is too
 			    narrow for three, so they stack there unless the block is wide */}
 			<div className="@container">
-				<div className={cn('text-foreground grid gap-6 text-lg @4xl:grid-cols-3', !hasCard && '@4xl:gap-14')}>
+				<div
+					className={cn(
+						'text-foreground grid gap-6 text-lg @4xl:grid-cols-3',
+						!hasCard && 'in-[.scheme-dark]:text-inherit @4xl:gap-14',
+					)}
+				>
 					{columns.map(({ key, text, background }) => (
 						<div key={key} className="min-w-0">
 							{text && <RichTextSurface content={text} background={background} />}
