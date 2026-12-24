@@ -74,6 +74,13 @@
 		"author-circles": "Active in",
 		"author-article-count": "{count, plural, one {# article} other {# articles}}"
 	},
+	"series": {
+		"label": "Highlighted series",
+		"read": "Read article",
+		"upcoming": "Coming soon",
+		"introduction": "Read the introduction",
+		"progress": "{published} of {total} published"
+	},
 	"teasers": {
 		"heading-prefix": "Stories & Updates from ",
 		"heading-emphasis": "our journal",

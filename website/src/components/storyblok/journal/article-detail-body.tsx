@@ -1,4 +1,5 @@
 import { AfricaMapBlock } from '@/components/content-blocks/africa-map';
+import { ArticleSeriesBlock, type ArticleSeriesBlok } from '@/components/content-blocks/article-series';
 import { CountryReadinessBlock, type CountryReadinessBlok } from '@/components/content-blocks/country-readiness';
 import { GalleryBlock } from '@/components/content-blocks/gallery';
 import { JournalTeasersBlock } from '@/components/content-blocks/journal-teasers';
@@ -28,13 +29,15 @@ type Props = {
 	currency: WebsiteCurrency;
 };
 
-type ServerBlok = AfricaMap | CountryReadinessBlok | GalleryBlok | JournalTeasers | PeoplePill | SelectionFunnel;
+type ServerBlok =
+	AfricaMap | ArticleSeriesBlok | CountryReadinessBlok | GalleryBlok | JournalTeasers | PeoplePill | SelectionFunnel;
 
 const isServerBlok = (blok: unknown): blok is ServerBlok =>
 	typeof blok === 'object' &&
 	blok !== null &&
 	'component' in blok &&
 	(blok.component === 'africaMap' ||
+		blok.component === 'articleSeries' ||
 		blok.component === 'countryReadiness' ||
 		blok.component === 'galleryBlock' ||
 		blok.component === 'journalTeasers' ||
@@ -51,6 +54,8 @@ export const ArticleDetailBody = async ({ story, slug, lang, currency }: Props) 
 		switch (blok.component) {
 			case 'africaMap':
 				return <AfricaMapBlock blok={blok} lang={lang} currency={currency} placement="article" />;
+			case 'articleSeries':
+				return <ArticleSeriesBlock blok={blok} lang={lang} currency={currency} placement="article" />;
 			case 'countryReadiness':
 				return <CountryReadinessBlock blok={blok} lang={lang} currency={currency} placement="article" />;
 			case 'galleryBlock':
@@ -88,7 +93,7 @@ export const ArticleDetailBody = async ({ story, slug, lang, currency }: Props) 
 				languageName={article.originalLanguage ? tCommon(`language-name.${article.originalLanguage}`) : ''}
 			/>
 
-			<div className="prose text-foreground prose-a:text-primary max-w-none [&_a]:[font-size:inherit]! [&_a]:[font-weight:inherit]! [&_a]:[color:inherit]!">
+			<div className="prose text-foreground prose-a:text-primary max-w-none [&_a:not([data-own-link-styles]_a)]:[font-size:inherit]! [&_a:not([data-own-link-styles]_a)]:[font-weight:inherit]! [&_a:not([data-own-link-styles]_a)]:[color:inherit]!">
 				<ArticleRichText document={article.content} lang={lang} donationForm={<DonationForm />} serverBloks={serverBloks} />
 			</div>
 

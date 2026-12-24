@@ -63,7 +63,7 @@ import { humanizeIdentifier } from '@/lib/utils/string-utils';
 import type { ISbStoriesParams, ISbStoryData } from '@storyblok/js';
 import { draftMode } from 'next/headers';
 import { cache } from 'react';
-import type { ResolvedArticle, StoryblokPublishedLink, StoryTitleData } from './storyblok-content.types';
+import type { ResolvedArticle, SeriesArticle, StoryblokPublishedLink, StoryTitleData } from './storyblok-content.types';
 
 const CONTENT_TYPE = {
 	article: 'article',
@@ -645,6 +645,47 @@ export const getArticlesByUuids = async (
 	return result.success ? resultOk(result.data.stories.filter(isResolvedArticle)) : resultOk([]);
 };
 
+/**
+ * The articles in the given order, unpublished ones as upcoming. Always reads what is published, so the draft
+ * preview shows an upcoming article as visitors see it.
+ */
+export const getSeriesArticles = async (language: string, articleUuids: string[]): Promise<Result<SeriesArticle[]>> => {
+	const uuids = uniqueTrimmed(articleUuids);
+	const articles = new Map<string, SeriesArticle>();
+	let missingUuids = uuids;
+
+	// The page of an untranslated article falls back to the default language as well
+	for (const publishedLanguage of new Set([language, defaultLanguage])) {
+		const result = await fetchArticleStoriesByUuids(missingUuids, {
+			language: publishedLanguage,
+			version: 'published',
+			resolve_relations: STANDARD_ARTICLE_RELATIONS,
+		});
+		if (!result.success) {
+			return result;
+		}
+		for (const article of result.data.filter(isResolvedArticle)) {
+			articles.set(article.uuid, { status: 'published', article });
+		}
+		// Published articles with unresolved relations are left out, as in every article list, and are not upcoming
+		const publishedUuids = new Set(result.data.filter(isResolvedRelation).map(({ uuid }) => uuid));
+		missingUuids = missingUuids.filter((uuid) => !publishedUuids.has(uuid));
+	}
+
+	const draftsResult = await fetchArticleStoriesByUuids(missingUuids, { language, version: 'draft' });
+	if (!draftsResult.success) {
+		return draftsResult;
+	}
+	for (const { uuid, content } of draftsResult.data.filter(isArticleStory)) {
+		// The internal story name is not meant for visitors, so a draft without a title is left out
+		if (content.title) {
+			articles.set(uuid, { status: 'upcoming', uuid, title: content.title });
+		}
+	}
+
+	return resultOk(uuids.flatMap((uuid) => articles.get(uuid) ?? []));
+};
+
 export const getArticle = async (language: string, slug: string): Promise<Result<ISbStoryData<ResolvedArticle>>> => {
 	const result = await fetchStoryWithOptionalLanguageFallback<unknown>(
 		getJournalArticleStoryPath(slug),
@@ -695,6 +736,21 @@ export const getRelativeArticles = async (
 	}
 
 	return resultOk(articles);
+};
+
+const fetchArticleStoriesByUuids = async (uuids: string[], params: ISbStoriesParams): Promise<Result<unknown[]>> => {
+	if (uuids.length === 0) {
+		return resultOk([]);
+	}
+	const result = await fetchStoryblokStoriesPage<unknown>({
+		...params,
+		per_page: uuids.length,
+		excluding_fields: CONTENT_FIELD,
+		content_type: CONTENT_TYPE.article,
+		by_uuids_ordered: uuids.join(','),
+	});
+
+	return result.success ? resultOk(result.data.stories) : result;
 };
 
 const getStoryParams = async (language: string): Promise<ISbStoriesParams> => ({
