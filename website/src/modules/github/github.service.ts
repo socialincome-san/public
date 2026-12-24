@@ -12,7 +12,11 @@ import {
 	type GithubRepoStats,
 } from './github.types';
 
-const HIDDEN_CONTRIBUTOR_LOGINS = new Set(['renovate[bot]', 'dependabot[bot]', 'Copilot']);
+// GitHub marks the account of an app with this ending, e.g. "vercel[bot]". Copilot commits without it
+const BOT_LOGIN_SUFFIX = '[bot]';
+const HIDDEN_CONTRIBUTOR_LOGINS = new Set(['Copilot']);
+
+const isHiddenContributor = (login: string) => login.endsWith(BOT_LOGIN_SUFFIX) || HIDDEN_CONTRIBUTOR_LOGINS.has(login);
 
 // Approving a dependency update is no code contribution
 const DEPENDENCY_UPDATE_APPS = ['renovate', 'dependabot'];
@@ -89,7 +93,7 @@ export const getOpenSourceContributors = async (): Promise<Result<GithubContribu
 
 		contributors.push(
 			...result.data.data
-				.filter(({ login }) => !HIDDEN_CONTRIBUTOR_LOGINS.has(login))
+				.filter(({ login }) => !isHiddenContributor(login))
 				.map(({ id, login, avatar_url: avatarUrl, contributions: commits }) => ({
 					id,
 					name: login,

@@ -16,7 +16,21 @@
 		}
 	},
 	"contributors": {
-		"showAll": "Show all {count} contributors",
+		"statsButton": "Developer ranking",
+		"statsTitle": "Developer ranking",
+		"statsCount": "{count, plural, one {# Open Source Developer} other {# Open Source Developers}}",
+		"statsDescription": "{count, plural, one {# person} other {# people}}, ranked by commits",
+		"statsClose": "Close",
+		"statsTopThree": "Top three",
+		"podiumFirst": "Most active developer",
+		"podiumSecond": "Second most active developer",
+		"podiumThird": "Third most active developer",
+		"githubLink": "GitHub",
+		"profileLink": "Volunteer profile",
+		"profileNote": "From {count} commits, you can <link>request</link> your own volunteer profile page.",
+		"startTitle": "Everyone started with their first commit.",
+		"startLink": "Start now",
+		"readmeLink": "GitHub README",
 		"commitSingular": "commit",
 		"commitPlural": "commits"
 	},

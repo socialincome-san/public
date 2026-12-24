@@ -18,11 +18,30 @@ type PersonPillProps = {
 	sublineLabel?: string;
 	image?: PersonPillImage | null;
 	href?: string;
+	// Opens the link in a new tab
+	external?: boolean;
+	// Without an `href`: the pill is a button that opens a dialog
+	onClick?: () => void;
+	// Off when the same dialog can be opened elsewhere, e.g. for the many pills of a moving row
+	inTabOrder?: boolean;
 };
 
 const pillClassName = 'bg-card shadow-card inline-flex min-h-11 max-w-full items-center gap-3 rounded-full p-1.5 pr-5';
+const interactiveClassName =
+	'hover:shadow-raised focus-visible:ring-ring transition-shadow focus-visible:ring-1 focus-visible:outline-hidden';
 
-export const PersonPill = ({ firstName, lastName, subline, sublineSuffix, sublineLabel, image, href }: PersonPillProps) => {
+export const PersonPill = ({
+	firstName,
+	lastName,
+	subline,
+	sublineSuffix,
+	sublineLabel,
+	image,
+	href,
+	external = false,
+	onClick,
+	inTabOrder = true,
+}: PersonPillProps) => {
 	const initials = `${firstName.trim().charAt(0)}${lastName?.trim().charAt(0) ?? ''}`.toUpperCase();
 	const content = (
 		<>
@@ -51,6 +70,20 @@ export const PersonPill = ({ firstName, lastName, subline, sublineSuffix, sublin
 		</>
 	);
 
+	if (!href && onClick) {
+		return (
+			<button
+				type="button"
+				onClick={onClick}
+				aria-haspopup="dialog"
+				tabIndex={inTabOrder ? undefined : -1}
+				className={cn(pillClassName, interactiveClassName, 'cursor-pointer text-left')}
+			>
+				{content}
+			</button>
+		);
+	}
+
 	if (!href) {
 		return <div className={pillClassName}>{content}</div>;
 	}
@@ -58,10 +91,9 @@ export const PersonPill = ({ firstName, lastName, subline, sublineSuffix, sublin
 	return (
 		<NextLink
 			href={href}
-			className={cn(
-				pillClassName,
-				'hover:shadow-raised focus-visible:ring-ring transition-shadow focus-visible:ring-1 focus-visible:outline-hidden',
-			)}
+			target={external ? '_blank' : undefined}
+			rel={external ? 'noopener noreferrer' : undefined}
+			className={cn(pillClassName, interactiveClassName)}
 		>
 			{content}
 		</NextLink>
