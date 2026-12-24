@@ -1,5 +1,6 @@
 import { AfricaMapBlock } from '@/components/content-blocks/africa-map';
 import { CountryReadinessBlock, type CountryReadinessBlok } from '@/components/content-blocks/country-readiness';
+import { DownloadsInText } from '@/components/content-blocks/downloads-in-text';
 import { GalleryBlock } from '@/components/content-blocks/gallery';
 import { JournalTeasersBlock } from '@/components/content-blocks/journal-teasers';
 import { PeoplePillBlock } from '@/components/content-blocks/people-pill';
@@ -12,6 +13,7 @@ import { TagBadge } from '@/components/storyblok/journal/tag-badge';
 import type { ServerBloks } from '@/components/storyblok/rich-text/rich-text.types';
 import type {
 	AfricaMap,
+	Downloads,
 	GalleryBlock as GalleryBlok,
 	JournalTeasers,
 	PeoplePill,
@@ -31,7 +33,7 @@ type Props = {
 	currency: WebsiteCurrency;
 };
 
-type ServerBlok = AfricaMap | CountryReadinessBlok | GalleryBlok | JournalTeasers | PeoplePill | SelectionFunnel;
+type ServerBlok = AfricaMap | CountryReadinessBlok | Downloads | GalleryBlok | JournalTeasers | PeoplePill | SelectionFunnel;
 
 const isServerBlok = (blok: unknown): blok is ServerBlok =>
 	typeof blok === 'object' &&
@@ -39,6 +41,7 @@ const isServerBlok = (blok: unknown): blok is ServerBlok =>
 	'component' in blok &&
 	(blok.component === 'africaMap' ||
 		blok.component === 'countryReadiness' ||
+		blok.component === 'downloads' ||
 		blok.component === 'galleryBlock' ||
 		blok.component === 'journalTeasers' ||
 		blok.component === 'peoplePill' ||
@@ -59,6 +62,8 @@ export const ArticleDetailBody = async ({ story, slug, lang, currency }: Props) 
 				return <AfricaMapBlock blok={blok} lang={lang} currency={currency} placement="article" />;
 			case 'countryReadiness':
 				return <CountryReadinessBlock blok={blok} lang={lang} currency={currency} placement="article" />;
+			case 'downloads':
+				return <DownloadsInText blok={blok} lang={lang} currency={currency} />;
 			case 'galleryBlock':
 				return <GalleryBlock blok={blok} lang={lang} placement="article" />;
 			case 'journalTeasers':
@@ -80,7 +85,7 @@ export const ArticleDetailBody = async ({ story, slug, lang, currency }: Props) 
 	const bloks = getRichTextBloks(article.content);
 	const serverBloks: ServerBloks = Object.fromEntries([
 		...bloks.filter(isServerBlok).map((blok) => [blok._uid, renderServerBlok(blok)] as const),
-		// A text block can hold people pills of its own
+		// A text block can hold people pills and downloads of its own
 		...bloks.filter(isTextBlok).flatMap((blok) => Object.entries(renderTextServerBloks(blok, { lang, currency }))),
 	]);
 
