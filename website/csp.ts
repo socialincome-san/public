@@ -211,3 +211,22 @@ export const getSecurityHeaders = () =>
 		{ key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
 		{ key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
 	] as const;
+
+// Archived newsletters are static HTML with images and fonts from the mail provider's CDN, shown in a frame.
+const NEWSLETTER_CONTENT_SECURITY_POLICY = [
+	`default-src 'none'`,
+	`img-src https: data:`,
+	`style-src 'unsafe-inline'`,
+	`font-src https: data:`,
+	`base-uri 'none'`,
+	`form-action 'none'`,
+	`frame-ancestors 'self'`,
+	// Older newsletters reference some images over http.
+	'upgrade-insecure-requests',
+].join('; ');
+
+export const getNewsletterContentHeaders = () =>
+	[
+		{ key: 'Content-Security-Policy', value: NEWSLETTER_CONTENT_SECURITY_POLICY },
+		{ key: 'Referrer-Policy', value: 'no-referrer' },
+	] as const;
