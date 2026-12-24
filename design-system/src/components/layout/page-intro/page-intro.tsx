@@ -41,7 +41,7 @@ const headingVariants = cva('text-foreground', {
 	},
 });
 
-const descriptionVariants = cva('', {
+const descriptionVariants = cva('*:first:mt-0 *:last:mb-0', {
 	variants: {
 		variant: {
 			page: 'text-foreground max-w-2xl text-base leading-6 sm:text-lg sm:leading-7',
@@ -52,7 +52,8 @@ const descriptionVariants = cva('', {
 
 type PageIntroProps = {
 	title?: ReactNode;
-	description?: string;
+	// Text, or formatted content with its own paragraphs
+	description?: ReactNode;
 	eyebrow?: string;
 	variant?: NonNullable<VariantProps<typeof headingVariants>['variant']>;
 	// Decorative: above the text on small screens, beside it from medium screens up
@@ -73,7 +74,7 @@ export const PageIntro = ({
 	actionsPosition = 'below',
 }: PageIntroProps) => {
 	const trimmedTitle = typeof title === 'string' ? title.trim() : title;
-	const trimmedDescription = description?.trim();
+	const trimmedDescription = typeof description === 'string' ? description.trim() : description;
 	const trimmedEyebrow = eyebrow?.trim();
 	// Apart from the title, landing looks like page
 	const layout = variant === 'section' ? 'section' : 'page';
@@ -85,8 +86,9 @@ export const PageIntro = ({
 		return null;
 	}
 
+	const Description = typeof trimmedDescription === 'string' ? 'p' : 'div';
 	const descriptionNode = trimmedDescription ? (
-		<p className={descriptionVariants({ variant: layout })}>{trimmedDescription}</p>
+		<Description className={descriptionVariants({ variant: layout })}>{trimmedDescription}</Description>
 	) : null;
 	const actionsNode = actions ? (
 		<div

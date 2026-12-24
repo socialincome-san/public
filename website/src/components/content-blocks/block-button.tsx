@@ -38,11 +38,14 @@ export const BlockButton = async ({ button, action, variant, fullWidth, lang, cu
 		return null;
 	}
 
+	// A text link lines up with the text around it, so it goes without the padding of a button
+	const size = variant === 'link' ? 'inline' : 'default';
+
 	switch (action) {
 		case 'donate':
-			return <OpenDonationWizardButton label={label} variant={variant} fullWidth={fullWidth} />;
+			return <OpenDonationWizardButton label={label} variant={variant} size={size} fullWidth={fullWidth} />;
 		case 'createProgram':
-			return <CreateProgramButton label={label} variant={variant} fullWidth={fullWidth} />;
+			return <CreateProgramButton label={label} variant={variant} size={size} fullWidth={fullWidth} />;
 		case 'createCampaign': {
 			const t = await getTranslations('website-common');
 
@@ -53,13 +56,14 @@ export const BlockButton = async ({ button, action, variant, fullWidth, lang, cu
 					lang={lang}
 					currency={currency}
 					variant={variant}
+					size={size}
 					fullWidth={fullWidth}
 				/>
 			);
 		}
 		default:
 			return (
-				<Button variant={variant} fullWidth={fullWidth} asChild>
+				<Button variant={variant} size={size} fullWidth={fullWidth} asChild>
 					<NextLink href={resolveStoryblokLink(button?.link, lang, currency)}>{label}</NextLink>
 				</Button>
 			);
