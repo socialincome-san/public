@@ -530,6 +530,7 @@ export interface ImageText {
 
 export interface ImageWithCaption {
   layout?: "" | "wide" | "sideBySide";
+  background?: "" | "transparent" | "white" | "darkBlue";
   image: StoryblokAsset;
   caption?: string;
   image2?: StoryblokAsset;
