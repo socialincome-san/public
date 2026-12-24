@@ -135,7 +135,8 @@
 			"annual-report": "Annual Report",
 			"financial-statement": "Financial Statement",
 			"audit-report": "Audit Report",
-			"certification": "Certification"
+			"certification": "Certification",
+			"other": "Other"
 		},
 		"search-label": "Search documents",
 		"search-placeholder": "Search",

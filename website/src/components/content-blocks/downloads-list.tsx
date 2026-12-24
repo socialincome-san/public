@@ -12,6 +12,7 @@ export const DOCUMENT_CATEGORIES: Document['category'][] = [
 	'financial-statement',
 	'audit-report',
 	'certification',
+	'other',
 ];
 
 export type DownloadDocument = {

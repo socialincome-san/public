@@ -306,7 +306,7 @@ export interface CtaBanner {
 
 export interface Document {
   title?: string;
-  category: "annual-report" | "financial-statement" | "audit-report" | "certification";
+  category: "annual-report" | "financial-statement" | "audit-report" | "certification" | "other";
   year?: string;
   publishedAt?: string;
   note?: string;

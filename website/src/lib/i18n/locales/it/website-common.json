@@ -135,7 +135,8 @@
 			"annual-report": "Rapporto annuale",
 			"financial-statement": "Conto annuale",
 			"audit-report": "Rapporto di revisione",
-			"certification": "Certificazione"
+			"certification": "Certificazione",
+			"other": "Altro"
 		},
 		"search-label": "Cerca documenti",
 		"search-placeholder": "Cerca",
