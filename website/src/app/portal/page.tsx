@@ -2,6 +2,7 @@ import { UserPrograms } from '@/app/portal/user-programs';
 import { Breadcrumb } from '@/components/breadcrumb/breadcrumb';
 import { requireSession } from '@/server/session';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
+import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
 export default function PortalPage() {
@@ -15,10 +16,9 @@ export default function PortalPage() {
 const PortalDataLoader = async () => {
 	const user = await requireSession('user');
 
-	const breadcrumbLinks = [
-		{ href: '/', label: 'Website' },
-		{ href: '/portal', label: 'Portal' },
-	];
+	const t = await getTranslations('website-common');
+
+	const breadcrumbLinks = [{ href: '/portal', label: t('breadcrumb.home') }];
 
 	return (
 		<>

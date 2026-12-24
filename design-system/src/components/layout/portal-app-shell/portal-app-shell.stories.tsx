@@ -21,6 +21,8 @@ const meta = {
 					label: 'Programs',
 					programs: [{ href: '/portal/programs/sierra-leone/overview', label: 'Sierra Leone' }],
 					emptyLabel: 'No programs',
+					allProgramsHref: '/portal',
+					allProgramsLabel: 'Show all programs',
 					createProgramLabel: 'Create new program',
 					onCreateProgram: () => undefined,
 				}}
