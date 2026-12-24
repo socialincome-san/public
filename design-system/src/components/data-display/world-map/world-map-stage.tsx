@@ -555,7 +555,8 @@ export const WorldMapStage = ({
 			const restore = restoreFocusRef.current;
 			if (restore) {
 				suppressFocusOpenRef.current = true;
-				(pillNodesRef.current.get(restore) ?? markerNodesRef.current.get(restore))?.focus();
+				// A pill without a place is registered too, but only its marker can take the focus
+				(markerNodesRef.current.get(restore) ?? pillNodesRef.current.get(restore))?.focus();
 				suppressFocusOpenRef.current = false;
 				restoreFocusRef.current = null;
 			}
@@ -996,6 +997,10 @@ export const WorldMapStage = ({
 							ref={cardRef}
 							data-popup
 							data-open={popup.open}
+							// However the popup was opened, Escape inside it returns the focus to its trigger
+							onFocus={() => {
+								restoreFocusRef.current = shown.id;
+							}}
 							// Tabbing out of the popup closes it; moving between its own links does not
 							onBlur={(event) => {
 								if (!(event.relatedTarget && isInPopup(event.relatedTarget))) {
@@ -1245,7 +1250,11 @@ const WorldMapStats = ({
 		setProgress(0);
 		raf = requestAnimationFrame(tick);
 
-		return () => cancelAnimationFrame(raf);
+		return () => {
+			cancelAnimationFrame(raf);
+			// Stopped halfway, the counters must not stay on reduced numbers
+			setProgress(1);
+		};
 	}, [animated, revealed]);
 
 	return (

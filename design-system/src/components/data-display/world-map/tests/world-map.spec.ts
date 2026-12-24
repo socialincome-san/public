@@ -78,6 +78,29 @@ test.describe('Data Display/WorldMap', () => {
 		await expect(other).toBeFocused();
 	});
 
+	test('escape hands the focus back after a click opened the popup', async ({ page }) => {
+		await openStory(page, 'data-display-worldmap--volunteers-by-country');
+		const cluster = page.getByRole('button', { name: '2 people' });
+		await cluster.click();
+		const popup = page.locator('[data-popup][data-open="true"]');
+		await popup.getByRole('link').first().focus();
+		await page.keyboard.press('Escape');
+		await expect(popup).toHaveCount(0);
+		await expect(cluster).toBeFocused();
+	});
+
+	test('escape hands the focus back to a marker whose pill found no place', async ({ page }) => {
+		await openStory(page, 'data-display-worldmap--crowded');
+		const marker = page.locator('li:has([aria-hidden="true"].bg-card) button[aria-expanded]').first();
+		await marker.focus();
+		await page.keyboard.press('Enter');
+		const popup = page.locator('[data-popup][data-open="true"]');
+		await expect(popup.getByRole('link').first()).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(popup).toHaveCount(0);
+		await expect(marker).toBeFocused();
+	});
+
 	test.describe('on a touch screen', () => {
 		test.use({ hasTouch: true });
 

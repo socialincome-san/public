@@ -1,4 +1,6 @@
 import { WORLD_MAP_AFRICA } from './geometry/africa';
+import { WORLD_MAP_NORTH_AMERICA } from './geometry/north-america';
+import { WORLD_MAP_SOUTH_AMERICA } from './geometry/south-america';
 import { WORLD_MAP_WORLD } from './geometry/world';
 import { projectWorldMapPoint } from './world-map-geometry';
 import {
@@ -114,9 +116,9 @@ describe('widenWorldMapFrame', () => {
 
 	it('keeps Réunion on the africa map, also when the view is fitted to the entries', () => {
 		const frame = WORLD_MAP_AFRICA.frames.africa;
-		const reunion = WORLD_MAP_AFRICA.anchors?.re;
+		const reunion = WORLD_MAP_AFRICA.shapes.find(({ code }) => code === 're');
 		if (!frame || !reunion) {
-			throw new Error('The africa geometry has no frame or no anchor for Réunion');
+			throw new Error('The africa geometry has no frame or no shape for Réunion');
 		}
 		const widened = widenWorldMapFrame(frame, [reunion]);
 
@@ -162,5 +164,18 @@ describe('projectWorldMapPoint', () => {
 			return;
 		}
 		expect(Math.hypot(point.x - shape.x, point.y - shape.y)).toBeLessThan(10);
+	});
+});
+
+describe('overseas territories', () => {
+	it.each([
+		['north america', WORLD_MAP_NORTH_AMERICA],
+		['south america', WORLD_MAP_SOUTH_AMERICA],
+	])('carry their own codes on the %s map', (_, geometry) => {
+		const codes = geometry.shapes.map(({ code }) => code);
+
+		expect(codes).toEqual(expect.arrayContaining(['bq', 'gf', 'gp', 'mq']));
+		expect(codes).not.toContain('fr');
+		expect(codes).not.toContain('nl');
 	});
 });
