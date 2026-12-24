@@ -38,9 +38,9 @@ class SurveyCubit extends Cubit<SurveyState> {
 
   Future<void> getSurveys() async {
     await _surveysSubscription?.cancel();
-    // Since dashboard_page.dart calls ..getSurveys() fire-and-forget, 
+    // Since dashboard_page.dart calls ..getSurveys() fire-and-forget,
     // close() can win that race and the listen() method below will still attach a fresh
-    // listener to a closed cubit. That why we need to check if the cubit is closed before 
+    // listener to a closed cubit. That why we need to check if the cubit is closed before
     // attaching the listener, to avoid emitting states on a closed cubit.
     if (isClosed) return;
 

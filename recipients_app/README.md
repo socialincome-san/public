@@ -261,8 +261,9 @@ See [How to test](./docu/app_testing_guides/how_to_test.md)
 
 ### Golden tests
 
-- Run `make run-tests` to run all tests incl. all golden tests.
-- Run `make update-tests` to update golden files.
+- Run `make run-tests` to run all tests incl. the golden tests for your platform.
+- Run `make update-tests` to update the golden files for your platform.
+- The CI golden files (`test/golden_tests/goldens/ci/`) are only checked on GitHub and rendered on Linux. If the tests fail there after an intended UI change, download the artifact `recipients-app-ci-goldens` from the run and commit its files to that folder.
 
 ## Releasing
 

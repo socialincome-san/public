@@ -25,40 +25,40 @@ class PaymentTileBottomAction extends StatelessWidget {
     return Container(
       color: _getBackgroundColor(mappedPayment.uiStatus),
       child: Padding(
-          padding: AppSpacings.a16,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  isContested ? context.l10n.underInvestigation : context.l10n.didYouGetSocialIncome,
-                  style: TextStyle(color: foregroundColor),
-                ),
+        padding: AppSpacings.a16,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                isContested ? context.l10n.underInvestigation : context.l10n.didYouGetSocialIncome,
+                style: TextStyle(color: foregroundColor),
               ),
-              Row(
-                children: [
+            ),
+            Row(
+              children: [
+                ButtonSmall(
+                  onPressed: () => _onPressedYes(context),
+                  label: isContested ? context.l10n.resolved : context.l10n.yes,
+                  buttonType: ButtonSmallType.outlined,
+                  color: foregroundColor,
+                  fontColor: foregroundColor,
+                ),
+                if (!isContested) ...[
+                  const SizedBox(width: 8),
                   ButtonSmall(
-                    onPressed: () => _onPressedYes(context),
-                    label: isContested ? context.l10n.resolved : context.l10n.yes,
+                    onPressed: () => _onPressedNo(context),
+                    label: context.l10n.no,
                     buttonType: ButtonSmallType.outlined,
                     color: foregroundColor,
                     fontColor: foregroundColor,
                   ),
-                  if (!isContested) ...[
-                    const SizedBox(width: 8),
-                    ButtonSmall(
-                      onPressed: () => _onPressedNo(context),
-                      label: context.l10n.no,
-                      buttonType: ButtonSmallType.outlined,
-                      color: foregroundColor,
-                      fontColor: foregroundColor,
-                    ),
-                  ],
                 ],
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
         ),
+      ),
     );
   }
 

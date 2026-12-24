@@ -66,8 +66,7 @@ class Device {
   );
 
   /// [smallPhone] one of the smallest phone screens
-  static const Device smallPhone =
-      Device(name: "small_phone", size: Size(375, 667));
+  static const Device smallPhone = Device(name: "small_phone", size: Size(375, 667));
 
   /// [iphone11] matches specs of iphone11, but with lower DPI for performance
   static const Device iphone11 = Device(
@@ -83,12 +82,10 @@ class Device {
   );
 
   /// [tabletLandscape] example of tablet that in landscape mode
-  static const Device tabletLandscape =
-      Device(name: "tablet_landscape", size: Size(1366, 1024));
+  static const Device tabletLandscape = Device(name: "tablet_landscape", size: Size(1366, 1024));
 
   /// [tabletPortrait] example of tablet that in portrait mode
-  static const Device tabletPortrait =
-      Device(name: "tablet_portrait", size: Size(1024, 1366));
+  static const Device tabletPortrait = Device(name: "tablet_portrait", size: Size(1024, 1366));
 
   /// [name] specify device name. Ex: Phone, Tablet, Watch
   final String name;

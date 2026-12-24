@@ -1,8 +1,10 @@
 import { resultFail, resultOk } from '@/lib/result';
 import { Client } from '@sendgrid/client';
 import {
+	getSendgridSuppressedGroupIds,
 	isSendgridGroupSuppressed,
 	searchSendgridNewsletterContact,
+	setSendgridGroupSuppression,
 	upsertSendgridNewsletterSubscription,
 } from './sendgrid-subscription.integration';
 
@@ -164,6 +166,48 @@ describe('sendgrid subscription integration', () => {
 
 		await expect(isSendgridGroupSuppressed('ada@example.com', 45640)).resolves.toEqual(
 			resultFail('Could not get unsubscribe status'),
+		);
+	});
+
+	test('lists the groups an address is unsubscribed from', async () => {
+		mockRequest.mockResolvedValueOnce([
+			{},
+			{
+				suppressions: [
+					{ id: 42, suppressed: false },
+					{ id: 45640, suppressed: true },
+					{ id: 45641, suppressed: true },
+				],
+			},
+		]);
+
+		await expect(getSendgridSuppressedGroupIds('ada+news@example.com')).resolves.toEqual(resultOk([45640, 45641]));
+		expect(mockRequest).toHaveBeenCalledWith({ method: 'GET', url: '/v3/asm/suppressions/ada%2Bnews%40example.com' });
+	});
+
+	test('unsubscribes from and resubscribes to a group', async () => {
+		mockRequest.mockResolvedValue([{}, {}]);
+
+		await expect(setSendgridGroupSuppression('ada@example.com', 45640, true)).resolves.toEqual(resultOk(undefined));
+		await expect(setSendgridGroupSuppression('ada@example.com', 45640, false)).resolves.toEqual(resultOk(undefined));
+
+		expect(mockRequest).toHaveBeenNthCalledWith(1, {
+			method: 'POST',
+			url: '/v3/asm/groups/45640/suppressions',
+			body: { recipient_emails: ['ada@example.com'] },
+		});
+		expect(mockRequest).toHaveBeenNthCalledWith(2, {
+			method: 'DELETE',
+			url: '/v3/asm/groups/45640/suppressions/ada%40example.com',
+		});
+	});
+
+	test('returns an error when a group cannot be changed', async () => {
+		jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		mockRequest.mockRejectedValueOnce(new Error('timeout'));
+
+		await expect(setSendgridGroupSuppression('ada@example.com', 45640, true)).resolves.toEqual(
+			resultFail('Could not update unsubscribe status'),
 		);
 	});
 
