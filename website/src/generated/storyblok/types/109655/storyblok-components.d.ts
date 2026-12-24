@@ -1383,9 +1383,13 @@ export interface Text {
 }
 
 export interface ThreeColumnText {
+  leftImage?: StoryblokAsset;
   leftText: StoryblokRichTextDoc;
+  middleImage?: StoryblokAsset;
   middleText: StoryblokRichTextDoc;
+  rightImage?: StoryblokAsset;
   rightText: StoryblokRichTextDoc;
+  sharedBackground?: "" | "transparent" | "white" | "darkBlue";
   leftBackground?: "" | "transparent" | "white" | "darkBlue";
   middleBackground?: "" | "transparent" | "white" | "darkBlue";
   rightBackground?: "" | "transparent" | "white" | "darkBlue";
