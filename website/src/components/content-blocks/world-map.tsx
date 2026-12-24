@@ -40,9 +40,15 @@ export const WorldMapBlock = async ({ blok, lang, currency, placement = 'page' }
 		dataset === 'universities' ? null : getAllPersonsAction(lang),
 	]);
 	if ((universitiesResult && !universitiesResult.success) || (personsResult && !personsResult.success)) {
-		return (
+		const error = <p className="text-destructive text-center">{t('world-map.load-error')}</p>;
+
+		return placement === 'article' ? (
+			<div className="not-prose my-8" {...storyblokEditable(blok)}>
+				{error}
+			</div>
+		) : (
 			<BlockWrapper {...blockMargins(blok)} {...storyblokEditable(blok)}>
-				<p className="text-destructive text-center">{t('world-map.load-error')}</p>
+				{error}
 			</BlockWrapper>
 		);
 	}

@@ -62,6 +62,22 @@ test.describe('Data Display/WorldMap', () => {
 		await expect(page.locator('[data-popup][data-open="true"]')).toHaveCount(0);
 	});
 
+	test('escape stays on the focused marker after an earlier cluster was left', async ({ page }) => {
+		await openStory(page, 'data-display-worldmap--volunteers-by-country');
+		const cluster = page.getByRole('button', { name: '2 people' });
+		await cluster.focus();
+		await page.keyboard.press('Enter');
+		const popup = page.locator('[data-popup][data-open="true"]');
+		await expect(popup.getByRole('link').first()).toBeFocused();
+		await page.keyboard.press('Tab');
+		await page.keyboard.press('Tab');
+		await expect(popup).toHaveCount(0);
+		const other = page.locator('a[data-group]:visible').first();
+		await other.focus();
+		await page.keyboard.press('Escape');
+		await expect(other).toBeFocused();
+	});
+
 	test.describe('on a touch screen', () => {
 		test.use({ hasTouch: true });
 

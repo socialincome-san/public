@@ -568,6 +568,8 @@ export const WorldMapStage = ({
 		if (suppressFocusOpenRef.current) {
 			return;
 		}
+		// Escape on this marker must not jump back to a cluster opened earlier
+		restoreFocusRef.current = null;
 		if (event.currentTarget.matches(':focus-visible')) {
 			dispatch({ type: 'show', id });
 		}
@@ -954,7 +956,7 @@ export const WorldMapStage = ({
 				</ul>
 
 				{/* Anchored at the bottom, with the reset button appearing on top: the other two never move */}
-				{navigation && groups.length > 0 ? (
+				{navigation ? (
 					<div className="pointer-events-none absolute right-3 bottom-3 flex flex-col items-end gap-1.5">
 						{zoomed ? (
 							<button type="button" aria-label={texts.zoomReset} className={controlClassName} onClick={() => zoomTo(1)}>
@@ -997,6 +999,7 @@ export const WorldMapStage = ({
 							// Tabbing out of the popup closes it; moving between its own links does not
 							onBlur={(event) => {
 								if (!(event.relatedTarget && isInPopup(event.relatedTarget))) {
+									restoreFocusRef.current = null;
 									dispatch({ type: 'leave' });
 								}
 							}}
