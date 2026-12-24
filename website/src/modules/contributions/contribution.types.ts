@@ -54,6 +54,7 @@ export type ContributionTableQuery = {
 	programId?: string;
 	campaignId?: string;
 	paymentEventType?: string;
+	sourceType?: string;
 	contributorId?: string;
 };
 
@@ -188,3 +189,9 @@ export type ContributionFormOptions = {
 };
 
 export const CONTRIBUTION_CACHE_TAG = 'contributions';
+
+export const CONTRIBUTION_SOURCE_TYPE_LABELS = {
+	individual: 'Individual',
+	foundation_grant: 'Foundation / Grant',
+	corporate_partner: 'Corporate Partner',
+} as const satisfies Record<ContributionSourceType, string>;

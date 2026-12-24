@@ -1,7 +1,11 @@
 import { makeContributionsColumns } from '@/components/data-table/columns/contributions';
 import { TableQueryState } from '@/components/data-table/query-state';
 import type { DataTableConfig, TableFilterConfig } from '@/components/data-table/table-config.types';
-import type { ContributionFilterOptions, ContributionTableViewRow } from '@/modules/contributions/contribution.types';
+import {
+	CONTRIBUTION_SOURCE_TYPE_LABELS,
+	type ContributionFilterOptions,
+	type ContributionTableViewRow,
+} from '@/modules/contributions/contribution.types';
 import { linkedRecordFilter } from './linked-record-filter';
 
 type ContributionFiltersArgs = {
@@ -71,6 +75,14 @@ export const getContributionsTableFilters = ({ query, filterOptions }: Contribut
 			placeholder: 'All payment types',
 			value: query.paymentEventType,
 			options: filterOptions.paymentEventTypes,
+		},
+		{
+			id: 'sourceType',
+			queryKey: 'sourceType',
+			label: 'Funding source',
+			placeholder: 'All funding sources',
+			value: query.sourceType,
+			options: Object.entries(CONTRIBUTION_SOURCE_TYPE_LABELS).map(([value, label]) => ({ value, label })),
 		},
 		...linkedRecordFilter({
 			id: 'contributor',

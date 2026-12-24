@@ -20,6 +20,7 @@ export const contributionTableQuerySchema = tableQuerySchema.extend({
 	programId: tableQueryFilterSchema,
 	campaignId: tableQueryFilterSchema,
 	paymentEventType: tableQueryFilterSchema,
+	sourceType: tableQueryFilterSchema,
 	contributorId: tableQueryFilterSchema,
 });
 
