@@ -594,6 +594,24 @@
 		"label": "Mappa dell’Africa",
 		"recipients": "{count, plural, one {# beneficiario} other {# beneficiari}}"
 	},
+	"world-map": {
+		"label-universities": "Mappa mondiale delle università partner",
+		"label-volunteers": "Mappa mondiale dei nostri volontari",
+		"label-both": "Mappa mondiale della nostra comunità",
+		"group-universities": "{count, plural, one {# università} other {# università}}",
+		"group-people": "{count, plural, one {# persona} other {# persone}}",
+		"group-entries": "{count, plural, one {# voce} other {# voci}}",
+		"zoom-in": "Ingrandisci",
+		"zoom-out": "Riduci",
+		"zoom-reset": "Reimposta la vista",
+		"filter-all": "Tutti",
+		"filter-universities": "Università",
+		"filter-volunteers": "Volontari",
+		"stat-universities": "Università",
+		"stat-volunteers": "Volontari",
+		"stat-countries": "Paesi",
+		"load-error": "Impossibile caricare la mappa."
+	},
 	"people-pill": {
 		"volunteer-since": "Volontariato dal {date}",
 		"circle-more": "{circle} e {count, plural, one {# altro circolo} other {altri # circoli}}",
