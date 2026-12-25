@@ -71,6 +71,7 @@ export const removeRecipientFromProgram = async (audit: AuditContext, recipientI
 				id: recipientId,
 				programId: expectedProgramId,
 				payouts: { none: {} },
+				flaggedForReview: false,
 			},
 			data: {
 				programId: null,

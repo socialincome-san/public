@@ -12,6 +12,13 @@ const mockCreateFirebaseUser = jest.fn();
 const mockDeleteFirebaseUser = jest.fn();
 const mockRemoveOutstandingSurveysForInterruptedRecipient = jest.fn();
 
+const programRemovalContext = {
+	id: 'recipient-1',
+	programId: 'program-1',
+	flaggedForReview: false,
+	_count: { payouts: 0 },
+};
+
 const updateContext = {
 	programId: 'program-1',
 	localPartnerId: 'partner-1',
@@ -25,8 +32,7 @@ jest.mock('./recipient.repository.read', () => ({
 	findRecipientForUpdate: () => Promise.resolve(updateContext),
 	findRecipientForSelfUpdate: () =>
 		Promise.resolve({ contact: { firstName: 'Ada', lastName: 'Lovelace', phone: null }, paymentInformation: null }),
-	findRecipientForProgramRemoval: () =>
-		Promise.resolve({ id: 'recipient-1', programId: 'program-1', _count: { payouts: 0 } }),
+	findRecipientForProgramRemoval: () => Promise.resolve(programRemovalContext),
 	findRecipientForDeletion: () =>
 		Promise.resolve({
 			id: 'recipient-1',
@@ -205,6 +211,17 @@ describe('recipient write attribution', () => {
 		expect(mockWriteRepository.removeRecipientFromProgram).toHaveBeenCalledWith(portal, 'recipient-1', 'program-1');
 		expect(mockWriteRepository.deleteRecipient).toHaveBeenCalledWith(portal, 'recipient-1', 'program-1');
 		expect(mockDeleteFirebaseUser).toHaveBeenCalledWith('+23270000001');
+	});
+
+	test('keeps a flagged recipient in the program', async () => {
+		const flagged = jest.replaceProperty(programRemovalContext, 'flaggedForReview', true);
+
+		await expect(removeRecipientFromProgram(operator, 'recipient-1')).resolves.toEqual({
+			success: false,
+			error: 'Recipient is flagged for review. Unflag them before removing them from the program.',
+		});
+		expect(mockWriteRepository.removeRecipientFromProgram).not.toHaveBeenCalled();
+		flagged.restore();
 	});
 
 	test('keeps the login of a recipient who was moved to another program before the delete', async () => {

@@ -424,6 +424,10 @@ export const removeRecipientFromProgram = async (session: Session, recipientId: 
 		if (existing._count.payouts > 0) {
 			return resultFail('Recipient has payouts and cannot be removed from the program.');
 		}
+		// Reviews are only visible within a program, so nobody could resolve the flag in the pool
+		if (existing.flaggedForReview) {
+			return resultFail('Recipient is flagged for review. Unflag them before removing them from the program.');
+		}
 
 		const removal = await recipientWriteRepository.removeRecipientFromProgram(
 			getSessionAuditContext(session),
@@ -432,7 +436,7 @@ export const removeRecipientFromProgram = async (session: Session, recipientId: 
 		);
 		if (removal.count === 0) {
 			return resultFail(
-				'Either the recipient has payouts and cannot be removed from the program, or the program was changed.',
+				'The recipient has payouts or is flagged for review, or the program was changed. Please reload and try again.',
 			);
 		}
 

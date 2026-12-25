@@ -167,3 +167,28 @@ test('monitoring needs attention: more payouts than planned list the recipient a
 	await page.reload();
 	await expect(row).toContainText(`More payouts than expected (${payoutCount + 1}/${expected})`);
 });
+
+test('monitoring needs attention: a flagged recipient cannot be removed from the program', async ({ page }) => {
+	const recipient = await findOperatedMonthlyRecipient();
+	await prisma.payout.deleteMany({ where: { recipientId: recipient.id } });
+	await prisma.recipient.update({ where: { id: recipient.id }, data: { flaggedForReview: true } });
+	const findProgramId = async () =>
+		(await prisma.recipient.findUniqueOrThrow({ where: { id: recipient.id }, select: { programId: true } })).programId;
+	const removeFromProgram = async () => {
+		await page.getByRole('dialog').getByRole('button', { name: 'Remove from program' }).click();
+		await page
+			.getByRole('dialog', { name: 'Remove from program?' })
+			.getByRole('button', { name: 'Remove from program' })
+			.click();
+	};
+
+	await page.goto(`/portal/management/recipients?recipientId=${recipient.id}`);
+	await removeFromProgram();
+	await expect(page.getByText('Recipient is flagged for review.')).toBeVisible();
+	expect(await findProgramId()).not.toBeNull();
+
+	await prisma.recipient.update({ where: { id: recipient.id }, data: { flaggedForReview: false } });
+	await page.reload();
+	await removeFromProgram();
+	await expect.poll(findProgramId).toBeNull();
+});

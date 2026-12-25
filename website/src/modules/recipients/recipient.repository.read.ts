@@ -134,6 +134,7 @@ export const findRecipientForProgramRemoval = async (recipientId: string) =>
 		select: {
 			id: true,
 			programId: true,
+			flaggedForReview: true,
 			_count: { select: { payouts: true } },
 		},
 	});
