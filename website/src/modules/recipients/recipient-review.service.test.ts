@@ -58,6 +58,7 @@ const payoutsOn = (count: number, createdAt = new Date('2026-01-01T00:00:00.000Z
 		id: `payout-${index + 1}`,
 		paymentAt: new Date(Date.UTC(2023, index, 15)),
 		createdAt,
+		countsSince: null,
 		status: PayoutStatus.paid,
 	}));
 
@@ -135,6 +136,7 @@ describe('getRecipientReview', () => {
 						id: 'later-payout',
 						paymentAt: new Date(),
 						createdAt: new Date('2026-03-01T00:00:00.000Z'),
+						countsSince: null,
 						status: PayoutStatus.paid,
 					},
 				],
@@ -145,6 +147,51 @@ describe('getRecipientReview', () => {
 		expect(expectSuccess(await getRecipientReview(userSession, 'recipient-1')).reasons).toEqual([]);
 		expect(expectSuccess(await getRecipientReview(userSession, 'recipient-1')).reasons).toMatchObject([
 			{ type: 'too-many-payouts', payoutCount: 41 },
+		]);
+	});
+
+	test.each([
+		{ change: 'corrected from failed', payouts: 36, createdAt: new Date('2026-01-11T00:00:00.000Z') },
+		// Recorded before every payout of the recipient it is moved to
+		{ change: 'moved from another recipient', payouts: 36, createdAt: new Date('2025-06-01T00:00:00.000Z') },
+		{ change: 'corrected above an exceeded plan', payouts: 40, createdAt: new Date('2026-01-11T00:00:00.000Z') },
+	])('flags again when a payout recorded before an unflag is $change after it', async ({ payouts, createdAt }) => {
+		const flag = {
+			id: 'flag-1',
+			action: 'flag' as const,
+			text: 'Second phone number reported.',
+			authorName: 'Jonas Meier',
+			caseId: null,
+			createdAt: new Date('2026-01-20T00:00:00.000Z'),
+		};
+		const unflag = {
+			id: 'unflag-1',
+			action: 'unflag' as const,
+			text: 'Checked with the partner, all fine.',
+			authorName: 'Aminata Kamara',
+			caseId: 'flag-1',
+			createdAt: new Date('2026-02-01T00:00:00.000Z'),
+		};
+		const changedPayout = {
+			id: 'changed-payout',
+			paymentAt: new Date('2026-01-10T00:00:00.000Z'),
+			createdAt,
+			countsSince: new Date('2026-03-01T00:00:00.000Z'),
+			status: PayoutStatus.paid,
+		};
+		mockFindRecipientReviewSource.mockResolvedValue(
+			makeSource({ payouts: [...payoutsOn(payouts), changedPayout], reviewNotes: [unflag, flag] }),
+		);
+
+		const review = expectSuccess(await getRecipientReview(userSession, 'recipient-1'));
+
+		expect(review.reasons).toEqual([
+			{
+				type: 'too-many-payouts',
+				payoutCount: payouts + 1,
+				expectedPayoutCount: 36,
+				since: changedPayout.paymentAt,
+			},
 		]);
 	});
 
@@ -161,6 +208,7 @@ describe('getRecipientReview', () => {
 			id: 'later-payout',
 			paymentAt: new Date('2026-11-15T00:00:00.000Z'),
 			createdAt: new Date('2026-11-16T00:00:00.000Z'),
+			countsSince: null,
 			status: PayoutStatus.paid,
 		};
 		mockFindRecipientReviewSource.mockResolvedValue(
@@ -187,6 +235,7 @@ describe('getRecipientReview', () => {
 			id: 'backdated-payout',
 			paymentAt: new Date('2022-12-15T00:00:00.000Z'),
 			createdAt: new Date('2026-11-16T00:00:00.000Z'),
+			countsSince: null,
 			status: PayoutStatus.paid,
 		};
 		// Ordered by payment date, as the repository returns them
@@ -206,6 +255,7 @@ describe('getRecipientReview', () => {
 			id: 'added-by',
 			paymentAt: new Date('2026-01-20T00:00:00.000Z'),
 			createdAt: new Date('2026-02-01T00:00:00.000Z'),
+			countsSince: null,
 			status: PayoutStatus.paid,
 		};
 		const payouts = payoutsOn(36).map((payout, index) =>
@@ -240,12 +290,14 @@ describe('getRecipientReview', () => {
 			id: 'failed-payout',
 			paymentAt: new Date('2026-01-10T00:00:00.000Z'),
 			createdAt: recordedAt,
+			countsSince: null,
 			status: PayoutStatus.failed,
 		};
 		const addedBy = {
 			id: 'added-by',
 			paymentAt: new Date('2026-01-20T00:00:00.000Z'),
 			createdAt: recordedAt,
+			countsSince: null,
 			status: PayoutStatus.paid,
 		};
 		const payouts = payoutsOn(36).map((payout, index) =>
@@ -279,12 +331,14 @@ describe('getRecipientReview', () => {
 			id: 'corrected',
 			paymentAt: new Date('2026-01-10T00:00:00.000Z'),
 			createdAt: new Date('2026-01-11T00:00:00.000Z'),
+			countsSince: null,
 			status: PayoutStatus.paid,
 		};
 		const addedBy = {
 			id: 'added-by',
 			paymentAt: new Date('2026-01-31T00:00:00.000Z'),
 			createdAt: new Date('2026-02-01T00:00:00.000Z'),
+			countsSince: null,
 			status: PayoutStatus.paid,
 		};
 		const caseId = `automatic-${addedBy.createdAt.getTime()}-added-by`;
@@ -325,6 +379,7 @@ describe('getRecipientReview', () => {
 			id,
 			paymentAt: new Date(Date.UTC(2026, 0, day)),
 			createdAt: recordedAt,
+			countsSince: null,
 			status,
 		});
 		const addedBy = batchPayout('added-by', 20);
@@ -365,6 +420,7 @@ describe('getRecipientReview', () => {
 			id: 'failed-payout',
 			paymentAt: new Date('2026-01-15T00:00:00.000Z'),
 			createdAt: new Date('2026-01-01T00:00:00.000Z'),
+			countsSince: null,
 			status: PayoutStatus.failed,
 		};
 		const note = (id: string, action: 'note' | 'unflag', createdAt: string) => ({
@@ -449,6 +505,7 @@ describe('getRecipientReview', () => {
 						id: 'later-payout',
 						paymentAt: new Date(),
 						createdAt: new Date(Date.UTC(2026, 11, 10)),
+						countsSince: null,
 						status: PayoutStatus.paid,
 					},
 				],
@@ -574,6 +631,7 @@ describe('addRecipientReviewNote', () => {
 			id: 'extra-payout',
 			paymentAt: new Date('2026-02-15T00:00:00.000Z'),
 			createdAt: new Date('2026-02-16T00:00:00.000Z'),
+			countsSince: null,
 			status: PayoutStatus.paid,
 		};
 		const caseId = `automatic-${extraPayout.createdAt.getTime()}-extra-payout`;

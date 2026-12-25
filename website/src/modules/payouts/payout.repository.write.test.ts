@@ -2,6 +2,8 @@ import { Currency, PayoutStatus } from '@/generated/prisma/enums';
 import type { PreviewPayout } from '@/modules/payout-processes/payout-process.types';
 
 const mockCreateManyAndReturn = jest.fn();
+const mockUpdate = jest.fn();
+const mockUpdateMany = jest.fn();
 const mockCreateAuditEvents = jest.fn();
 
 jest.mock('@/lib/database/prisma', () => ({
@@ -10,6 +12,8 @@ jest.mock('@/lib/database/prisma', () => ({
 			work({
 				payout: {
 					createManyAndReturn: mockCreateManyAndReturn,
+					update: mockUpdate,
+					updateMany: mockUpdateMany,
 					findUnique: ({ where }: { where: { id: string } }) =>
 						Promise.resolve({
 							recipientId: `recipient-of-${where.id}`,
@@ -18,12 +22,17 @@ jest.mock('@/lib/database/prisma', () => ({
 							paymentAt: new Date('2026-09-01T00:00:00.000Z'),
 						}),
 				},
-				auditEvent: { createMany: mockCreateAuditEvents },
+				auditEvent: { createMany: mockCreateAuditEvents, findFirst: () => Promise.resolve(null) },
 			}),
 	},
 }));
 
-import { createPayoutProcessPayouts } from './payout.repository.write';
+import {
+	createPayoutProcessPayouts,
+	updatePayout,
+	updatePayoutStatus,
+	updatePayoutStatusByRecipient,
+} from './payout.repository.write';
 
 const audit = { actor: { type: 'user' as const, id: 'user-1' }, source: 'portal' as const };
 
@@ -31,6 +40,7 @@ describe('payout write repository', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		mockCreateManyAndReturn.mockResolvedValue([{ id: 'payout-1' }, { id: 'payout-2' }]);
+		mockUpdate.mockResolvedValue({ id: 'payout-1' });
 	});
 
 	test('maps payout-process previews to persistence fields', async () => {
@@ -81,5 +91,51 @@ describe('payout write repository', () => {
 				expect.objectContaining({ entityType: 'payout', entityId: 'payout-2', action: 'create', actorId: 'user-1' }),
 			],
 		});
+	});
+
+	const payoutInput = {
+		id: 'payout-1',
+		recipientId: 'recipient-1',
+		amount: 250,
+		amountChf: 10,
+		currency: Currency.SLE,
+		status: PayoutStatus.paid,
+		paymentAt: new Date('2026-09-01T00:00:00.000Z'),
+		phoneNumber: null,
+		comments: null,
+	};
+
+	test.each([
+		{
+			name: 'updatePayout',
+			update: () => updatePayout(audit, payoutInput),
+			startsToCount: [{ status: PayoutStatus.failed }, { recipientId: { not: 'recipient-1' } }],
+		},
+		{
+			name: 'updatePayoutStatus',
+			update: () => updatePayoutStatus(audit, 'payout-1', PayoutStatus.confirmed),
+			startsToCount: [{ status: PayoutStatus.failed }],
+		},
+		{
+			name: 'updatePayoutStatusByRecipient',
+			update: () => updatePayoutStatusByRecipient(audit, 'payout-1', PayoutStatus.confirmed, null),
+			startsToCount: [{ status: PayoutStatus.failed }],
+		},
+	])('$name dates a payout that starts to count before overwriting it', async ({ update, startsToCount }) => {
+		const anyDate: unknown = expect.any(Date);
+
+		await update();
+
+		expect(mockUpdateMany).toHaveBeenCalledWith({
+			where: { id: 'payout-1', OR: startsToCount },
+			data: { countsSince: anyDate },
+		});
+		expect(mockUpdateMany.mock.invocationCallOrder[0]).toBeLessThan(mockUpdate.mock.invocationCallOrder[0]);
+	});
+
+	test('does not date a payout that is saved as failed', async () => {
+		await updatePayout(audit, { ...payoutInput, status: PayoutStatus.failed });
+
+		expect(mockUpdateMany).not.toHaveBeenCalled();
 	});
 });

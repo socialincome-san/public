@@ -212,7 +212,10 @@ type ReviewNote = RecipientReviewSource['reviewNotes'][number];
 const getReachedPayouts = (source: RecipientReviewSource) =>
 	source.payouts.filter(({ status }) => status !== PayoutStatus.failed);
 
-/** The payout that put the recipient on the list, and when it was recorded */
+const getCountsSince = ({ countsSince, createdAt }: RecipientReviewSource['payouts'][number]): Date =>
+	countsSince ?? createdAt;
+
+/** The payout that put the recipient on the list, and since when it counts for them */
 type AutomaticStart = { startedAt: number; payoutId: string };
 
 type ReviewCase = {
@@ -253,15 +256,15 @@ const getStoredCaseId = (note: RecipientReviewNoteInput, openCase: ReviewCase | 
 };
 
 /**
- * When the automatic rule put the recipient on the list: once the recorded payouts exceed the plan, and again
- * with each such payout recorded after an unflag. Starts that notes were saved against are kept even when the
- * payouts changed since, e.g. one marked failed, so those notes stay with their case.
+ * When the automatic rule put the recipient on the list: once the payouts exceed the plan, and again with each such
+ * payout recorded, corrected from failed or moved to the recipient after an unflag. Starts that notes were saved
+ * against are kept even when the payouts changed since, e.g. one marked failed, so those notes stay with their case.
  */
 const getAutomaticStarts = (source: RecipientReviewSource, notes: ReviewNote[]): AutomaticStart[] => {
 	const expectedPayoutCount = getExpectedPayoutCount(source.program);
-	// In the order they were recorded, as a late recorded payout can have an earlier payment date
+	// In the order they started to count, as a late recorded payout can have an earlier payment date
 	const recordedStarts = getReachedPayouts(source)
-		.map(({ id, createdAt }) => ({ startedAt: createdAt.getTime(), payoutId: id }))
+		.map((payout) => ({ startedAt: getCountsSince(payout).getTime(), payoutId: payout.id }))
 		.sort((left, right) => left.startedAt - right.startedAt);
 	const exceedingStarts = expectedPayoutCount === null ? [] : recordedStarts.slice(expectedPayoutCount);
 	const referencedStarts = notes
@@ -376,7 +379,7 @@ const buildReviewTimeline = (source: RecipientReviewSource): ReviewTimeline => {
 const getCaseReasons = (source: RecipientReviewSource, reviewCase: ReviewCase): RecipientReviewReason[] => {
 	const resolvedAt = reviewCase.resolution?.createdAt;
 	const reachedPayouts = getReachedPayouts(source);
-	const payouts = resolvedAt ? reachedPayouts.filter(({ createdAt }) => createdAt <= resolvedAt) : reachedPayouts;
+	const payouts = resolvedAt ? reachedPayouts.filter((payout) => getCountsSince(payout) <= resolvedAt) : reachedPayouts;
 	const expectedPayoutCount = getExpectedPayoutCount(source.program);
 	const { automaticStart } = reviewCase;
 	const addedBy = source.payouts.find(({ id }) => id === automaticStart?.payoutId);

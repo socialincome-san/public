@@ -832,6 +832,9 @@ model Payout {
   comments          String?      @map("comments")
   recipientId       String       @map("recipient_id")
   recipient         Recipient    @relation(fields: [recipientId], references: [id])
+  /// When a later change made the payout count for its recipient: a failed one corrected, or one moved from another recipient.
+  /// Null if it counts since it was created.
+  countsSince       DateTime?    @map("counts_since") @db.Timestamptz(3)
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime? @updatedAt @map("updated_at") @db.Timestamptz(3)
