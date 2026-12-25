@@ -248,7 +248,7 @@ export const WorldMap = ({
 	const highlights = geometry.shapes.filter(({ code }) => highlightCodes.has(code));
 	const displayMode: Exclude<WorldMapDisplay, 'auto'> =
 		display === 'auto'
-			? groups.length <= AUTO_PILL_GROUPS && entries.length <= AUTO_PILL_ENTRIES
+			? groups.length <= AUTO_PILL_GROUPS && inFrame.length <= AUTO_PILL_ENTRIES
 				? 'pills'
 				: 'markers'
 			: display;

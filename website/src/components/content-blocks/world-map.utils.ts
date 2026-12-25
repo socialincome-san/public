@@ -47,7 +47,7 @@ export const loadWorldMapGeometry = async (focus: WorldMapFocus): Promise<WorldM
 // Shown at up to 36px, sharp on high-density screens
 const PORTRAIT_SIZE = 120;
 
-const nonEmpty = (value: string | undefined): string | undefined => (value === '' ? undefined : value);
+const nonEmpty = (value: string | undefined): string | undefined => (value?.trim() ? value : undefined);
 
 const toCoordinates = (latitudeField: string | undefined, longitudeField: string | undefined) => {
 	// Whitespace-only fields count as missing: Number('  ') is 0, which would drop the entry into the sea

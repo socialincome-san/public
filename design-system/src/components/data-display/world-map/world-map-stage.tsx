@@ -440,24 +440,31 @@ export const WorldMapStage = ({
 		if (!stage || !card || !arrow || !popup.open) {
 			return;
 		}
-		const stageRect = stage.getBoundingClientRect();
-		const anchorX = stageRect.left + shownShare.left * stageRect.width;
-		const markerY = shownShare.top * stageRect.height;
-		const gapAbove = POPUP_GAP + Math.max(0, markerY - (pillTop ?? markerY));
-		const gapBelow = POPUP_GAP + Math.max(0, (pillBottom ?? markerY) - markerY);
-		const halfWidth = card.offsetWidth / 2;
-		const overflowLeft = VIEWPORT_MARGIN + halfWidth - anchorX;
-		const overflowRight = document.documentElement.clientWidth - VIEWPORT_MARGIN - halfWidth - anchorX;
-		const maxShift = Math.max(0, halfWidth - ARROW_INSET);
-		const shift = Math.min(maxShift, Math.max(-maxShift, overflowLeft, Math.min(0, overflowRight)));
-		const below = stageRect.top + markerY - gapAbove - card.offsetHeight < HEADER_CLEARANCE;
+		const place = () => {
+			const stageRect = stage.getBoundingClientRect();
+			const anchorX = stageRect.left + shownShare.left * stageRect.width;
+			const markerY = shownShare.top * stageRect.height;
+			const gapAbove = POPUP_GAP + Math.max(0, markerY - (pillTop ?? markerY));
+			const gapBelow = POPUP_GAP + Math.max(0, (pillBottom ?? markerY) - markerY);
+			const halfWidth = card.offsetWidth / 2;
+			const overflowLeft = VIEWPORT_MARGIN + halfWidth - anchorX;
+			const overflowRight = document.documentElement.clientWidth - VIEWPORT_MARGIN - halfWidth - anchorX;
+			const maxShift = Math.max(0, halfWidth - ARROW_INSET);
+			const shift = Math.min(maxShift, Math.max(-maxShift, overflowLeft, Math.min(0, overflowRight)));
+			const below = stageRect.top + markerY - gapAbove - card.offsetHeight < HEADER_CLEARANCE;
 
-		card.style.translate = `calc(-50% + ${shift}px) ${below ? `${gapBelow}px` : `calc(-100% - ${gapAbove}px)`}`;
-		card.style.transformOrigin = `calc(50% - ${shift}px) ${below ? '0%' : '100%'}`;
-		arrow.style.translate = `calc(-50% - ${shift}px) ${below ? '-50%' : '50%'}`;
-		arrow.style.top = below ? '0' : 'auto';
-		arrow.style.bottom = below ? 'auto' : '0';
-	}, [popup.open, shown?.id, shownShare.left, shownShare.top, pillTop, pillBottom]);
+			card.style.translate = `calc(-50% + ${shift}px) ${below ? `${gapBelow}px` : `calc(-100% - ${gapAbove}px)`}`;
+			card.style.transformOrigin = `calc(50% - ${shift}px) ${below ? '0%' : '100%'}`;
+			arrow.style.translate = `calc(-50% - ${shift}px) ${below ? '-50%' : '50%'}`;
+			arrow.style.top = below ? '0' : 'auto';
+			arrow.style.bottom = below ? 'auto' : '0';
+		};
+		place();
+		// The viewport can also narrow while the map keeps its size
+		window.addEventListener('resize', place);
+
+		return () => window.removeEventListener('resize', place);
+	}, [popup.open, shown?.id, shownShare.left, shownShare.top, pillTop, pillBottom, stageSize]);
 
 	// The marker or pill under the pointer wins, then the nearest marker within `radius`, then the country card of the
 	// country under the pointer

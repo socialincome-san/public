@@ -133,6 +133,18 @@ test.describe('Data Display/WorldMap', () => {
 		});
 	});
 
+	test('an open popup moves back into the viewport when the window narrows', async ({ page }) => {
+		await openStory(page, 'data-display-worldmap--markers');
+		// The markers run west to east, so the last one sits closest to the right edge
+		await page.locator('[data-group]').last().focus();
+		const popup = page.locator('[data-popup][data-open="true"]');
+		await expect(popup).toBeVisible();
+		await page.setViewportSize({ width: 480, height: 800 });
+		await expect
+			.poll(() => popup.evaluate((node) => node.getBoundingClientRect().right <= document.documentElement.clientWidth))
+			.toBe(true);
+	});
+
 	test('the arrow keys pan the zoomed map', async ({ page }) => {
 		await openStory(page, 'data-display-worldmap--with-navigation');
 		const map = page.getByRole('group', { name: 'World map of universities and volunteers' });
