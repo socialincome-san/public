@@ -338,7 +338,7 @@ export const RecipientForm = ({
 					label: 'Remove from program',
 					confirmTitle: 'Remove from program?',
 					confirmDescription:
-						'The recipient stays in the pool and can be reassigned to a program later. This is only possible for recipients without payouts.',
+						'The recipient stays in the pool and can be reassigned to a program later. This is only possible for recipients without payouts who are not flagged for review.',
 					onConfirm: onRemoveFromProgram,
 				}
 			: undefined;

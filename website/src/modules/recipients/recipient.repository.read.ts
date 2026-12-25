@@ -1,5 +1,5 @@
 import type { Prisma } from '@/generated/prisma/client';
-import { type CountryCode, PayoutStatus } from '@/generated/prisma/enums';
+import { type CountryCode, PayoutStatus, RecipientReviewAction } from '@/generated/prisma/enums';
 import { prisma } from '@/lib/database/prisma';
 import type { RecipientStatusBreakdownScope, RecipientTableQuery } from './recipient.types';
 
@@ -134,6 +134,7 @@ export const findRecipientForProgramRemoval = async (recipientId: string) =>
 		select: {
 			id: true,
 			programId: true,
+			flaggedForReview: true,
 			_count: { select: { payouts: true } },
 		},
 	});
@@ -1023,4 +1024,58 @@ export const findRecipientsForStatusBreakdown = async (scope: RecipientStatusBre
 			_count: { select: { payouts: { where: paidOrConfirmedPayoutWhere } } },
 			payouts: { where: paidOrConfirmedPayoutWhere, orderBy: { paymentAt: 'asc' }, take: 1, select: { paymentAt: true } },
 		},
+	});
+
+const recipientReviewSourceSelect = {
+	id: true,
+	programId: true,
+	localPartnerId: true,
+	flaggedForReview: true,
+	contact: { select: { firstName: true, lastName: true } },
+	program: { select: { id: true, name: true, programDurationInMonths: true, payoutInterval: true } },
+	localPartner: { select: { name: true } },
+	payouts: {
+		orderBy: [{ paymentAt: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+		select: { id: true, paymentAt: true, createdAt: true, status: true },
+	},
+	reviewNotes: {
+		orderBy: { createdAt: 'desc' },
+		select: { id: true, action: true, text: true, authorName: true, caseId: true, createdAt: true },
+	},
+} satisfies Prisma.RecipientSelect;
+
+export type RecipientReviewSource = Prisma.RecipientGetPayload<{ select: typeof recipientReviewSourceSelect }>;
+
+export const findRecipientReviewSource = async (recipientId: string) =>
+	prisma.recipient.findUnique({ where: { id: recipientId }, select: recipientReviewSourceSelect });
+
+export const findRecipientReviewSources = async (programIds: string[], recipientIds: string[], includeUnflagged: boolean) =>
+	prisma.recipient.findMany({
+		where: {
+			programId: { in: programIds },
+			OR: [
+				{ flaggedForReview: true },
+				{ id: { in: recipientIds } },
+				// Notes keep an automatic flag open even after its extra payout was marked failed
+				{ reviewNotes: { some: { caseId: { startsWith: 'automatic-' } } } },
+				...(includeUnflagged ? [{ reviewNotes: { some: { action: RecipientReviewAction.unflag } } }] : []),
+			],
+		},
+		// The service pages through these, so rows it sorts as equal need a stable order
+		orderBy: { id: 'asc' },
+		select: recipientReviewSourceSelect,
+	});
+
+export const findProgramPayoutPlans = async (programIds: string[]) =>
+	prisma.program.findMany({
+		where: { id: { in: programIds } },
+		select: { id: true, programDurationInMonths: true, payoutInterval: true },
+	});
+
+/** Recipients of the program with more payouts that reached them than `maxPayoutCount`. */
+export const groupRecipientIdsWithPayoutsAbove = async (programId: string, maxPayoutCount: number) =>
+	prisma.payout.groupBy({
+		by: ['recipientId'],
+		where: { status: { not: PayoutStatus.failed }, recipient: { programId } },
+		having: { recipientId: { _count: { gt: maxPayoutCount } } },
 	});

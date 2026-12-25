@@ -12,6 +12,13 @@ const mockCreateFirebaseUser = jest.fn();
 const mockDeleteFirebaseUser = jest.fn();
 const mockRemoveOutstandingSurveysForInterruptedRecipient = jest.fn();
 
+const programRemovalContext = {
+	id: 'recipient-1',
+	programId: 'program-1',
+	flaggedForReview: false,
+	_count: { payouts: 0 },
+};
+
 const updateContext = {
 	programId: 'program-1',
 	localPartnerId: 'partner-1',
@@ -25,8 +32,7 @@ jest.mock('./recipient.repository.read', () => ({
 	findRecipientForUpdate: () => Promise.resolve(updateContext),
 	findRecipientForSelfUpdate: () =>
 		Promise.resolve({ contact: { firstName: 'Ada', lastName: 'Lovelace', phone: null }, paymentInformation: null }),
-	findRecipientForProgramRemoval: () =>
-		Promise.resolve({ id: 'recipient-1', programId: 'program-1', _count: { payouts: 0 } }),
+	findRecipientForProgramRemoval: () => Promise.resolve(programRemovalContext),
 	findRecipientForDeletion: () =>
 		Promise.resolve({
 			id: 'recipient-1',
@@ -203,8 +209,32 @@ describe('recipient write attribution', () => {
 		await deleteRecipient(operator, 'recipient-1');
 
 		expect(mockWriteRepository.removeRecipientFromProgram).toHaveBeenCalledWith(portal, 'recipient-1', 'program-1');
-		expect(mockWriteRepository.deleteRecipient).toHaveBeenCalledWith(portal, 'recipient-1');
+		expect(mockWriteRepository.deleteRecipient).toHaveBeenCalledWith(portal, 'recipient-1', 'program-1');
 		expect(mockDeleteFirebaseUser).toHaveBeenCalledWith('+23270000001');
+	});
+
+	test('keeps a flagged recipient in the program', async () => {
+		const flagged = jest.replaceProperty(programRemovalContext, 'flaggedForReview', true);
+
+		await expect(removeRecipientFromProgram(operator, 'recipient-1')).resolves.toEqual({
+			success: false,
+			error: 'Recipient is flagged for review. Unflag them before removing them from the program.',
+		});
+		expect(mockWriteRepository.removeRecipientFromProgram).not.toHaveBeenCalled();
+		flagged.restore();
+	});
+
+	test('keeps the login of a recipient who was moved to another program before the delete', async () => {
+		mockWriteRepository.deleteRecipient.mockResolvedValue(null);
+
+		await expect(deleteRecipient(operator, 'recipient-1')).resolves.toMatchObject({ success: false });
+		expect(mockDeleteFirebaseUser).not.toHaveBeenCalled();
+	});
+
+	test('keeps partners from deleting their recipients', async () => {
+		await expect(deleteRecipient(partner, 'recipient-1')).resolves.toEqual({ success: false, error: 'Permission denied' });
+		expect(mockWriteRepository.deleteRecipient).not.toHaveBeenCalled();
+		expect(mockDeleteFirebaseUser).not.toHaveBeenCalled();
 	});
 
 	test('links CSV imported recipients with one import id', async () => {
@@ -230,6 +260,22 @@ describe('recipient write attribution', () => {
 		expect(mockWriteRepository.deleteRecipient).toHaveBeenCalledWith(
 			{ ...portal, metadata: { reason: 'authentication-user-creation-failed' } },
 			'recipient-1',
+			'program-1',
 		);
+	});
+
+	test('logs a created recipient that could not be deleted again', async () => {
+		const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		mockCreateFirebaseUser.mockResolvedValue({ success: false, error: 'Firebase down' });
+		mockWriteRepository.deleteRecipient.mockResolvedValue(null);
+
+		const result = await createRecipient(operator, { ...input, paymentInformation: { code: null, phone: '+23270000004' } });
+
+		expect(result.success).toBe(false);
+		expect(consoleError).toHaveBeenCalledWith('Recipient without a login was kept because they left the program', {
+			recipientId: 'recipient-1',
+			programId: 'program-1',
+		});
+		consoleError.mockRestore();
 	});
 });

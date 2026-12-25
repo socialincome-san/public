@@ -208,6 +208,7 @@ const revalidateRecipientPaths = (sessionType: Session['type']): void => {
 		revalidatePath('/portal/management/recipients');
 		revalidatePath('/portal/programs/[programId]/recipients', 'page');
 		revalidatePath('/portal/monitoring/upcoming-onboarding');
+		revalidatePath('/portal/monitoring/needs-attention');
 	}
 
 	if (sessionType === 'local-partner') {

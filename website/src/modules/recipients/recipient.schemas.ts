@@ -1,6 +1,7 @@
 import { CountryCode, Gender } from '@/generated/prisma/enums';
 import { tableQueryFilterSchema, tableQuerySchema } from '@/lib/table-query-schema';
 import { z } from 'zod';
+import { RECIPIENT_REVIEW_NOTE_MAX_LENGTH, RECIPIENT_REVIEW_NOTE_MIN_LENGTH } from './recipient.types';
 
 const nullableTrimmedString = z.preprocess((value) => {
 	if (typeof value !== 'string') {
@@ -111,3 +112,17 @@ export const recipientTableQuerySchema = tableQuerySchema.extend({
 	recipientStatus: tableQueryFilterSchema,
 	localPartnerId: tableQueryFilterSchema,
 });
+
+export const recipientReviewNoteSchema = z.object({
+	recipientId: recipientIdSchema,
+	action: z.enum(['flag', 'unflag', 'note']),
+	text: z
+		.string()
+		.trim()
+		.min(RECIPIENT_REVIEW_NOTE_MIN_LENGTH, `The note needs at least ${RECIPIENT_REVIEW_NOTE_MIN_LENGTH} characters.`)
+		.max(RECIPIENT_REVIEW_NOTE_MAX_LENGTH),
+	/** The flag the note is about; without it, the open flag */
+	caseId: z.string().trim().min(1).max(64).optional(),
+});
+
+export type RecipientReviewNoteInput = z.infer<typeof recipientReviewNoteSchema>;
