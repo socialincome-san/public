@@ -2,8 +2,8 @@
 
 import { CountryFlag } from '@/components/country-flag';
 import type { CountryCode } from '@/generated/prisma/client';
-import { getCountryNameByCode } from '@/lib/types/country';
 import { cn } from '@socialincome/design-system/cn';
+import { useTranslations } from 'next-intl';
 
 export type ProgramCountryFilterOption = {
 	countryId: string;
@@ -26,6 +26,8 @@ export const ProgramCountryFilter = ({
 	selectedCountryId,
 	onCountryChange,
 }: Props) => {
+	const tCountries = useTranslations('countries');
+
 	if (options.length === 0) {
 		return null;
 	}
@@ -48,7 +50,7 @@ export const ProgramCountryFilter = ({
 			</button>
 			{options.map(({ countryId, countryIsoCode, programCount }) => {
 				const isSelected = selectedCountryId === countryId;
-				const countryName = getCountryNameByCode(countryIsoCode);
+				const countryName = tCountries(countryIsoCode);
 
 				return (
 					<button
