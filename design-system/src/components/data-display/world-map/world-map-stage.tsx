@@ -424,8 +424,10 @@ export const WorldMapStage = ({
 		setPlacements(new Map(visible.map((group, index) => [group.id, placed[index] ?? { rect: null, displaced: false }])));
 	}, [showPills, stageSize, shownGroups, pillContent, shownFrame]);
 
-	// A second tap on a cluster's pill closes its popup, so the popup must leave that pill uncovered
-	const shownPill = showPills && shown && shown.entries.length > 1 ? placements?.get(shown.id)?.rect : undefined;
+	// A second tap on a pill closes its popup, so the popup must leave the pill uncovered. A single linked entry may be
+	// covered: there, a tap on the pill and one on the popup follow the same link
+	const tapFollowsLink = shown?.entries.length === 1 && shown.entries[0]?.href;
+	const shownPill = showPills && shown && !tapFollowsLink ? placements?.get(shown.id)?.rect : undefined;
 	const pillTop = shownPill?.y;
 	const pillBottom = shownPill ? shownPill.y + shownPill.height : undefined;
 

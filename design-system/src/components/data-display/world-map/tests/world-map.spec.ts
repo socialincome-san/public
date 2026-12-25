@@ -114,6 +114,15 @@ test.describe('Data Display/WorldMap', () => {
 			await expect(page.locator('[data-popup][data-open="true"]')).toHaveCount(0);
 		});
 
+		test('an open entry without a link leaves its own pill tappable', async ({ page }) => {
+			await openStory(page, 'data-display-worldmap--universities');
+			const pill = page.getByRole('button', { name: /Oxford/ });
+			await pill.tap();
+			await expect(page.locator('[data-popup][data-open="true"]')).toBeVisible();
+			await pill.tap();
+			await expect(page.locator('[data-popup][data-open="true"]')).toHaveCount(0);
+		});
+
 		test('an open cluster leaves its own pill tappable', async ({ page }) => {
 			await openStory(page, 'data-display-worldmap--volunteers-by-country');
 			const cluster = page.getByRole('button', { name: '2 people' });
