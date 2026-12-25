@@ -1,6 +1,5 @@
 'use client';
 
-import { getCountryNameByCode } from '@/lib/types/country';
 import { CountryCondition, type CountryEligibilityRow } from '@/modules/countries/country.types';
 import {
 	ExpandableList,
@@ -35,6 +34,7 @@ type Props = {
 
 export const CountryTableList = ({ rows, selectable, value, openIds, onToggleRow, countryPageHrefs }: Props) => {
 	const t = useTranslations('create-program-wizard');
+	const tCountries = useTranslations('countries');
 	const conditions = [
 		{ key: 'cash', label: t('step1.table.cash') },
 		{ key: 'mobileMoney', label: t('step1.table.mobile_money') },
@@ -59,11 +59,7 @@ export const CountryTableList = ({ rows, selectable, value, openIds, onToggleRow
 						}
 						actions={countryPageHref === undefined ? undefined : <CountryPageLink href={countryPageHref} />}
 						title={<CountryTableName country={row.country} />}
-						leading={
-							selectable ? (
-								<RadioGroupItem value={row.id} aria-label={getCountryNameByCode(row.country.isoCode)} />
-							) : undefined
-						}
+						leading={selectable ? <RadioGroupItem value={row.id} aria-label={tCountries(row.country.isoCode)} /> : undefined}
 						fields={conditions.map(({ key, label }) => ({
 							label,
 							value: <CountryConditionBadge condition={row[key].condition} />,

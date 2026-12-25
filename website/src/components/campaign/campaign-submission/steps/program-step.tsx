@@ -1,9 +1,8 @@
 'use client';
 
-import { getCountryNameByCode } from '@/lib/types/country';
 import { FormControl, FormField, FormItem, FormMessage } from '@socialincome/design-system/forms/form/form';
 import { RadioGroup } from '@socialincome/design-system/forms/radio-group/radio-group';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { ProgramCountryFilter, type ProgramCountryFilterOption } from '../program-country-filter';
 import { ProgramOptionRow } from '../program-option-row';
@@ -13,6 +12,8 @@ type Props = ProgramStepProps;
 
 export const ProgramStep = ({ form, labels, programs, programsLoading, programsError }: Props) => {
 	const t = useTranslations('website-common');
+	const tCountries = useTranslations('countries');
+	const locale = useLocale();
 	const [selectedCountryId, setSelectedCountryId] = useState<string | null>(null);
 	const [expandedProgramId, setExpandedProgramId] = useState<string | null>(null);
 
@@ -34,9 +35,9 @@ export const ProgramStep = ({ form, labels, programs, programsLoading, programsE
 		}
 
 		return [...countsByCountryId.values()].sort((left, right) =>
-			getCountryNameByCode(left.countryIsoCode).localeCompare(getCountryNameByCode(right.countryIsoCode)),
+			tCountries(left.countryIsoCode).localeCompare(tCountries(right.countryIsoCode), locale),
 		);
-	}, [programs]);
+	}, [programs, tCountries, locale]);
 
 	const filteredPrograms = useMemo(() => {
 		if (!selectedCountryId) {

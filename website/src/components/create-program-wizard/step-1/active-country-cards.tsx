@@ -1,7 +1,6 @@
 'use client';
 
 import { CountryFlag } from '@/components/country-flag';
-import { getCountryNameByCode } from '@/lib/types/country';
 import type { ProgramCountryFeasibilityRow } from '@/modules/countries/country.types';
 import { StatusCard } from '@socialincome/design-system/data-display/status-card/status-card';
 import { RadioCardGroup } from '@socialincome/design-system/forms/radio-card/radio-card';
@@ -16,6 +15,7 @@ type Props = {
 
 export const ActiveCountryCards = ({ rows, selectedCountryId, onSelectCountry }: Props) => {
 	const t = useTranslations('create-program-wizard');
+	const tCountries = useTranslations('countries');
 
 	return (
 		<div className="space-y-3">
@@ -42,7 +42,7 @@ export const ActiveCountryCards = ({ rows, selectedCountryId, onSelectCountry }:
 									label={
 										<div className="flex items-center gap-2">
 											<CountryFlag country={row.country.isoCode} size="lg" />
-											<span className="text-foreground font-medium">{getCountryNameByCode(row.country.isoCode)}</span>
+											<span className="text-foreground font-medium">{tCountries(row.country.isoCode)}</span>
 										</div>
 									}
 									programCount={row.stats.programCount}
