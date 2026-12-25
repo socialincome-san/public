@@ -2,9 +2,11 @@
 
 import { getCountryGeoJson, isAbortError } from '@/lib/country-geojson';
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion';
+import { translateCountryName } from '@/lib/i18n/country-name';
 import type { GlobeContribution } from '@/modules/contributions/contribution.types';
 import { cn } from '@socialincome/design-system/cn';
-import { useEffect, useRef } from 'react';
+import { useTranslations } from 'next-intl';
+import { useEffect, useMemo, useRef } from 'react';
 import styles from './globe-client.module.css';
 import { createGlobeRenderer, type GlobeRendererHandle } from './globe-renderer';
 import { useBadgePlayback } from './use-badge-playback';
@@ -18,6 +20,15 @@ type Props = {
 };
 
 export const GlobeClient = ({ contributions, locale }: Props) => {
+	const tCountries = useTranslations('countries');
+	const badges = useMemo(
+		() =>
+			contributions.map((contribution) => ({
+				...contribution,
+				countryName: translateCountryName(tCountries, contribution.countryCode),
+			})),
+		[contributions, tCountries],
+	);
 	const containerRef = useRef<HTMLDivElement>(null);
 	const rendererRef = useRef<GlobeRendererHandle>(null);
 	const reducedMotionRef = useRef(true);
@@ -28,7 +39,7 @@ export const GlobeClient = ({ contributions, locale }: Props) => {
 		rendererRef.current?.setReducedMotion(reducedMotion);
 	}, [reducedMotion]);
 
-	useBadgePlayback({ contributions, rendererRef, reducedMotion });
+	useBadgePlayback({ contributions: badges, rendererRef, reducedMotion });
 
 	useEffect(() => {
 		const container = containerRef.current;

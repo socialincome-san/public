@@ -2,7 +2,8 @@ import type { AnySearchParams } from '@/app/page-props';
 import { getQueryValue } from '@/components/filters/filter-query';
 import type { FilterStatus } from '@/components/filters/status-filter';
 import type { FocusStory } from '@/components/storyblok/focus/focus.types';
-import { getCountryNameByCode } from '@/lib/types/country';
+import type { CountryTranslator } from '@/lib/i18n/country-name';
+import type { WebsiteLanguage } from '@/lib/i18n/utils';
 import type { PublicProgramFilterDataMap, PublicProgramStatsMap } from '@/modules/programs/program.types';
 import type { ProgramStory } from './program.types';
 import { getProgramPortalSlug, getProgramStoryblokSlug, getProgramTitle } from './program.utils';
@@ -91,17 +92,21 @@ export const getFilterDataForPrograms = (
 	}, {});
 };
 
-export const getCountryFilterOptions = (filterDataByPortalSlug: PublicProgramFilterDataMap): FilterOption[] => {
+export const getCountryFilterOptions = (
+	filterDataByPortalSlug: PublicProgramFilterDataMap,
+	tCountries: CountryTranslator,
+	lang: WebsiteLanguage,
+): FilterOption[] => {
 	const optionsByCountryIsoCode = new Map<string, FilterOption>();
 
 	Object.values(filterDataByPortalSlug).forEach(({ countryIsoCode }) => {
 		optionsByCountryIsoCode.set(countryIsoCode, {
 			value: countryIsoCode,
-			label: getCountryNameByCode(countryIsoCode),
+			label: tCountries(countryIsoCode),
 		});
 	});
 
-	return [...optionsByCountryIsoCode.values()].sort((optionA, optionB) => optionA.label.localeCompare(optionB.label));
+	return [...optionsByCountryIsoCode.values()].sort((optionA, optionB) => optionA.label.localeCompare(optionB.label, lang));
 };
 
 export const getFocusTitleBySlug = (focuses: FocusStory[]) => {

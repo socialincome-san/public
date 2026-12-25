@@ -1,10 +1,11 @@
-import { getCountryNameFromIsoCode, type ResolvedProgramCountry } from '@/components/storyblok/country/resolve-country-name';
+import type { ResolvedProgramCountry } from '@/components/storyblok/country/resolve-country-name';
 import { getLocalPartnerPortalSlug } from '@/components/storyblok/local-partner/local-partner.utils';
 import { buildProgramAboutContent } from '@/components/storyblok/program/build-program-about-content';
 import type { ProgramDetailData } from '@/components/storyblok/program/load-program-detail-data';
 import { ProgramAboutDialog } from '@/components/storyblok/program/program-about-dialog';
 import { ProgramAboutRowValues } from '@/components/storyblok/program/program-about-row-values';
 import { createWalletImageFromStoryblokAsset } from '@/components/wallet/wallet-image-utils';
+import { translateCountryName } from '@/lib/i18n/country-name';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import type { ProgramFinancesDisplayAmounts } from '@/modules/programs/program.types';
 import { getLocalPartnersAction } from '@/modules/storyblok-content/storyblok-content.actions';
@@ -27,7 +28,11 @@ export const ProgramAbout = async ({
 	resolvedCountry,
 	financesDisplayAmounts,
 }: Props) => {
-	const [t, localPartnersResult] = await Promise.all([getTranslations('website-common'), getLocalPartnersAction(lang)]);
+	const [t, tCountries, localPartnersResult] = await Promise.all([
+		getTranslations('website-common'),
+		getTranslations('countries'),
+		getLocalPartnersAction(lang),
+	]);
 	const localPartnerStorySlugsByPortalSlug = Object.fromEntries(
 		(localPartnersResult.success ? localPartnersResult.data : []).flatMap((story) => {
 			const portalSlug = getLocalPartnerPortalSlug(story.content);
@@ -39,7 +44,7 @@ export const ProgramAbout = async ({
 	const country = programCountryIsoCode
 		? programCountryIsoCode === resolvedCountry?.isoCode
 			? { text: resolvedCountry.name, href: resolvedCountry.href }
-			: { text: getCountryNameFromIsoCode(programCountryIsoCode) }
+			: { text: translateCountryName(tCountries, programCountryIsoCode) }
 		: undefined;
 	const content = buildProgramAboutContent({
 		programDetailData,

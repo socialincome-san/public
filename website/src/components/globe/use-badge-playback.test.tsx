@@ -1,9 +1,8 @@
 /** @jest-environment jsdom */
 
-import type { GlobeContribution } from '@/modules/contributions/contribution.types';
 import { act, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { clearBadgeSlot, createBadgeSlotElement, mountBadgeContent } from './globe-badge';
+import { clearBadgeSlot, createBadgeSlotElement, mountBadgeContent, type GlobeBadge } from './globe-badge';
 import type { GlobeRendererHandle } from './globe-renderer';
 import type { useBadgePlayback as UseBadgePlayback } from './use-badge-playback';
 
@@ -26,7 +25,7 @@ jest.mock('@/lib/types/country-centroids', () => ({
 	},
 }));
 
-const makeContribution = (overrides: Partial<GlobeContribution> = {}): GlobeContribution => ({
+const makeContribution = (overrides: Partial<GlobeBadge> = {}): GlobeBadge => ({
 	key: 'cid-1',
 	amount: 42,
 	currency: 'CHF',
@@ -86,7 +85,7 @@ beforeAll(async () => {
 });
 
 type HookProps = {
-	contributions: GlobeContribution[];
+	contributions: GlobeBadge[];
 	renderer: GlobeRendererHandle | null;
 	reducedMotion: boolean;
 };

@@ -2,8 +2,8 @@
 
 import { isValidCountryCode } from '@/lib/types/country';
 import { getCountryCentroid } from '@/lib/types/country-centroids';
-import type { GlobeContribution } from '@/modules/contributions/contribution.types';
 import { useEffect, useRef, type RefObject } from 'react';
+import type { GlobeBadge } from './globe-badge';
 import { MAX_BADGE_SLOTS, type GlobeRendererHandle } from './globe-renderer';
 
 const VISIBILITY_THRESHOLD_DEG = 65;
@@ -35,14 +35,14 @@ type ActiveBadge = {
 	slotIndex: number;
 };
 
-type ResolvedContribution = GlobeContribution & {
+type ResolvedContribution = GlobeBadge & {
 	lat: number;
 	lng: number;
 	timestamp: number;
 };
 
 type Props = {
-	contributions: GlobeContribution[];
+	contributions: GlobeBadge[];
 	rendererRef: RefObject<GlobeRendererHandle | null>;
 	reducedMotion: boolean;
 };

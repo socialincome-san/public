@@ -42,7 +42,6 @@ jest.mock('@/lib/database/prisma', () => ({
 }));
 
 jest.mock('@/lib/types/country', () => ({
-	getCountryNameByCode: (code: string) => `Country(${code})`,
 	isValidCountryCode: (code: string) => Boolean(code),
 }));
 
@@ -367,7 +366,6 @@ describe('getRecentSuccessfulContributions', () => {
 		expect(dto?.currency).toBe('CHF');
 		expect(dto?.contributedAt).toBe('2026-08-10T14:32:00.000Z');
 		expect(dto?.countryCode).toBe('CH');
-		expect(dto?.countryName).toBe('Country(CH)');
 	});
 
 	it('excludes contributions without a country and logs the skipped count', async () => {

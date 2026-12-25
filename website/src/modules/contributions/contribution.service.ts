@@ -11,7 +11,7 @@ import { getSessionAuditContext } from '@/lib/audit/audit-context';
 import type { AuditContext } from '@/lib/audit/audit-types';
 import { defaultLanguage } from '@/lib/i18n/utils';
 import { resultFail, resultOk, type Result } from '@/lib/result';
-import { getCountryNameByCode, isValidCountryCode } from '@/lib/types/country';
+import { isValidCountryCode } from '@/lib/types/country';
 import { now } from '@/lib/utils/now';
 import { START_CHARACTER_REGEX, UNDERSCORE_REGEX } from '@/lib/utils/regex';
 import {
@@ -510,7 +510,6 @@ export const getRecentSuccessfulContributions = async (days: number): Promise<Re
 				currency: row.currency,
 				contributedAt: row.createdAt.toISOString(),
 				countryCode,
-				countryName: getCountryNameByCode(countryCode),
 			});
 		}
 

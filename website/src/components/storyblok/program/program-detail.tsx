@@ -17,9 +17,10 @@ import { ProgramRecipients } from '@/components/storyblok/program/program-recipi
 import { ProgramSurveys } from '@/components/storyblok/program/program-surveys';
 import { HeroHeader } from '@/components/storyblok/shared/hero-header';
 import { buildRecipientStatusBreakdown } from '@/components/storyblok/shared/recipient-status-breakdown';
+import { translateCountryName } from '@/lib/i18n/country-name';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import { resultFail } from '@/lib/result';
-import { getCountryNameFromIsoCode, isValidCountryCode } from '@/lib/types/country';
+import { isValidCountryCode } from '@/lib/types/country';
 import type { CommunityPanelData } from '@/modules/community/community.types';
 import { resolveProgramFinancesDisplayAmountsAction } from '@/modules/programs/program.actions';
 import type { ProgramDashboardStats, ProgramFinancesDisplayAmounts } from '@/modules/programs/program.types';
@@ -64,28 +65,30 @@ export const ProgramDetail = async ({ programDetailData, lang, currency, communi
 		programDetailData.dashboardStats?.completedSurveysCount ?? programDetailData.programDetails?.completedSurveysCount ?? 0;
 
 	const { dashboardStats, programId } = programDetailData;
-	const [t, tFaq, breadcrumbLinks, resolvedCountry, financesDisplayAmounts, statusBreakdownResult] = await Promise.all([
-		getTranslations('website-common'),
-		getTranslations('website-faq'),
-		buildBreadcrumbLinks({
-			fullSlug: programDetailData.fullSlug,
-			currentLabel: programDetailData.title,
-			lang,
-			currency,
-		}),
-		resolveProgramCountry(countryIsoCode, lang, currency),
-		dashboardStats ? resolveFinancesDisplayAmounts(dashboardStats, currency) : undefined,
-		programDetailData.programId
-			? getRecipientStatusBreakdownAction({ programId: programDetailData.programId })
-			: Promise.resolve(resultFail('Missing program id.')),
-	]);
+	const [t, tFaq, tCountries, breadcrumbLinks, resolvedCountry, financesDisplayAmounts, statusBreakdownResult] =
+		await Promise.all([
+			getTranslations('website-common'),
+			getTranslations('website-faq'),
+			getTranslations('countries'),
+			buildBreadcrumbLinks({
+				fullSlug: programDetailData.fullSlug,
+				currentLabel: programDetailData.title,
+				lang,
+				currency,
+			}),
+			resolveProgramCountry(countryIsoCode, lang, currency),
+			dashboardStats ? resolveFinancesDisplayAmounts(dashboardStats, currency) : undefined,
+			programDetailData.programId
+				? getRecipientStatusBreakdownAction({ programId: programDetailData.programId })
+				: Promise.resolve(resultFail('Missing program id.')),
+		]);
 	const statusBreakdown = buildRecipientStatusBreakdown(statusBreakdownResult, t);
 
 	const faqItems = resolveFaqItems(programDetailData.faq ?? []);
 	const countryStat =
 		countryIsoCode && countryIsoCode !== '-'
 			? {
-					label: resolvedCountry?.name ?? getCountryNameFromIsoCode(countryIsoCode),
+					label: resolvedCountry?.name ?? translateCountryName(tCountries, countryIsoCode),
 					href: resolvedCountry?.href,
 					icon: isValidCountryCode(countryIsoCode) ? (
 						<CountryFlag country={countryIsoCode} size="sm" decorative />
