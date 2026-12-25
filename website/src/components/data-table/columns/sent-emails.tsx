@@ -1,12 +1,11 @@
 'use client';
 
 import { DateCell } from '@/components/data-table/elements/date-cell';
-import { SentEmailSubjectCell } from '@/components/data-table/elements/sent-email-subject-cell';
+import { SentEmailDialogCell } from '@/components/data-table/elements/sent-email-dialog-cell';
 import { SortableHeader } from '@/components/data-table/elements/sortable-header';
 import { TextCell } from '@/components/data-table/elements/text-cell';
 import type { ColumnDef } from '@/components/data-table/tanstack-table';
 import type { SentEmailTableViewRow } from '@/modules/mail/mail.types';
-import { DataTableTextCell } from '@socialincome/design-system/data-display/data-table-cells/data-table-cells';
 
 export const makeSentEmailColumns = (): ColumnDef<SentEmailTableViewRow>[] => [
 	{
@@ -61,7 +60,7 @@ export const makeSentEmailColumns = (): ColumnDef<SentEmailTableViewRow>[] => [
 				Subject
 			</SortableHeader>
 		),
-		cell: (ctx) => <SentEmailSubjectCell email={ctx.row.original} />,
+		cell: (ctx) => <SentEmailDialogCell email={ctx.row.original} field="subject" />,
 	},
 	{
 		accessorKey: 'errorMessage',
@@ -70,7 +69,7 @@ export const makeSentEmailColumns = (): ColumnDef<SentEmailTableViewRow>[] => [
 				Error
 			</SortableHeader>
 		),
-		cell: (ctx) => <DataTableTextCell value={ctx.row.original.errorMessage} truncated />,
+		cell: (ctx) => <SentEmailDialogCell email={ctx.row.original} field="errorMessage" />,
 	},
 	{
 		accessorKey: 'fromEmail',

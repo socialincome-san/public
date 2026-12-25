@@ -42,8 +42,8 @@ test('admin sent emails: filtering by status and sorting by a column header work
 
 test('admin sent emails: errors can be searched, filtered and read in the dialog', async ({ page }) => {
 	await page.goto('/portal/admin/sent-mails?page=1&pageSize=10&search=tried%20to%20reach');
-	await page.getByRole('button', { name: 'Welcome email' }).click();
-	await expect(page.getByRole('dialog').getByText('550 5.1.1 The email account')).toBeVisible();
+	await page.getByRole('button', { name: '550 5.1.1 The email account' }).click();
+	await expect(page.getByRole('dialog', { name: 'Welcome email' }).getByText('550 5.1.1 The email account')).toBeVisible();
 
 	await page.goto('/portal/admin/sent-mails');
 	await page.getByTestId('data-table-filters-button').click();
