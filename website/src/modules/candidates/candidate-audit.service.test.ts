@@ -8,7 +8,6 @@ const mockWriteRepository = {
 	updateCandidateProgramAssignments: jest.fn(),
 };
 const mockIsAdmin = jest.fn();
-const mockFindCandidateForDeletion = jest.fn();
 
 const existing = {
 	localPartnerId: 'partner-1',
@@ -20,7 +19,7 @@ const existing = {
 jest.mock('./candidate.repository.write', () => mockWriteRepository);
 jest.mock('./candidate.repository.read', () => ({
 	findCandidateForUpdate: () => Promise.resolve(existing),
-	findCandidateForDeletion: mockFindCandidateForDeletion,
+	findCandidateForDeletion: () => Promise.resolve({ ...existing, paymentInformation: null }),
 	findContactByEmail: () => Promise.resolve(null),
 	findPhoneByNumber: () => Promise.resolve(null),
 	findPaymentInformationByCode: () => Promise.resolve(null),
@@ -102,7 +101,6 @@ describe('candidate write attribution', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		mockIsAdmin.mockResolvedValue({ success: true, data: true });
-		mockFindCandidateForDeletion.mockResolvedValue({ ...existing, _count: { reviewNotes: 0 } });
 		Object.values(mockWriteRepository).forEach((write) => write.mockResolvedValue({ id: 'candidate-1' }));
 	});
 
@@ -121,17 +119,7 @@ describe('candidate write attribution', () => {
 		expect(mockWriteRepository.deleteCandidate).toHaveBeenCalledWith(mockRecipientEntity, portal, 'candidate-1');
 	});
 
-	test('lets partners delete their candidates', async () => {
-		await expect(deleteCandidate(partner, 'candidate-1')).resolves.toMatchObject({ success: true });
-		expect(mockWriteRepository.deleteCandidate).toHaveBeenCalledWith(mockRecipientEntity, partnerSpace, 'candidate-1');
-	});
-
-	test.each([
-		['a recipient in a program', { programId: 'program-1', _count: { reviewNotes: 0 } }],
-		['a candidate with review notes', { programId: null, _count: { reviewNotes: 1 } }],
-	])('keeps partners from deleting %s', async (_, overrides) => {
-		mockFindCandidateForDeletion.mockResolvedValue({ ...existing, ...overrides });
-
+	test('keeps partners from deleting their candidates', async () => {
 		await expect(deleteCandidate(partner, 'candidate-1')).resolves.toEqual({ success: false, error: 'Permission denied' });
 		expect(mockWriteRepository.deleteCandidate).not.toHaveBeenCalled();
 	});
