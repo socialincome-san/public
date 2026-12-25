@@ -111,6 +111,9 @@ const updateCountsSince = async (
 	if (status === PayoutStatus.failed) {
 		return;
 	}
+	// Written first to lock the row: a concurrent change to the status or recipient waits, so the comparison still holds
+	// when the payout is updated
+	await transaction.payout.updateMany({ where: { id: payoutId }, data: { updatedAt: new Date() } });
 	await transaction.payout.updateMany({
 		where: {
 			id: payoutId,

@@ -121,16 +121,17 @@ describe('payout write repository', () => {
 			update: () => updatePayoutStatusByRecipient(audit, 'payout-1', PayoutStatus.confirmed, null),
 			startsToCount: [{ status: PayoutStatus.failed }],
 		},
-	])('$name dates a payout that starts to count before overwriting it', async ({ update, startsToCount }) => {
+	])('$name locks and dates a payout that starts to count before overwriting it', async ({ update, startsToCount }) => {
 		const anyDate: unknown = expect.any(Date);
 
 		await update();
 
-		expect(mockUpdateMany).toHaveBeenCalledWith({
+		expect(mockUpdateMany).toHaveBeenNthCalledWith(1, { where: { id: 'payout-1' }, data: { updatedAt: anyDate } });
+		expect(mockUpdateMany).toHaveBeenNthCalledWith(2, {
 			where: { id: 'payout-1', OR: startsToCount },
 			data: { countsSince: anyDate },
 		});
-		expect(mockUpdateMany.mock.invocationCallOrder[0]).toBeLessThan(mockUpdate.mock.invocationCallOrder[0]);
+		expect(mockUpdateMany.mock.invocationCallOrder[1]).toBeLessThan(mockUpdate.mock.invocationCallOrder[0]);
 	});
 
 	test('does not date a payout that is saved as failed', async () => {
