@@ -69,13 +69,18 @@ export const addRecipientReviewNote = async (
 		}
 
 		const audit = getSessionAuditContext(session);
-		await recipientWriteRepository.createRecipientReviewNote(audit, {
+		const savedNote = await recipientWriteRepository.createRecipientReviewNote(audit, {
 			...note,
 			programId: source.programId,
+			flagChangeCount: source.reviewNotes.filter(({ action }) => action !== 'note').length,
 			caseId: getStoredCaseId(note, openCase),
 			authorUserId: session.id,
 			authorName: audit.actor.name ?? session.email ?? 'Unknown user',
 		});
+
+		if (!savedNote) {
+			return resultFail('The review changed in the meantime. Please reopen it.');
+		}
 
 		const review = await getRecipientReview(session, note.recipientId);
 

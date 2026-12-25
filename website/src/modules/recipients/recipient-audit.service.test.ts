@@ -203,8 +203,15 @@ describe('recipient write attribution', () => {
 		await deleteRecipient(operator, 'recipient-1');
 
 		expect(mockWriteRepository.removeRecipientFromProgram).toHaveBeenCalledWith(portal, 'recipient-1', 'program-1');
-		expect(mockWriteRepository.deleteRecipient).toHaveBeenCalledWith(portal, 'recipient-1');
+		expect(mockWriteRepository.deleteRecipient).toHaveBeenCalledWith(portal, 'recipient-1', 'program-1');
 		expect(mockDeleteFirebaseUser).toHaveBeenCalledWith('+23270000001');
+	});
+
+	test('keeps the login of a recipient who was moved to another program before the delete', async () => {
+		mockWriteRepository.deleteRecipient.mockResolvedValue(null);
+
+		await expect(deleteRecipient(operator, 'recipient-1')).resolves.toMatchObject({ success: false });
+		expect(mockDeleteFirebaseUser).not.toHaveBeenCalled();
 	});
 
 	test('keeps partners from deleting their recipients', async () => {
@@ -236,6 +243,7 @@ describe('recipient write attribution', () => {
 		expect(mockWriteRepository.deleteRecipient).toHaveBeenCalledWith(
 			{ ...portal, metadata: { reason: 'authentication-user-creation-failed' } },
 			'recipient-1',
+			'program-1',
 		);
 	});
 });

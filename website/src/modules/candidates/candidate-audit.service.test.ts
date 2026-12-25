@@ -116,7 +116,7 @@ describe('candidate write attribution', () => {
 			{ ...input, localPartnerId: undefined },
 			expect.anything(),
 		);
-		expect(mockWriteRepository.deleteCandidate).toHaveBeenCalledWith(mockRecipientEntity, portal, 'candidate-1');
+		expect(mockWriteRepository.deleteCandidate).toHaveBeenCalledWith(mockRecipientEntity, portal, 'candidate-1', null);
 	});
 
 	test('keeps partners from deleting their candidates', async () => {

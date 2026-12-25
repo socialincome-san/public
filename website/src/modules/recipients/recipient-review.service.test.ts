@@ -469,6 +469,7 @@ describe('addRecipientReviewNote', () => {
 				action: 'flag',
 				text: 'Second phone number reported.',
 				programId: 'program-1',
+				flagChangeCount: 0,
 				authorUserId: 'user-1',
 				authorName: 'Aminata Kamara',
 			},
@@ -497,7 +498,7 @@ describe('addRecipientReviewNote', () => {
 		});
 
 		const audit = { actor: { type: 'user', id: 'user-1', name: 'Aminata Kamara' }, source: 'portal' };
-		const author = { programId: 'program-1', authorUserId: 'user-1', authorName: 'Aminata Kamara' };
+		const author = { programId: 'program-1', flagChangeCount: 1, authorUserId: 'user-1', authorName: 'Aminata Kamara' };
 		expect(mockCreateRecipientReviewNote).toHaveBeenNthCalledWith(1, audit, {
 			recipientId: 'recipient-1',
 			action: 'note',
@@ -570,6 +571,19 @@ describe('addRecipientReviewNote', () => {
 			},
 		]);
 		expect(review.history).toHaveLength(1);
+	});
+
+	test('reports a review that changed before the write instead of saving the note', async () => {
+		mockFindRecipientReviewSource.mockResolvedValue(makeSource());
+		mockCreateRecipientReviewNote.mockResolvedValue(null);
+
+		const result = await addRecipientReviewNote(userSession, {
+			recipientId: 'recipient-1',
+			action: 'flag',
+			text: 'Second phone number reported.',
+		});
+
+		expect(result).toMatchObject({ success: false, error: 'The review changed in the meantime. Please reopen it.' });
 	});
 
 	test('reports a saved note as saved when the review cannot be reloaded', async () => {

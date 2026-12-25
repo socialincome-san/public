@@ -1060,6 +1060,8 @@ export const findRecipientReviewSources = async (programIds: string[], recipient
 				...(includeUnflagged ? [{ reviewNotes: { some: { action: RecipientReviewAction.unflag } } }] : []),
 			],
 		},
+		// The service pages through these, so rows it sorts as equal need a stable order
+		orderBy: { id: 'asc' },
 		select: recipientReviewSourceSelect,
 	});
 

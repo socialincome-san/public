@@ -319,7 +319,15 @@ export const deleteCandidate = async (session: Session, candidateId: string): Pr
 			return accessResult;
 		}
 
-		await candidateWriteRepository.deleteCandidate(recipientAuditedEntity, getSessionAuditContext(session), candidateId);
+		const deleted = await candidateWriteRepository.deleteCandidate(
+			recipientAuditedEntity,
+			getSessionAuditContext(session),
+			candidateId,
+			existing.programId,
+		);
+		if (!deleted) {
+			return resultFail('The candidate was assigned to a program in the meantime.');
+		}
 
 		const paymentPhone = existing.paymentInformation?.phone?.number;
 		if (paymentPhone) {

@@ -226,7 +226,7 @@ export const createRecipient = async (
 			return resultOk(createdRecipient);
 		}
 
-		await compensateFailedRecipientCreation(audit, createdRecipient.id);
+		await compensateFailedRecipientCreation(audit, createdRecipient.id, recipientInput.programId);
 
 		return resultFail('Could not create recipient. Please try again later.');
 	} catch (error) {
@@ -464,7 +464,14 @@ export const deleteRecipient = async (session: Session, recipientId: string): Pr
 			return resultFail('Permission denied');
 		}
 
-		await recipientWriteRepository.deleteRecipient(getSessionAuditContext(session), existing.id);
+		const deleted = await recipientWriteRepository.deleteRecipient(
+			getSessionAuditContext(session),
+			existing.id,
+			existing.programId,
+		);
+		if (!deleted) {
+			return resultFail('The recipient was moved to another program in the meantime.');
+		}
 
 		const paymentPhone = existing.paymentInformation?.phone?.number;
 		if (paymentPhone) {
@@ -1329,11 +1336,16 @@ const compensateFirebaseChange = async (compensation: FirebaseCompensation): Pro
 	}
 };
 
-const compensateFailedRecipientCreation = async (audit: AuditContext, recipientId: string): Promise<void> => {
+const compensateFailedRecipientCreation = async (
+	audit: AuditContext,
+	recipientId: string,
+	programId: string,
+): Promise<void> => {
 	try {
 		await recipientWriteRepository.deleteRecipient(
 			{ ...audit, metadata: { ...audit.metadata, reason: 'authentication-user-creation-failed' } },
 			recipientId,
+			programId,
 		);
 	} catch (error) {
 		console.error('Failed to compensate recipient creation', { recipientId, error });
