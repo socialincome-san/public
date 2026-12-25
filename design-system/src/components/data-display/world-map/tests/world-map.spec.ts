@@ -113,6 +113,36 @@ test.describe('Data Display/WorldMap', () => {
 			await cluster.tap();
 			await expect(page.locator('[data-popup][data-open="true"]')).toHaveCount(0);
 		});
+
+		test('an open cluster leaves its own pill tappable', async ({ page }) => {
+			await openStory(page, 'data-display-worldmap--volunteers-by-country');
+			const cluster = page.getByRole('button', { name: '2 people' });
+			await cluster.tap();
+			await expect(page.locator('[data-popup][data-open="true"]')).toBeVisible();
+			await cluster.tap();
+			await expect(page.locator('[data-popup][data-open="true"]')).toHaveCount(0);
+		});
+	});
+
+	test('the arrow keys pan the zoomed map', async ({ page }) => {
+		await openStory(page, 'data-display-worldmap--with-navigation');
+		const map = page.getByRole('group', { name: 'World map of universities and volunteers' });
+		const viewBox = () => map.locator('svg:has(linearGradient)').first().getAttribute('viewBox');
+		const zoomIn = page.getByRole('button', { name: 'Zoom in' });
+		await zoomIn.focus();
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('button', { name: 'Reset the view' })).toBeVisible();
+		const before = await viewBox();
+		await page.keyboard.press('ArrowLeft');
+		await expect.poll(viewBox).not.toBe(before);
+		await page.keyboard.press('ArrowRight');
+		await expect.poll(viewBox).toBe(before);
+		// Panning a focused marker out of view must not strand the keyboard
+		await map.locator('[data-group]:visible').first().focus();
+		for (let press = 0; press < 5; press++) {
+			await page.keyboard.press('ArrowRight');
+		}
+		await expect.poll(() => map.evaluate((node) => node.contains(document.activeElement))).toBe(true);
 	});
 
 	test('the zoom controls crop the view', async ({ page }) => {

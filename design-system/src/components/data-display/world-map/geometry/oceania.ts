@@ -9,6 +9,8 @@ export const WORLD_MAP_OCEANIA: WorldMapGeometry = {
 		scale: 758.78,
 		translate: [525.984, 320.919],
 	},
+	// Micronesia (fm) and the Marshall Islands (mh) lie north of this frame, so their entries stay off this map; the
+	// satellite image is rendered for exactly this frame
 	frames: {
 		oceania: { x: 0, y: 0, width: 1000, height: 773.7 },
 	},

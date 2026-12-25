@@ -169,7 +169,12 @@ export const WorldMapBlock = async ({ blok, lang, currency, placement = 'page' }
 				{...storyblokEditable(blok)}
 			>
 				{header}
-				{map}
+				{/* The article column already limits the standard size, and the wide sizes break out of it */}
+				{option(blok.size) === 'compact' ? (
+					<div className={cn('mx-auto w-full', WORLD_MAP_SIZE_CLASSES.compact)}>{map}</div>
+				) : (
+					map
+				)}
 			</div>
 		);
 	}

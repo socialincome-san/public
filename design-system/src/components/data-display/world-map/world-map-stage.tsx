@@ -164,6 +164,14 @@ const HEADER_CLEARANCE = 96;
 const ARROW_INSET = 24;
 const ZOOM_STEP = 1.6;
 const MAX_SCALE = 4;
+// Share of the visible map that one press of an arrow key pans
+const PAN_STEP = 0.2;
+const PAN_DIRECTIONS: Partial<Record<string, { x: number; y: number }>> = {
+	ArrowLeft: { x: -1, y: 0 },
+	ArrowRight: { x: 1, y: 0 },
+	ArrowUp: { x: 0, y: -1 },
+	ArrowDown: { x: 0, y: 1 },
+};
 const PILL_MIN_WIDTH = 480;
 
 const brandGradientClassName = 'bg-linear-to-br from-[hsl(var(--gradient-button-from))] to-[hsl(var(--gradient-button-to))]';
@@ -276,7 +284,8 @@ export const WorldMapStage = ({
 	// Set while Escape hands the focus back to the trigger, whose focus handler would reopen the popup
 	const suppressFocusOpenRef = useRef(false);
 	const [popup, dispatch] = useReducer(popupReducer, { id: null, open: false, gliding: false, leaving: false });
-	const [revealed, setRevealed] = useState(!animated);
+	const [seen, setSeen] = useState(false);
+	const revealed = !animated || seen;
 	const [view, setView] = useState<View>({
 		scale: 1,
 		centerX: frame.x + frame.width / 2,
@@ -336,13 +345,13 @@ export const WorldMapStage = ({
 			return;
 		}
 		if (typeof IntersectionObserver === 'undefined') {
-			setRevealed(true);
+			setSeen(true);
 
 			return;
 		}
 		const observer = new IntersectionObserver(([entry]) => {
 			if (entry?.isIntersecting) {
-				setRevealed(true);
+				setSeen(true);
 				observer.disconnect();
 			}
 		});
@@ -415,6 +424,11 @@ export const WorldMapStage = ({
 		setPlacements(new Map(visible.map((group, index) => [group.id, placed[index] ?? { rect: null, displaced: false }])));
 	}, [showPills, stageSize, shownGroups, pillContent, shownFrame]);
 
+	// A second tap on a cluster's pill closes its popup, so the popup must leave that pill uncovered
+	const shownPill = showPills && shown && shown.entries.length > 1 ? placements?.get(shown.id)?.rect : undefined;
+	const pillTop = shownPill?.y;
+	const pillBottom = shownPill ? shownPill.y + shownPill.height : undefined;
+
 	// Keeps the popup inside the viewport: it shifts sideways while its arrow stays on the marker, and it opens below
 	// the marker when there is no room above
 	useLayoutEffect(() => {
@@ -426,20 +440,22 @@ export const WorldMapStage = ({
 		}
 		const stageRect = stage.getBoundingClientRect();
 		const anchorX = stageRect.left + shownShare.left * stageRect.width;
-		const anchorY = stageRect.top + shownShare.top * stageRect.height;
+		const markerY = shownShare.top * stageRect.height;
+		const gapAbove = POPUP_GAP + Math.max(0, markerY - (pillTop ?? markerY));
+		const gapBelow = POPUP_GAP + Math.max(0, (pillBottom ?? markerY) - markerY);
 		const halfWidth = card.offsetWidth / 2;
 		const overflowLeft = VIEWPORT_MARGIN + halfWidth - anchorX;
 		const overflowRight = document.documentElement.clientWidth - VIEWPORT_MARGIN - halfWidth - anchorX;
 		const maxShift = Math.max(0, halfWidth - ARROW_INSET);
 		const shift = Math.min(maxShift, Math.max(-maxShift, overflowLeft, Math.min(0, overflowRight)));
-		const below = anchorY - POPUP_GAP - card.offsetHeight < HEADER_CLEARANCE;
+		const below = stageRect.top + markerY - gapAbove - card.offsetHeight < HEADER_CLEARANCE;
 
-		card.style.translate = `calc(-50% + ${shift}px) ${below ? `${POPUP_GAP}px` : `calc(-100% - ${POPUP_GAP}px)`}`;
+		card.style.translate = `calc(-50% + ${shift}px) ${below ? `${gapBelow}px` : `calc(-100% - ${gapAbove}px)`}`;
 		card.style.transformOrigin = `calc(50% - ${shift}px) ${below ? '0%' : '100%'}`;
 		arrow.style.translate = `calc(-50% - ${shift}px) ${below ? '-50%' : '50%'}`;
 		arrow.style.top = below ? '0' : 'auto';
 		arrow.style.bottom = below ? 'auto' : '0';
-	}, [popup.open, shown?.id, shownShare.left, shownShare.top]);
+	}, [popup.open, shown?.id, shownShare.left, shownShare.top, pillTop, pillBottom]);
 
 	// The marker or pill under the pointer wins, then the nearest marker within `radius`, then the country card of the
 	// country under the pointer
@@ -560,7 +576,30 @@ export const WorldMapStage = ({
 				suppressFocusOpenRef.current = false;
 				restoreFocusRef.current = null;
 			}
+
+			return;
 		}
+		// The arrow keys pan the zoomed map, like dragging does; inside the popup they keep scrolling its list
+		const direction = PAN_DIRECTIONS[event.key];
+		const hasModifier = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
+		if (!direction || !zoomed || !navigation || hasModifier || isInPopup(event.target)) {
+			return;
+		}
+		event.preventDefault();
+		dispatch({ type: 'hide' });
+		setView((current) =>
+			clampView(frame, {
+				...current,
+				centerX: current.centerX + (direction.x * PAN_STEP * frame.width) / current.scale,
+				centerY: current.centerY + (direction.y * PAN_STEP * frame.height) / current.scale,
+			}),
+		);
+		// A focused marker that leaves the view is removed; the map takes the focus over, so the next key still pans
+		requestAnimationFrame(() => {
+			if (document.activeElement === document.body) {
+				stageRef.current?.focus({ preventScroll: true });
+			}
+		});
 	};
 
 	// Only keyboard focus opens the popup: a tap focuses the marker too, just before the click that follows
@@ -696,6 +735,7 @@ export const WorldMapStage = ({
 				ref={stageRef}
 				role="group"
 				aria-label={label}
+				tabIndex={-1}
 				data-revealed={revealed}
 				// While zoomed, the browser must leave touch moves to the pan; at scale 1 the page scrolls as usual
 				className={cn(stageVariants({ appearance }), zoomed && 'touch-none')}
