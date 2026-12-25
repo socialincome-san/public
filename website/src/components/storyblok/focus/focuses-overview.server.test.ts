@@ -1,4 +1,6 @@
 import { getSearchQuery } from '@/components/filters/filter-query';
+import type { CountryCode } from '@/generated/prisma/enums';
+import german from '@/lib/i18n/locales/de/countries.json';
 import { createStoryFixture } from '@/lib/storyblok/story-fixture';
 import type { PublicFocusStatsBySlugMap } from '@/modules/focuses/focus.types';
 import type { FocusStory } from './focus.types';
@@ -76,9 +78,13 @@ describe('focuses overview server helpers', () => {
 	});
 
 	it('derives country options from focus stats', () => {
-		const countryOptions = getCountryFilterOptions(focuses, statsBySlug);
+		const countryOptions = getCountryFilterOptions(focuses, statsBySlug, (code: CountryCode) => german[code], 'de');
 
-		expect(countryOptions.map((option) => option.value).sort()).toEqual(['CH', 'KE', 'SL']);
+		expect(countryOptions).toEqual([
+			{ value: 'KE', label: 'Kenia' },
+			{ value: 'CH', label: 'Schweiz' },
+			{ value: 'SL', label: 'Sierra Leone' },
+		]);
 	});
 
 	it('derives SDG options from assigned focus SDGs', () => {

@@ -1,7 +1,9 @@
 import { formatCurrencyLocale, formatDateLocale } from '@/lib/utils/string-utils';
 import type { GlobeContribution } from '@/modules/contributions/contribution.types';
 
-const buildBadgeContent = (contribution: GlobeContribution, locale: string): HTMLElement => {
+export type GlobeBadge = GlobeContribution & { countryName: string };
+
+const buildBadgeContent = (contribution: GlobeBadge, locale: string): HTMLElement => {
 	const formattedAmount = formatCurrencyLocale(contribution.amount, contribution.currency, locale, {
 		minimumFractionDigits: 0,
 		maximumFractionDigits: 0,
@@ -54,7 +56,7 @@ export const createBadgeSlotElement = (): HTMLElement => {
 	return slot;
 };
 
-export const mountBadgeContent = (slot: HTMLElement, contribution: GlobeContribution, locale: string, animate = true) => {
+export const mountBadgeContent = (slot: HTMLElement, contribution: GlobeBadge, locale: string, animate = true) => {
 	slot.replaceChildren(buildBadgeContent(contribution, locale));
 	slot.style.display = '';
 	slot.style.opacity = animate ? '' : '1';

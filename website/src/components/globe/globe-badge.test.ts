@@ -1,9 +1,8 @@
 /** @jest-environment jsdom */
 
-import type { GlobeContribution } from '@/modules/contributions/contribution.types';
-import { createBadgeSlotElement, mountBadgeContent } from './globe-badge';
+import { createBadgeSlotElement, mountBadgeContent, type GlobeBadge } from './globe-badge';
 
-const makeContribution = (overrides: Partial<GlobeContribution> = {}): GlobeContribution => ({
+const makeContribution = (overrides: Partial<GlobeBadge> = {}): GlobeBadge => ({
 	key: 'cid-test',
 	amount: 42,
 	currency: 'CHF',
@@ -13,7 +12,7 @@ const makeContribution = (overrides: Partial<GlobeContribution> = {}): GlobeCont
 	...overrides,
 });
 
-const renderBadge = (contribution: GlobeContribution) => {
+const renderBadge = (contribution: GlobeBadge) => {
 	const slot = createBadgeSlotElement();
 	mountBadgeContent(slot, contribution, 'en-US');
 

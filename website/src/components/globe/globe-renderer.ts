@@ -1,8 +1,7 @@
 import type { CountryGeoJson } from '@/lib/country-geojson';
-import type { GlobeContribution } from '@/modules/contributions/contribution.types';
 import type { GlobeInstance } from 'globe.gl';
 import type { Material, Object3D } from 'three';
-import { clearBadgeSlot, createBadgeSlotElement, mountBadgeContent } from './globe-badge';
+import { clearBadgeSlot, createBadgeSlotElement, mountBadgeContent, type GlobeBadge } from './globe-badge';
 import {
 	AUTO_ROTATE_SPEED,
 	DAMPING_FACTOR,
@@ -39,7 +38,7 @@ export type GlobeRendererHandle = {
 	setReducedMotion: (reducedMotion: boolean) => void;
 	activateBadgeSlot: (
 		slotIndex: number,
-		params: { lat: number; lng: number; contribution: GlobeContribution; animate?: boolean },
+		params: { lat: number; lng: number; contribution: GlobeBadge; animate?: boolean },
 	) => void;
 	deactivateBadgeSlot: (slotIndex: number) => void;
 	getPointOfView: () => { lat: number; lng: number; altitude: number };

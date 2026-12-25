@@ -2,9 +2,9 @@
 
 import { PersonCardGrid } from '@/components/storyblok/shared/person-card-grid';
 import type { Person } from '@/generated/storyblok/types/109655/storyblok-components';
+import { translateCountryName } from '@/lib/i18n/country-name';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import { getRoleCode, getRoleLabel, personHasRole } from '@/lib/storyblok/storyblok-utils';
-import { getCountryNameFromIsoCode } from '@/lib/types/country';
 import { Button } from '@socialincome/design-system/actions/button/button';
 import { FilterTrigger } from '@socialincome/design-system/actions/filter-trigger/filter-trigger';
 import { SearchInput } from '@socialincome/design-system/forms/search-input/search-input';
@@ -131,6 +131,7 @@ export const PersonGridInteractive = ({
 	showFilterPills,
 }: Props) => {
 	const t = useTranslations('website-common');
+	const tCountries = useTranslations('countries');
 	const [searchTerm, setSearchTerm] = useState('');
 	const [sortBy, setSortBy] = useState<SortOption>('alphabetical');
 	const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
@@ -138,6 +139,7 @@ export const PersonGridInteractive = ({
 	const [selectedCountries, setSelectedCountries] = useState<string[]>([]);
 
 	const roleLabelFor = useCallback((role: string) => getRoleLabel(role, roleLabels), [roleLabels]);
+	const countryLabelFor = useCallback((code: string) => translateCountryName(tCountries, code), [tCountries]);
 
 	// Each dimension's available options are scoped to persons matching the OTHER dimensions' current
 	// selections (faceted filtering) — otherwise selecting a role would still offer countries that
@@ -169,10 +171,10 @@ export const PersonGridInteractive = ({
 		const codes = Array.from(new Set(relevant.map(getPersonCountryCode).filter(Boolean)));
 
 		return codes
-			.map((code) => ({ code, label: getCountryNameFromIsoCode(code) }))
-			.sort((a, b) => a.label.localeCompare(b.label))
+			.map((code) => ({ code, label: countryLabelFor(code) }))
+			.sort((a, b) => a.label.localeCompare(b.label, lang))
 			.map((entry) => entry.code);
-	}, [persons, selectedRoles, selectedStatuses]);
+	}, [persons, selectedRoles, selectedStatuses, countryLabelFor, lang]);
 
 	const toggleRole = (role: string) => {
 		setSelectedRoles((current) => (current.includes(role) ? current.filter((value) => value !== role) : [...current, role]));
@@ -255,7 +257,7 @@ export const PersonGridInteractive = ({
 		selectedCountries,
 		countries,
 		t('person-grid.filter-all-countries', { count: countries.length }),
-		getCountryNameFromIsoCode,
+		countryLabelFor,
 	);
 
 	// The block's statusFilter is already applied server-side, so a single remaining status leaves
@@ -319,7 +321,7 @@ export const PersonGridInteractive = ({
 									onToggle={toggleCountry}
 									onSelectAll={() => setSelectedCountries(countries)}
 									onClearAll={() => setSelectedCountries([])}
-									getLabel={getCountryNameFromIsoCode}
+									getLabel={countryLabelFor}
 									selectAllLabel={t('person-grid.filter-select-all')}
 									clearAllLabel={t('person-grid.filter-clear-all')}
 								/>
