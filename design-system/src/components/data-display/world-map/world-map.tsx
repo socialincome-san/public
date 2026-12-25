@@ -72,8 +72,9 @@ type WorldMapProps = {
 	// Buttons on the map that narrow it to one kind of entry; one without `kind` shows everything. They appear while at
 	// least two of the kinds have entries.
 	filters?: { kind?: string; label: string; highlightedCountries?: string[] }[];
-	// Animated counters below the map, such as the number of universities and countries
-	stats?: { value: number; label: string }[];
+	// Animated counters below the map, such as the number of universities and countries; gets the entries the map shows,
+	// so that a region counts only its own
+	stats?: (shownEntries: WorldMapEntry[]) => { value: number; label: string }[];
 	// BCP 47 locale the stats numbers are formatted in
 	locale?: string;
 	// Accessible name for a cluster of several entries, such as `5 people`; the entries tell what kind they are
@@ -297,7 +298,7 @@ export const WorldMap = ({
 			interactive={interactive}
 			animated={animated}
 			navigation={interactive && navigation}
-			stats={stats}
+			stats={stats?.(inFrame.map(({ entry }) => entry))}
 			locale={locale}
 			texts={texts}
 			overlay={

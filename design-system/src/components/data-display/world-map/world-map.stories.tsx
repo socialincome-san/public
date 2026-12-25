@@ -298,7 +298,7 @@ export const VisitorFilter: Story = {
 
 export const WithStats: Story = {
 	args: {
-		stats: [
+		stats: () => [
 			{ value: 48, label: 'Universities' },
 			{ value: 125, label: 'Volunteers' },
 			{ value: 32, label: 'Countries' },

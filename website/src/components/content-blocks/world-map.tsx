@@ -81,16 +81,17 @@ export const WorldMapBlock = async ({ blok, lang, currency, placement = 'page' }
 
 	const focus = option(blok.focus) ?? 'world';
 	const geometry = await loadWorldMapGeometry(focus);
-	const universityCount = entries.filter(({ imageShape }) => imageShape === 'logo').length;
-	const volunteerCount = entries.length - universityCount;
-	const countryCount = new Set(entries.flatMap(({ countryCode }) => countryCode ?? [])).size;
-	const stats = blok.showStats
-		? [
-				...(dataset === 'volunteers' ? [] : [{ value: universityCount, label: t('world-map.stat-universities') }]),
-				...(dataset === 'universities' ? [] : [{ value: volunteerCount, label: t('world-map.stat-volunteers') }]),
-				{ value: countryCount, label: t('world-map.stat-countries') },
-			]
-		: undefined;
+	const statsOf = (shownEntries: WorldMapEntry[]) => {
+		const universityCount = shownEntries.filter(({ kind }) => kind === 'university').length;
+		const volunteerCount = shownEntries.length - universityCount;
+		const countryCount = new Set(shownEntries.flatMap(({ countryCode }) => countryCode ?? [])).size;
+
+		return [
+			...(dataset === 'volunteers' ? [] : [{ value: universityCount, label: t('world-map.stat-universities') }]),
+			...(dataset === 'universities' ? [] : [{ value: volunteerCount, label: t('world-map.stat-volunteers') }]),
+			{ value: countryCount, label: t('world-map.stat-countries') },
+		];
+	};
 
 	const formatCountryName = (code: string) => {
 		const countryCode = toCountryCode(code);
@@ -135,7 +136,7 @@ export const WorldMapBlock = async ({ blok, lang, currency, placement = 'page' }
 						]
 					: undefined
 			}
-			stats={stats}
+			stats={blok.showStats ? statsOf : undefined}
 			locale={getSafeNumberFormatLocale(lang)}
 			formatGroupLabel={(count, groupEntries) => {
 				const kinds = new Set(groupEntries.map(({ imageShape }) => imageShape ?? 'portrait'));
