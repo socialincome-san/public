@@ -9,6 +9,7 @@ const mockFindProgramPayoutPlans = jest.fn();
 const mockGroupRecipientIdsWithPayoutsAbove = jest.fn();
 const mockCreateRecipientReviewNote = jest.fn();
 const mockGetAccessiblePrograms = jest.fn();
+const mockGetLocalPartnerFilterOption = jest.fn();
 
 jest.mock('./recipient.repository.read', () => ({
 	findRecipientReviewSource: mockFindRecipientReviewSource,
@@ -22,9 +23,11 @@ jest.mock('./recipient.repository.write', () => ({
 jest.mock('@/modules/program-access/program-access.service', () => ({
 	getAccessiblePrograms: mockGetAccessiblePrograms,
 }));
+jest.mock('@/modules/local-partners/local-partner.service', () => ({
+	getLocalPartnerFilterOption: mockGetLocalPartnerFilterOption,
+}));
 // The expected payout count comes from recipient.service; these keep its other dependencies out of the test
 jest.mock('@/modules/auth/auth.service', () => ({}));
-jest.mock('@/modules/local-partners/local-partner.service', () => ({}));
 jest.mock('@/modules/programs/program-reference.service', () => ({}));
 jest.mock('@/modules/surveys/survey-interruption.service', () => ({}));
 
@@ -465,6 +468,7 @@ describe('addRecipientReviewNote', () => {
 				recipientId: 'recipient-1',
 				action: 'flag',
 				text: 'Second phone number reported.',
+				programId: 'program-1',
 				authorUserId: 'user-1',
 				authorName: 'Aminata Kamara',
 			},
@@ -493,7 +497,7 @@ describe('addRecipientReviewNote', () => {
 		});
 
 		const audit = { actor: { type: 'user', id: 'user-1', name: 'Aminata Kamara' }, source: 'portal' };
-		const author = { authorUserId: 'user-1', authorName: 'Aminata Kamara' };
+		const author = { programId: 'program-1', authorUserId: 'user-1', authorName: 'Aminata Kamara' };
 		expect(mockCreateRecipientReviewNote).toHaveBeenNthCalledWith(1, audit, {
 			recipientId: 'recipient-1',
 			action: 'note',
@@ -509,6 +513,63 @@ describe('addRecipientReviewNote', () => {
 			...author,
 		});
 		expect(unknown).toMatchObject({ success: false, error: 'The flag this note is about was not found.' });
+	});
+
+	test('keeps the automatic reason of a manually opened flag when its payout is marked failed after the unflag', async () => {
+		const flag = {
+			id: 'flag-1',
+			action: 'flag' as const,
+			text: 'Second phone number reported.',
+			authorName: 'Jonas Meier',
+			caseId: null,
+			createdAt: new Date('2026-02-01T00:00:00.000Z'),
+		};
+		const extraPayout = {
+			id: 'extra-payout',
+			paymentAt: new Date('2026-02-15T00:00:00.000Z'),
+			createdAt: new Date('2026-02-16T00:00:00.000Z'),
+			status: PayoutStatus.paid,
+		};
+		const caseId = `automatic-${extraPayout.createdAt.getTime()}-extra-payout`;
+		const text = 'Checked with the partner, all fine.';
+		mockFindRecipientReviewSource.mockResolvedValue(
+			makeSource({ flaggedForReview: true, payouts: [...payoutsOn(36), extraPayout], reviewNotes: [flag] }),
+		);
+
+		await addRecipientReviewNote(userSession, { recipientId: 'recipient-1', action: 'unflag', text, caseId: 'flag-1' });
+
+		expect(mockCreateRecipientReviewNote).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.objectContaining({ action: 'unflag', caseId }),
+		);
+
+		const note = { text, authorName: 'Aminata Kamara' };
+		mockFindRecipientReviewSource.mockResolvedValue(
+			makeSource({
+				payouts: [...payoutsOn(36), { ...extraPayout, status: PayoutStatus.failed }],
+				reviewNotes: [
+					flag,
+					{ ...note, id: 'note-1', action: 'note', caseId: 'flag-1', createdAt: new Date('2026-02-17T00:00:00.000Z') },
+					{ ...note, id: 'unflag-1', action: 'unflag', caseId, createdAt: new Date('2026-02-18T00:00:00.000Z') },
+				],
+			}),
+		);
+
+		const review = expectSuccess(await getRecipientReview(userSession, 'recipient-1'));
+
+		expect(review.history).toMatchObject([
+			{
+				type: 'case',
+				reviewCase: {
+					id: 'flag-1',
+					status: 'resolved',
+					reasons: [{ type: 'too-many-payouts', since: extraPayout.paymentAt }, { type: 'manual-flag' }],
+					notes: [{ id: 'note-1' }],
+					resolution: { id: 'unflag-1' },
+				},
+			},
+		]);
+		expect(review.history).toHaveLength(1);
 	});
 
 	test('reports a saved note as saved when the review cannot be reloaded', async () => {
@@ -670,6 +731,35 @@ describe('getPaginatedNeedsAttentionTableView', () => {
 		);
 
 		expect(view.tableRows.map(({ id }) => id)).toEqual(['recipient-2']);
+		expect(view.localPartnerFilterOptions).toEqual([
+			{ id: 'partner-2', name: 'Alpha' },
+			{ id: 'partner-1', name: 'Partner 1' },
+		]);
+	});
+
+	test('keeps offering the selected local partner when the other filters leave none of its recipients', async () => {
+		mockGetAccessiblePrograms.mockResolvedValue({
+			success: true,
+			data: ['program-1', 'program-2'].map((programId) => ({
+				programId,
+				programName: programId,
+				permission: ProgramPermission.operator,
+			})),
+		});
+		mockFindProgramPayoutPlans.mockResolvedValue([]);
+		mockFindRecipientReviewSources.mockResolvedValue([makeSource({ flaggedForReview: true })]);
+		mockGetLocalPartnerFilterOption.mockResolvedValue({ success: true, data: { id: 'partner-2', name: 'Alpha' } });
+
+		const view = expectSuccess(
+			await getPaginatedNeedsAttentionTableView('user-1', {
+				...tableQuery,
+				programId: 'program-1',
+				localPartnerId: 'partner-2',
+			}),
+		);
+
+		expect(mockGetLocalPartnerFilterOption).toHaveBeenCalledWith('partner-2', ['program-1', 'program-2']);
+		expect(view.tableRows).toEqual([]);
 		expect(view.localPartnerFilterOptions).toEqual([
 			{ id: 'partner-2', name: 'Alpha' },
 			{ id: 'partner-1', name: 'Partner 1' },

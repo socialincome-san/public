@@ -1,6 +1,7 @@
 import { PayoutStatus, ProgramPermission, type PayoutInterval } from '@/generated/prisma/enums';
 import { getSessionAuditContext } from '@/lib/audit/audit-context';
 import { resultFail, resultOk, type Result } from '@/lib/result';
+import { getLocalPartnerFilterOption } from '@/modules/local-partners/local-partner.service';
 import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
 import type { UserSession } from '@/modules/users/user.types';
 import { canReviewRecipient } from './recipient.permissions';
@@ -70,8 +71,8 @@ export const addRecipientReviewNote = async (
 		const audit = getSessionAuditContext(session);
 		await recipientWriteRepository.createRecipientReviewNote(audit, {
 			...note,
-			// A flag starts its own case and an unflag always resolves the open one
-			caseId: note.action === 'flag' ? undefined : note.action === 'unflag' ? openCase?.id : (note.caseId ?? openCase?.id),
+			programId: source.programId,
+			caseId: getStoredCaseId(note, openCase),
 			authorUserId: session.id,
 			authorName: audit.actor.name ?? session.email ?? 'Unknown user',
 		});
@@ -120,8 +121,22 @@ export const getPaginatedNeedsAttentionTableView = async (
 			.filter(({ status }) => statusFilter === 'all' || status === statusFilter);
 		const localPartnerFilterOptions = [
 			...new Map(rows.map((row) => [row.localPartnerId, { id: row.localPartnerId, name: row.localPartnerName }])).values(),
-		].sort((left, right) => left.name.localeCompare(right.name));
+		];
 		const selectedLocalPartnerId = query.localPartnerId?.trim();
+		// The filter stays applied when the other filters leave no rows of the partner, so it must stay visible too
+		if (selectedLocalPartnerId && !localPartnerFilterOptions.some(({ id }) => id === selectedLocalPartnerId)) {
+			const selectedResult = await getLocalPartnerFilterOption(
+				selectedLocalPartnerId,
+				programs.map(({ programId }) => programId),
+			);
+			if (!selectedResult.success) {
+				return resultFail(selectedResult.error);
+			}
+			if (selectedResult.data) {
+				localPartnerFilterOptions.push(selectedResult.data);
+			}
+		}
+		localPartnerFilterOptions.sort((left, right) => left.name.localeCompare(right.name));
 		const partnerRows = selectedLocalPartnerId
 			? rows.filter(({ localPartnerId }) => localPartnerId === selectedLocalPartnerId)
 			: rows;
@@ -215,6 +230,21 @@ const parseAutomaticCaseId = (caseId: string | null): AutomaticStart | null => {
 	const match = caseId?.match(/^automatic-(\d+)-(.+)$/);
 
 	return match ? { startedAt: Number(match[1]), payoutId: match[2] } : null;
+};
+
+/**
+ * A flag starts its own case and an unflag resolves the open one. The unflag is matched to its case by time, so its
+ * id can name the automatic start instead: in a case opened by a manual flag, nothing else remembers that payout.
+ */
+const getStoredCaseId = (note: RecipientReviewNoteInput, openCase: ReviewCase | undefined): string | undefined => {
+	switch (note.action) {
+		case 'flag':
+			return undefined;
+		case 'unflag':
+			return openCase?.automaticStart ? automaticCaseId(openCase.automaticStart) : openCase?.id;
+		case 'note':
+			return note.caseId ?? openCase?.id;
+	}
 };
 
 /**

@@ -473,16 +473,19 @@ const buildRecipientSelfUpdateData = (
 			: undefined,
 });
 
-/** Flags or unflags the recipient for review with the note's action and stores the note in the same transaction. */
+/**
+ * Flags or unflags the recipient for review with the note's action and stores the note in the same transaction.
+ * Fails if the recipient left `programId`, the program the author was authorized for.
+ */
 export const createRecipientReviewNote = async (audit: AuditContext, input: RecipientReviewNoteCreateInput) =>
 	auditedWrite(
 		{ entity: recipientEntity, context: audit, action: 'update', entityId: input.recipientId },
 		async (transaction) => {
-			if (input.action !== 'note') {
-				await transaction.recipient.update({
-					where: { id: input.recipientId },
-					data: { flaggedForReview: input.action === 'flag' },
-				});
+			const where = { id: input.recipientId, programId: input.programId };
+			if (input.action === 'note') {
+				await transaction.recipient.findUniqueOrThrow({ where, select: { id: true } });
+			} else {
+				await transaction.recipient.update({ where, data: { flaggedForReview: input.action === 'flag' } });
 			}
 
 			return transaction.recipientReviewNote.create({
@@ -499,4 +502,8 @@ export const createRecipientReviewNote = async (audit: AuditContext, input: Reci
 		},
 	);
 
-type RecipientReviewNoteCreateInput = RecipientReviewNoteInput & { authorUserId: string; authorName: string };
+type RecipientReviewNoteCreateInput = RecipientReviewNoteInput & {
+	programId: string | null;
+	authorUserId: string;
+	authorName: string;
+};
