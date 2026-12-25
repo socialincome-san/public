@@ -915,6 +915,9 @@ export interface PageIntro {
   image?: StoryblokAsset;
   button?: Button[];
   buttonAction?: "" | "donate" | "createProgram" | "createCampaign";
+  buttonStyle?: "" | "link" | "primary" | "secondary" | "outline";
+  secondButton?: Button[];
+  secondButtonStyle?: "" | "link" | "primary" | "secondary" | "outline";
   buttonPosition?: "" | "below" | "right";
   videoLabel?: string;
   videoLink?: Exclude<StoryblokMultilink, {linktype?: "email"} | {linktype?: "asset"}>;

@@ -108,6 +108,25 @@ describe('getPageStoryMetadata overrides', () => {
 
 		expect(text).toEqual({ title: 'All Programs', description: 'Find a program you like.', image: undefined });
 	});
+
+	it('reads an intro description that is rich text', () => {
+		const description = {
+			type: 'doc',
+			content: [
+				{
+					type: 'paragraph',
+					content: [
+						{ type: 'text', text: 'Find a ' },
+						{ type: 'text', text: 'program', marks: [{ type: 'link', attrs: { href: '/programs' } }] },
+					],
+				},
+			],
+		};
+
+		expect(
+			getPageStoryMetadata({ content: [{ component: 'pageIntro', _uid: 'intro', title: 'All Programs', description }] }),
+		).toEqual({ title: 'All Programs', description: 'Find a program', image: undefined });
+	});
 });
 
 describe('storyblokRichtextToPlainText', () => {
