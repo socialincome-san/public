@@ -1346,11 +1346,14 @@ const compensateFailedRecipientCreation = async (
 	programId: string,
 ): Promise<void> => {
 	try {
-		await recipientWriteRepository.deleteRecipient(
+		const deleted = await recipientWriteRepository.deleteRecipient(
 			{ ...audit, metadata: { ...audit.metadata, reason: 'authentication-user-creation-failed' } },
 			recipientId,
 			programId,
 		);
+		if (!deleted) {
+			console.error('Recipient without a login was kept because they left the program', { recipientId, programId });
+		}
 	} catch (error) {
 		console.error('Failed to compensate recipient creation', { recipientId, error });
 	}

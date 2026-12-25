@@ -263,4 +263,19 @@ describe('recipient write attribution', () => {
 			'program-1',
 		);
 	});
+
+	test('logs a created recipient that could not be deleted again', async () => {
+		const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		mockCreateFirebaseUser.mockResolvedValue({ success: false, error: 'Firebase down' });
+		mockWriteRepository.deleteRecipient.mockResolvedValue(null);
+
+		const result = await createRecipient(operator, { ...input, paymentInformation: { code: null, phone: '+23270000004' } });
+
+		expect(result.success).toBe(false);
+		expect(consoleError).toHaveBeenCalledWith('Recipient without a login was kept because they left the program', {
+			recipientId: 'recipient-1',
+			programId: 'program-1',
+		});
+		consoleError.mockRestore();
+	});
 });
