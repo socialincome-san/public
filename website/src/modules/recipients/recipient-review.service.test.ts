@@ -274,6 +274,51 @@ describe('getRecipientReview', () => {
 		]);
 	});
 
+	test('keeps the payout that added a flag when an earlier failed payout is marked paid since', async () => {
+		const correctedPayout = {
+			id: 'corrected',
+			paymentAt: new Date('2026-01-10T00:00:00.000Z'),
+			createdAt: new Date('2026-01-11T00:00:00.000Z'),
+			status: PayoutStatus.paid,
+		};
+		const addedBy = {
+			id: 'added-by',
+			paymentAt: new Date('2026-01-31T00:00:00.000Z'),
+			createdAt: new Date('2026-02-01T00:00:00.000Z'),
+			status: PayoutStatus.paid,
+		};
+		const caseId = `automatic-${addedBy.createdAt.getTime()}-added-by`;
+		mockFindRecipientReviewSource.mockResolvedValue(
+			makeSource({
+				payouts: [...payoutsOn(36), correctedPayout, addedBy],
+				reviewNotes: [
+					{
+						id: 'note-1',
+						action: 'note',
+						text: 'Asked the partner about the extra payout.',
+						authorName: 'Aminata Kamara',
+						caseId,
+						createdAt: new Date('2026-02-02T00:00:00.000Z'),
+					},
+				],
+			}),
+		);
+
+		const review = expectSuccess(await getRecipientReview(userSession, 'recipient-1'));
+
+		expect(review.reasons).toEqual([
+			{ type: 'too-many-payouts', payoutCount: 38, expectedPayoutCount: 36, since: addedBy.paymentAt },
+		]);
+		await expect(
+			addRecipientReviewNote(userSession, {
+				recipientId: 'recipient-1',
+				action: 'unflag',
+				text: 'The extra payout is refunded.',
+				caseId,
+			}),
+		).resolves.toMatchObject({ success: true });
+	});
+
 	test('keeps the payout that added a flag when an earlier one of its batch is marked failed', async () => {
 		const recordedAt = new Date('2026-02-01T00:00:00.000Z');
 		const batchPayout = (id: string, day: number, status: PayoutStatus = PayoutStatus.paid) => ({

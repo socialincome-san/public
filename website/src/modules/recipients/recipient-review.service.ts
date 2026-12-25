@@ -264,18 +264,29 @@ const getAutomaticStarts = (source: RecipientReviewSource, notes: ReviewNote[]):
 		.map(({ id, createdAt }) => ({ startedAt: createdAt.getTime(), payoutId: id }))
 		.sort((left, right) => left.startedAt - right.startedAt);
 	const exceedingStarts = expectedPayoutCount === null ? [] : recordedStarts.slice(expectedPayoutCount);
-	const referencedStarts = notes.flatMap(({ caseId }) => parseAutomaticCaseId(caseId) ?? []);
+	const referencedStarts = notes
+		.flatMap(({ caseId }) => parseAutomaticCaseId(caseId) ?? [])
+		.sort((left, right) => left.startedAt - right.startedAt);
 	const unflagTimes = notes.filter(({ action }) => action === 'unflag').map(({ createdAt }) => createdAt.getTime());
-	// The sort is stable, so among payouts recorded in one batch the one notes refer to wins
 	const candidates = [...referencedStarts, ...exceedingStarts].sort((left, right) => left.startedAt - right.startedAt);
-	const nextStartAfter = (time: number) => candidates.find(({ startedAt }) => startedAt > time);
+	const findUnflagTime = (startedAt: number) => unflagTimes.find((time) => time >= startedAt);
+	// Until the next unflag it is all one case, so the start its notes refer to wins, even over an earlier payout that
+	// was only marked paid later
+	const nextStartAfter = (time: number) => {
+		const first = candidates.find(({ startedAt }) => startedAt > time);
+		if (!first) {
+			return undefined;
+		}
+		const resolvedAt = findUnflagTime(first.startedAt) ?? Number.POSITIVE_INFINITY;
+
+		return referencedStarts.find(({ startedAt }) => startedAt > time && startedAt <= resolvedAt) ?? first;
+	};
 
 	const starts: AutomaticStart[] = [];
 	let start = nextStartAfter(Number.NEGATIVE_INFINITY);
 	while (start !== undefined) {
 		starts.push(start);
-		const { startedAt } = start;
-		const resolvedAt = unflagTimes.find((time) => time >= startedAt);
+		const resolvedAt = findUnflagTime(start.startedAt);
 		start = resolvedAt === undefined ? undefined : nextStartAfter(resolvedAt);
 	}
 

@@ -500,13 +500,13 @@ export const createRecipientReviewNote = async (audit: AuditContext, input: Reci
 			if (count === 0) {
 				return null;
 			}
+			const flagChangeCount = await transaction.recipientReviewNote.count({
+				where: { recipientId: input.recipientId, action: { not: 'note' } },
+			});
+			if (flagChangeCount !== input.flagChangeCount) {
+				return null;
+			}
 			if (input.action !== 'note') {
-				const flagChangeCount = await transaction.recipientReviewNote.count({
-					where: { recipientId: input.recipientId, action: { not: 'note' } },
-				});
-				if (flagChangeCount !== input.flagChangeCount) {
-					return null;
-				}
 				await transaction.recipient.update({
 					where: { id: input.recipientId },
 					data: { flaggedForReview: input.action === 'flag' },
