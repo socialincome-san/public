@@ -96,6 +96,7 @@ export const payoutsData: Payout[] = payoutSeeds.map(
 		phoneNumber,
 		comments: `seed_payout_${recipientId}`,
 		recipientId,
+		countsSince: null,
 		createdAt,
 		updatedAt: null,
 	}),

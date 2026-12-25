@@ -5,7 +5,7 @@ import { expectNoA11yViolations } from '../../../a11y';
 import { expect, test } from '../../../test';
 import { expectToHaveScreenshot } from '../../../utils';
 
-const findOperatedMonthlyRecipient = async () => {
+const findOperatedProgramIds = async () => {
 	const user = await prisma.user.findFirstOrThrow({
 		where: { contact: { email: 'power@portal.test' } },
 		select: { activeOrganizationId: true },
@@ -15,9 +15,13 @@ const findOperatedMonthlyRecipient = async () => {
 		select: { programId: true },
 	});
 
-	return prisma.recipient.findFirstOrThrow({
+	return accesses.map(({ programId }) => programId);
+};
+
+const findOperatedMonthlyRecipient = async () =>
+	prisma.recipient.findFirstOrThrow({
 		where: {
-			programId: { in: accesses.map(({ programId }) => programId) },
+			programId: { in: await findOperatedProgramIds() },
 			program: { payoutInterval: PayoutInterval.monthly },
 			payouts: { some: {} },
 		},
@@ -29,16 +33,15 @@ const findOperatedMonthlyRecipient = async () => {
 			_count: { select: { payouts: { where: { status: { not: PayoutStatus.failed } } } } },
 		},
 	});
-};
 
-const addPayouts = (recipientId: string, count: number) =>
+const addPayouts = (recipientId: string, count: number, status: PayoutStatus = PayoutStatus.paid) =>
 	prisma.payout.createMany({
 		data: Array.from({ length: count }, () => ({
 			recipientId,
 			amount: 700,
 			currency: Currency.SLE,
 			paymentAt: new Date('2025-01-01T00:00:00.000Z'),
-			status: PayoutStatus.paid,
+			status,
 		})),
 	});
 
@@ -166,6 +169,49 @@ test('monitoring needs attention: more payouts than planned list the recipient a
 	await addPayouts(recipient.id, 1);
 	await page.reload();
 	await expect(row).toContainText(`More payouts than expected (${payoutCount + 1}/${expected})`);
+});
+
+test('monitoring needs attention: a payout corrected or moved after an unflag lists the recipient again', async ({
+	page,
+	form,
+}) => {
+	const recipient = await findOperatedMonthlyRecipient();
+	const name = `${recipient.contact.firstName} ${recipient.contact.lastName}`;
+	const expected = recipient.program?.programDurationInMonths ?? 0;
+	await prisma.payout.deleteMany({ where: { recipientId: recipient.id } });
+	await addPayouts(recipient.id, expected);
+	await addPayouts(recipient.id, 1, PayoutStatus.failed);
+	const otherPayout = await prisma.payout.findFirstOrThrow({
+		where: { recipientId: { not: recipient.id }, recipient: { programId: { in: await findOperatedProgramIds() } } },
+		select: { recipientId: true },
+	});
+
+	await page.goto(`/portal/management/recipients?recipientId=${recipient.id}`);
+	await page.getByRole('dialog').getByRole('tab', { name: 'Review', exact: true }).click();
+	await writeNote(page, 'Flag for review', 'Reported a second phone number in the last survey.');
+	await writeNote(page, 'Unflag', 'Called the recipient: the old phone was lost, all fine.');
+
+	await page.goto(`/portal/delivery/payouts?recipientId=${recipient.id}&payoutStatus=failed`);
+	await page.locator('tbody tr').first().locator('td').first().click();
+	await form.select('status', 'paid');
+	await form.save();
+
+	await page.goto('/portal/monitoring/needs-attention');
+	const row = page.getByTestId('data-table').locator('tbody tr').filter({ hasText: name });
+	await expect(row).toContainText('Automatically');
+	await expect(row).toContainText(`More payouts than expected (${expected + 1}/${expected})`);
+	await row.click();
+	await writeNote(page, 'Unflag', 'The corrected payout is refunded by the partner.');
+	await page.keyboard.press('Escape');
+	await expect(row).toHaveCount(0);
+
+	await page.goto(`/portal/delivery/payouts?recipientId=${otherPayout.recipientId}`);
+	await page.locator('tbody tr').first().locator('td').first().click();
+	await form.select('recipientId', name);
+	await form.save();
+
+	await page.goto('/portal/monitoring/needs-attention');
+	await expect(row).toContainText(`More payouts than expected (${expected + 2}/${expected})`);
 });
 
 test('monitoring needs attention: a flagged recipient cannot be removed from the program', async ({ page }) => {
