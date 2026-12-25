@@ -35,6 +35,8 @@ const colors = {
 	divider: '#d4dadf',
 };
 const fontFamily = "'Unica77', Helvetica, Arial, sans-serif";
+// Unica's round dots on i, j, umlauts and punctuation. Every text in the letter inherits it from the body.
+const fontFeatureSettings = "'ss04' on";
 const fontBaseUrl = 'https://storage.googleapis.com/si-fonts-public';
 export const imageBaseUrl = 'https://www.socialincome.org/assets/email';
 export const websiteUrl = 'https://www.socialincome.org';
@@ -335,7 +337,7 @@ const secondaryText: CSSProperties = {
 };
 
 const styles = {
-	body: { margin: 0, backgroundColor: colors.background, fontFamily },
+	body: { margin: 0, backgroundColor: colors.background, fontFamily, fontFeatureSettings },
 	background: { backgroundColor: colors.background },
 	tint: { backgroundImage: tint },
 	headerContainer: { maxWidth: '600px', padding: '28px 10px 20px' },
