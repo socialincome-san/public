@@ -1,8 +1,9 @@
 import type { Prisma } from '@/generated/prisma/client';
-import type { SentEmailStatus } from '@/generated/prisma/enums';
+import { SentEmailStatus } from '@/generated/prisma/enums';
 import { prisma } from '@/lib/database/prisma';
 import { toSortKey } from '@/lib/utils/to-sort-key';
-import { DELIVERY_UNKNOWN_MESSAGE, type SentEmailTableQuery } from './mail.types';
+import { subDays } from 'date-fns';
+import { DELIVERY_UNKNOWN_MESSAGE, sentWithinDaysOptions, type SentEmailTableQuery } from './mail.types';
 
 // Contacts keep the case people typed, and a signup form may send another one.
 export const findContactIdByEmail = async (email: string) =>
@@ -35,13 +36,21 @@ export const findPaginatedSentEmails = async (query: SentEmailTableQuery, type?:
 					{ type: { contains: search, mode: 'insensitive' } },
 					{ subject: { contains: search, mode: 'insensitive' } },
 					{ body: { contains: search, mode: 'insensitive' } },
+					{ errorMessage: { contains: search, mode: 'insensitive' } },
 					{ contact: { firstName: { contains: search, mode: 'insensitive' } } },
 					{ contact: { lastName: { contains: search, mode: 'insensitive' } } },
 					{ contact: { email: { contains: search, mode: 'insensitive' } } },
 				],
 			}
 		: undefined;
-	const where: Prisma.SentEmailWhereInput | undefined = type === undefined ? searchWhere : { ...searchWhere, type };
+	const where: Prisma.SentEmailWhereInput = {
+		...searchWhere,
+		type: type ?? query.sentEmailType,
+		status: Object.values(SentEmailStatus).find((status) => status === query.sentEmailStatus),
+		language: query.sentEmailLanguage,
+		errorMessage: buildErrorFilter(query.sentEmailError),
+		sentAt: buildSentWithinFilter(query.sentWithinDays),
+	};
 
 	const [sentEmails, totalCount] = await Promise.all([
 		prisma.sentEmail.findMany({
@@ -391,6 +400,28 @@ export const updateSentEmailStatusIfIn = async (
 		data,
 	});
 
+// Scheduled emails carry their planned time as sentAt, so the range also ends now.
+const buildSentWithinFilter = (days?: string): Prisma.DateTimeFilter | undefined => {
+	const option = sentWithinDaysOptions.find(({ value }) => value === days);
+	if (!option) {
+		return undefined;
+	}
+	const now = new Date();
+
+	return { gte: subDays(now, Number(option.value)), lte: now };
+};
+
+const buildErrorFilter = (value?: string): Prisma.StringNullableFilter | null | undefined => {
+	switch (value) {
+		case 'with':
+			return { not: null };
+		case 'without':
+			return null;
+		default:
+			return undefined;
+	}
+};
+
 const buildSentEmailOrderBy = (query: SentEmailTableQuery): Prisma.SentEmailOrderByWithRelationInput[] => {
 	const direction: Prisma.SortOrder = query.sortDirection === 'asc' ? 'asc' : 'desc';
 	const sortBy = toSortKey(query.sortBy, [
@@ -400,7 +431,9 @@ const buildSentEmailOrderBy = (query: SentEmailTableQuery): Prisma.SentEmailOrde
 		'subject',
 		'fromEmail',
 		'type',
+		'language',
 		'status',
+		'errorMessage',
 		'contact',
 	] as const);
 
@@ -417,6 +450,10 @@ const buildSentEmailOrderBy = (query: SentEmailTableQuery): Prisma.SentEmailOrde
 			return [{ fromEmail: direction }, { id: direction }];
 		case 'type':
 			return [{ type: direction }, { id: direction }];
+		case 'language':
+			return [{ language: direction }, { id: direction }];
+		case 'errorMessage':
+			return [{ errorMessage: { sort: direction, nulls: 'last' } }, { id: direction }];
 		case 'status':
 			return [{ status: direction }, { id: direction }];
 		case 'contact':

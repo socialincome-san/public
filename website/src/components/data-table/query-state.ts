@@ -37,6 +37,11 @@ export type TableQueryState = {
 	contactPhone?: string;
 	firstName?: string;
 	lastName?: string;
+	sentEmailType?: string;
+	sentEmailStatus?: string;
+	sentEmailLanguage?: string;
+	sentEmailError?: string;
+	sentWithinDays?: string;
 };
 
 type QueryValue = string | string[] | number | null | undefined;
@@ -70,6 +75,11 @@ type TableQueryInput = {
 	contactPhone?: QueryValue;
 	firstName?: QueryValue;
 	lastName?: QueryValue;
+	sentEmailType?: QueryValue;
+	sentEmailStatus?: QueryValue;
+	sentEmailLanguage?: QueryValue;
+	sentEmailError?: QueryValue;
+	sentWithinDays?: QueryValue;
 };
 
 const takeFirst = (value: QueryValue): string | undefined => {
@@ -143,6 +153,11 @@ const normalizeTableQuery = (input: TableQueryInput): TableQueryState => {
 	const contactPhone = normalizeToken(input.contactPhone, MAX_SEARCH_LENGTH);
 	const firstName = normalizeToken(input.firstName, MAX_SEARCH_LENGTH);
 	const lastName = normalizeToken(input.lastName, MAX_SEARCH_LENGTH);
+	const sentEmailType = normalizeToken(input.sentEmailType, MAX_QUERY_TOKEN_LENGTH);
+	const sentEmailStatus = normalizeToken(input.sentEmailStatus, MAX_QUERY_TOKEN_LENGTH);
+	const sentEmailLanguage = normalizeToken(input.sentEmailLanguage, MAX_QUERY_TOKEN_LENGTH);
+	const sentEmailError = normalizeToken(input.sentEmailError, MAX_QUERY_TOKEN_LENGTH);
+	const sentWithinDays = normalizeToken(input.sentWithinDays, MAX_QUERY_TOKEN_LENGTH);
 
 	return {
 		page,
@@ -173,6 +188,11 @@ const normalizeTableQuery = (input: TableQueryInput): TableQueryState => {
 		contactPhone: contactPhone || undefined,
 		firstName: firstName || undefined,
 		lastName: lastName || undefined,
+		sentEmailType: sentEmailType || undefined,
+		sentEmailStatus: sentEmailStatus || undefined,
+		sentEmailLanguage: sentEmailLanguage || undefined,
+		sentEmailError: sentEmailError || undefined,
+		sentWithinDays: sentWithinDays || undefined,
 	};
 };
 
@@ -206,6 +226,11 @@ export const tableQueryFromSearchParams = (searchParams: Record<string, string |
 		contactPhone: searchParams.contactPhone,
 		firstName: searchParams.firstName,
 		lastName: searchParams.lastName,
+		sentEmailType: searchParams.sentEmailType,
+		sentEmailStatus: searchParams.sentEmailStatus,
+		sentEmailLanguage: searchParams.sentEmailLanguage,
+		sentEmailError: searchParams.sentEmailError,
+		sentWithinDays: searchParams.sentWithinDays,
 	});
 };
 
@@ -250,6 +275,13 @@ export const applyTableQueryPatch = (
 		contactPhone: hasPatchKey('contactPhone') ? patch.contactPhone : currentSearchParams.get('contactPhone'),
 		firstName: hasPatchKey('firstName') ? patch.firstName : currentSearchParams.get('firstName'),
 		lastName: hasPatchKey('lastName') ? patch.lastName : currentSearchParams.get('lastName'),
+		sentEmailType: hasPatchKey('sentEmailType') ? patch.sentEmailType : currentSearchParams.get('sentEmailType'),
+		sentEmailStatus: hasPatchKey('sentEmailStatus') ? patch.sentEmailStatus : currentSearchParams.get('sentEmailStatus'),
+		sentEmailLanguage: hasPatchKey('sentEmailLanguage')
+			? patch.sentEmailLanguage
+			: currentSearchParams.get('sentEmailLanguage'),
+		sentEmailError: hasPatchKey('sentEmailError') ? patch.sentEmailError : currentSearchParams.get('sentEmailError'),
+		sentWithinDays: hasPatchKey('sentWithinDays') ? patch.sentWithinDays : currentSearchParams.get('sentWithinDays'),
 	});
 
 	const nextParams = new URLSearchParams(currentSearchParams.toString());
@@ -382,6 +414,31 @@ export const applyTableQueryPatch = (
 		nextParams.set('lastName', nextQuery.lastName);
 	} else {
 		nextParams.delete('lastName');
+	}
+	if (nextQuery.sentEmailType) {
+		nextParams.set('sentEmailType', nextQuery.sentEmailType);
+	} else {
+		nextParams.delete('sentEmailType');
+	}
+	if (nextQuery.sentEmailStatus) {
+		nextParams.set('sentEmailStatus', nextQuery.sentEmailStatus);
+	} else {
+		nextParams.delete('sentEmailStatus');
+	}
+	if (nextQuery.sentEmailLanguage) {
+		nextParams.set('sentEmailLanguage', nextQuery.sentEmailLanguage);
+	} else {
+		nextParams.delete('sentEmailLanguage');
+	}
+	if (nextQuery.sentEmailError) {
+		nextParams.set('sentEmailError', nextQuery.sentEmailError);
+	} else {
+		nextParams.delete('sentEmailError');
+	}
+	if (nextQuery.sentWithinDays) {
+		nextParams.set('sentWithinDays', nextQuery.sentWithinDays);
+	} else {
+		nextParams.delete('sentWithinDays');
 	}
 
 	return nextParams;

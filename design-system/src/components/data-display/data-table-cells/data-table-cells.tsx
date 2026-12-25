@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { type MouseEvent, type ReactNode } from 'react';
+import { cn } from '../../../cn';
 import { useCopyToClipboard } from '../../../use-copy-to-clipboard';
 import { Button } from '../../actions/button/button';
 import { Progress } from '../../feedback/progress/progress';
@@ -22,10 +23,19 @@ type DataTableTextCellProps = {
 	value?: string | null;
 	/** Blurs the value, for data the viewer may not read */
 	obfuscated?: boolean;
+	/** Cuts long values to one line; the full value shows on hover, so also offer it elsewhere, e.g. in a dialog */
+	truncated?: boolean;
 };
 
-export const DataTableTextCell = ({ value, obfuscated = false }: DataTableTextCellProps) => (
-	<span className={obfuscated ? 'inline-block px-1 blur-[6px] saturate-150 select-none' : 'inline-block'}>
+export const DataTableTextCell = ({ value, obfuscated = false, truncated = false }: DataTableTextCellProps) => (
+	<span
+		className={cn(
+			'inline-block',
+			obfuscated && 'px-1 blur-[6px] saturate-150 select-none',
+			truncated && 'max-w-[220px] truncate align-bottom',
+		)}
+		title={truncated && !obfuscated && value ? value : undefined}
+	>
 		{value?.length ? value : '—'}
 	</span>
 );

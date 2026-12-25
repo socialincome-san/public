@@ -95,6 +95,7 @@ const EmailDataLoader = async ({ params, searchParams }: EmailPageProps) => {
 				<SentMailsTable
 					rows={logResult.success ? logResult.data.tableRows : []}
 					error={logResult.success ? null : logResult.error}
+					fixedType={key}
 					query={{ ...tableQuery, totalRows: logResult.success ? logResult.data.totalCount : 0 }}
 				/>
 			)}

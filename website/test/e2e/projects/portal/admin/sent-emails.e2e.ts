@@ -19,3 +19,36 @@ test('admin sent emails: sorting by sent date works', async ({ page }) => {
 	await expect(page.getByTestId('data-table')).toBeVisible();
 	await expect(page.getByText('Welcome email')).toBeVisible();
 });
+
+test('admin sent emails: the subject opens the body in a dialog', async ({ page }) => {
+	await page.goto('/portal/admin/sent-mails');
+	await expect(page.getByText('Welcome to Social Income')).not.toBeVisible();
+	await page.getByRole('button', { name: 'Welcome email' }).click();
+	await expect(page.getByRole('dialog', { name: 'Welcome email' }).getByText('Welcome to Social Income')).toBeVisible();
+});
+
+test('admin sent emails: filtering by status and sorting by a column header works', async ({ page }) => {
+	await page.goto('/portal/admin/sent-mails');
+	await page.getByRole('button', { name: 'To', exact: true }).click();
+	await expect(page).toHaveURL(/sortBy=toEmail/);
+	await expect(page.getByRole('row').nth(1)).toContainText('external@example.com');
+
+	await page.getByTestId('data-table-filters-button').click();
+	await page.getByTestId('data-table-filter-sentEmailStatus-trigger').click();
+	await page.getByRole('option', { name: 'Delivered' }).click();
+	await expect(page.getByText('Monthly summary - August 2026')).toBeVisible();
+	await expect(page.getByText('Welcome email')).not.toBeVisible();
+});
+
+test('admin sent emails: errors can be searched, filtered and read in the dialog', async ({ page }) => {
+	await page.goto('/portal/admin/sent-mails?page=1&pageSize=10&search=tried%20to%20reach');
+	await page.getByRole('button', { name: 'Welcome email' }).click();
+	await expect(page.getByRole('dialog').getByText('550 5.1.1 The email account')).toBeVisible();
+
+	await page.goto('/portal/admin/sent-mails');
+	await page.getByTestId('data-table-filters-button').click();
+	await page.getByTestId('data-table-filter-sentEmailError-trigger').click();
+	await page.getByRole('option', { name: 'Has error' }).click();
+	await expect(page.getByText('Monthly summary - August 2026')).not.toBeVisible();
+	await expect(page.getByText('Welcome email')).toBeVisible();
+});
