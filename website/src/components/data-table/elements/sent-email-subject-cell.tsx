@@ -13,19 +13,12 @@ import {
 } from '@socialincome/design-system/overlays/dialog/dialog';
 import { useState } from 'react';
 
-type SentEmailDialogCellProps = {
-	email: SentEmailTableViewRow;
-	/** The cell's text, which opens the dialog with the whole email */
-	field: 'subject' | 'errorMessage';
-};
-
-export const SentEmailDialogCell = ({ email, field }: SentEmailDialogCellProps) => {
+export const SentEmailSubjectCell = ({ email }: { email: SentEmailTableViewRow }) => {
 	const [open, setOpen] = useState(false);
 
 	// Scheduled emails are rendered when they are sent, so they have no content yet
-	const hasContent = Boolean(email.body || email.errorMessage);
-	if (!hasContent || (field === 'errorMessage' && !email.errorMessage)) {
-		return <DataTableTextCell value={email[field]} />;
+	if (!email.body) {
+		return <DataTableTextCell value={email.subject} />;
 	}
 
 	const subject = email.subject || '(No subject)';
@@ -33,7 +26,7 @@ export const SentEmailDialogCell = ({ email, field }: SentEmailDialogCellProps) 
 	return (
 		<>
 			<Button type="button" variant="link" size="inline" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-				{field === 'subject' ? subject : <DataTableTextCell value={email.errorMessage} truncated />}
+				{subject}
 			</Button>
 			{/* Mounted only while open: a page holds up to 1000 rows */}
 			{open && (
@@ -47,9 +40,8 @@ export const SentEmailDialogCell = ({ email, field }: SentEmailDialogCellProps) 
 								headers={[
 									{ label: 'From', value: email.fromEmail },
 									{ label: 'To', value: email.toEmail },
-									...(email.errorMessage ? [{ label: 'Error', value: email.errorMessage }] : []),
 								]}
-								body={email.body || 'No content'}
+								body={email.body}
 							/>
 						</DialogBody>
 					</DialogContent>

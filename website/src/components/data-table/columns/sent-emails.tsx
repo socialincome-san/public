@@ -1,7 +1,8 @@
 'use client';
 
 import { DateCell } from '@/components/data-table/elements/date-cell';
-import { SentEmailDialogCell } from '@/components/data-table/elements/sent-email-dialog-cell';
+import { SentEmailErrorCell } from '@/components/data-table/elements/sent-email-error-cell';
+import { SentEmailSubjectCell } from '@/components/data-table/elements/sent-email-subject-cell';
 import { SortableHeader } from '@/components/data-table/elements/sortable-header';
 import { TextCell } from '@/components/data-table/elements/text-cell';
 import type { ColumnDef } from '@/components/data-table/tanstack-table';
@@ -60,7 +61,7 @@ export const makeSentEmailColumns = (): ColumnDef<SentEmailTableViewRow>[] => [
 				Subject
 			</SortableHeader>
 		),
-		cell: (ctx) => <SentEmailDialogCell email={ctx.row.original} field="subject" />,
+		cell: (ctx) => <SentEmailSubjectCell email={ctx.row.original} />,
 	},
 	{
 		accessorKey: 'errorMessage',
@@ -69,7 +70,7 @@ export const makeSentEmailColumns = (): ColumnDef<SentEmailTableViewRow>[] => [
 				Error
 			</SortableHeader>
 		),
-		cell: (ctx) => <SentEmailDialogCell email={ctx.row.original} field="errorMessage" />,
+		cell: (ctx) => <SentEmailErrorCell errorMessage={ctx.row.original.errorMessage} />,
 	},
 	{
 		accessorKey: 'fromEmail',

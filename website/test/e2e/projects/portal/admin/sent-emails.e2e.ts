@@ -40,10 +40,17 @@ test('admin sent emails: filtering by status and sorting by a column header work
 	await expect(page.getByText('Welcome email')).not.toBeVisible();
 });
 
-test('admin sent emails: errors can be searched, filtered and read in the dialog', async ({ page }) => {
+test('admin sent emails: errors can be searched, filtered, read in a dialog and copied', async ({ page, context }) => {
 	await page.goto('/portal/admin/sent-mails?page=1&pageSize=10&search=tried%20to%20reach');
 	await page.getByRole('button', { name: '550 5.1.1 The email account' }).click();
-	await expect(page.getByRole('dialog', { name: 'Welcome email' }).getByText('550 5.1.1 The email account')).toBeVisible();
+	const dialog = page.getByRole('dialog', { name: 'Error' });
+	await expect(dialog.getByText('550 5.1.1 The email account')).toBeVisible();
+	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+	await dialog.getByRole('button', { name: 'Copy error' }).click();
+	await expect(dialog.getByRole('button', { name: 'Error copied' })).toBeVisible();
+	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+		'550 5.1.1 The email account that you tried to reach does not exist',
+	);
 
 	await page.goto('/portal/admin/sent-mails');
 	await page.getByTestId('data-table-filters-button').click();
