@@ -14,6 +14,7 @@ import { toCountryCode } from '@/lib/types/country';
 import { getAllPersonsAction, getUniversitiesAction } from '@/modules/storyblok-content/storyblok-content.actions';
 import { cn } from '@socialincome/design-system/cn';
 import { WorldMap as WorldMapView, type WorldMapEntry } from '@socialincome/design-system/data-display/world-map/world-map';
+import { Alert, AlertDescription } from '@socialincome/design-system/feedback/alert/alert';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
 import { SectionHeading } from '@socialincome/design-system/layout/section-heading/section-heading';
 import { storyblokEditable } from '@storyblok/react';
@@ -40,7 +41,11 @@ export const WorldMapBlock = async ({ blok, lang, currency, placement = 'page' }
 		dataset === 'universities' ? null : getAllPersonsAction(lang),
 	]);
 	if ((universitiesResult && !universitiesResult.success) || (personsResult && !personsResult.success)) {
-		const error = <p className="text-destructive text-center">{t('world-map.load-error')}</p>;
+		const error = (
+			<Alert variant="destructive">
+				<AlertDescription>{t('world-map.load-error')}</AlertDescription>
+			</Alert>
+		);
 
 		return placement === 'article' ? (
 			<div className="not-prose my-8" {...storyblokEditable(blok)}>

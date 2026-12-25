@@ -238,10 +238,47 @@ export const SatelliteAfrica: Story = {
 	},
 };
 
+// Mauritius lies just off the Africa frame and past the edge of the satellite image
+export const SatelliteBeyondImage: Story = {
+	args: {
+		appearance: 'satellite',
+		geometry: WORLD_MAP_AFRICA,
+		entries: [
+			...volunteers.filter(({ countryCode }) => ['sl', 'ke'].includes(countryCode ?? '')),
+			{ id: 'maya', name: 'Maya', detail: 'Mauritius', countryCode: 'mu' },
+		],
+		highlightedCountries: [],
+	},
+};
+
 export const Crowded: Story = {
 	args: {
 		entries: crowd,
 		highlightedCountries: [...new Set(crowd.flatMap(({ countryCode }) => countryCode ?? []))],
+	},
+};
+
+export const WithoutLinks: Story = {
+	args: {
+		entries: Array.from({ length: 12 }, (_, index) => ({
+			id: `person-${index}`,
+			name: `Person ${index + 1}`,
+			detail: 'Switzerland',
+			countryCode: 'ch',
+		})),
+		highlightedCountries: ['ch'],
+	},
+};
+
+// One entry at each end of the map
+export const Edges: Story = {
+	args: {
+		display: 'markers',
+		entries: [
+			{ id: 'sela', name: 'Sela Tupou-Vaipulu', detail: 'Wallis and Futuna', countryCode: 'wf' },
+			{ id: 'losa', name: 'Losa Tupou-Vaipulu', detail: 'Tuvalu', countryCode: 'tv' },
+		],
+		highlightedCountries: [],
 	},
 };
 

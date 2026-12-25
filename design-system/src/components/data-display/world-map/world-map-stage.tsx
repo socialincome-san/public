@@ -160,8 +160,8 @@ const POPUP_GAP = 16;
 const VIEWPORT_MARGIN = 12;
 // The popup opens below its marker instead of sliding under the site header
 const HEADER_CLEARANCE = 96;
-// Keeps the arrow of a shifted popup clear of the rounded corners
-const ARROW_INSET = 24;
+// Keeps the arrow of a shifted popup attached to the card despite its rounded corners
+const ARROW_INSET = 14;
 const ZOOM_STEP = 1.6;
 const MAX_SCALE = 4;
 // Share of the visible map that one press of an arrow key pans
@@ -453,13 +453,15 @@ export const WorldMapStage = ({
 			const halfWidth = card.offsetWidth / 2;
 			const overflowLeft = VIEWPORT_MARGIN + halfWidth - anchorX;
 			const overflowRight = document.documentElement.clientWidth - VIEWPORT_MARGIN - halfWidth - anchorX;
-			const maxShift = Math.max(0, halfWidth - ARROW_INSET);
-			const shift = Math.min(maxShift, Math.max(-maxShift, overflowLeft, Math.min(0, overflowRight)));
+			const shift = Math.max(overflowLeft, Math.min(0, overflowRight));
+			// Right at the edge of the viewport the arrow stops short of the marker rather than leaving the card
+			const maxArrowShift = Math.max(0, halfWidth - ARROW_INSET);
+			const arrowShift = Math.min(maxArrowShift, Math.max(-maxArrowShift, shift));
 			const below = stageRect.top + markerY - gapAbove - card.offsetHeight < HEADER_CLEARANCE;
 
 			card.style.translate = `calc(-50% + ${shift}px) ${below ? `${gapBelow}px` : `calc(-100% - ${gapAbove}px)`}`;
-			card.style.transformOrigin = `calc(50% - ${shift}px) ${below ? '0%' : '100%'}`;
-			arrow.style.translate = `calc(-50% - ${shift}px) ${below ? '-50%' : '50%'}`;
+			card.style.transformOrigin = `calc(50% - ${arrowShift}px) ${below ? '0%' : '100%'}`;
+			arrow.style.translate = `calc(-50% - ${arrowShift}px) ${below ? '-50%' : '50%'}`;
 			arrow.style.top = below ? '0' : 'auto';
 			arrow.style.bottom = below ? 'auto' : '0';
 		};
@@ -660,7 +662,8 @@ export const WorldMapStage = ({
 		if (event.detail === 0) {
 			restoreFocusRef.current = group.id;
 			requestAnimationFrame(() => {
-				popupListRef.current?.querySelector<HTMLElement>('a, button')?.focus();
+				const list = popupListRef.current;
+				(list?.querySelector<HTMLElement>('a, button') ?? list)?.focus();
 			});
 		}
 	};
@@ -714,7 +717,13 @@ export const WorldMapStage = ({
 						</div>
 					</div>
 				) : null}
-				<ul ref={popupListRef} role="list" className="overflow-y-auto overscroll-contain pr-1">
+				<ul
+					ref={popupListRef}
+					role="list"
+					// Without links the list itself takes the focus, so the arrow keys can scroll it
+					tabIndex={shown.entries.some(({ href }) => href) ? undefined : -1}
+					className="focus-visible:ring-primary overflow-y-auto overscroll-contain rounded-xl pr-1 focus-visible:ring-2 focus-visible:outline-hidden"
+				>
 					{shown.entries.map((entry) => {
 						const row = (
 							<>

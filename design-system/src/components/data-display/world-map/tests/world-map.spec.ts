@@ -175,6 +175,40 @@ test.describe('Data Display/WorldMap', () => {
 			.toBe(true);
 	});
 
+	test('a popup at the edge of a small screen stays inside the viewport', async ({ page }) => {
+		await page.setViewportSize({ width: 320, height: 640 });
+		await openStory(page, 'data-display-worldmap--edges');
+		const popup = page.locator('[data-popup][data-open="true"]');
+		const markers = page.locator('[data-group]');
+		await expect(markers).toHaveCount(2);
+		for (const marker of await markers.all()) {
+			await marker.focus();
+			await expect(popup).toBeVisible();
+			await expect
+				.poll(() =>
+					popup.evaluate((node) => {
+						const { left, right } = node.getBoundingClientRect();
+
+						return left >= 0 && right <= document.documentElement.clientWidth;
+					}),
+				)
+				.toBe(true);
+		}
+	});
+
+	test('the keyboard can scroll a cluster without links', async ({ page }) => {
+		await openStory(page, 'data-display-worldmap--without-links');
+		const cluster = page.getByRole('button', { name: '12 people' });
+		await cluster.focus();
+		await page.keyboard.press('Enter');
+		const list = page.locator('[data-popup][data-open="true"]').getByRole('list');
+		await expect(list).toBeFocused();
+		await page.keyboard.press('ArrowDown');
+		await expect.poll(() => list.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+		await page.keyboard.press('Escape');
+		await expect(cluster).toBeFocused();
+	});
+
 	test('the arrow keys pan the zoomed map', async ({ page }) => {
 		await openStory(page, 'data-display-worldmap--with-navigation');
 		const map = page.getByRole('group', { name: 'World map of universities and volunteers' });

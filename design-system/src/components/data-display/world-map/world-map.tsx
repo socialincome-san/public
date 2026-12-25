@@ -131,6 +131,7 @@ export const WorldMap = ({
 }: WorldMapProps) => {
 	const clipId = useId();
 	const cloudShadowId = useId();
+	const beyondImageId = useId();
 	const shapeByCode = new Map(geometry.shapes.map((shape) => [shape.code, shape]));
 	const frameNames = Object.keys(geometry.frames);
 	const baseName = frameNames[0];
@@ -268,6 +269,15 @@ export const WorldMap = ({
 				height: `${(primaryFrame.height / mapFrame.height) * 100}%`,
 			}
 		: undefined;
+	// Entries just off the region widen the frame past the image. Their countries get a plain colour there; the rest of
+	// the land still ends with the image, as the geometry is cut off not far beyond it
+	const shownCodes = new Set(inFrame.map(({ entry }) => entry.countryCode?.toLowerCase()));
+	const landBeyondImage =
+		isSatellite && primaryFrame
+			? geometry.shapes.filter(
+					({ code, x }) => shownCodes.has(code) && (x < primaryFrame.x || x > primaryFrame.x + primaryFrame.width),
+				)
+			: [];
 	const imageShare = primaryFrame ? primaryFrame.width / mapFrame.width : 1;
 	// One path of every shape: their union clips the satellite image and the clouds to the land
 	const outline = isSatellite ? geometry.shapes.map(({ d }) => d).join('') : '';
@@ -355,6 +365,33 @@ export const WorldMap = ({
 							/>
 						</div>
 					</div>
+					{landBeyondImage.length > 0 ? (
+						<svg
+							viewBox={`${mapFrame.x} ${mapFrame.y} ${mapFrame.width} ${mapFrame.height}`}
+							className="absolute inset-0 size-full"
+							aria-hidden
+						>
+							<clipPath id={beyondImageId}>
+								<rect
+									x={mapFrame.x}
+									y={mapFrame.y}
+									width={Math.max(0, primaryFrame.x - mapFrame.x)}
+									height={mapFrame.height}
+								/>
+								<rect
+									x={primaryFrame.x + primaryFrame.width}
+									y={mapFrame.y}
+									width={mapFrame.width}
+									height={mapFrame.height}
+								/>
+							</clipPath>
+							<path
+								d={landBeyondImage.map(({ d }) => d).join('')}
+								clipPath={`url(#${beyondImageId})`}
+								className="fill-primary/60 [fill-rule:evenodd]"
+							/>
+						</svg>
+					) : null}
 				</>
 			) : null}
 			<svg
