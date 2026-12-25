@@ -323,6 +323,10 @@ export const WorldMapStage = ({
 	// Highlighted countries the active filter leaves out fade away; `null` keeps them all
 	const fadedHighlights = activeFilter?.highlightCodes ? new Set(activeFilter.highlightCodes) : null;
 	const shown = [...shownGroups, ...shownCountryGroups].find(({ id }) => id === popup.id) ?? shownGroups[0];
+	// Zooming or panning can move the anchor out of view; hiding, not just masking, keeps the popup closed on the way back
+	if (popup.open && shown && !isInFrame(shownFrame, shown)) {
+		dispatch({ type: 'hide' });
+	}
 	const activeId = popup.open ? popup.id : null;
 	const active = popup.open ? shown : undefined;
 	const shownShare = shown ? toShare(shownFrame, shown.x, shown.y) : { left: 0, top: 0 };
@@ -581,7 +585,13 @@ export const WorldMapStage = ({
 			if (restore) {
 				suppressFocusOpenRef.current = true;
 				// A pill without a place is registered too, but only its marker can take the focus
-				(markerNodesRef.current.get(restore) ?? pillNodesRef.current.get(restore))?.focus();
+				const trigger = markerNodesRef.current.get(restore) ?? pillNodesRef.current.get(restore);
+				if (trigger) {
+					trigger.focus();
+				} else {
+					// A country card has no trigger of its own, so the map takes the focus
+					stageRef.current?.focus({ preventScroll: true });
+				}
 				suppressFocusOpenRef.current = false;
 				restoreFocusRef.current = null;
 			}

@@ -101,6 +101,21 @@ test.describe('Data Display/WorldMap', () => {
 		await expect(marker).toBeFocused();
 	});
 
+	test('escape inside a country card hands the focus to the map', async ({ page }) => {
+		await openStory(page, 'data-display-worldmap--country-cards');
+		// On the country, away from its marker: the card has no trigger to return the focus to
+		const box = await page.locator('path[data-country="br"]').boundingBox();
+		if (!box) {
+			throw new Error('Brazil is not on the map');
+		}
+		await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.35);
+		const popup = page.locator('[data-popup][data-open="true"]');
+		await popup.getByRole('link').first().focus();
+		await page.keyboard.press('Escape');
+		await expect(popup).toHaveCount(0);
+		await expect(page.locator('[role="group"]:has([data-popup])')).toBeFocused();
+	});
+
 	test.describe('on a touch screen', () => {
 		test.use({ hasTouch: true });
 
@@ -131,6 +146,21 @@ test.describe('Data Display/WorldMap', () => {
 			await cluster.tap();
 			await expect(page.locator('[data-popup][data-open="true"]')).toHaveCount(0);
 		});
+	});
+
+	test('an open popup closes for good once zooming moves its marker out of view', async ({ page }) => {
+		await openStory(page, 'data-display-worldmap--with-navigation');
+		const popup = page.locator('[data-popup][data-open="true"]');
+		// The groups run west to east, so the last one leaves the view first
+		await page.locator('[data-group]:visible').last().click();
+		await expect(popup).toBeVisible();
+		// Scripted clicks keep the pointer still: crossing the map would close the popup by itself
+		await page.getByRole('button', { name: 'Zoom in' }).dispatchEvent('click');
+		await page.getByRole('button', { name: 'Zoom in' }).dispatchEvent('click');
+		await expect(popup).toHaveCount(0);
+		await page.getByRole('button', { name: 'Reset the view' }).dispatchEvent('click');
+		await expect(page.getByRole('button', { name: 'Reset the view' })).toHaveCount(0);
+		await expect(popup).toHaveCount(0);
 	});
 
 	test('an open popup moves back into the viewport when the window narrows', async ({ page }) => {
