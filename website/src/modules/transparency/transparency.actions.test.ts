@@ -22,8 +22,8 @@ describe('getSelectionFunnelStatsAction', () => {
 		expect(mockGetSelectionFunnelStats).toHaveBeenCalledWith(language);
 	});
 
-	it('rejects an empty language before reading the cache', async () => {
-		await expect(getSelectionFunnelStatsAction('')).resolves.toEqual({
+	it.each(['', 'xx', 'en-US'])('rejects an unsupported language %s before reading the cache', async (language) => {
+		await expect(getSelectionFunnelStatsAction(language)).resolves.toEqual({
 			success: false,
 			error: 'Invalid Storyblok language',
 			status: undefined,

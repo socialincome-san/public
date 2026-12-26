@@ -15,6 +15,7 @@ import { storyblokEditable } from '@storyblok/react';
 import { getTranslations } from 'next-intl/server';
 import NextLink from 'next/link';
 import Markdown from 'react-markdown';
+import { pickCommunityCount, pickCount } from './selection-funnel.helpers';
 
 type Props = {
 	blok: SelectionFunnel;
@@ -26,9 +27,6 @@ type Props = {
 
 // The map shows seven stages; further steps would have no picture
 const MAX_STEPS = 7;
-
-// Nothing records communities yet; on average a local partner nominates this many
-const COMMUNITIES_PER_PARTNER = 1.4;
 
 // What editors may write in braces, as in {poolCount}
 const COUNT_KEYS = [
@@ -43,18 +41,6 @@ type CountKey = (typeof COUNT_KEYS)[number];
 
 const PLACEHOLDER_REGEX = new RegExp(`\\{(${COUNT_KEYS.join('|')})\\}`, 'g');
 
-// A live number of 0 means the data is missing rather than that nobody is there, so the editor's number stands in
-const pickCount = (live: number | null | undefined, fallback: string | undefined) => {
-	if (live !== null && live !== undefined && live > 0) {
-		return live;
-	}
-	// Editors may type a separator, as in 1,200 or 1'200
-	const digits = fallback?.replace(/\D/g, '') ?? '';
-	const number = Number(digits);
-
-	return digits !== '' && number > 0 ? number : null;
-};
-
 export const SelectionFunnelBlock = async ({ blok, lang, currency, placement = 'page' }: Props) => {
 	const steps = (blok.steps ?? []).slice(0, MAX_STEPS);
 	if (steps.length === 0) {
@@ -67,10 +53,7 @@ export const SelectionFunnelBlock = async ({ blok, lang, currency, placement = '
 	const recipientCount = pickCount(stats?.recipientCount, blok.recipientCount);
 	const counts: Record<CountKey, number | null> = {
 		partnerCount: pickCount(stats?.partnerCount, blok.partnerCount),
-		communityCount: pickCount(
-			stats?.partnerCount ? Math.round(stats.partnerCount * COMMUNITIES_PER_PARTNER) : null,
-			blok.communityCount,
-		),
+		communityCount: pickCommunityCount(stats?.partnerCount, blok.communityCount),
 		// Everyone who was ever a candidate: those still in the pool and those the draw has picked since
 		candidateCount: poolCount !== null && recipientCount !== null ? poolCount + recipientCount : null,
 		poolCount,
