@@ -1,7 +1,8 @@
 'use client';
 
-import { TABLE_PAGE_SIZE_OPTIONS } from '@/components/data-table/query-state';
+import { useDefaultTablePageSize } from '@/components/data-table/table-page-size-context';
 import { type ColumnDef, type VisibilityState } from '@/components/data-table/tanstack-table';
+import { TABLE_PAGE_SIZE_OPTIONS } from '@/lib/table-page-size';
 import { DataTablePagination } from '@socialincome/design-system/data-display/data-table-pagination/data-table-pagination';
 import { DataTable } from '@socialincome/design-system/data-display/data-table/data-table';
 import { flexRender, functionalUpdate, type RowData, type SortingState } from '@tanstack/react-table';
@@ -46,6 +47,7 @@ export const BaseTable = <TData extends RowData>({
 	compact = false,
 	emptyMessage = 'No results.',
 }: BaseTableProps<TData>) => {
+	const defaultPageSize = useDefaultTablePageSize();
 	const [sorting, setSorting] = useState<SortingState>(initialSorting);
 	const [internalColumnVisibility, setInternalColumnVisibility] = useState<VisibilityState>({});
 	const activeServerPagination = serverPagination ?? null;
@@ -81,7 +83,7 @@ export const BaseTable = <TData extends RowData>({
 		initialState: {
 			pagination: {
 				pageIndex: 0,
-				pageSize: compact ? Math.max(data.length, 1) : 10,
+				pageSize: compact ? Math.max(data.length, 1) : defaultPageSize,
 			},
 		},
 	});

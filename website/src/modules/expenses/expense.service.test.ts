@@ -48,6 +48,7 @@ const admin: UserSession = {
 	organizations: [],
 	programs: [],
 	hasAnyOperatorProgramAccess: false,
+	tablePageSize: 10,
 };
 
 const expense = { type: ExpenseType.administrative, year: 2026, amountChf: 100, organizationId: 'organization-1' };

@@ -22,7 +22,7 @@ export default function ConfirmPayoutsPage({ searchParams }: SearchParamsPagePro
 const ConfirmPayoutsDataLoader = async ({ searchParams }: SearchParamsPageProps) => {
 	const user = await requireSession('user');
 	const resolvedSearchParams = await searchParams;
-	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams);
+	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams, user.tablePageSize);
 
 	const result = await getPaginatedPayoutConfirmationTableView(user.id, tableQuery);
 

@@ -611,6 +611,8 @@ model User {
   activeOrganizationId String?       @map("active_organization_id")
   activeOrganization   Organization? @relation(fields: [activeOrganizationId], references: [id])
 
+  tablePageSize Int @default(10) @map("table_page_size")
+
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime? @updatedAt @map("updated_at") @db.Timestamptz(3)
 

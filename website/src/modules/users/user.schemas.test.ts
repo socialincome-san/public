@@ -33,4 +33,9 @@ describe('user schemas', () => {
 		expect(userSelfUpdateSchema.safeParse({ firstName: 'Grace' }).success).toBe(true);
 		expect(userSelfUpdateSchema.safeParse({}).success).toBe(true);
 	});
+
+	test('accepts only offered table page sizes', () => {
+		expect(userSelfUpdateSchema.safeParse({ tablePageSize: 100 }).success).toBe(true);
+		expect(userSelfUpdateSchema.safeParse({ tablePageSize: 5000 }).success).toBe(false);
+	});
 });

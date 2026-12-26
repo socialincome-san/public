@@ -1,4 +1,5 @@
 import { ContributorReferralSource, CountryCode, Gender } from '@/generated/prisma/enums';
+import { tablePageSizeSchema } from '@/lib/table-query-schema';
 import { z } from 'zod';
 
 type ProfileFormValidationMessages = {
@@ -44,6 +45,7 @@ export const createProfileFormSchema = (messages: ProfileFormValidationMessages)
 	const userSchema = z.object({
 		type: z.literal('user'),
 		organizationId: z.string().optional(),
+		tablePageSize: tablePageSizeSchema.optional(),
 		firstName: z.string().min(1, { message: messages.required }),
 		lastName: z.string().min(1, { message: messages.required }),
 		email: z.string().email({ message: messages.invalidEmail }),

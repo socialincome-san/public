@@ -180,6 +180,7 @@ describe('local partner provisioning and self-service', () => {
 		organizations: [],
 		programs: [],
 		hasAnyOperatorProgramAccess: false,
+		tablePageSize: 10,
 	};
 	const partnerSession: LocalPartnerSession = {
 		type: 'local-partner',

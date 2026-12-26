@@ -1,10 +1,10 @@
-export const TABLE_PAGE_SIZE_OPTIONS = [10, 50, 100, 1000] as const;
+import { DEFAULT_TABLE_PAGE_SIZE, TABLE_PAGE_SIZE_OPTIONS } from '@/lib/table-page-size';
+
 const MAX_SEARCH_LENGTH = 120;
 const MAX_QUERY_TOKEN_LENGTH = 64;
 
 const DEFAULT_TABLE_QUERY = {
 	page: 1,
-	pageSize: TABLE_PAGE_SIZE_OPTIONS[0],
 	search: '',
 } as const;
 
@@ -112,10 +112,15 @@ const parsePositiveInt = (value: QueryValue, fallback: number) => {
 	return parsed;
 };
 
-const normalizeTableQuery = (input: TableQueryInput): TableQueryState => {
+const parsePageSize = (value: QueryValue): number | undefined => {
+	const parsed = Number(takeFirst(value));
+
+	return TABLE_PAGE_SIZE_OPTIONS.find((size) => size === parsed);
+};
+
+const normalizeTableQuery = (input: TableQueryInput, defaultPageSize: number): TableQueryState => {
 	const page = parsePositiveInt(input.page, DEFAULT_TABLE_QUERY.page);
-	const rawPageSize = parsePositiveInt(input.pageSize, DEFAULT_TABLE_QUERY.pageSize);
-	const pageSize = TABLE_PAGE_SIZE_OPTIONS.some((size) => size === rawPageSize) ? rawPageSize : DEFAULT_TABLE_QUERY.pageSize;
+	const pageSize = parsePageSize(input.pageSize) ?? defaultPageSize;
 	const search = normalizeToken(input.search, MAX_SEARCH_LENGTH) || DEFAULT_TABLE_QUERY.search;
 	const sortBy = normalizeToken(input.sortBy, MAX_QUERY_TOKEN_LENGTH);
 	const rawSortDirection = normalizeToken(input.sortDirection, MAX_QUERY_TOKEN_LENGTH).toLowerCase();
@@ -176,37 +181,43 @@ const normalizeTableQuery = (input: TableQueryInput): TableQueryState => {
 	};
 };
 
-export const tableQueryFromSearchParams = (searchParams: Record<string, string | string[] | undefined>): TableQueryState => {
-	return normalizeTableQuery({
-		page: searchParams.page,
-		pageSize: searchParams.pageSize,
-		search: searchParams.search,
-		sortBy: searchParams.sortBy,
-		sortDirection: searchParams.sortDirection,
-		programId: searchParams.programId,
-		organizationId: searchParams.organizationId,
-		countryId: searchParams.countryId,
-		focusId: searchParams.focusId,
-		parentProviderId: searchParams.parentProviderId,
-		localPartnerId: searchParams.localPartnerId,
-		country: searchParams.country,
-		currency: searchParams.currency,
-		gender: searchParams.gender,
-		campaignId: searchParams.campaignId,
-		paymentEventType: searchParams.paymentEventType,
-		payoutStatus: searchParams.payoutStatus,
-		recipientStatus: searchParams.recipientStatus,
-		mobileMoneyProviderId: searchParams.mobileMoneyProviderId,
-		subscriptionStatus: searchParams.subscriptionStatus,
-		subscriptionPaymentMethod: searchParams.subscriptionPaymentMethod,
-		recipientId: searchParams.recipientId,
-		contributorId: searchParams.contributorId,
-		entityType: searchParams.entityType,
-		paymentPhone: searchParams.paymentPhone,
-		contactPhone: searchParams.contactPhone,
-		firstName: searchParams.firstName,
-		lastName: searchParams.lastName,
-	});
+export const tableQueryFromSearchParams = (
+	searchParams: Record<string, string | string[] | undefined>,
+	defaultPageSize: number = DEFAULT_TABLE_PAGE_SIZE,
+): TableQueryState => {
+	return normalizeTableQuery(
+		{
+			page: searchParams.page,
+			pageSize: searchParams.pageSize,
+			search: searchParams.search,
+			sortBy: searchParams.sortBy,
+			sortDirection: searchParams.sortDirection,
+			programId: searchParams.programId,
+			organizationId: searchParams.organizationId,
+			countryId: searchParams.countryId,
+			focusId: searchParams.focusId,
+			parentProviderId: searchParams.parentProviderId,
+			localPartnerId: searchParams.localPartnerId,
+			country: searchParams.country,
+			currency: searchParams.currency,
+			gender: searchParams.gender,
+			campaignId: searchParams.campaignId,
+			paymentEventType: searchParams.paymentEventType,
+			payoutStatus: searchParams.payoutStatus,
+			recipientStatus: searchParams.recipientStatus,
+			mobileMoneyProviderId: searchParams.mobileMoneyProviderId,
+			subscriptionStatus: searchParams.subscriptionStatus,
+			subscriptionPaymentMethod: searchParams.subscriptionPaymentMethod,
+			recipientId: searchParams.recipientId,
+			contributorId: searchParams.contributorId,
+			entityType: searchParams.entityType,
+			paymentPhone: searchParams.paymentPhone,
+			contactPhone: searchParams.contactPhone,
+			firstName: searchParams.firstName,
+			lastName: searchParams.lastName,
+		},
+		defaultPageSize,
+	);
 };
 
 export const applyTableQueryPatch = (
@@ -215,46 +226,58 @@ export const applyTableQueryPatch = (
 ): URLSearchParams => {
 	const hasPatchKey = <K extends keyof TableQueryState>(key: K) => Object.prototype.hasOwnProperty.call(patch, key);
 
-	const nextQuery = normalizeTableQuery({
-		page: hasPatchKey('page') ? patch.page : currentSearchParams.get('page'),
-		pageSize: hasPatchKey('pageSize') ? patch.pageSize : currentSearchParams.get('pageSize'),
-		search: hasPatchKey('search') ? patch.search : currentSearchParams.get('search'),
-		sortBy: hasPatchKey('sortBy') ? patch.sortBy : currentSearchParams.get('sortBy'),
-		sortDirection: hasPatchKey('sortDirection') ? patch.sortDirection : currentSearchParams.get('sortDirection'),
-		programId: hasPatchKey('programId') ? patch.programId : currentSearchParams.get('programId'),
-		organizationId: hasPatchKey('organizationId') ? patch.organizationId : currentSearchParams.get('organizationId'),
-		countryId: hasPatchKey('countryId') ? patch.countryId : currentSearchParams.get('countryId'),
-		focusId: hasPatchKey('focusId') ? patch.focusId : currentSearchParams.get('focusId'),
-		parentProviderId: hasPatchKey('parentProviderId') ? patch.parentProviderId : currentSearchParams.get('parentProviderId'),
-		localPartnerId: hasPatchKey('localPartnerId') ? patch.localPartnerId : currentSearchParams.get('localPartnerId'),
-		country: hasPatchKey('country') ? patch.country : currentSearchParams.get('country'),
-		currency: hasPatchKey('currency') ? patch.currency : currentSearchParams.get('currency'),
-		gender: hasPatchKey('gender') ? patch.gender : currentSearchParams.get('gender'),
-		campaignId: hasPatchKey('campaignId') ? patch.campaignId : currentSearchParams.get('campaignId'),
-		paymentEventType: hasPatchKey('paymentEventType') ? patch.paymentEventType : currentSearchParams.get('paymentEventType'),
-		payoutStatus: hasPatchKey('payoutStatus') ? patch.payoutStatus : currentSearchParams.get('payoutStatus'),
-		recipientStatus: hasPatchKey('recipientStatus') ? patch.recipientStatus : currentSearchParams.get('recipientStatus'),
-		mobileMoneyProviderId: hasPatchKey('mobileMoneyProviderId')
-			? patch.mobileMoneyProviderId
-			: currentSearchParams.get('mobileMoneyProviderId'),
-		subscriptionStatus: hasPatchKey('subscriptionStatus')
-			? patch.subscriptionStatus
-			: currentSearchParams.get('subscriptionStatus'),
-		subscriptionPaymentMethod: hasPatchKey('subscriptionPaymentMethod')
-			? patch.subscriptionPaymentMethod
-			: currentSearchParams.get('subscriptionPaymentMethod'),
-		recipientId: hasPatchKey('recipientId') ? patch.recipientId : currentSearchParams.get('recipientId'),
-		contributorId: hasPatchKey('contributorId') ? patch.contributorId : currentSearchParams.get('contributorId'),
-		entityType: hasPatchKey('entityType') ? patch.entityType : currentSearchParams.get('entityType'),
-		paymentPhone: hasPatchKey('paymentPhone') ? patch.paymentPhone : currentSearchParams.get('paymentPhone'),
-		contactPhone: hasPatchKey('contactPhone') ? patch.contactPhone : currentSearchParams.get('contactPhone'),
-		firstName: hasPatchKey('firstName') ? patch.firstName : currentSearchParams.get('firstName'),
-		lastName: hasPatchKey('lastName') ? patch.lastName : currentSearchParams.get('lastName'),
-	});
+	const pageSize = parsePageSize(hasPatchKey('pageSize') ? patch.pageSize : currentSearchParams.get('pageSize'));
+	const nextQuery = normalizeTableQuery(
+		{
+			page: hasPatchKey('page') ? patch.page : currentSearchParams.get('page'),
+			search: hasPatchKey('search') ? patch.search : currentSearchParams.get('search'),
+			sortBy: hasPatchKey('sortBy') ? patch.sortBy : currentSearchParams.get('sortBy'),
+			sortDirection: hasPatchKey('sortDirection') ? patch.sortDirection : currentSearchParams.get('sortDirection'),
+			programId: hasPatchKey('programId') ? patch.programId : currentSearchParams.get('programId'),
+			organizationId: hasPatchKey('organizationId') ? patch.organizationId : currentSearchParams.get('organizationId'),
+			countryId: hasPatchKey('countryId') ? patch.countryId : currentSearchParams.get('countryId'),
+			focusId: hasPatchKey('focusId') ? patch.focusId : currentSearchParams.get('focusId'),
+			parentProviderId: hasPatchKey('parentProviderId')
+				? patch.parentProviderId
+				: currentSearchParams.get('parentProviderId'),
+			localPartnerId: hasPatchKey('localPartnerId') ? patch.localPartnerId : currentSearchParams.get('localPartnerId'),
+			country: hasPatchKey('country') ? patch.country : currentSearchParams.get('country'),
+			currency: hasPatchKey('currency') ? patch.currency : currentSearchParams.get('currency'),
+			gender: hasPatchKey('gender') ? patch.gender : currentSearchParams.get('gender'),
+			campaignId: hasPatchKey('campaignId') ? patch.campaignId : currentSearchParams.get('campaignId'),
+			paymentEventType: hasPatchKey('paymentEventType')
+				? patch.paymentEventType
+				: currentSearchParams.get('paymentEventType'),
+			payoutStatus: hasPatchKey('payoutStatus') ? patch.payoutStatus : currentSearchParams.get('payoutStatus'),
+			recipientStatus: hasPatchKey('recipientStatus') ? patch.recipientStatus : currentSearchParams.get('recipientStatus'),
+			mobileMoneyProviderId: hasPatchKey('mobileMoneyProviderId')
+				? patch.mobileMoneyProviderId
+				: currentSearchParams.get('mobileMoneyProviderId'),
+			subscriptionStatus: hasPatchKey('subscriptionStatus')
+				? patch.subscriptionStatus
+				: currentSearchParams.get('subscriptionStatus'),
+			subscriptionPaymentMethod: hasPatchKey('subscriptionPaymentMethod')
+				? patch.subscriptionPaymentMethod
+				: currentSearchParams.get('subscriptionPaymentMethod'),
+			recipientId: hasPatchKey('recipientId') ? patch.recipientId : currentSearchParams.get('recipientId'),
+			contributorId: hasPatchKey('contributorId') ? patch.contributorId : currentSearchParams.get('contributorId'),
+			entityType: hasPatchKey('entityType') ? patch.entityType : currentSearchParams.get('entityType'),
+			paymentPhone: hasPatchKey('paymentPhone') ? patch.paymentPhone : currentSearchParams.get('paymentPhone'),
+			contactPhone: hasPatchKey('contactPhone') ? patch.contactPhone : currentSearchParams.get('contactPhone'),
+			firstName: hasPatchKey('firstName') ? patch.firstName : currentSearchParams.get('firstName'),
+			lastName: hasPatchKey('lastName') ? patch.lastName : currentSearchParams.get('lastName'),
+		},
+		DEFAULT_TABLE_PAGE_SIZE,
+	);
 
 	const nextParams = new URLSearchParams(currentSearchParams.toString());
 	nextParams.set('page', String(nextQuery.page));
-	nextParams.set('pageSize', String(nextQuery.pageSize));
+	// Without an explicit choice the URL stays free of a page size, so the server applies the user's preference
+	if (pageSize) {
+		nextParams.set('pageSize', String(pageSize));
+	} else {
+		nextParams.delete('pageSize');
+	}
 
 	if (nextQuery.search) {
 		nextParams.set('search', nextQuery.search);

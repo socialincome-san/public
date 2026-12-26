@@ -9,7 +9,7 @@ import { AppLoadingSkeleton } from '@socialincome/design-system/feedback/app-loa
 import Link from 'next/link';
 import { Suspense } from 'react';
 
-const MESSAGES_PAGE_SIZE = 25;
+const MIN_MESSAGES_PAGE_SIZE = 25;
 
 type MessagingJobDetailPageProps = {
 	params: Promise<{ jobId: string }>;
@@ -34,7 +34,8 @@ const MessagingJobDetailDataLoader = async ({ params, searchParams }: MessagingJ
 		: resolvedSearchParams.msgPage;
 	const msgPage = Math.max(1, Number.parseInt(rawPage ?? '1', 10) || 1);
 
-	const result = await getMessagingJobDetailAction(jobId, { page: msgPage, pageSize: MESSAGES_PAGE_SIZE });
+	const pageSize = Math.max(MIN_MESSAGES_PAGE_SIZE, user.tablePageSize);
+	const result = await getMessagingJobDetailAction(jobId, { page: msgPage, pageSize });
 
 	if (!result.success) {
 		return <p className="text-destructive text-sm">{result.error}</p>;

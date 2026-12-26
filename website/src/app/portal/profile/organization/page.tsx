@@ -22,7 +22,7 @@ const ProfileOrganizationDataLoader = async ({ searchParams }: SearchParamsPageP
 	const user = await requireSession('user');
 
 	const resolvedSearchParams = await searchParams;
-	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams);
+	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams, user.tablePageSize);
 	const activeOrganizationSummaryResult = await getActiveOrganizationSummary(user.id);
 	const result = await getPaginatedOrganizationMembersTableView(user.id, tableQuery);
 

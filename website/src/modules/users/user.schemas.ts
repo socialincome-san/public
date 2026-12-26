@@ -1,4 +1,5 @@
 import { CountryCode, Gender, UserRole } from '@/generated/prisma/enums';
+import { tablePageSizeSchema } from '@/lib/table-query-schema';
 import { z } from 'zod';
 
 const requiredTrimmedString = (label: string) => z.string().trim().min(1, `${label} is required.`);
@@ -29,6 +30,7 @@ export const userSelfUpdateSchema = z.object({
 	email: z.string().optional(),
 	role: z.nativeEnum(UserRole).optional(),
 	organizationId: z.string().optional(),
+	tablePageSize: tablePageSizeSchema.optional(),
 	gender: z.nativeEnum(Gender).nullable().optional(),
 	language: z.string().nullable().optional(),
 	address: z

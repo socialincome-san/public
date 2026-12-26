@@ -18,7 +18,7 @@ export default function FocusesPage({ searchParams }: SearchParamsPageProps) {
 const FocusesDataLoader = async ({ searchParams }: SearchParamsPageProps) => {
 	const user = await requireAdmin();
 	const resolvedSearchParams = await searchParams;
-	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams);
+	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams, user.tablePageSize);
 
 	const result = await getPaginatedFocusTableView(user.id, tableQuery);
 

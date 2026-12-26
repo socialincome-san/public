@@ -3,9 +3,10 @@
 import { ActionMenu, type ActionMenuItem } from '@/components/data-table/elements/action-menu';
 import { BaseTable } from '@/components/data-table/elements/base-table';
 import { IdCell } from '@/components/data-table/elements/id-cell';
-import { TABLE_PAGE_SIZE_OPTIONS, TableQueryState } from '@/components/data-table/query-state';
+import { TableQueryState } from '@/components/data-table/query-state';
 import { TableFilterConfig, type DataTableTranslator } from '@/components/data-table/table-config.types';
 import type { ColumnDef, VisibilityState } from '@/components/data-table/tanstack-table';
+import { TABLE_PAGE_SIZE_OPTIONS } from '@/lib/table-page-size';
 import { DATA_TABLE_FETCH_PREFIX_REGEX } from '@/lib/utils/regex';
 import { humanizeIdentifier } from '@/lib/utils/string-utils';
 import { DataTableHeader } from '@socialincome/design-system/data-display/data-table-header/data-table-header';

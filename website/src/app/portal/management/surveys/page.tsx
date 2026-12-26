@@ -18,7 +18,7 @@ export default function SurveysPage({ searchParams }: SearchParamsPageProps) {
 const SurveysDataLoader = async ({ searchParams }: SearchParamsPageProps) => {
 	const user = await requireSession('user');
 	const resolvedSearchParams = await searchParams;
-	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams);
+	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams, user.tablePageSize);
 
 	const result = await getPaginatedSurveyTableView(user.id, tableQuery);
 

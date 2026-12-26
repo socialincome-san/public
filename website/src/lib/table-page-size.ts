@@ -1,0 +1,3 @@
+export const TABLE_PAGE_SIZE_OPTIONS = [10, 50, 100, 1000] as const;
+
+export const DEFAULT_TABLE_PAGE_SIZE = TABLE_PAGE_SIZE_OPTIONS[0];

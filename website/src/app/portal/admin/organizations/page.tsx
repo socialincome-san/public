@@ -18,7 +18,7 @@ export default function OrganizationsPage({ searchParams }: SearchParamsPageProp
 const OrganizationsDataLoader = async ({ searchParams }: SearchParamsPageProps) => {
 	const user = await requireAdmin();
 	const resolvedSearchParams = await searchParams;
-	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams);
+	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams, user.tablePageSize);
 
 	const result = await getPaginatedOrganizationAdminTableView(user.id, tableQuery);
 

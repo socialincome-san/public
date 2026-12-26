@@ -80,6 +80,7 @@ const operator: UserSession = {
 	organizations: [],
 	programs: [],
 	hasAnyOperatorProgramAccess: true,
+	tablePageSize: 10,
 };
 
 const expectFailure = (result: Result<unknown>, error: string): void => {

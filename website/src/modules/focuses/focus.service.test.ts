@@ -132,6 +132,7 @@ describe('focus write attribution', () => {
 		organizations: [],
 		programs: [],
 		hasAnyOperatorProgramAccess: false,
+		tablePageSize: 10,
 	};
 
 	test('attributes deletes to the admin', async () => {

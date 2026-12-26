@@ -131,6 +131,7 @@ describe('getEntityAuditTableView', () => {
 		organizations: [],
 		programs: [],
 		hasAnyOperatorProgramAccess: false,
+		tablePageSize: 10,
 	};
 	const history = [
 		event('v1', 'create', { firstName: 'Ada' }, 'Ada'),
