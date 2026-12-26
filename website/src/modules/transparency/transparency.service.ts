@@ -1,4 +1,3 @@
-import { defaultLanguage } from '@/lib/i18n/utils';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { assignFlagColors } from '@/lib/utils/country-flag-color';
 import { getCountryFlagColors } from '@/lib/utils/country-flag-colors';
@@ -276,9 +275,9 @@ const buildTransparencyCountriesData = (
 };
 
 // Live numbers of the selection funnel; a number that fails to load stays null, the others still show
-export const getSelectionFunnelStats = async (): Promise<Result<SelectionFunnelStats>> => {
+export const getSelectionFunnelStats = async (language: string): Promise<Result<SelectionFunnelStats>> => {
 	const [localPartnersResult, poolResults, countriesResult] = await Promise.all([
-		getLocalPartners(defaultLanguage),
+		getLocalPartners(language),
 		// The pool of the same countries as the recipients and programs, counted like the pool of a program
 		Promise.all(
 			SELECTION_FUNNEL_COUNTRIES.map((countryCode) =>

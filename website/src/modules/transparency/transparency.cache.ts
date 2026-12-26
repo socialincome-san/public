@@ -1,5 +1,6 @@
 import type { Result } from '@/lib/result';
 import { cacheResult, PAGE_REVALIDATE_SECONDS } from '@/lib/result-cache';
+import { STORYBLOK_CACHE_TAG } from '@/modules/storyblok-content/storyblok-content.cache';
 import { cacheLife, cacheTag } from 'next/cache';
 import * as service from './transparency.service';
 import {
@@ -44,11 +45,11 @@ export const getContributionsByCountryData = async (
 	return cacheResult(service.getContributionsByCountryData(limit, financialPeriod));
 };
 
-export const getSelectionFunnelStats = async (): Promise<Result<SelectionFunnelStats>> => {
+export const getSelectionFunnelStats = async (language: string): Promise<Result<SelectionFunnelStats>> => {
 	'use cache';
-	cacheTag(TRANSPARENCY_CACHE_TAG);
+	cacheTag(TRANSPARENCY_CACHE_TAG, STORYBLOK_CACHE_TAG);
 
-	const result = await service.getSelectionFunnelStats();
+	const result = await service.getSelectionFunnelStats(language);
 	// A number that failed to load is null in a successful result; like a failure, it is tried again within minutes
 	if (result.success && !Object.values(result.data).includes(null)) {
 		cacheLife({ revalidate: PAGE_REVALIDATE_SECONDS });

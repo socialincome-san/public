@@ -61,7 +61,7 @@ export const SelectionFunnelBlock = async ({ blok, lang, currency, placement = '
 		return null;
 	}
 
-	const [statsResult, t] = await Promise.all([getSelectionFunnelStatsAction(), getTranslations('website-common')]);
+	const [statsResult, t] = await Promise.all([getSelectionFunnelStatsAction(lang), getTranslations('website-common')]);
 	const stats = statsResult.success ? statsResult.data : null;
 	const poolCount = pickCount(stats?.poolCount, blok.poolCount);
 	const recipientCount = pickCount(stats?.recipientCount, blok.recipientCount);

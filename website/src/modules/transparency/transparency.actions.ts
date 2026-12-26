@@ -13,7 +13,7 @@ import {
 	getTotalContributionsChf,
 	getTransparencySummary,
 } from './transparency.cache';
-import { transparencyCountriesInputSchema } from './transparency.schemas';
+import { transparencyCountriesInputSchema, transparencyLanguageSchema } from './transparency.schemas';
 
 export const getTotalContributionsChfAction = async (): Promise<Result<number>> => getTotalContributionsChf();
 
@@ -21,7 +21,11 @@ export const getTransparencySummaryAction = async (): Promise<Result<Transparenc
 
 export const getRunwayMonthsAction = async (): Promise<Result<number>> => getRunwayMonths();
 
-export const getSelectionFunnelStatsAction = async (): Promise<Result<SelectionFunnelStats>> => getSelectionFunnelStats();
+export const getSelectionFunnelStatsAction = async (input: unknown): Promise<Result<SelectionFunnelStats>> => {
+	const result = transparencyLanguageSchema.safeParse(input);
+
+	return result.success ? getSelectionFunnelStats(result.data) : resultFail('Invalid Storyblok language');
+};
 
 export const getContributionsByCountryDataAction = async (input: unknown): Promise<Result<TransparencyCountriesData>> => {
 	const result = transparencyCountriesInputSchema.safeParse(input);

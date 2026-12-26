@@ -280,29 +280,32 @@ describe('getSelectionFunnelStats', () => {
 			);
 		});
 
-	it('counts local partners and sums the pool, recipients and programs of the three countries', async () => {
-		mockGetLocalPartners.mockResolvedValue({ success: true, data: Array.from({ length: 12 }, () => ({})) });
-		poolByCountry({ SL: 800, LR: 300, GH: 200 });
-		mockGetPublicCountryStatsByIsoCodes.mockResolvedValue({
-			success: true,
-			data: { SL: { programsCount: 3, recipientsCount: 150 }, LR: { programsCount: 1, recipientsCount: 30 } },
-		});
+	it.each(['en', 'de', 'fr', 'it'])(
+		'counts local partners in %s and sums the pool, recipients and programs',
+		async (language) => {
+			mockGetLocalPartners.mockResolvedValue({ success: true, data: Array.from({ length: 12 }, () => ({})) });
+			poolByCountry({ SL: 800, LR: 300, GH: 200 });
+			mockGetPublicCountryStatsByIsoCodes.mockResolvedValue({
+				success: true,
+				data: { SL: { programsCount: 3, recipientsCount: 150 }, LR: { programsCount: 1, recipientsCount: 30 } },
+			});
 
-		await expect(getSelectionFunnelStats()).resolves.toEqual({
-			success: true,
-			data: { partnerCount: 12, poolCount: 1300, recipientCount: 180, programCount: 4 },
-		});
-		expect(mockCountUnassignedCandidates.mock.calls.map(([filter]) => filter.countryCode)).toEqual(['SL', 'LR', 'GH']);
-		expect(mockGetPublicCountryStatsByIsoCodes).toHaveBeenCalledWith(['SL', 'LR', 'GH']);
-		expect(mockGetLocalPartners).toHaveBeenCalledWith('en');
-	});
+			await expect(getSelectionFunnelStats(language)).resolves.toEqual({
+				success: true,
+				data: { partnerCount: 12, poolCount: 1300, recipientCount: 180, programCount: 4 },
+			});
+			expect(mockCountUnassignedCandidates.mock.calls.map(([filter]) => filter.countryCode)).toEqual(['SL', 'LR', 'GH']);
+			expect(mockGetPublicCountryStatsByIsoCodes).toHaveBeenCalledWith(['SL', 'LR', 'GH']);
+			expect(mockGetLocalPartners).toHaveBeenCalledWith(language);
+		},
+	);
 
 	it('leaves out only the numbers that fail to load', async () => {
 		mockGetLocalPartners.mockResolvedValue({ success: false, error: 'Could not fetch Storyblok local partners' });
 		poolByCountry({ SL: 25, LR: 10, GH: 5 });
 		mockGetPublicCountryStatsByIsoCodes.mockResolvedValue({ success: false, error: 'Could not load country stats map' });
 
-		await expect(getSelectionFunnelStats()).resolves.toEqual({
+		await expect(getSelectionFunnelStats('en')).resolves.toEqual({
 			success: true,
 			data: { partnerCount: null, poolCount: 40, recipientCount: null, programCount: null },
 		});
@@ -313,7 +316,7 @@ describe('getSelectionFunnelStats', () => {
 		poolByCountry({ SL: 25, GH: 5 });
 		mockGetPublicCountryStatsByIsoCodes.mockResolvedValue({ success: true, data: {} });
 
-		await expect(getSelectionFunnelStats()).resolves.toEqual({
+		await expect(getSelectionFunnelStats('en')).resolves.toEqual({
 			success: true,
 			data: { partnerCount: 12, poolCount: null, recipientCount: 0, programCount: 0 },
 		});
