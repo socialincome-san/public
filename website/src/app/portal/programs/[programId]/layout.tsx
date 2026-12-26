@@ -24,12 +24,13 @@ export default async function ProgramLayout({ children, params }: ProgramLayoutP
 	const result = await getProgramWallet(user.id, programId);
 
 	if (!result.success) {
-		// A program is only reachable through the active organization, so this is mostly someone working in the wrong one
+		// Mostly someone working in the wrong organization, as a program is only reachable through the active one.
+		// The service does not tell that apart from a failed lookup, so the wording stays open
 		return (
 			<FallbackPage
-				eyebrow="No access"
-				title="This program belongs to another organization"
-				description="You can only manage programs of the organization you are currently working in. Switch your active organization to the one that runs this program, then open it again."
+				eyebrow="Program unavailable"
+				title="This program could not be loaded"
+				description="It may belong to a different organization than the one you are currently working in. If so, switch your active organization to the one that runs this program and open it again. Otherwise, please try again in a moment."
 			>
 				<Button asChild>
 					<Link href="/portal/profile/account">Switch organization</Link>
