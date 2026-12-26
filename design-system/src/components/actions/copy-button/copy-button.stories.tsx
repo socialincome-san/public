@@ -8,7 +8,8 @@ const meta = {
 	parameters: {
 		docs: {
 			description: {
-				component: 'Icon button that copies a text, e.g. an ID or an error message, and briefly shows a check mark.',
+				component:
+					'Icon button that copies a text, e.g. an ID or an error message, and briefly shows a check mark, or a cross if it failed.',
 			},
 		},
 	},
@@ -16,6 +17,7 @@ const meta = {
 		value: 'clx2w7k9a0000s6ab1c2d3e4f',
 		label: 'Copy ID to clipboard',
 		copiedLabel: 'ID copied',
+		failedLabel: 'Could not copy ID',
 	},
 } satisfies Meta<typeof CopyButton>;
 

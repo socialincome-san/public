@@ -42,7 +42,12 @@ export const SentEmailErrorCell = ({ errorMessage }: { errorMessage: string }) =
 						</DialogHeader>
 						<div className="flex items-start justify-between gap-2">
 							<p className="min-w-0 wrap-anywhere whitespace-pre-line">{errorMessage}</p>
-							<CopyButton value={errorMessage} label="Copy error" copiedLabel="Error copied" />
+							<CopyButton
+								value={errorMessage}
+								label="Copy error"
+								copiedLabel="Error copied"
+								failedLabel="Could not copy error"
+							/>
 						</div>
 					</DialogContent>
 				</Dialog>

@@ -151,7 +151,7 @@ export const DataTableIdCell = ({ id }: DataTableIdCellProps) => {
 			<span className="max-w-[220px] truncate font-mono text-xs" title={id}>
 				{id}
 			</span>
-			<CopyButton value={id} label="Copy ID to clipboard" copiedLabel="ID copied" />
+			<CopyButton value={id} label="Copy ID to clipboard" copiedLabel="ID copied" failedLabel="Could not copy ID" />
 		</div>
 	);
 };
