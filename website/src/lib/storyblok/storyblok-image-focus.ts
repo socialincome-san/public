@@ -59,6 +59,55 @@ export const focusToObjectPosition = (
 	return `${(clampedX / naturalWidth) * 100}% ${(clampedY / naturalHeight) * 100}%`;
 };
 
+export type StoryblokFocusRegion = {
+	left: number;
+	top: number;
+	right: number;
+	bottom: number;
+	/** Where the focus point sits inside the region, as a CSS `object-position` */
+	objectPosition: string;
+};
+
+// A focus point near an edge would otherwise shrink the region to a sliver and blow the image up.
+const MIN_FOCUS_REGION_SHARE = 0.5;
+
+const getFocusRegionAxis = (point: number, size: number, anchor: number) => {
+	const clampedPoint = Math.max(0, Math.min(size, point));
+	const fitting = Math.min(clampedPoint / anchor, (size - clampedPoint) / (1 - anchor), size);
+	const length = Math.max(fitting, size * MIN_FOCUS_REGION_SHARE);
+	const start = Math.round(Math.max(0, Math.min(size - length, clampedPoint - length * anchor)));
+	const end = Math.round(start + length);
+
+	return { start, end, position: ((clampedPoint - start) / (end - start)) * 100 };
+};
+
+/**
+ * The largest part of the image that puts the focus point at `anchor` (fractions of the region, each between 0 and 1).
+ * Cropping to it and rendering with the returned `object-position` keeps the focus point at the anchor in a box of any
+ * shape, which a crop around the centre can't do when the focus point lies off-centre.
+ */
+export const getStoryblokFocusRegion = (
+	focus: string | null | undefined,
+	naturalWidth: number,
+	naturalHeight: number,
+	anchor: { x: number; y: number },
+): StoryblokFocusRegion | null => {
+	const parsed = parseStoryblokFocus(focus);
+	if (!parsed || naturalWidth <= 0 || naturalHeight <= 0) {
+		return null;
+	}
+	const horizontal = getFocusRegionAxis(parsed.x, naturalWidth, anchor.x);
+	const vertical = getFocusRegionAxis(parsed.y, naturalHeight, anchor.y);
+
+	return {
+		left: horizontal.start,
+		top: vertical.start,
+		right: horizontal.end,
+		bottom: vertical.end,
+		objectPosition: `${horizontal.position.toFixed(2)}% ${vertical.position.toFixed(2)}%`,
+	};
+};
+
 export const clickToStoryblokFocus = (
 	clickX: number,
 	clickY: number,
