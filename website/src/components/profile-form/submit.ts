@@ -8,25 +8,19 @@ import type { LocalPartnerUpdateInput } from '@/modules/local-partners/local-par
 import type { LocalPartnerSession } from '@/modules/local-partners/local-partner.types';
 import { updateUserSelfAction } from '@/modules/users/user.actions';
 import type { UserSession } from '@/modules/users/user.types';
-import { toggleNewsletter } from './newsletter';
 import { ProfileFormOutput } from './schemas';
 
 export const submitProfileForm = async (
 	values: ProfileFormOutput,
 	session: ContributorSession | LocalPartnerSession | UserSession,
-	isNewsletterSubscribed: boolean,
 ) => {
 	if (values.type === 'contributor') {
-		const resultNewsletter = await toggleNewsletter(values, session as ContributorSession, isNewsletterSubscribed);
-		if (!resultNewsletter.success) {
-			return {
-				success: false,
-				error: 'error' in resultNewsletter ? resultNewsletter.error : 'Newsletter update failed',
-			};
+		if (session.type !== 'contributor') {
+			return { success: false, error: 'Profile does not match the session.' };
 		}
 
 		const update: UpdateContributorSelfInput = {
-			referral: values.referral ?? (session as ContributorSession).referral ?? ContributorReferralSource.other,
+			referral: values.referral ?? session.referral ?? ContributorReferralSource.other,
 			contact: {
 				firstName: values.firstName,
 				lastName: values.lastName,

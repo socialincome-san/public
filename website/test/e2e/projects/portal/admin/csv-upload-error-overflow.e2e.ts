@@ -1,15 +1,10 @@
-import { seedDatabase } from '@/lib/database/seed/run-seed';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../../test';
 import { clickDataTableActionItem } from '../../../utils';
 
 const makeLongMultilineError = (rows = 40) =>
 	Array.from({ length: rows }, (_, index) => `Row ${index + 1}: ${'validationdetail'.repeat(12)}`).join('\n');
 
-test.beforeEach(async () => {
-	await seedDatabase();
-});
-
-test('CSV upload errors stay inside the scrollable dialog viewport', async ({ page }) => {
+test('admin csv upload: errors stay inside the scrollable dialog', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 720 });
 	await page.goto('/portal/admin/candidates');
 	await clickDataTableActionItem(page, 'data-table-action-item-upload-csv');
@@ -38,7 +33,8 @@ test('CSV upload errors stay inside the scrollable dialog viewport', async ({ pa
 	expect(await errorText.textContent()).toBe(longError);
 
 	await expect(errorText).toHaveCSS('white-space', 'pre-line');
-	await expect(errorText).toHaveCSS('overflow-wrap', 'break-word');
+	// Long unbroken values wrap instead of widening the alert
+	expect(await errorText.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
 
 	const dialog = page.getByRole('dialog');
 	const dialogBox = await dialog.boundingBox();

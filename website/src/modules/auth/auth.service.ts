@@ -123,6 +123,15 @@ export const decodeFirebaseTokenFromRequest = async (request: Request): Promise<
 export const getPhoneNumberFromFirebaseToken = (decodedToken: AuthToken): Result<string | null> =>
 	resultOk(decodedToken.phoneNumber);
 
+export const isPhoneNumberOwnedByUid = async (phoneNumber: string, uid: string): Promise<Result<boolean>> => {
+	const userResult = await findFirebaseUserByPhoneNumber(phoneNumber);
+	if (!userResult.success) {
+		return resultFail(userResult.error);
+	}
+
+	return resultOk(userResult.data?.uid === uid);
+};
+
 export const createSessionCookie = async (idToken: string): Promise<Result<SessionCookie>> => {
 	if (!idToken) {
 		return resultFail('missing-id-token');
@@ -207,12 +216,12 @@ const findFirebaseUserByPhoneNumber = async (phoneNumber: string): Promise<Resul
 
 const normalizePhoneNumber = (phoneNumber: string | undefined): Result<string> => {
 	if (!phoneNumber) {
-		return resultFail('Phone number is required');
+		return resultFail('Phone number is required', 400);
 	}
 
 	const normalized = phoneNumber.startsWith('+') ? phoneNumber : `+${phoneNumber}`;
 	if (!/^\+[1-9]\d{1,14}$/.test(normalized)) {
-		return resultFail('Phone number must be in valid E.164 format (e.g., +12345678901)');
+		return resultFail('Phone number must be in valid E.164 format (e.g., +12345678901)', 400);
 	}
 
 	return resultOk(normalized);

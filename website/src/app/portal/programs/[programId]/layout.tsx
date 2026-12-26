@@ -5,6 +5,7 @@ import { ProgramPermission } from '@/generated/prisma/enums';
 import { getProgramWallet } from '@/modules/programs/program.service';
 import { requireSession } from '@/server/session';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
+import { getTranslations } from 'next-intl/server';
 import { ReactNode } from 'react';
 import { ProgramSettingsDialog } from './components/program-settings-dialog';
 
@@ -24,12 +25,14 @@ export default async function ProgramLayout({ children, params }: ProgramLayoutP
 	}
 
 	const { programName, country } = result.data;
+	const t = await getTranslations('website-common');
 
 	const sections = [
-		{ href: `/portal/programs/${programId}/overview`, label: 'Overview' },
-		{ href: `/portal/programs/${programId}/recipients`, label: 'Recipients' },
-		{ href: `/portal/programs/${programId}/payout-forecast`, label: 'Payout Forecast' },
-		{ href: `/portal/programs/${programId}/surveys`, label: 'Surveys' },
+		{ href: `/portal/programs/${programId}/overview`, label: t('program-detail-page.tab-overview') },
+		{ href: `/portal/programs/${programId}/recipients`, label: t('program-detail-page.tab-recipients') },
+		{ href: `/portal/programs/${programId}/finances`, label: t('program-detail-page.tab-finances') },
+		{ href: `/portal/programs/${programId}/fundraising`, label: t('program-detail-page.tab-fundraising') },
+		{ href: `/portal/programs/${programId}/surveys`, label: t('program-detail-page.tab-surveys') },
 	];
 
 	const breadcrumbLinks = [

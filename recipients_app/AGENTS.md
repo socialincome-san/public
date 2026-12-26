@@ -11,8 +11,8 @@ make get              # fvm flutter pub get
 make generate         # fvm dart run build_runner build (regenerate *.mapper.dart, *.g.dart)
 make watch            # build_runner in watch mode, for active development
 make translations     # fvm flutter gen-l10n (regenerate app_localizations.dart from lib/l10n/arb/app_en.arb)
-make run-tests        # fvm flutter test (all tests incl. golden tests)
-make update-tests     # fvm flutter test --update-goldens
+make run-tests        # fvm flutter test (all tests incl. the platform golden tests)
+make update-tests     # fvm flutter test --update-goldens (platform goldens; CI goldens come from GitHub, see Testing)
 make clean-build      # clean + get + generate + translations, use after pulling changes or switching branches
 make flavor-stage     # regenerate Firebase config for the stage flavor via flutterfire CLI
 make flavor-prod      # regenerate Firebase config for the prod flavor via flutterfire CLI
@@ -60,7 +60,7 @@ ARB source of truth is `lib/l10n/arb/app_en.arb` (plus `app_kri.arb`); `make tra
 ## Testing
 
 - Unit/bloc tests use `bloc_test` and `mocktail`; see `test/data/` for repository/datasource test patterns.
-- Golden tests use `alchemist` (`test/golden_tests/`, goldens in `test/golden_tests/goldens/{ci,macos,windows}`). Golden test setup lives in `test/helpers/`: `pump_app.dart` provides the `pumpApp` extension (wraps a widget in `MaterialApp` + `MultiBlocProvider` with a mocked `PayoutsCubit`), `flutter_test_config.dart` configures `AlchemistConfig` (theme, per-platform goldens). Regenerate goldens after an intentional UI change with `make update-tests` — never hand-edit golden PNGs.
+- Golden tests use `alchemist` (`test/golden_tests/`, goldens in `test/golden_tests/goldens/{ci,macos,windows}`). `test/flutter_test_config.dart` configures `AlchemistConfig`: locally only the platform goldens run, on CI (`CI=true`) only the CI goldens. Golden test helpers live in `test/helpers/`: `pump_app.dart` provides the `pumpApp` extension (wraps a widget in `MaterialApp` + `MultiBlocProvider` with a mocked `PayoutsCubit`). After an intentional UI change, regenerate the platform goldens with `make update-tests`. The CI goldens are rendered on Linux, which macOS and Windows cannot reproduce exactly: when the tests fail on GitHub, the run uploads the artifact `recipients-app-ci-goldens`; commit its files to `test/golden_tests/goldens/ci/`. Never hand-edit golden PNGs.
 - Manual test plans live in `docu/app_testing_guides/`.
 
 ## Firebase App Check

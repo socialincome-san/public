@@ -11,7 +11,8 @@ type CurrencyCellProps<TData extends RowData, TValue> = {
 };
 
 export const CurrencyCell = <TData extends RowData, TValue>({ ctx, currency = 'CHF' }: CurrencyCellProps<TData, TValue>) => {
-	const value = ctx.getValue() as number | null;
+	const rawValue = ctx.getValue();
+	const value = typeof rawValue === 'number' ? rawValue : null;
 
 	return (
 		<DataTableValueCell

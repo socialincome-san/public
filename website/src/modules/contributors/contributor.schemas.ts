@@ -50,7 +50,6 @@ const contributorContactInputSchema = z.object({
 export const contributorCreateSchema = z.object({
 	referral: z.nativeEnum(ContributorReferralSource),
 	paymentReferenceId: nullableTrimmedString,
-	stripeCustomerId: nullableTrimmedString,
 	contact: contributorContactInputSchema,
 });
 

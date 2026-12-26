@@ -14,13 +14,15 @@ const meta = {
 		navbar: (
 			<PortalNavbar
 				homeHref="/portal"
+				homeLabel="Portal home"
+				menuLabel="Menu"
 				links={[{ href: '/portal/monitoring/payout-confirmation', label: 'Monitoring', active: true }]}
 				programMenu={{
 					label: 'Programs',
 					programs: [{ href: '/portal/programs/sierra-leone/overview', label: 'Sierra Leone' }],
 					emptyLabel: 'No programs',
 					createProgramLabel: 'Create new program',
-					renderCreateProgram: (trigger) => <div>{trigger}</div>,
+					onCreateProgram: () => undefined,
 				}}
 				userMenu={{
 					name: 'Aminata Kamara',

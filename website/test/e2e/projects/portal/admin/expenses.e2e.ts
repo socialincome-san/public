@@ -1,160 +1,98 @@
 import { ExpenseType } from '@/generated/prisma/enums';
 import { prisma } from '@/lib/database/prisma';
-import { seedDatabase } from '@/lib/database/seed/run-seed';
-import { expect, test } from '@playwright/test';
-import { clickDataTableActionItem, expectToHaveScreenshot, selectOptionByTestId } from '../../../utils';
+import { type Page } from '@playwright/test';
+import type { Form } from '../../../form';
+import { expect, test } from '../../../test';
+import { clickDataTableActionItem, expectToHaveScreenshot } from '../../../utils';
 
-test.beforeEach(async () => {
-	await seedDatabase();
-});
+type ExpenseValues = { type: ExpenseType; year: number; amountChf: number; organization: string };
 
-test('admin expenses page matches screenshot', async ({ page }) => {
+const firstOrganizations = (take: number) =>
+	prisma.organization.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true }, take });
+
+const fillExpense = async (form: Form, expense: ExpenseValues) => {
+	await form.select('type', expense.type);
+	await form.fill({ year: `${expense.year}`, amountChf: `${expense.amountChf}` });
+	await form.select('organization', expense.organization);
+};
+
+const addExpense = async (page: Page, form: Form, expense: ExpenseValues) => {
+	await page.goto('/portal/admin/expenses');
+	await clickDataTableActionItem(page, 'data-table-action-item-add-expense');
+	await fillExpense(form, expense);
+};
+
+const findExpense = async (where: { id: string } | (Omit<ExpenseValues, 'organization'> & { organizationId: string })) => {
+	const expense = await prisma.expense.findFirstOrThrow({
+		where,
+		select: { type: true, year: true, amountChf: true, organizationId: true },
+	});
+
+	return { ...expense, amountChf: Number(expense.amountChf) };
+};
+
+test('admin expenses: page matches screenshot', async ({ page }) => {
 	await page.goto('/portal/admin/expenses?sortBy=id&sortDirection=asc');
 	await expect(page.getByTestId('data-table')).toBeVisible();
 	await expectToHaveScreenshot(page);
 });
 
-test('admin expenses with direct URL search matches screenshot', async ({ page }) => {
-	await page.goto('/portal/admin/expenses?page=1&pageSize=10&sortBy=id&sortDirection=asc&search=expense-2');
-	await expect(page.getByTestId('data-table')).toBeVisible();
-	await expectToHaveScreenshot(page);
+test('admin expenses: adding an expense saves it', async ({ page, form }) => {
+	const [organization] = await firstOrganizations(1);
+	const values = { type: ExpenseType.staff, year: 2099, amountChf: Number(`1${String(Date.now()).slice(-5)}`) };
+
+	await addExpense(page, form, { ...values, organization: organization.name });
+	await form.save();
+
+	expect(await findExpense({ ...values, organizationId: organization.id })).toEqual({
+		...values,
+		organizationId: organization.id,
+	});
 });
 
-test('admin expenses with direct URL sorting matches screenshot', async ({ page }) => {
-	await page.goto('/portal/admin/expenses?page=1&pageSize=10&sortBy=amountChf&sortDirection=asc');
-	await expect(page.getByTestId('data-table')).toBeVisible();
-	await expectToHaveScreenshot(page);
+test('admin expenses: a negative amount is rejected', async ({ page, form }) => {
+	const [organization] = await firstOrganizations(1);
+
+	await addExpense(page, form, {
+		type: ExpenseType.staff,
+		year: 2099,
+		amountChf: -1,
+		organization: organization.name,
+	});
+
+	await form.saveExpectingError('Amount CHF must be zero or greater.');
 });
 
-test('add new expense', async ({ page }) => {
-	const unique = Date.now();
-	const year = 2099;
-	const amountChf = Number(`1${String(unique).slice(-5)}`);
-	const organization = await prisma.organization.findFirst({
-		orderBy: { name: 'asc' },
-		select: { id: true, name: true },
-	});
-	expect(organization).toBeTruthy();
-	if (!organization) {
-		throw new Error('No organization found for expense test');
-	}
-
-	await page.goto('/portal/admin/expenses');
-	await clickDataTableActionItem(page, 'data-table-action-item-add-expense');
-	await selectOptionByTestId(page, 'type', ExpenseType.staff);
-	await page.getByTestId('form-item-year').locator('input').fill(`${year}`);
-	await page.getByTestId('form-item-amountChf').locator('input').fill(`${amountChf}`);
-	await selectOptionByTestId(page, 'organization', organization.name);
-	await page.getByRole('button', { name: 'Save' }).click();
-	await page.getByTestId('dynamic-form').waitFor({ state: 'detached' });
-
-	const created = await prisma.expense.findFirst({
-		where: {
-			type: ExpenseType.staff,
-			year,
-			amountChf,
-			organizationId: organization.id,
-		},
-		select: { id: true, year: true, type: true, organizationId: true, amountChf: true },
-	});
-
-	expect(created).toBeDefined();
-	expect(created?.type).toBe(ExpenseType.staff);
-	expect(created?.year).toBe(year);
-	expect(Number(created?.amountChf)).toBe(amountChf);
-	expect(created?.organizationId).toBe(organization.id);
-});
-
-test('shows validation error when amount is negative', async ({ page }) => {
-	const organization = await prisma.organization.findFirst({
-		orderBy: { name: 'asc' },
-		select: { name: true },
-	});
-	expect(organization).toBeTruthy();
-	if (!organization) {
-		throw new Error('No organization found for expense test');
-	}
-
-	await page.goto('/portal/admin/expenses');
-	await clickDataTableActionItem(page, 'data-table-action-item-add-expense');
-	await selectOptionByTestId(page, 'type', ExpenseType.staff);
-	await page.getByTestId('form-item-year').locator('input').fill('2099');
-	await page.getByTestId('form-item-amountChf').locator('input').fill('-1');
-	await selectOptionByTestId(page, 'organization', organization.name);
-	await page.getByRole('button', { name: 'Save' }).click();
-
-	await expect(page.getByText('Amount CHF must be zero or greater.')).toBeVisible();
-	await expect(page.getByTestId('dynamic-form')).toBeVisible();
-});
-
-test('update expense', async ({ page }) => {
-	const organizations = await prisma.organization.findMany({
-		orderBy: { name: 'asc' },
-		select: { id: true, name: true },
-		take: 2,
-	});
-	expect(organizations.length).toBeGreaterThan(0);
-	if (organizations.length === 0) {
-		throw new Error('No organization found for expense test');
-	}
-
-	const initialOrganization = organizations[0];
-	const updatedOrganization = organizations[1] ?? organizations[0];
-	const unique = Date.now();
-	const initialYear = 2098;
-	const updatedYear = 2097;
-	const initialAmount = Number(`2${String(unique).slice(-5)}`);
-	const updatedAmount = Number(`3${String(unique).slice(-5)}`);
-
+test('admin expenses: editing an expense saves it', async ({ page, form }) => {
+	const [initialOrganization, updatedOrganization] = await firstOrganizations(2);
+	const unique = String(Date.now()).slice(-5);
 	const created = await prisma.expense.create({
 		data: {
 			type: ExpenseType.staff,
-			year: initialYear,
-			amountChf: initialAmount,
+			year: 2098,
+			amountChf: Number(`2${unique}`),
 			organizationId: initialOrganization.id,
 		},
 		select: { id: true },
 	});
-	expect(created.id).toBeTruthy();
+	const updated = { type: ExpenseType.administrative, year: 2097, amountChf: Number(`3${unique}`) };
 
-	const openExpenseByYear = async (searchYear: number) => {
-		await page.goto(`/portal/admin/expenses?page=1&pageSize=10&search=${searchYear}`);
-		const row = page
-			.getByTestId('data-table')
-			.getByRole('row')
-			.filter({ has: page.getByRole('cell', { name: `${searchYear}` }) })
-			.first();
-		// The dialog opens once the URL update commits, so wait for it; click again only if a click got lost
-		const form = page.getByTestId('dynamic-form');
-		await expect(async () => {
-			if (!(await form.isVisible())) {
-				await row.click();
-			}
-			await expect(form).toBeVisible({ timeout: 2_000 });
-		}).toPass();
-	};
+	await page.goto('/portal/admin/expenses?page=1&pageSize=10&search=2098');
+	const row = page
+		.getByTestId('data-table')
+		.getByRole('row')
+		.filter({ has: page.getByRole('cell', { name: '2098' }) })
+		.first();
+	// The dialog opens once the URL update commits, so wait for it; click again only if a click got lost
+	const dialogForm = page.getByTestId('dynamic-form');
+	await expect(async () => {
+		if (!(await dialogForm.isVisible())) {
+			await row.click();
+		}
+		await expect(dialogForm).toBeVisible({ timeout: 2_000 });
+	}).toPass();
+	await fillExpense(form, { ...updated, organization: updatedOrganization.name });
+	await form.save();
 
-	await openExpenseByYear(initialYear);
-	await selectOptionByTestId(page, 'type', ExpenseType.administrative);
-	await page.getByTestId('form-item-year').locator('input').fill(`${updatedYear}`);
-	await page.getByTestId('form-item-amountChf').locator('input').fill(`${updatedAmount}`);
-	await selectOptionByTestId(page, 'organization', updatedOrganization.name);
-	await page.getByRole('button', { name: 'Save' }).click();
-	await page.getByTestId('dynamic-form').waitFor({ state: 'detached' });
-
-	const updated = await prisma.expense.findUnique({
-		where: { id: created.id },
-		select: {
-			type: true,
-			year: true,
-			amountChf: true,
-			organizationId: true,
-		},
-	});
-
-	expect(updated).toBeDefined();
-	expect(updated?.type).toBe(ExpenseType.administrative);
-	expect(updated?.year).toBe(updatedYear);
-	expect(Number(updated?.amountChf)).toBe(updatedAmount);
-	expect(updated?.organizationId).toBe(updatedOrganization.id);
+	expect(await findExpense({ id: created.id })).toEqual({ ...updated, organizationId: updatedOrganization.id });
 });

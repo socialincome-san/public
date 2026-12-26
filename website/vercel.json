@@ -1,5 +1,6 @@
 {
 	"$schema": "https://openapi.vercel.sh/vercel.json",
+	"installCommand": "npm ci",
 	"regions": ["fra1"],
 	"crons": [
 		{
@@ -17,6 +18,17 @@
 		{
 			"path": "/api/v1/monthly-summary",
 			"schedule": "0 8 1 * *"
+		},
+		{
+			"path": "/api/v1/notifications/dispatch",
+			"schedule": "*/15 * * * *"
 		}
-	]
+	],
+	"git": {
+		"deploymentEnabled": {
+			"**": false,
+			"main": true,
+			"production": true
+		}
+	}
 }

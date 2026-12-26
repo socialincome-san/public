@@ -1,11 +1,7 @@
 import { ProgramPermission } from '@/generated/prisma/enums';
 import { prisma } from '@/lib/database/prisma';
-import { seedDatabase } from '@/lib/database/seed/run-seed';
-import { expect, test, type Page } from '@playwright/test';
-
-test.beforeEach(async () => {
-	await seedDatabase();
-});
+import { type Page } from '@playwright/test';
+import { expect, test } from '../../test';
 
 const getOperatedProgramIds = async () => {
 	const user = await prisma.user.findFirstOrThrow({
@@ -25,7 +21,7 @@ const visibleForm = (page: Page) => page.getByTestId('dynamic-form').filter({ vi
 
 const dialogRows = (page: Page) => page.getByRole('dialog').getByTestId('data-table').locator('tbody tr');
 
-test('record dialog opens from the URL and clears it on close', async ({ page }) => {
+test('portal record dialog: opens from the URL and clears it on close', async ({ page }) => {
 	const focus = await prisma.focus.findUniqueOrThrow({ where: { name: 'poverty' }, select: { id: true } });
 
 	await page.goto(`/portal/admin/focuses?focusId=${focus.id}`);
@@ -41,7 +37,7 @@ test('record dialog opens from the URL and clears it on close', async ({ page })
 	await expect(page).toHaveURL(new RegExp(`focusId=${focus.id}`));
 });
 
-test('focus dialog lists the programs of the focus and links to them', async ({ page }) => {
+test('portal record dialog: the focus programs tab lists and links to the programs', async ({ page }) => {
 	const program = await prisma.program.findFirstOrThrow({ select: { id: true, name: true } });
 	const unique = Date.now();
 	const focus = await prisma.focus.create({
@@ -62,7 +58,7 @@ test('focus dialog lists the programs of the focus and links to them', async ({ 
 	await expect(page).toHaveURL(new RegExp(`/portal/programs/${program.id}/overview`));
 });
 
-test('child provider link reloads the dialog tabs for the child', async ({ page }) => {
+test('portal record dialog: a child provider link reloads the tabs for the child', async ({ page }) => {
 	const unique = Date.now();
 	const parent = await prisma.mobileMoneyProvider.create({
 		data: { name: `e2e-parent-provider-${unique}` },
@@ -86,7 +82,9 @@ test('child provider link reloads the dialog tabs for the child', async ({ page 
 	await expect(dialog.getByText('No mobile money providers found')).toBeVisible();
 });
 
-test('recipient payouts tab links to the payout on the filtered payouts page', async ({ page }) => {
+test('portal record dialog: the recipient payouts tab links to the payout on the filtered payouts page', async ({
+	page,
+}) => {
 	const recipient = await prisma.recipient.findFirstOrThrow({
 		where: { programId: { in: await getOperatedProgramIds() }, payouts: { some: {} } },
 		select: { id: true },
@@ -100,7 +98,9 @@ test('recipient payouts tab links to the payout on the filtered payouts page', a
 	await expect(visibleForm(page)).toHaveCount(1);
 });
 
-test('contributor contributions tab links to the contribution on the filtered contributions page', async ({ page }) => {
+test('portal record dialog: the contributor contributions tab links to the contribution on the filtered contributions page', async ({
+	page,
+}) => {
 	const contributor = await prisma.contributor.findFirstOrThrow({
 		where: { contributions: { some: { campaign: { programId: { in: await getOperatedProgramIds() } } } } },
 		select: { id: true },

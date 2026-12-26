@@ -1,33 +1,18 @@
 import { prisma } from '@/lib/database/prisma';
-import { seedDatabase } from '@/lib/database/seed/run-seed';
-import { expect, Page, test } from '@playwright/test';
-import { selectOptionByTestId } from '../../../utils';
+import { type Page } from '@playwright/test';
+import { expect, test } from '../../../test';
 
 const getEditableSurveys = async () => {
 	const surveys = await prisma.survey.findMany({
-		where: {
-			recipient: {
-				programId: { not: null },
-			},
-		},
+		where: { recipient: { programId: { not: null } } },
 		select: {
 			id: true,
 			name: true,
 			accessEmail: true,
-			recipientId: true,
-			recipient: {
-				select: {
-					contact: {
-						select: {
-							firstName: true,
-							lastName: true,
-						},
-					},
-				},
-			},
+			recipient: { select: { contact: { select: { firstName: true, lastName: true } } } },
 		},
 		orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-		take: 3,
+		take: 2,
 	});
 	if (surveys.length < 2) {
 		throw new Error('Expected at least two surveys in seed data.');
@@ -36,53 +21,41 @@ const getEditableSurveys = async () => {
 	return surveys;
 };
 
-const openSurveyById = async (page: Page, surveyId: string) => {
+const openSurvey = async (page: Page, surveyId: string) => {
 	await page.goto(`/portal/management/surveys?page=1&pageSize=10&search=${encodeURIComponent(surveyId)}`);
 	await page.locator('tbody tr').first().locator('td').first().click();
 	await page.getByTestId('dynamic-form').waitFor({ state: 'visible' });
 };
 
-test.beforeEach(async () => {
-	await seedDatabase();
-});
-
-test('updates a survey access password', async ({ page }) => {
+test('management surveys: editing the access password saves it', async ({ page, form }) => {
 	const [survey] = await getEditableSurveys();
-	const nextPassword = `pw-${Date.now()}-updated`;
+	const accessPw = `pw-${Date.now()}-updated`;
 
-	await openSurveyById(page, survey.id);
-	await page.getByTestId('form-item-accessPw').locator('input').fill(nextPassword);
-	await page.getByRole('button', { name: 'Save' }).click();
-	await page.getByTestId('dynamic-form').waitFor({ state: 'detached' });
+	await openSurvey(page, survey.id);
+	await form.fill({ accessPw });
+	await form.save();
 
-	const updated = await prisma.survey.findUniqueOrThrow({
-		where: { id: survey.id },
-		select: { accessPw: true },
+	expect(await prisma.survey.findUniqueOrThrow({ where: { id: survey.id }, select: { accessPw: true } })).toEqual({
+		accessPw,
 	});
-	expect(updated.accessPw).toBe(nextPassword);
 });
 
-test('shows uniqueness error when survey access email already exists', async ({ page }) => {
+test('management surveys: an access email in use is rejected', async ({ page, form }) => {
 	const [firstSurvey, secondSurvey] = await getEditableSurveys();
 
-	await openSurveyById(page, firstSurvey.id);
-	await page.getByTestId('form-item-accessEmail').locator('input').fill(secondSurvey.accessEmail);
-	await page.getByRole('button', { name: 'Save' }).click();
+	await openSurvey(page, firstSurvey.id);
+	await form.fill({ accessEmail: secondSurvey.accessEmail });
 
-	await expect(page.getByText('Error saving survey: A survey with this access email already exists.')).toBeVisible();
+	await form.saveExpectingError('Error saving survey: A survey with this access email already exists.');
 });
 
-test('shows uniqueness error when survey name already exists for recipient', async ({ page }) => {
+test('management surveys: a name in use for the recipient is rejected', async ({ page, form }) => {
 	const [firstSurvey, secondSurvey] = await getEditableSurveys();
-	const secondRecipientName =
-		`${secondSurvey.recipient.contact?.firstName ?? ''} ${secondSurvey.recipient.contact?.lastName ?? ''}`.trim();
+	const { firstName, lastName } = secondSurvey.recipient.contact;
 
-	await openSurveyById(page, firstSurvey.id);
-	await page.getByTestId('form-item-name').locator('input').fill(secondSurvey.name);
-	await selectOptionByTestId(page, 'recipientId', secondRecipientName);
-	await page.getByRole('button', { name: 'Save' }).click();
+	await openSurvey(page, firstSurvey.id);
+	await form.fill({ name: secondSurvey.name });
+	await form.select('recipientId', `${firstName} ${lastName}`);
 
-	await expect(
-		page.getByText('Error saving survey: A survey with this name already exists for the selected recipient.'),
-	).toBeVisible();
+	await form.saveExpectingError('Error saving survey: A survey with this name already exists for the selected recipient.');
 });

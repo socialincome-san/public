@@ -28,7 +28,7 @@ export const findCommunityContributionCountries = async () =>
 		},
 	});
 
-export const groupContributionSumsByContributorId = async (contributorIds: string[]) => {
+export const groupContributionSumsByContributorId = async (contributorIds: string[], programIds: string[]) => {
 	if (contributorIds.length === 0) {
 		return [];
 	}
@@ -37,6 +37,7 @@ export const groupContributionSumsByContributorId = async (contributorIds: strin
 		by: ['contributorId'],
 		where: {
 			contributorId: { in: contributorIds },
+			campaign: { programId: { in: programIds } },
 		},
 		_sum: {
 			amountChf: true,
@@ -74,6 +75,12 @@ export const findEditableContributorOptions = async (accessibleProgramIds: strin
 			},
 		},
 		orderBy: { contact: { firstName: 'asc' } },
+	});
+
+export const findEditableContributorId = async (accessibleProgramIds: string[], contributorId: string) =>
+	prisma.contributor.findFirst({
+		where: { id: contributorId, OR: contributorAccessOr(accessibleProgramIds) },
+		select: { id: true },
 	});
 
 export const findContributorCountryFilterSource = async (accessibleProgramIds: string[]) =>
@@ -211,7 +218,13 @@ export const findContributorForPortalUpdate = async (contributorId: string) =>
 		where: { id: contributorId },
 		select: {
 			id: true,
-			account: { select: { firebaseAuthUserId: true } },
+			account: {
+				select: {
+					firebaseAuthUserId: true,
+					user: { select: { id: true } },
+					localPartner: { select: { id: true } },
+				},
+			},
 			contact: {
 				select: {
 					id: true,
@@ -239,7 +252,7 @@ export const findContributorByAccountId = async (accountId: string) =>
 
 export const findContributorPaymentReferenceByEmail = async (email: string) =>
 	prisma.contributor.findFirst({
-		where: { contact: { email } },
+		where: { contact: { email: { equals: email, mode: 'insensitive' } } },
 		select: { id: true, contact: { select: { email: true } }, paymentReferenceId: true },
 	});
 
@@ -257,7 +270,7 @@ export const findContributorByPaymentReferenceId = async (paymentReferenceId: st
 
 export const findContributorIdByEmail = async (email: string) =>
 	prisma.contributor.findFirst({
-		where: { contact: { email } },
+		where: { contact: { email: { equals: email, mode: 'insensitive' } } },
 		select: { id: true, paymentReferenceId: true },
 	});
 

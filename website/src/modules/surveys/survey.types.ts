@@ -127,7 +127,9 @@ export type SurveyGenerationResult = {
 export type SurveyImpactFilters = {
 	questionnaires?: SurveyQuestionnaire[];
 	focusIds?: string[];
+	focusSlugs?: string[];
 	programIds?: string[];
+	programSlugs?: string[];
 	countryIsoCodes?: CountryCode[];
 	language?: string;
 	recipientGenders?: Gender[];
@@ -172,7 +174,7 @@ export type SurveyImpactStudyDetailItem = {
 export type SurveyImpactStudyDetails = {
 	totalCompletedSurveys: number;
 	totalRecipients: number;
-	lastResponseDaysAgo: number | null;
+	lastCompletedAt: Date | null;
 	timeFrameStart: Date | null;
 	timeFrameEnd: Date | null;
 	timeFrameDays: number | null;
@@ -204,7 +206,7 @@ export type SurveyAnswerRecord = {
 
 export type SurveyImpactQuery = Omit<SurveyImpactFilters, 'recipientAgeGroups'> & {
 	recipientBirthDateRanges?: {
-		gte?: Date;
+		gt?: Date;
 		lte?: Date;
 	}[];
 };

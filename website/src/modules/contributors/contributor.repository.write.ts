@@ -14,7 +14,6 @@ export const createContributor = async (audit: AuditContext, input: CreateContri
 			data: {
 				referral: input.referral,
 				paymentReferenceId: input.paymentReferenceId,
-				stripeCustomerId: input.stripeCustomerId,
 				account: {
 					create: {
 						firebaseAuthUserId,
@@ -157,7 +156,6 @@ export const updateContributor = async (
 			data: {
 				referral: input.referral,
 				paymentReferenceId: input.paymentReferenceId,
-				stripeCustomerId: input.stripeCustomerId,
 				contact: {
 					update: {
 						where: { id: context.contactId },

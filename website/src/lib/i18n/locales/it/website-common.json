@@ -1,14 +1,27 @@
 {
 	"metadata": {
 		"title": "Social Income",
+		"home-title": "Social Income: trasferimenti di denaro a persone in povertà",
 		"description": "Social Income è un'organizzazione non-profit che fornisce trasferimenti di denaro incondizionati alle persone bisognose",
 		"keywords": "Social Income, Reddito di Base Universale, Trasferimenti Diretti di Denaro, Non Profit, ONG",
-		"og-image": "/assets/metadata/og/default.jpg",
-		"twitter-image": "/assets/metadata/twitter/default.jpg"
+		"og-image": "/assets/metadata/og/default-2026-it.jpg",
+		"twitter-image": "/assets/metadata/twitter/default-2026-it.jpg"
 	},
 	"navigation": {
 		"finances": "Finanze",
 		"recipients": "Beneficiari"
+	},
+	"recipient-status": {
+		"interrupted": "Interrotto",
+		"active": "Attivi",
+		"former": "Ex beneficiari",
+		"suspended": "Sospesi",
+		"new": "Nuovi (30 giorni)",
+		"waitlisted": "Lista d’attesa"
+	},
+	"audit-fields": {
+		"interrupted-at": "Interrotto il",
+		"interruption-comment": "Commento sull’interruzione"
 	},
 	"menu": {
 		"open": "Apri menu",
@@ -39,6 +52,8 @@
 		"active-program-plural": "programmi attivi",
 		"recipient-singular": "beneficiario",
 		"recipient-plural": "beneficiari",
+		"candidate-singular": "candidato",
+		"candidate-plural": "candidati",
 		"donate-now": "Dona ora",
 		"about": "Informazioni su",
 		"person-carousel-next-button-aria": "Mostra la persona successiva",
@@ -54,10 +69,13 @@
 		}
 	},
 	"local-partners-page": {
+		"view-all": "Visualizza tutti i {count} partner locali",
 		"empty": "Nessun partner locale trovato.",
 		"no-results": "Nessun partner locale corrisponde ai filtri selezionati.",
 		"search-label": "Cerca partner locali",
 		"search-placeholder": "Cerca",
+		"search-placeholder-count": "Cerca tra {count, plural, one {# partner} other {# partner}}",
+		"local-partner-count": "{count, plural, one {# partner} other {# partner}}",
 		"all-countries": "Tutti i paesi ({count})",
 		"recipient-singular": "beneficiario",
 		"recipient-plural": "beneficiari",
@@ -68,7 +86,7 @@
 		"recipient-waiting-singular": "beneficiario in attesa",
 		"recipient-waiting-plural": "beneficiari in attesa",
 		"candidates-ready-to-enroll": "{count, plural, one {{count} candidato pronto per l'iscrizione} other {{count} candidati pronti per l'iscrizione}}",
-		"no-candidates": "Al momento non ci sono candidati",
+		"no-candidates": "Nessun candidato in attesa di finanziamento",
 		"about": "Informazioni su",
 		"view-details": "Vedi dettagli",
 		"teaser-title": "Radicati a livello locale.",
@@ -81,7 +99,9 @@
 		"programs-in-count-plural": "in {count} programmi",
 		"programs-fundraising": "Raccolta fondi in corso",
 		"programs-more": "+{count} altri programmi",
-		"programs-build-own": "Crea il tuo programma",
+		"programs-build-own-with-partner-candidates": "{count, plural, one {Crea il tuo programma con {count} beneficiario di {partner}} other {Crea il tuo programma con un massimo di {count} beneficiari di {partner}}}",
+		"programs-build-own-with-candidates": "{count, plural, one {Crea il tuo programma con {count} beneficiario} other {Crea il tuo programma con un massimo di {count} beneficiari}}",
+		"programs-build-own-start": "Inizia",
 		"programs-count-singular": "{count} programma",
 		"programs-count-plural": "{count} programmi",
 		"mission": "Missione",
@@ -90,7 +110,53 @@
 		"location": "Sede",
 		"learn-more": "Scopri di più",
 		"opens-in-new-tab": "(si apre in una nuova scheda)",
-		"website": "Sito web"
+		"website": "Sito web",
+		"assessment": "Valutazione dell’ONG condotta da <leadLink>{lead}</leadLink>",
+		"assessment-with-reviewer": "Valutazione dell’ONG condotta da <leadLink>{lead}</leadLink>, verificata da <reviewerLink>{reviewer}</reviewerLink>"
+	},
+	"universities-page": {
+		"empty": "Ancora nessuna università con volontari.",
+		"no-results": "Nessuna università corrisponde ai filtri selezionati.",
+		"loading": "Caricamento delle università…",
+		"load-error": "Impossibile caricare le università.",
+		"search-label": "Cerca università",
+		"search-placeholder": "Cerca",
+		"search-placeholder-count": "Cerca tra {count, plural, one {# università} other {# università}}",
+		"university-count": "{count, plural, one {# università} other {# università}}",
+		"all-countries": "Tutti i paesi ({count})",
+		"sort-name": "Nome A–Z",
+		"sort-volunteers": "Più volontari"
+	},
+	"downloads": {
+		"all-years": "Tutti gli anni ({count})",
+		"all-documents": "Tutti i documenti ({count})",
+		"document-count": "{count, plural, one {# documento} other {# documenti}}",
+		"categories": {
+			"annual-report": "Rapporto annuale",
+			"financial-statement": "Conto annuale",
+			"audit-report": "Rapporto di revisione",
+			"certification": "Certificazione"
+		},
+		"search-label": "Cerca documenti",
+		"search-placeholder": "Cerca",
+		"search-placeholder-count": "Cerca tra {count, plural, one {# documento} other {# documenti}}",
+		"no-results": "Nessun documento corrisponde alla tua ricerca.",
+		"download-label": "Scarica {title} in {language}",
+		"languages": {
+			"en": "Inglese",
+			"de": "Tedesco",
+			"en+de": "Inglese & tedesco"
+		},
+		"languages-short": {
+			"en": "EN",
+			"de": "DE",
+			"en+de": "EN/DE"
+		},
+		"board-approval": {
+			"message": "{count, plural, one {Questo documento è stato esaminato e approvato} other {Questi documenti sono stati esaminati e approvati}} dal nostro Consiglio.",
+			"approved": "Approvato dal Consiglio",
+			"link": "Il nostro Consiglio"
+		}
 	},
 	"focuses-page": {
 		"empty": "Nessun focus trovato.",
@@ -98,6 +164,8 @@
 		"load-stats-error": "Impossibile caricare le statistiche dei focus.",
 		"search-label": "Cerca focus",
 		"search-placeholder": "Cerca",
+		"search-placeholder-count": "Cerca tra {count, plural, one {# focus} other {# focus}}",
+		"focus-count": "{count, plural, one {# focus} other {# focus}}",
 		"all-countries": "Tutti i paesi ({count})",
 		"all-sdgs": "Tutti gli SDG ({count})",
 		"recipients": "Beneficiari",
@@ -119,6 +187,8 @@
 		"empty": "Nessun programma trovato.",
 		"search-label": "Cerca programmi",
 		"search-placeholder": "Cerca",
+		"search-placeholder-count": "Cerca tra {count, plural, one {# programma} other {# programmi}}",
+		"program-count": "{count, plural, one {# programma} other {# programmi}}",
 		"all-countries": "Tutti i paesi ({count})",
 		"all-focuses": "Tutti i focus ({count})",
 		"view-all": "Visualizza tutti i {count} programmi",
@@ -229,6 +299,13 @@
 		"login-to-manage": "Accedi per gestire",
 		"manage": "Gestisci",
 		"payout-forecast-info": "La previsione è calcolata in base ai beneficiari attualmente idonei, alla durata residua dei pagamenti e agli ultimi tassi di cambio.",
+		"tab-overview": "Panoramica",
+		"tab-recipients": "Beneficiari",
+		"tab-finances": "Finanze",
+		"tab-fundraising": "Raccolta fondi",
+		"tab-surveys": "Sondaggi",
+		"fundraising-info": "Mostra le campagne di raccolta fondi di questo programma.",
+		"fundraising-operators-only": "Solo gli operatori del programma possono vedere le campagne di raccolta fondi di questo programma.",
 		"sent-to-recipients": "Versato ai beneficiari ad oggi",
 		"payouts-total-title": "Versato ai beneficiari nell’ambito di questo programma",
 		"total-program-costs": "Costi totali del programma",
@@ -241,6 +318,7 @@
 		"month-singular": "mese",
 		"month-plural": "mesi",
 		"start-date": "Data di inizio",
+		"program-status": "Stato del programma",
 		"view-demographics": "Vedi dati demografici",
 		"program-recipients-title": "Beneficiari del programma",
 		"completed-surveys": "Sondaggi completati",
@@ -250,7 +328,17 @@
 		"program-design": "Progettazione del programma",
 		"delivery": "Erogazione",
 		"country": "Paese",
+		"mobile-money-providers": "Operatori di mobile money",
+		"payments-made": "Pagamenti effettuati",
+		"payouts-to-date": "Versamenti ad oggi",
+		"future-payouts": "Versamenti futuri",
+		"finance-circle": "Finance Circle",
+		"operation-circle": "Operation Circle",
 		"payment-amount": "Importo del pagamento",
+		"conditionality": "Condizionalità",
+		"conditionality-unconditional": "Incondizionato",
+		"conditionality-info-label": "Cosa significa incondizionato?",
+		"conditionality-info": "I beneficiari ricevono il denaro senza condizioni né obblighi. Decidono autonomamente come usarlo, che sia per il cibo, le tasse scolastiche, i medicinali o la propria attività.",
 		"payout-interval-monthly": "mensile",
 		"payout-interval-quarterly": "trimestrale",
 		"payout-interval-yearly": "annuale",
@@ -279,17 +367,30 @@
 	},
 	"campaigns-page": {
 		"empty": "Nessuna campagna trovata.",
+		"search-label": "Cerca campagne",
+		"search-placeholder": "Cerca",
+		"search-placeholder-count": "Cerca tra {count, plural, one {# campagna} other {# campagne}}",
+		"campaign-count": "{count, plural, one {# campagna} other {# campagne}}",
 		"contribution-singular": "contributo",
 		"contribution-plural": "contributi",
 		"day-left-singular": "giorno rimanente",
 		"day-left-plural": "giorni rimanenti",
 		"raised-percentage": "{percentage}% raccolti ({currency})",
+		"raised-currency": "{currency} raccolti",
 		"about": "Informazioni su",
-		"all-states": "Tutte",
-		"state-active": "Attiva",
-		"state-inactive": "Inattiva",
 		"create-campaign": "Crea campagna",
 		"submission": {
+			"markdown": {
+				"toolbar": "Formattazione",
+				"write": "Scrivi",
+				"preview": "Anteprima",
+				"empty-preview": "Ancora niente da mostrare.",
+				"bold": "Grassetto",
+				"italic": "Corsivo",
+				"bullet-list": "Elenco puntato",
+				"link": "Link",
+				"hint": "Usa i pulsanti per grassetto, corsivo, elenchi e link. Una riga vuota inizia un nuovo paragrafo."
+			},
 			"program-step-title": "Per quale programma vorresti creare una campagna?",
 			"details-step-title": "Dettagli della campagna",
 			"about-step-title": "Informazioni",
@@ -400,6 +501,7 @@
 				"program-not-eligible": "Il programma selezionato non è idoneo.",
 				"slug-exists": "Esiste già una campagna con questo slug.",
 				"submission-failed": "Non siamo riusciti a completare l'invio. Riprova tra qualche minuto.",
+				"campaign-not-found": "Non abbiamo trovato questa campagna nel tuo account.",
 				"turnstile-required": "Completa la verifica prima di inviare.",
 				"turnstile-invalid": "Verifica non riuscita. Riprova.",
 				"first-name-required": "Il nome è obbligatorio.",
@@ -409,15 +511,31 @@
 			}
 		}
 	},
+	"link-cards": {
+		"empty": "Ancora niente qui."
+	},
+	"tab-navigation": {
+		"label": "Sezioni"
+	},
 	"circles": {
 		"title": "Circoli",
-		"member-summary": "{active, plural, one {# attivo} other {# attivi}} · {interested, plural, one {# membro interessato} other {# membri interessati}}",
-		"members-empty": "Ancora nessun membro",
-		"empty": "Ancora nessun circolo."
+		"empty": "Ancora nessun circolo.",
+		"projects-empty": "Ancora nessun progetto.",
+		"active-count": "{count, plural, one {# Membro} other {# Membri}}",
+		"interested-count": "{count} Follower",
+		"legend-active": "Membri del circolo",
+		"legend-active-info": "I membri portano avanti il lavoro del circolo e ne sono responsabili.",
+		"legend-interested": "Follower",
+		"legend-interested-info": "I follower sono invitati alle riunioni del circolo e sono i primi a cui chiediamo aiuto quando un compito richiede più persone."
 	},
 	"task-cards": {
 		"show-all": "Mostra tutte le {count} attività",
 		"show-fewer": "Mostra meno attività"
+	},
+	"status-filter": {
+		"all": "Tutti gli stati ({count})",
+		"active": "Attivo",
+		"concluded": "Concluso"
 	},
 	"breadcrumb": {
 		"home": "Inizio"
@@ -464,5 +582,144 @@
 		"accept": "Accetta",
 		"decline": "Rifiuta",
 		"settings": "Impostazioni dei cookie"
+	},
+	"announcement": {
+		"label": "Avviso",
+		"dismiss": "Chiudi l'avviso"
+	},
+	"video-carousel": {
+		"show-video": "Mostra il video {index}"
+	},
+	"africa-map": {
+		"label": "Mappa dell’Africa",
+		"recipients": "{count, plural, one {# beneficiario} other {# beneficiari}}"
+	},
+	"people-pill": {
+		"volunteer-since": "Volontariato dal {date}",
+		"circle-more": "{circle} e {count, plural, one {# altro circolo} other {altri # circoli}}",
+		"project-more": "{project} e {count, plural, one {# altro progetto} other {altri # progetti}}"
+	},
+	"volunteering": {
+		"eyebrow": "Incarico di volontariato",
+		"empty": "Al momento non ci sono incarichi aperti.",
+		"hours": "{hours} ore a settimana",
+		"open": "Aperto alle candidature",
+		"open-until": "Candidature fino a: {date}",
+		"opens-on": "Candidature da: {date}",
+		"closed": "Questo incarico non è più aperto",
+		"facts-title": "In breve",
+		"circle": "Circolo",
+		"hours-label": "Ore a settimana",
+		"onboarding": "Introduzione a cura di",
+		"contacts-title": "Con chi lavori",
+		"direct-colleague": "Collega diretto",
+		"contact-person": "Persona di contatto"
+	},
+	"selection-funnel": {
+		"previous": "Passo precedente",
+		"next-step": "Passo successivo",
+		"next": "Avanti: {name}",
+		"start-over": "Ricomincia",
+		"pool": "Gruppo per il sorteggio",
+		"candidates": "Candidati",
+		"recipients": "Beneficiari"
+	},
+	"photo-gallery": {
+		"close": "Chiudi",
+		"previous": "Foto precedente",
+		"next": "Foto successiva",
+		"open": "Apri la foto {index} di {total}: {alt}",
+		"open-without-alt": "Apri la foto {index} di {total}",
+		"photo": "Foto {index} di {total}"
+	},
+	"program-stats": {
+		"title": "Statistiche",
+		"load-error": "Impossibile caricare le statistiche finanziarie",
+		"contributions": {
+			"title": "Avanzamento dei contributi",
+			"total": "Contributi totali",
+			"total-info": "I contributi totali sono la somma degli importi in CHF dei contributi con stato riuscito.",
+			"program-cost": "Costo totale del programma",
+			"program-cost-info": "Il costo totale del programma in CHF è la somma dei pagamenti già effettuati e di quelli rimanenti previsti. La previsione considera i beneficiari attivi e futuri e le impostazioni attuali del programma per durata, intervallo e importo.",
+			"contributors": "Sostenitori",
+			"contributors-info": "Numero distinto di sostenitori tra i contributi riusciti.",
+			"count": "Contributi",
+			"count-info": "Numero di contributi con stato riuscito.",
+			"average": "Contributo medio",
+			"average-info": "Il contributo medio è il totale dei contributi riusciti in CHF diviso per il loro numero.",
+			"via-stripe": "Tramite Stripe",
+			"via-stripe-info": "Somma in CHF dei contributi riusciti con tipo di pagamento Stripe.",
+			"via-wire-transfer": "Tramite bonifico",
+			"via-wire-transfer-info": "Somma in CHF dei contributi riusciti con tipo di pagamento bonifico bancario.",
+			"others": "Altri",
+			"others-info": "Somma in CHF dei contributi riusciti con tipi di pagamento diversi da Stripe o bonifico bancario, comprese le voci senza evento di pagamento."
+		},
+		"payouts": {
+			"title": "Avanzamento dei pagamenti",
+			"paid-out": "Pagato finora",
+			"paid-out-info": "Somma dei pagamenti con stato pagato o confermato.",
+			"program-cost": "Costo totale del programma",
+			"program-cost-info": "Il costo totale del programma nella valuta del programma è la somma dei pagamenti già effettuati e di quelli rimanenti previsti. La previsione usa l'importo, l'intervallo e gli intervalli attesi attuali.",
+			"per-interval": "Pagamento / intervallo",
+			"per-interval-info": "Importo per intervallo attualmente configurato per il programma.",
+			"interval": "Intervallo",
+			"interval-info": "Cadenza dei pagamenti attualmente configurata per il programma.",
+			"duration": "Durata del programma",
+			"duration-value": "{count, plural, one {{value} mese} other {{value} mesi}}",
+			"duration-info": "Durata attualmente configurata del programma, in mesi.",
+			"projected-remaining": "Rimanente previsto",
+			"projected-remaining-info": "Per ogni beneficiario attivo o futuro, i pagamenti rimanenti sono quelli attesi meno quelli già pagati o confermati, con un minimo di zero. L'importo rimanente previsto è il numero di pagamenti rimanenti moltiplicato per il pagamento per intervallo, poi sommato.",
+			"done": "Pagamenti effettuati",
+			"done-info": "Conta tutti i pagamenti, indipendentemente dallo stato.",
+			"remaining": "Pagamenti rimanenti",
+			"remaining-info": "Numero totale di pagamenti ancora attesi per i beneficiari attivi e futuri fino alla conclusione."
+		},
+		"credits": {
+			"title": "Crediti disponibili",
+			"intervals-value": "{count, plural, one {{value} intervallo} other {{value} intervalli}}",
+			"intervals-info-label": "Mostra il calcolo degli intervalli disponibili",
+			"intervals-info": "I crediti disponibili in CHF sono i contributi riusciti meno i pagamenti pagati e confermati. Gli intervalli disponibili sono i crediti disponibili divisi per il costo per intervallo.",
+			"available": "Crediti disponibili",
+			"available-info": "I crediti disponibili nella valuta del programma sono convertiti dai crediti in CHF con i tassi di cambio più recenti.",
+			"cost-per-interval": "Costo / intervallo",
+			"cost-per-interval-info": "Il costo per intervallo è il numero di beneficiari attivi moltiplicato per il pagamento per intervallo, nella valuta del programma.",
+			"status": "Stato dei crediti",
+			"status-info": "Lo stato confronta gli intervalli disponibili con soglie e con gli intervalli attesi.",
+			"remaining-intervals": "Intervalli rimanenti",
+			"remaining-intervals-info": "Numero più alto di intervalli rimanenti tra i beneficiari attivi e futuri.",
+			"status-not-secured": "Non garantito",
+			"status-not-secured-info": "I crediti disponibili non coprono un intervallo intero. Aggiungi fondi per coprire il primo intervallo e avviare i pagamenti.",
+			"status-fully-funded": "Interamente finanziato",
+			"status-fully-funded-info": "I crediti coprono tutti gli intervalli attesi del programma.",
+			"status-healthy": "Crediti sufficienti",
+			"status-healthy-info": "I crediti coprono più di qualche intervallo e offrono una buona riserva.",
+			"status-low": "Crediti bassi",
+			"status-low-info": "I crediti coprono solo pochi intervalli. Valuta di aggiungere fondi per aumentare la riserva.",
+			"status-unknown": "Sconosciuto",
+			"status-unknown-info": "Non è stato possibile determinare lo stato dei crediti."
+		},
+		"recipients": {
+			"title": "Stato dei beneficiari",
+			"total-value": "{count, plural, one {{value} beneficiario} other {{value} beneficiari}}",
+			"total-info-label": "Mostra la spiegazione del numero di beneficiari",
+			"total-info": "Numero totale di beneficiari collegati a questo programma.",
+			"future": "Futuri",
+			"future-info": "I beneficiari futuri hanno una data di inizio nel futuro e non ricevono ancora pagamenti.",
+			"active": "Attivi",
+			"active-info": "I beneficiari attivi hanno iniziato, non sono sospesi e non hanno concluso.",
+			"suspended": "Sospesi",
+			"suspended-info": "I beneficiari sospesi hanno una data di sospensione già raggiunta e non contano come attivi.",
+			"interrupted": "Interrotti",
+			"interrupted-info": "I beneficiari interrotti (ad es. deceduti) non ricevono più pagamenti né sondaggi.",
+			"completed": "Conclusi",
+			"completed-info": "I beneficiari conclusi hanno almeno tanti pagamenti pagati o confermati quanti sono gli intervalli attesi secondo l'impostazione attuale del programma."
+		},
+		"surveys": {
+			"title": "Avanzamento dei sondaggi",
+			"completed": "Sondaggi completati",
+			"completed-info": "Conta i sondaggi con stato completato.",
+			"total": "Sondaggi totali",
+			"total-info": "Conta tutti i sondaggi collegati ai beneficiari di questo programma."
+		}
 	}
 }

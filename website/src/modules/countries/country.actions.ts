@@ -19,16 +19,23 @@ import {
 	getProgramCountryFeasibility,
 	updateCountry,
 } from '@/modules/countries/country.service';
-import type {
-	CountryPageStats,
-	CountryPaginatedTableView,
-	CountryPayload,
-	CountryStatisticRow,
-	ProgramCountryFeasibilityView,
-	PublicCountryStatsMap,
+import {
+	COUNTRY_CACHE_TAG,
+	type CountryEligibilityRow,
+	type CountryPageStats,
+	type CountryPaginatedTableView,
+	type CountryPayload,
+	type CountryStatisticRow,
+	type ProgramCountryFeasibilityView,
+	type PublicCountryStatsMap,
 } from '@/modules/countries/country.types';
-import { revalidatePath } from 'next/cache';
-import { getCountryPageStats, getCountryStatisticsComparison, getPublicCountryStatsByIsoCodes } from './country.cache';
+import { revalidatePath, updateTag } from 'next/cache';
+import {
+	getCountryEligibility,
+	getCountryPageStats,
+	getCountryStatisticsComparison,
+	getPublicCountryStatsByIsoCodes,
+} from './country.cache';
 
 const REVALIDATE_PATH = '/portal/admin/countries';
 
@@ -56,6 +63,9 @@ export const createCountryAction = async (input: unknown): Promise<Result<Countr
 
 	const result = await createCountry(sessionResult.data, parsedInput.data);
 	revalidatePath(REVALIDATE_PATH);
+	if (result.success) {
+		updateTag(COUNTRY_CACHE_TAG);
+	}
 
 	return result;
 };
@@ -72,6 +82,9 @@ export const updateCountryAction = async (input: unknown): Promise<Result<Countr
 
 	const result = await updateCountry(sessionResult.data, parsedInput.data);
 	revalidatePath(REVALIDATE_PATH);
+	if (result.success) {
+		updateTag(COUNTRY_CACHE_TAG);
+	}
 
 	return result;
 };
@@ -88,6 +101,9 @@ export const deleteCountryAction = async (input: unknown): Promise<Result<{ id: 
 
 	const result = await deleteCountry(sessionResult.data, parsedInput.data);
 	revalidatePath(REVALIDATE_PATH);
+	if (result.success) {
+		updateTag(COUNTRY_CACHE_TAG);
+	}
 
 	return result;
 };
@@ -107,6 +123,8 @@ export const getCountryAction = async (input: unknown): Promise<Result<CountryPa
 
 export const getProgramCountryFeasibilityAction = async (): Promise<Result<ProgramCountryFeasibilityView>> =>
 	getProgramCountryFeasibility();
+
+export const getCountryEligibilityAction = async (): Promise<Result<CountryEligibilityRow[]>> => getCountryEligibility();
 
 export const getCountryPageStatsAction = async (input: unknown): Promise<Result<CountryPageStats>> => {
 	const parsedInput = countryPageIsoCodeSchema.safeParse(input);

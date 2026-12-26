@@ -23,11 +23,13 @@ class UserRemoteDataSource implements UserDataSource {
     final uri = authenticatedClient.resolveUri("recipients/me");
     final response = await authenticatedClient.get(uri);
 
-    if (response.statusCode == 404) { // no user found
+    if (response.statusCode == 404) {
+      // no user found
       return null;
     }
 
-    if (response.statusCode != 200) { // any other error
+    if (response.statusCode != 200) {
+      // any other error
       throw Exception("Failed to fetch recipient: ${response.statusCode} - ${response.body}");
     }
 

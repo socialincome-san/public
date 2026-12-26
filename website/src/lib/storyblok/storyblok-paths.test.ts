@@ -3,27 +3,93 @@ import {
 	STORYBLOK_FAQ_FOLDER,
 	STORYBLOK_LAYOUT_PATH,
 	getCampaignsOverviewStoryPath,
+	getCircleSlugFromStoryblokSlug,
+	getCirclesOverviewStoryPath,
 	getCountriesOverviewStoryPath,
 	getCountryStoryPath,
 	getFocusStoryPath,
 	getFocusesOverviewStoryPath,
+	getFolderOverviewStoryPath,
 	getHomeStoryPath,
 	getJournalArticleStoryPath,
+	getJournalOverviewStoryPath,
 	getJournalTagStoryPath,
 	getJournalTagWebsitePathTail,
 	getLocalPartnerStoryPath,
 	getLocalPartnersOverviewStoryPath,
 	getPageStoryPath,
+	getParentFolderOverviewStoryPath,
 	getPersonStoryPath,
 	getProgramStoryPath,
 	getProgramsOverviewStoryPath,
+	getPublishedWebsitePathTails,
+	getVolunteerOpportunitySlugFromStoryblokSlug,
+	getVolunteerOpportunityStoryPath,
 	getWebsitePathTailFromStoryblokSlug,
 	getWebsiteRelativePathFromStoryblokSlug,
 	isAllowedStoryblokPreviewSlug,
+	isContentPageStoryblokSlug,
+	isFolderOverviewStoryblokSlug,
 	normalizeStoryblokSlug,
 } from './storyblok-paths';
 
 describe('storyblok-paths', () => {
+	it('reads the circle slug from a circle story slug', () => {
+		expect(getCircleSlugFromStoryblokSlug('pages/circle/operation')).toBe('operation');
+		expect(getCircleSlugFromStoryblokSlug(getCirclesOverviewStoryPath())).toBeUndefined();
+		expect(getCircleSlugFromStoryblokSlug('pages/about')).toBeUndefined();
+	});
+
+	it('gives volunteer openings, which are kept with the globals, a page below the openings overview', () => {
+		const storyPath = getVolunteerOpportunityStoryPath('frontend-engineer');
+
+		expect(storyPath).toBe('globals/volunteer-opportunities/frontend-engineer');
+		expect(getWebsitePathTailFromStoryblokSlug(storyPath)).toBe('volunteering/openings/frontend-engineer');
+		expect(getWebsitePathTailFromStoryblokSlug('pages/volunteering/openings')).toBe('volunteering/openings');
+		expect(isAllowedStoryblokPreviewSlug(storyPath)).toBe(true);
+		expect(isAllowedStoryblokPreviewSlug('globals/faqs/how-it-works')).toBe(false);
+		expect(
+			getPublishedWebsitePathTails([
+				{ slug: storyPath, is_folder: false, published: true },
+				{ slug: 'globals/faqs/how-it-works', is_folder: false, published: true },
+			]),
+		).toEqual(new Set(['volunteering/openings/frontend-engineer']));
+	});
+
+	it('gives a volunteer opening in a subfolder no page', () => {
+		const archived = 'globals/volunteer-opportunities/archive/old-role';
+
+		expect(getVolunteerOpportunitySlugFromStoryblokSlug(archived)).toBeUndefined();
+		expect(getVolunteerOpportunitySlugFromStoryblokSlug('globals/volunteer-opportunities/archive/')).toBeUndefined();
+		expect(getVolunteerOpportunitySlugFromStoryblokSlug('de/globals/volunteer-opportunities/old-role')).toBe('old-role');
+		expect(isAllowedStoryblokPreviewSlug(archived)).toBe(false);
+		expect(getPublishedWebsitePathTails([{ slug: archived, is_folder: false, published: true }])).toEqual(new Set());
+	});
+
+	it('gives the start page of an openings subfolder and an opening called "preview" no page', () => {
+		const pageless = ['globals/volunteer-opportunities/archive/', 'globals/volunteer-opportunities/preview'];
+
+		for (const slug of pageless) {
+			expect(isAllowedStoryblokPreviewSlug(slug)).toBe(false);
+		}
+		expect(getPublishedWebsitePathTails(pageless.map((slug) => ({ slug, is_folder: false, published: true })))).toEqual(
+			new Set(),
+		);
+	});
+
+	it('gives a page saved one level below the openings overview no page, as the openings route answers there', () => {
+		const shadowed = ['pages/volunteering/openings/team-day', 'pages/volunteering/openings/archive/archive'];
+		const shown = ['pages/volunteering/openings', 'pages/volunteering/openings/openings', 'pages/volunteering/faq'];
+
+		for (const slug of shadowed) {
+			expect(isAllowedStoryblokPreviewSlug(slug)).toBe(false);
+			expect(isContentPageStoryblokSlug(slug)).toBe(false);
+		}
+		expect(
+			getPublishedWebsitePathTails([...shadowed, ...shown].map((slug) => ({ slug, is_folder: false, published: true }))),
+		).toEqual(new Set(['volunteering/openings', 'volunteering/faq']));
+	});
+
 	it('builds page story paths at the space root', () => {
 		expect(getPageStoryPath('about')).toBe('pages/about');
 		expect(getHomeStoryPath()).toBe('pages/home');
@@ -70,6 +136,15 @@ describe('storyblok-paths', () => {
 		expect(getJournalArticleStoryPath('my-article')).toBe('pages/journal/my-article');
 	});
 
+	it('serves the journal overview story at the journal path', () => {
+		expect(getJournalOverviewStoryPath()).toBe('pages/journal/journal');
+		for (const slug of ['pages/journal/journal', 'pages/journal', 'journal', 'de/pages/journal/journal']) {
+			expect(normalizeStoryblokSlug(slug)).toBe('pages/journal/journal');
+			expect(getWebsitePathTailFromStoryblokSlug(slug)).toBe('journal');
+		}
+		expect(getWebsitePathTailFromStoryblokSlug('pages/journal/journal-of-a-year')).toBe('journal/journal-of-a-year');
+	});
+
 	it('builds journal tag story paths under globals/journal/tags', () => {
 		expect(getJournalTagStoryPath('design')).toBe('globals/journal/tags/design');
 		expect(getJournalTagWebsitePathTail('design')).toBe('journal/tag/design');
@@ -86,6 +161,12 @@ describe('storyblok-paths', () => {
 		expect(normalizeStoryblokSlug('tag/design')).toBe('globals/journal/tags/design');
 		expect(normalizeStoryblokSlug('tags/design')).toBe('globals/journal/tags/design');
 		expect(normalizeStoryblokSlug('article-type/essay')).toBe('globals/journal/article-types/essay');
+	});
+
+	it('treats a folder start page as the page at the folder path', () => {
+		expect(normalizeStoryblokSlug('pages/policies/')).toBe('pages/policies');
+		expect(getWebsitePathTailFromStoryblokSlug('pages/policies/')).toBe('policies');
+		expect(getWebsitePathTailFromStoryblokSlug('pages/policies/do-no-harm')).toBe('policies/do-no-harm');
 	});
 
 	it('allows preview only for pages and layout, not journal reference entries', () => {
@@ -116,6 +197,21 @@ describe('storyblok-paths', () => {
 		expect(getWebsitePathTailFromStoryblokSlug('pages/journal/my-article')).toBe('journal/my-article');
 		expect(getWebsitePathTailFromStoryblokSlug('journal/my-article')).toBe('journal/my-article');
 		expect(getWebsitePathTailFromStoryblokSlug('globals/journal/tags/design')).toBe('journal/tag/design');
+	});
+
+	it('gives a folder overview story the URL of its folder', () => {
+		expect(getFolderOverviewStoryPath('pages/get-involved')).toBe('pages/get-involved/get-involved');
+		expect(isFolderOverviewStoryblokSlug('pages/get-involved/individuals/individuals')).toBe(true);
+		expect(isFolderOverviewStoryblokSlug('de/pages/get-involved/get-involved')).toBe(true);
+		expect(isFolderOverviewStoryblokSlug('pages/get-involved/individuals/donate')).toBe(false);
+		expect(isFolderOverviewStoryblokSlug('pages/pages')).toBe(false);
+		expect(getWebsitePathTailFromStoryblokSlug('pages/get-involved/get-involved')).toBe('get-involved');
+		expect(getWebsitePathTailFromStoryblokSlug('pages/get-involved/individuals/individuals')).toBe(
+			'get-involved/individuals',
+		);
+		expect(getParentFolderOverviewStoryPath('pages/get-involved/individuals/individuals')).toBe(
+			'pages/get-involved/get-involved',
+		);
 	});
 
 	it('builds relative paths for revalidation', () => {

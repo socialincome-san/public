@@ -1,5 +1,10 @@
 import { getIndirectBeneficiaryCount } from '@/components/program/indirect-beneficiaries';
 import type { WebsiteCurrency } from '@/lib/i18n/utils';
+import {
+	AVERAGE_MONTHLY_INCOME_MAX,
+	AVERAGE_MONTHLY_INCOME_MIN,
+	AVERAGE_MONTHLY_INCOME_STEP,
+} from '@/modules/countries/country.types';
 import { ONLINE_TRANSACTION_FEE_RATE } from '@/modules/subscriptions/subscription.types';
 
 export type PresetAmount = 25 | 50 | 100;
@@ -12,6 +17,7 @@ export const DONATION_MONTHLY_INCOME_MIN = 50;
 export const DONATION_MONTHLY_INCOME_MAX = 1000_000;
 export const DONATION_CUSTOM_AMOUNT_MIN = 1;
 export const DONATION_CUSTOM_AMOUNT_MAX = 1000_000;
+export const CUSTOM_AMOUNT_QUICK_PICKS = [40, 60, 100];
 
 const roundAmount = (amount: number): number => Math.round(amount * 100) / 100;
 
@@ -34,11 +40,37 @@ export type DonationAmountContext = {
 	oneTimePlanChoice: OneTimePlanChoice;
 	returnsToOneTimePlanStep: boolean;
 	campaignId?: string;
+	// Opened from a payback link: a fixed one-time amount, with the option to add a little extra
+	payback?: PaybackRequest;
 };
 
-export const getInitialDonationContext = (currency: WebsiteCurrency): DonationAmountContext => ({
+export type PaybackRequest = {
+	amount: number;
+	name: string | null;
+};
+
+// Rounded up, so even the smallest amounts get something extra
+export const getPaybackAmountWithExtra = (amount: number): number => amount + Math.ceil(amount / 5);
+
+// Nobody owes this much in a payback; larger links are most likely fraud
+export const PAYBACK_AMOUNT_MAX = 10_000;
+
+const normalizeInitialMonthlyIncome = (monthlyIncome: number | null | undefined): number => {
+	if (monthlyIncome === null || monthlyIncome === undefined || !Number.isFinite(monthlyIncome)) {
+		return 5000;
+	}
+
+	const clamped = Math.min(AVERAGE_MONTHLY_INCOME_MAX, Math.max(AVERAGE_MONTHLY_INCOME_MIN, monthlyIncome));
+
+	return Math.round(clamped / AVERAGE_MONTHLY_INCOME_STEP) * AVERAGE_MONTHLY_INCOME_STEP;
+};
+
+export const getInitialDonationContext = (
+	currency: WebsiteCurrency,
+	monthlyIncome?: number | null,
+): DonationAmountContext => ({
 	currency,
-	monthlyIncome: 5000,
+	monthlyIncome: normalizeInitialMonthlyIncome(monthlyIncome),
 	selectedAmount: null,
 	customAmount: null,
 	cadence: 'monthly',
@@ -49,6 +81,7 @@ export const getInitialDonationContext = (currency: WebsiteCurrency): DonationAm
 	oneTimePlanChoice: 'one-time',
 	returnsToOneTimePlanStep: false,
 	campaignId: undefined,
+	payback: undefined,
 });
 
 export const getOnePercentAmount = (monthlyIncome: number | null): number =>

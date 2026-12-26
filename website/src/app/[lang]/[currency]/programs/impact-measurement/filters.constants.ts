@@ -3,15 +3,8 @@ export const IMPACT_FILTER_QUERY_KEYS = {
 	focus: 'focus',
 	program: 'program',
 	questionnaire: 'questionnaire',
-	recipientFilters: 'recipientFilters',
-} as const;
-
-export const FILTER_PREFIX = {
-	country: 'country:',
-	focus: 'focus:',
-	program: 'program:',
-	questionnaire: 'questionnaire:',
-	recipient: 'recipient:',
+	gender: 'gender',
+	age: 'age',
 } as const;
 
 export type ImpactFilterQueryParams = Partial<

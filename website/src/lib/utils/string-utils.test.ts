@@ -1,4 +1,5 @@
 import {
+	chicagoTitleCase,
 	formatCompactNumberLocale,
 	formatCurrency,
 	formatCurrencyLocale,
@@ -7,6 +8,7 @@ import {
 	formatUtcDate,
 	humanize,
 	humanizeIdentifier,
+	parseCommaSeparatedList,
 	slugify,
 	titleCase,
 } from './string-utils';
@@ -14,6 +16,46 @@ import {
 const normalizeTestIntlOutput = (value: string): string => value.replace(/['\u2018\u2019\u02BC]/g, ',');
 
 describe('string-utils', () => {
+	describe('chicagoTitleCase', () => {
+		const cases = [
+			{ input: 'who we support', expected: 'Who We Support' },
+			{ input: 'GET INVOLVED', expected: 'Get Involved' },
+			{ input: 'the power of a basic income', expected: 'The Power of a Basic Income' },
+			{ input: 'what we are working on', expected: 'What We Are Working On' },
+			{ input: 'reports and downloads', expected: 'Reports and Downloads' },
+			{ input: 'country-eligibility review', expected: 'Country-Eligibility Review' },
+			{ input: 'open research: a look into the data', expected: 'Open Research: A Look into the Data' },
+			{ input: 'FAQ for iPhone users', expected: 'FAQ for iPhone Users' },
+			{ input: '  extra   spaces ', expected: 'Extra Spaces' },
+			{ input: 'FAQ', expected: 'FAQ' },
+			{ input: 'FAQ AND DOWNLOADS', expected: 'FAQ and Downloads' },
+			{ input: 'sign up for updates', expected: 'Sign Up for Updates' },
+			{ input: 'Sign Up for Updates', expected: 'Sign Up for Updates' },
+			{ input: 'Sign Up Today', expected: 'Sign Up Today' },
+			{ input: 'log in to your account', expected: 'Log In to Your Account' },
+			{ input: 'a walk up the hill', expected: 'A Walk up the Hill' },
+		];
+
+		cases.forEach(({ input, expected }) => {
+			test(`"${input}"`, () => {
+				expect(chicagoTitleCase(input)).toBe(expected);
+			});
+		});
+	});
+
+	describe('parseCommaSeparatedList', () => {
+		test('trims entries and drops empty and repeated ones', () => {
+			expect(parseCommaSeparatedList(' a@example.org, ,b@example.org,a@example.org ')).toEqual([
+				'a@example.org',
+				'b@example.org',
+			]);
+		});
+
+		test('returns an empty list for a missing setting', () => {
+			expect(parseCommaSeparatedList(undefined)).toEqual([]);
+		});
+	});
+
 	describe('slugify', () => {
 		const cases = [
 			{ input: 'Hello World!', expected: 'hello-world' },
@@ -58,32 +100,32 @@ describe('string-utils', () => {
 	});
 
 	describe('formatCurrency', () => {
-		test('formats CHF with de-CH locale', () => {
-			const amount = 1234;
-			const expected = normalizeTestIntlOutput(
-				new Intl.NumberFormat('de-CH', {
-					style: 'currency',
-					currency: 'CHF',
-					maximumFractionDigits: 0,
-				}).format(amount),
-			);
-			expect(formatCurrency(amount)).toBe(expected);
+		test('formats CHF the Swiss way', () => {
+			expect(formatCurrency(3788)).toBe("CHF\u00a03'788");
 		});
 	});
 
 	describe('formatCurrencyLocale', () => {
-		test('formats given currency and locale', () => {
-			const amount = 9876.54;
-			const expected = normalizeTestIntlOutput(
-				new Intl.NumberFormat('de-CH', {
-					style: 'currency',
-					currency: 'CHF',
-					minimumFractionDigits: 2,
-					maximumFractionDigits: 2,
-				}).format(amount),
-			);
-			expect(formatCurrencyLocale(amount, 'CHF', 'de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })).toBe(
-				expected,
+		test('writes CHF the Swiss way of each language', () => {
+			expect(formatCurrencyLocale(3788, 'CHF', 'de')).toBe("CHF\u00a03'788");
+			expect(formatCurrencyLocale(3788, 'CHF', 'fr')).toBe("3'788\u00a0CHF");
+			expect(formatCurrencyLocale(37880, 'CHF', 'it')).toBe("CHF\u00a037'880");
+			expect(formatCurrencyLocale(3788, 'CHF', 'en')).toBe("CHF\u00a03'788");
+			expect(formatCurrencyLocale(3788, 'CHF', 'de-CH')).toBe("CHF\u00a03'788");
+		});
+
+		test('writes other currencies the way of the language', () => {
+			expect(formatCurrencyLocale(3788, 'USD', 'de')).toBe('3.788\u00a0$');
+			expect(formatCurrencyLocale(3788, 'USD', 'en')).toBe('$3,788');
+		});
+
+		test('uses a visible no-break space instead of the narrow one', () => {
+			expect(formatCurrencyLocale(3788, 'EUR', 'fr')).toBe('3\u00a0788\u00a0€');
+		});
+
+		test('keeps the given fraction digits', () => {
+			expect(formatCurrencyLocale(9876.54, 'CHF', 'de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })).toBe(
+				"CHF\u00a09'876.54",
 			);
 		});
 
@@ -93,32 +135,11 @@ describe('string-utils', () => {
 		});
 
 		test('uses compact currency format when threshold is reached', () => {
-			const amount = 294_104_200;
-			const expected = normalizeTestIntlOutput(
-				new Intl.NumberFormat('en', {
-					style: 'currency',
-					currency: 'CHF',
-					notation: 'compact',
-					compactDisplay: 'short',
-					maximumFractionDigits: 1,
-				}).format(amount),
-			);
-
-			expect(formatCurrencyLocale(amount, 'CHF', 'de-CH', { compactThreshold: 1_000_000 })).toBe(expected);
+			expect(formatCurrencyLocale(294_104_200, 'CHF', 'de-CH', { compactThreshold: 1_000_000 })).toBe('CHF\u00a0294.1M');
 		});
 
 		test('keeps regular currency format when below compact threshold', () => {
-			const amount = 999_999;
-			const expected = normalizeTestIntlOutput(
-				new Intl.NumberFormat('de-CH', {
-					style: 'currency',
-					currency: 'CHF',
-					minimumFractionDigits: 0,
-					maximumFractionDigits: 0,
-				}).format(amount),
-			);
-
-			expect(formatCurrencyLocale(amount, 'CHF', 'de-CH', { compactThreshold: 1_000_000 })).toBe(expected);
+			expect(formatCurrencyLocale(999_999, 'CHF', 'de-CH', { compactThreshold: 1_000_000 })).toBe("CHF\u00a0999'999");
 		});
 	});
 

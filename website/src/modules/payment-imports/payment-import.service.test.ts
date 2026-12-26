@@ -9,10 +9,15 @@ import {
 } from '@/integrations/postfinance/postfinance-sftp.integration';
 import { sendSlackAlert } from '@/lib/utils/slack-alert';
 import { getFallbackCampaign } from '@/modules/campaigns/campaign.service';
-import { upsertFromBankTransfer } from '@/modules/contributions/contribution.service';
+import {
+	getContributionCampaignIdByTransactionId,
+	upsertFromBankTransfer,
+} from '@/modules/contributions/contribution.service';
 import type { PaymentEventRecord } from '@/modules/contributions/contribution.types';
 import { findContributorsByPaymentReferenceIds } from '@/modules/contributors/contributor.service';
 import { getLatestRates } from '@/modules/exchange-rates/exchange-rate.service';
+import { enrollFirstTimeDonor } from '@/modules/mail/mail-sequences.service';
+import { getBankStandingOrderCampaignId } from '@/modules/subscriptions/subscription.service';
 import { importPaymentFiles, parseCamt054Contributions } from './payment-import.service';
 
 jest.mock('@/integrations/firebase/firebase-storage.integration', () => ({
@@ -32,13 +37,20 @@ jest.mock('@/modules/campaigns/campaign.service', () => ({
 	getFallbackCampaign: jest.fn(),
 }));
 jest.mock('@/modules/contributions/contribution.service', () => ({
+	getContributionCampaignIdByTransactionId: jest.fn(),
 	upsertFromBankTransfer: jest.fn(),
+}));
+jest.mock('@/modules/subscriptions/subscription.service', () => ({
+	getBankStandingOrderCampaignId: jest.fn(),
 }));
 jest.mock('@/modules/contributors/contributor.service', () => ({
 	findContributorsByPaymentReferenceIds: jest.fn(),
 }));
 jest.mock('@/modules/exchange-rates/exchange-rate.service', () => ({
 	getLatestRates: jest.fn(),
+}));
+jest.mock('@/modules/mail/mail-sequences.service', () => ({
+	enrollFirstTimeDonor: jest.fn(),
 }));
 jest.mock('@/modules/qr-bills/qr-bill-reference.service', () => ({
 	parseQrBillReference: (referenceId: string) => ({
@@ -200,6 +212,9 @@ describe('parseCamt054Contributions', () => {
 describe('importPaymentFiles', () => {
 	beforeEach(() => {
 		jest.resetAllMocks();
+		jest.mocked(getContributionCampaignIdByTransactionId).mockResolvedValue({ success: true, data: undefined });
+		jest.mocked(getBankStandingOrderCampaignId).mockResolvedValue({ success: true, data: undefined });
+		jest.mocked(enrollFirstTimeDonor).mockResolvedValue({ success: true, data: { scheduled: 4 } });
 	});
 
 	test('skips stored reports, imports matching contributions, and archives every new report', async () => {
@@ -274,6 +289,58 @@ describe('importPaymentFiles', () => {
 		});
 		expect(uploadBufferToFirebaseStorage).toHaveBeenNthCalledWith(1, 'test-bucket', paymentContents, paymentReportName);
 		expect(uploadBufferToFirebaseStorage).toHaveBeenNthCalledWith(2, 'test-bucket', balanceContents, balanceReportName);
+		expect(enrollFirstTimeDonor).toHaveBeenCalledWith(
+			expect.objectContaining({ id: 'contributor-id', contactId: 'contact-id' }),
+			{ id: paymentEvent.contributionId },
+		);
+	});
+
+	test('still imports and archives when the donor welcome series cannot be planned', async () => {
+		const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		const paymentReportName = 'camt.054_P_welcome.xml';
+		const referenceId = '000176590200045017659021118';
+		const paymentContents = Buffer.from(camt054TwoEntries.replace('000000017368904740340000019', referenceId));
+		const paymentEvent: PaymentEventRecord = {
+			id: 'payment-event-id',
+			type: PaymentEventType.bank_transfer,
+			transactionId: referenceId.slice(16, 26),
+			contributionId: 'contribution-id',
+			createdAt: new Date('2026-01-16T00:00:00Z'),
+			updatedAt: null,
+		};
+		jest.mocked(listFirebaseStorageFileNames).mockResolvedValue({ success: true, data: [] });
+		jest.mocked(listPostFinanceReportFileNames).mockResolvedValue({ success: true, data: [paymentReportName] });
+		jest.mocked(downloadPostFinanceReports).mockResolvedValue({
+			success: true,
+			data: [{ name: paymentReportName, contents: paymentContents }],
+		});
+		jest.mocked(uploadBufferToFirebaseStorage).mockResolvedValue({ success: true, data: undefined });
+		jest.mocked(getFallbackCampaign).mockResolvedValue({
+			success: true,
+			data: {
+				id: 'fallback-campaign-id',
+				slug: null,
+				endDate: new Date('2026-12-31T00:00:00Z'),
+				programId: 'program-id',
+			},
+		});
+		jest.mocked(findContributorsByPaymentReferenceIds).mockResolvedValue({
+			success: true,
+			data: [{ ...contributor, paymentReferenceId: referenceId.slice(3, 16) }],
+		});
+		jest.mocked(upsertFromBankTransfer).mockResolvedValue({ success: true, data: paymentEvent });
+		jest.mocked(enrollFirstTimeDonor).mockResolvedValue({ success: false, error: 'Could not enroll in sequence' });
+
+		await expect(importPaymentFiles('test-bucket')).resolves.toEqual({
+			success: true,
+			data: [paymentEvent, paymentEvent],
+		});
+		expect(uploadBufferToFirebaseStorage).toHaveBeenCalledWith('test-bucket', paymentContents, paymentReportName);
+		expect(consoleError).toHaveBeenCalledWith('Could not plan the donor welcome series', {
+			contributionId: 'contribution-id',
+			error: 'Could not enroll in sequence',
+		});
+		consoleError.mockRestore();
 	});
 
 	test('does not archive a CAMT file when persist fails so the next import can retry it', async () => {
@@ -388,5 +455,80 @@ describe('importPaymentFiles', () => {
 		});
 		expect(upsertFromBankTransfer).not.toHaveBeenCalled();
 		expect(uploadBufferToFirebaseStorage).not.toHaveBeenCalled();
+	});
+
+	describe('campaign of an imported QR payment', () => {
+		const referenceId = '000176590200045017659021118';
+		const contributorReferenceId = referenceId.slice(3, 16);
+		const contributionReferenceId = referenceId.slice(16, 26);
+		const paymentEvent: PaymentEventRecord = {
+			id: 'payment-event-id',
+			type: PaymentEventType.bank_transfer,
+			transactionId: contributionReferenceId,
+			contributionId: 'contribution-id',
+			createdAt: new Date('2026-01-16T00:00:00Z'),
+			updatedAt: null,
+		};
+
+		beforeEach(() => {
+			jest.mocked(listFirebaseStorageFileNames).mockResolvedValue({ success: true, data: [] });
+			jest.mocked(listPostFinanceReportFileNames).mockResolvedValue({ success: true, data: ['camt.054_P_qr.xml'] });
+			jest.mocked(downloadPostFinanceReports).mockResolvedValue({
+				success: true,
+				data: [{ name: 'camt.054_P_qr.xml', contents: Buffer.from(camt054EurEntry.replace('EUR', 'CHF')) }],
+			});
+			jest.mocked(uploadBufferToFirebaseStorage).mockResolvedValue({ success: true, data: undefined });
+			jest.mocked(getFallbackCampaign).mockResolvedValue({
+				success: true,
+				data: {
+					id: 'fallback-campaign-id',
+					slug: null,
+					endDate: new Date('2026-12-31T00:00:00Z'),
+					programId: 'program-id',
+				},
+			});
+			jest.mocked(findContributorsByPaymentReferenceIds).mockResolvedValue({
+				success: true,
+				data: [{ ...contributor, paymentReferenceId: contributorReferenceId }],
+			});
+			jest.mocked(upsertFromBankTransfer).mockResolvedValue({ success: true, data: paymentEvent });
+		});
+
+		const importedCampaignId = async () => {
+			await expect(importPaymentFiles('test-bucket')).resolves.toEqual({ success: true, data: [paymentEvent] });
+
+			return jest.mocked(upsertFromBankTransfer).mock.calls[0]?.[1].contribution.campaignId;
+		};
+
+		test('keeps the campaign of the contribution booked under the reference, pending or reused', async () => {
+			jest.mocked(getContributionCampaignIdByTransactionId).mockResolvedValue({ success: true, data: 'wizard-campaign-id' });
+			jest.mocked(getBankStandingOrderCampaignId).mockResolvedValue({ success: true, data: 'subscription-campaign-id' });
+
+			await expect(importedCampaignId()).resolves.toBe('wizard-campaign-id');
+			expect(getContributionCampaignIdByTransactionId).toHaveBeenCalledWith(contributionReferenceId, 'contributor-id');
+			expect(getBankStandingOrderCampaignId).not.toHaveBeenCalled();
+		});
+
+		test('uses the campaign of the standing order for later monthly payments', async () => {
+			jest.mocked(getBankStandingOrderCampaignId).mockResolvedValue({ success: true, data: 'subscription-campaign-id' });
+
+			await expect(importedCampaignId()).resolves.toBe('subscription-campaign-id');
+			expect(getBankStandingOrderCampaignId).toHaveBeenCalledWith(contributionReferenceId, 'contributor-id');
+		});
+
+		test('falls back to the fallback campaign without a pending contribution or standing order', async () => {
+			await expect(importedCampaignId()).resolves.toBe('fallback-campaign-id');
+		});
+
+		test('books and archives with the fallback campaign when the campaign lookup fails', async () => {
+			jest.spyOn(console, 'error').mockImplementation(() => undefined);
+			jest.mocked(getContributionCampaignIdByTransactionId).mockResolvedValue({
+				success: false,
+				error: 'Could not load contribution',
+			});
+
+			await expect(importedCampaignId()).resolves.toBe('fallback-campaign-id');
+			expect(uploadBufferToFirebaseStorage).toHaveBeenCalled();
+		});
 	});
 });

@@ -40,9 +40,9 @@ class PayoutsCubit extends Cubit<PayoutsState> {
     emit(state.copyWith(status: PayoutsStatus.loading));
 
     await _payoutsSubscription?.cancel();
-    // Since dashboard_page.dart calls ..getSurveys() fire-and-forget, 
+    // Since dashboard_page.dart calls ..getSurveys() fire-and-forget,
     // close() can win that race and the listen() method below will still attach a fresh
-    // listener to a closed cubit. That why we need to check if the cubit is closed before 
+    // listener to a closed cubit. That why we need to check if the cubit is closed before
     // attaching the listener, to avoid emitting states on a closed cubit.
     if (isClosed) return;
 
@@ -53,7 +53,7 @@ class PayoutsCubit extends Cubit<PayoutsState> {
 
         // Map payouts to UI state
         final payoutsUiState = await _mapPayoutsUiState(payouts);
-        
+
         // Emit the new state with the updated payouts UI state
         emit(
           state.copyWith(
@@ -136,8 +136,6 @@ class PayoutsCubit extends Cubit<PayoutsState> {
       final currentPayment = payouts[i];
       PayoutUiStatus paymentUiStatus = PayoutUiStatus.empty;
       switch (currentPayment.status) {
-        case PayoutStatus.created:
-          paymentUiStatus = PayoutUiStatus.toBePaid;
         case PayoutStatus.paid:
           final isRecent = _isRecent(currentPayment);
           paymentUiStatus = isRecent ? PayoutUiStatus.recentToReview : PayoutUiStatus.toReview;
@@ -149,8 +147,6 @@ class PayoutsCubit extends Cubit<PayoutsState> {
           paymentUiStatus = PayoutUiStatus.contested;
         case PayoutStatus.failed:
           paymentUiStatus = PayoutUiStatus.failed;
-        case PayoutStatus.other:
-          paymentUiStatus = PayoutUiStatus.empty;
       }
 
       if (_kOnHoldCandidateStates.contains(previousState) &&
@@ -190,7 +186,7 @@ class PayoutsCubit extends Cubit<PayoutsState> {
     );
   }
 
-  int _calculateTotalCountOfPayments(int programDurationInMonths, PayoutInterval interval){
+  int _calculateTotalCountOfPayments(int programDurationInMonths, PayoutInterval interval) {
     switch (interval) {
       case PayoutInterval.monthly:
         return programDurationInMonths;
@@ -250,8 +246,7 @@ class PayoutsCubit extends Cubit<PayoutsState> {
       previousPaymentDate.day,
     );
 
-    final daysToPayment =
-        DateUtils.dateOnly(nextPaymentDate).difference(DateUtils.dateOnly(DateTime.now())).inDays;
+    final daysToPayment = DateUtils.dateOnly(nextPaymentDate).difference(DateUtils.dateOnly(DateTime.now())).inDays;
 
     return NextPayoutData(
       amount: recipient.program.payoutPerInterval,

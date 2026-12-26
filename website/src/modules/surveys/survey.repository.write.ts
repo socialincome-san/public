@@ -11,6 +11,22 @@ export const createSurvey = async (audit: AuditContext, input: SurveyCreateData)
 		transaction.survey.create({ data: input, select: surveyRecordSelect }),
 	);
 
+export const createSurveyForActiveRecipient = async (audit: AuditContext, input: SurveyCreateData) =>
+	auditedWrite(
+		{ entity: surveyEntity, context: audit, action: 'create', isolationLevel: 'Serializable' },
+		async (transaction) => {
+			const recipient = await transaction.recipient.findUnique({
+				where: { id: input.recipientId },
+				select: { interruptedAt: true },
+			});
+			if (!recipient || recipient.interruptedAt) {
+				return null;
+			}
+
+			return transaction.survey.create({ data: input, select: surveyRecordSelect });
+		},
+	);
+
 export const updateSurvey = async (
 	audit: AuditContext,
 	surveyId: string,
@@ -18,6 +34,11 @@ export const updateSurvey = async (
 ) =>
 	auditedWrite({ entity: surveyEntity, context: audit, action: 'update', entityId: surveyId }, (transaction) =>
 		transaction.survey.update({ where: { id: surveyId }, data: input, select: surveyRecordSelect }),
+	);
+
+export const deleteSurvey = async (audit: AuditContext, surveyId: string) =>
+	auditedWrite({ entity: surveyEntity, context: audit, action: 'delete', entityId: surveyId }, (transaction) =>
+		transaction.survey.delete({ where: { id: surveyId }, select: surveyRecordSelect }),
 	);
 
 export const removeSurveySchedules = async (audit: AuditContext, surveyIds: string[]) =>

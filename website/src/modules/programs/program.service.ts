@@ -103,6 +103,7 @@ export const getPublicProgramFilterDataByPortalSlugs = async (
 						programId: program.id,
 						countryIsoCode: program.country.isoCode,
 						focuses: program.targetFocuses.map(({ focus }) => focus),
+						localPartnerSlugs: program.recipients.map(({ localPartner }) => localPartner.slug),
 					},
 				]),
 			),
@@ -292,6 +293,7 @@ export const getProgramSettings = async (userId: string, programId: string): Pro
 			amountOfRecipientsForStart: program.amountOfRecipientsForStart,
 			coveredByReserves: program.coveredByReserves,
 			isConcluded: program.isConcluded,
+			hideDonationForm: program.hideDonationForm,
 			programDurationInMonths: program.programDurationInMonths,
 			payoutPerInterval: Number(program.payoutPerInterval),
 			payoutInterval: program.payoutInterval,
@@ -590,6 +592,7 @@ const toPublicProgramDetails = (program: PublicProgramRecord): PublicProgramDeta
 	let completedSurveysCount = 0;
 	let earliestStart: Date | null = null;
 	const localPartnerCounts = new Map<string, { name: string; slug: string; count: number }>();
+	const mobileMoneyProviderCounts = new Map<string, number>();
 
 	for (const recipient of program.recipients) {
 		if (recipient.startDate && (!earliestStart || recipient.startDate < earliestStart)) {
@@ -605,17 +608,29 @@ const toPublicProgramDetails = (program: PublicProgramRecord): PublicProgramDeta
 				count: currentCount + 1,
 			});
 		}
+		const mobileMoneyProviderName = recipient.paymentInformation?.mobileMoneyProvider?.name;
+		if (mobileMoneyProviderName) {
+			mobileMoneyProviderCounts.set(
+				mobileMoneyProviderName,
+				(mobileMoneyProviderCounts.get(mobileMoneyProviderName) ?? 0) + 1,
+			);
+		}
 	}
 
-	const topLocalPartner = [...localPartnerCounts.values()].sort((left, right) => right.count - left.count)[0];
+	const localPartners = [...localPartnerCounts.values()]
+		.sort((left, right) => right.count - left.count)
+		.map(({ name, slug }) => ({ name, slug }));
+	const mobileMoneyProviders = [...mobileMoneyProviderCounts.entries()]
+		.sort(([, leftCount], [, rightCount]) => rightCount - leftCount)
+		.map(([name]) => name);
 
 	return {
 		programId: program.id,
 		programName: program.name,
 		countryIsoCode: program.country.isoCode,
 		ownerOrganizationName: ownerAccess?.organization.name ?? null,
-		localPartnerName: topLocalPartner?.name ?? null,
-		localPartnerSlug: topLocalPartner?.slug ?? null,
+		localPartners,
+		mobileMoneyProviders,
 		operatorOrganizationName: operatorAccess?.organization.name ?? null,
 		targetFocuses: program.targetFocuses.map(({ focusId }) => focusId),
 		amountOfRecipientsForStart: program.amountOfRecipientsForStart,
@@ -623,6 +638,7 @@ const toPublicProgramDetails = (program: PublicProgramRecord): PublicProgramDeta
 		payoutPerInterval: Number(program.payoutPerInterval),
 		payoutCurrency: program.country.currency,
 		payoutInterval: program.payoutInterval,
+		hideDonationForm: program.hideDonationForm,
 		recipientsCount: program.recipients.length,
 		totalPayoutsCount,
 		totalPayoutsSum,

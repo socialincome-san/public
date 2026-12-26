@@ -1,6 +1,6 @@
 import { DefaultPageProps } from '@/app/[lang]/[currency]';
 import { StoryblokPreviewPage } from '@/components/storyblok/storyblok-preview-page';
-import { getWebsiteBasePath, toWebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
+import { getWebsiteBasePath, toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
 import { getHomeStoryPath } from '@/lib/storyblok/storyblok-paths';
 
 type PreviewPageProps = DefaultPageProps & {
@@ -14,7 +14,7 @@ export default async function PreviewPage({ params, searchParams }: PreviewPageP
 	return (
 		<StoryblokPreviewPage
 			storyPath={getHomeStoryPath()}
-			lang={lang as WebsiteLanguage}
+			lang={toWebsiteLanguage(lang)}
 			currency={toWebsiteCurrency(currency)}
 			previewRoutePath={`${getWebsiteBasePath(lang, toWebsiteCurrency(currency))}/preview`}
 			searchParams={resolvedSearchParams}

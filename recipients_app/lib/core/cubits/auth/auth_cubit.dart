@@ -30,7 +30,7 @@ class AuthCubit extends Cubit<AuthState> {
   }) : super(const AuthState()) {
     /// Register a listener which will be triggered if the auth state of the user
     /// changes for whatever reason.
-    _authSubscription = authService.authStateChanges().listen((user) async{
+    _authSubscription = authService.authStateChanges().listen((user) async {
       if (user != null) {
         await _listenToRecipient(user);
       } else {
@@ -61,7 +61,7 @@ class AuthCubit extends Cubit<AuthState> {
             );
           },
           onError: (Object error, StackTrace stackTrace) {
-            if (error is SocketException) {
+            if (error is SocketException || error is HttpException || error is TimeoutException) {
               // Do not log this kind of errors in Sentry as they are caused by network issues on the client side
               // and do not indicate a problem in the app itself.
             } else {

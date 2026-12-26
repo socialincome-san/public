@@ -33,6 +33,7 @@ class WelcomePage extends StatelessWidget {
       create: (context) => SignupCubit(
         authService: context.read<AuthService>(),
         crashReportingRepository: context.read<CrashReportingRepository>(),
+        localUserSettingsRepository: context.read<LocalUserSettingsRepository>(),
       ),
       child: const _WelcomeView(),
     );
@@ -45,14 +46,14 @@ class _WelcomeView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: 
-      MultiBlocListener(
+      body: MultiBlocListener(
         listeners: [
           BlocListener<SignupCubit, SignupState>(
             listener: (context, state) {
               if (state.status == SignupStatus.verificationFailure || state.status == SignupStatus.phoneNumberFailure) {
                 final exception = state.exception;
-                final isPlayIntegrityError = exception is AuthException && exception.code == "play-integrity-unavailable";
+                final isPlayIntegrityError =
+                    exception is AuthException && exception.code == "play-integrity-unavailable";
                 FlushbarHelper.showFlushbar(
                   context,
                   message: localizeExceptionMessage(exception, context.l10n),

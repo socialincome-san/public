@@ -15,7 +15,7 @@ import { getPayout } from '@/modules/payouts/payout.service';
 import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
 import { getProgramSettings } from '@/modules/programs/program.service';
 import { getRecipientById } from '@/modules/recipients/recipient.service';
-import { getSurvey } from '@/modules/surveys/survey.service';
+import { canReadSurveyAudit } from '@/modules/surveys/survey.service';
 import { getUser, isAdmin } from '@/modules/users/user.service';
 import type { UserSession } from '@/modules/users/user.types';
 import * as auditRepository from './audit.repository';
@@ -35,6 +35,10 @@ export const getAuditTableView = async (userId: string, query: AuditTableQuery):
 		const { events, totalCount } = await auditRepository.findAuditEventPage({
 			entityType: query.entityType,
 			search: query.search.trim(),
+			paymentPhone: query.paymentPhone,
+			contactPhone: query.contactPhone,
+			firstName: query.firstName,
+			lastName: query.lastName,
 			skip: (query.page - 1) * query.pageSize,
 			take: query.pageSize,
 		});
@@ -92,7 +96,7 @@ const readEntity: Record<EntityAuditType, (session: UserSession, entityId: strin
 
 		return campaignResult.data ? campaignResult : resultFail('Permission denied');
 	},
-	survey: (session, id) => getSurvey(session.id, id),
+	survey: (session, id) => canReadSurveyAudit(session.id, id),
 	expense: (session, id) => getExpense(session.id, id),
 	country: (session, id) => getCountry(session.id, id),
 	focus: (session, id) => getFocus(session.id, id),

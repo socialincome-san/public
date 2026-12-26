@@ -31,7 +31,8 @@ type AgeCellProps<TData extends RowData, TValue> = {
 };
 
 export const AgeCell = <TData extends RowData, TValue>({ ctx }: AgeCellProps<TData, TValue>) => {
-	const date = ctx.getValue() as Date | string | null;
+	const value = ctx.getValue();
+	const date = value instanceof Date || typeof value === 'string' ? value : null;
 
 	if (date === OBFUSCATED_SENTINEL) {
 		return <DataTableTextCell value="OB" obfuscated />;

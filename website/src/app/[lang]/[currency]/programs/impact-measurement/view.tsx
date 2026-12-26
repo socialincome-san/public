@@ -1,63 +1,68 @@
+import { getSurveyImpactFilterOptions } from '@/modules/surveys/survey.cache';
+import { type SurveyImpactFilters } from '@/modules/surveys/survey.types';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
 import { ParsedUrlQueryInput } from 'querystring';
-import { Suspense } from 'react';
+import { type ComponentProps, Suspense } from 'react';
 import { ImpactMeasurementFilterSection } from './filter-section';
+import { keepOfferedFilters, toImpactServiceFilters } from './filters.server';
 import { ImpactMeasurementResults } from './results';
 import { ImpactMeasurementResultsSkeleton } from './results-skeleton';
 import { ImpactMeasurementStudyDetailsSkeleton } from './study-details-skeleton';
 import { ImpactMeasurementStudyDetails } from './summary';
 
-type ImpactMeasurementViewProps = {
+type ImpactMeasurementViewProps = Pick<ComponentProps<typeof BlockWrapper>, 'marginTop' | 'marginBottom'> & {
 	lang: string;
-	searchParams: ParsedUrlQueryInput;
+	/** Fixed selection of the data; the visitor's filters only narrow it further */
+	scope?: SurveyImpactFilters;
+	/** The visitor's filters from the URL. Without it the view has no filter panel. */
+	searchParams?: ParsedUrlQueryInput;
 	showStudyDetails?: boolean;
-	variant?: 'standalone' | 'embedded';
 };
 
-export const ImpactMeasurementView = ({
+const getVisitorFilters = async (searchParams: ParsedUrlQueryInput, scope?: SurveyImpactFilters) => {
+	// A repeated key (?country=GH&country=SL) counts as not set, as it does in the filter panel
+	const filters = toImpactServiceFilters(
+		Object.fromEntries(
+			Object.entries(searchParams).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+		),
+	);
+	const filterOptionsResult = await getSurveyImpactFilterOptions(scope);
+
+	// After a failed lookup the panel has no options to show, so their filters must not apply unseen
+	return keepOfferedFilters(
+		filters,
+		filterOptionsResult.success
+			? filterOptionsResult.data
+			: { countries: [], focuses: [], programs: [], questionnaires: [] },
+		scope,
+	);
+};
+
+export const ImpactMeasurementView = async ({
 	lang,
+	scope,
 	searchParams,
 	showStudyDetails = true,
-	variant = 'standalone',
+	marginTop,
+	marginBottom,
 }: ImpactMeasurementViewProps) => {
-	const normalizedSearchParams = Object.fromEntries(
-		Object.entries(searchParams).filter(([, value]) => typeof value === 'string'),
-	) as Record<string, string | undefined>;
-	const suspenseKey = Object.entries(normalizedSearchParams)
-		.filter(([, value]) => typeof value === 'string' && value.length > 0)
-		.sort(([leftKey], [rightKey]) => leftKey.localeCompare(rightKey))
-		.map(([key, value]) => `${key}=${value}`)
-		.join('&');
+	const filters = searchParams ? await getVisitorFilters(searchParams, scope) : {};
+	// Only the filters: other params, such as the open filter panel, must not reload the results
+	const suspenseKey = JSON.stringify(filters);
 
 	return (
-		<div className="space-y-3 pb-16">
-			{variant === 'standalone' ? (
-				<BlockWrapper marginTop="none" marginBottom="none">
-					<div className="space-y-5 pb-6">
-						<div className="flex w-full justify-end">
-							<div className="w-full sm:w-auto">
-								<ImpactMeasurementFilterSection lang={lang} searchParams={normalizedSearchParams} />
-							</div>
-						</div>
-
-						<Suspense key={`summary-${suspenseKey}`} fallback={<ImpactMeasurementStudyDetailsSkeleton />}>
-							<ImpactMeasurementStudyDetails lang={lang} searchParams={normalizedSearchParams} />
-						</Suspense>
-					</div>
-				</BlockWrapper>
-			) : null}
-			{variant === 'embedded' && showStudyDetails ? (
-				<BlockWrapper marginTop="none" marginBottom="none">
-					<div className="pb-6">
-						<Suspense key={`summary-${suspenseKey}`} fallback={<ImpactMeasurementStudyDetailsSkeleton />}>
-							<ImpactMeasurementStudyDetails lang={lang} searchParams={normalizedSearchParams} />
-						</Suspense>
-					</div>
-				</BlockWrapper>
-			) : null}
-			<Suspense key={suspenseKey} fallback={<ImpactMeasurementResultsSkeleton />}>
-				<ImpactMeasurementResults searchParams={normalizedSearchParams} />
-			</Suspense>
-		</div>
+		<BlockWrapper marginTop={marginTop} marginBottom={marginBottom}>
+			<div className="space-y-6">
+				{searchParams ? <ImpactMeasurementFilterSection lang={lang} scope={scope} /> : null}
+				{showStudyDetails ? (
+					<Suspense key={`summary-${suspenseKey}`} fallback={<ImpactMeasurementStudyDetailsSkeleton />}>
+						<ImpactMeasurementStudyDetails lang={lang} filters={filters} scope={scope} />
+					</Suspense>
+				) : null}
+				<Suspense key={suspenseKey} fallback={<ImpactMeasurementResultsSkeleton />}>
+					<ImpactMeasurementResults filters={filters} scope={scope} />
+				</Suspense>
+			</div>
+		</BlockWrapper>
 	);
 };

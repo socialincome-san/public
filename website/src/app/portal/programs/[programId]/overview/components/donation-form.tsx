@@ -52,7 +52,11 @@ export const DonationForm = ({ costPerIntervalChf, programId }: DonationFormProp
 			</div>
 			<SegmentedToggle
 				value={method}
-				onValueChange={(v) => setMethod(v as 'credit' | 'bank')}
+				onValueChange={(v) => {
+					if (v === 'credit' || v === 'bank') {
+						setMethod(v);
+					}
+				}}
 				options={[
 					{ value: 'bank', label: 'Bank Transfer' },
 					{ value: 'credit', label: 'Credit Card' },

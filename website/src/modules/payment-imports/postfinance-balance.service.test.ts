@@ -15,7 +15,11 @@ jest.mock('@/modules/campaigns/campaign.service', () => ({
 	getFallbackCampaign: jest.fn(),
 }));
 jest.mock('@/modules/contributions/contribution.service', () => ({
+	getContributionCampaignIdByTransactionId: jest.fn(),
 	upsertFromBankTransfer: jest.fn(),
+}));
+jest.mock('@/modules/subscriptions/subscription.service', () => ({
+	getBankStandingOrderCampaignId: jest.fn(),
 }));
 jest.mock('@/modules/contributors/contributor.service', () => ({
 	findContributorsByPaymentReferenceIds: jest.fn(),
@@ -23,6 +27,7 @@ jest.mock('@/modules/contributors/contributor.service', () => ({
 jest.mock('@/modules/exchange-rates/exchange-rate.service', () => ({
 	getLatestRates: jest.fn(),
 }));
+jest.mock('@/modules/mail/mail-sequences.service', () => ({}));
 
 const camt052Balances = `<?xml version="1.0" encoding="UTF-8"?>
 <Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.052.001.08">

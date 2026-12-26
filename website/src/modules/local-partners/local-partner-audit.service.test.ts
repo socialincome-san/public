@@ -6,6 +6,9 @@ const mockWriteRepository = {
 	deleteLocalPartner: jest.fn(),
 };
 
+jest.mock('@/modules/surveys/survey-login.service', () => ({
+	isSurveyLoginEmail: () => Promise.resolve({ success: true, data: false }),
+}));
 jest.mock('./local-partner.repository.write', () => mockWriteRepository);
 jest.mock('./local-partner.repository.read', () => ({
 	findLocalPartnerByName: () => Promise.resolve(null),
@@ -15,6 +18,7 @@ jest.mock('./local-partner.repository.read', () => ({
 	findLocalPartnerForUpdate: () =>
 		Promise.resolve({
 			account: { firebaseAuthUserId: 'firebase-1' },
+			focuses: [],
 			contact: {
 				id: 'contact-1',
 				email: 'partner@example.org',

@@ -19,6 +19,13 @@ export const findSucceededContributionSummary = async (createdAt: ContributionDa
 		_count: { _all: true },
 	});
 
+export const groupSucceededContributionTotalsBySource = async (createdAt: ContributionDateRange | undefined) =>
+	prisma.contribution.groupBy({
+		by: ['sourceType'],
+		where: { status: ContributionStatus.succeeded, createdAt },
+		_sum: { amountChf: true },
+	});
+
 export const findSucceededContributionsByContributorCountry = async (createdAt: ContributionDateRange | undefined) =>
 	prisma.contribution.findMany({
 		where: {
@@ -53,6 +60,7 @@ export const findContribution = async (contributionId: string) =>
 			amountChf: true,
 			feesChf: true,
 			status: true,
+			sourceType: true,
 			contributor: {
 				select: {
 					id: true,
@@ -155,9 +163,51 @@ export const findSucceededContributionsForContributorAndYear = async (contributo
 		},
 	});
 
+export const findSucceededContributionDates = async (contributorId: string) =>
+	prisma.contribution.findMany({
+		where: { contributorId, status: ContributionStatus.succeeded },
+		select: { createdAt: true },
+		orderBy: { createdAt: 'desc' },
+	});
+
 export const countSucceededContributionsBefore = async (contributorId: string, before: Date) =>
 	prisma.contribution.count({
 		where: { contributorId, status: ContributionStatus.succeeded, createdAt: { lt: before } },
+	});
+
+export const findContributionCreatedAt = async (contributionId: string) =>
+	prisma.contribution.findUnique({ where: { id: contributionId }, select: { createdAt: true } });
+
+// Leaves out the contributions created after the given one since `newerIgnoredSince`.
+export const countOtherSucceededContributions = async (
+	contributorId: string,
+	contribution: { id: string; createdAt: Date },
+	newerIgnoredSince: Date,
+) =>
+	prisma.contribution.count({
+		where: {
+			contributorId,
+			status: ContributionStatus.succeeded,
+			id: { not: contribution.id },
+			OR: [
+				{ createdAt: { lt: contribution.createdAt } },
+				{ createdAt: contribution.createdAt, id: { lt: contribution.id } },
+				{ createdAt: { lt: newerIgnoredSince } },
+			],
+		},
+	});
+
+export const countContributionsByEmail = async (email: string, statuses: ContributionStatus[]) =>
+	prisma.contribution.count({
+		where: {
+			status: { in: statuses },
+			contributor: { contact: { email: { equals: email, mode: 'insensitive' } } },
+		},
+	});
+
+export const countContributionsByContactId = async (contactId: string, statuses: ContributionStatus[]) =>
+	prisma.contribution.count({
+		where: { status: { in: statuses }, contributor: { contactId } },
 	});
 
 export const findContributorContributionSummary = async (contributorId: string) => {
@@ -236,7 +286,8 @@ export const findPaymentEventByTransactionId = async (transactionId: string) =>
 		where: { transactionId },
 		select: {
 			id: true,
-			contribution: { select: { id: true, status: true } },
+			metadata: true,
+			contribution: { select: { id: true, status: true, contributorId: true, campaignId: true } },
 		},
 	});
 
@@ -371,6 +422,7 @@ export const contributionPayloadSelect = {
 	amountChf: true,
 	feesChf: true,
 	status: true,
+	sourceType: true,
 	contributor: { select: { id: true } },
 	campaign: { select: { id: true } },
 } satisfies Prisma.ContributionSelect;
@@ -382,6 +434,7 @@ export const contributionRecordSelect = {
 	amountChf: true,
 	feesChf: true,
 	status: true,
+	sourceType: true,
 	contributorId: true,
 	campaignId: true,
 	createdAt: true,

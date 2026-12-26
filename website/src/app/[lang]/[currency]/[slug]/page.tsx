@@ -1,16 +1,19 @@
 import { DefaultLayoutPropsWithSlug, DefaultPageProps } from '@/app/[lang]/[currency]';
-import { ContentPage } from '@/app/[lang]/[currency]/content-page';
+import { ContentPage, getContentPageMetadata } from '@/app/[lang]/[currency]/content-page';
 import { getPublishedSlugParams } from '@/app/[lang]/[currency]/published-slug-params';
-import { WebsiteLanguage } from '@/lib/i18n/utils';
-import { getPageStoryPath } from '@/lib/storyblok/storyblok-paths';
-import { getWebsiteAlternates } from '@/lib/utils/metadata';
+import { toWebsiteLanguage } from '@/lib/i18n/utils';
+import { getPageStoryPath, WEBSITE_NOT_FOUND_SLUG } from '@/lib/storyblok/storyblok-paths';
 
-export const generateStaticParams = () => getPublishedSlugParams();
+export const generateStaticParams = async () => [...(await getPublishedSlugParams()), { slug: WEBSITE_NOT_FOUND_SLUG }];
 
 export const generateMetadata = async ({ params }: DefaultLayoutPropsWithSlug) => {
 	const { lang, slug } = await params;
+	// Missing pages are rewritten here, so a canonical or hreflang would point every 404 at this slug
+	if (slug === WEBSITE_NOT_FOUND_SLUG) {
+		return {};
+	}
 
-	return getWebsiteAlternates(lang as WebsiteLanguage, slug);
+	return getContentPageMetadata(getPageStoryPath(slug), toWebsiteLanguage(lang), slug);
 };
 
 export default async function ContentPageRoute({ params, searchParams }: DefaultLayoutPropsWithSlug & DefaultPageProps) {

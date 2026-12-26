@@ -1,18 +1,13 @@
 import { prisma } from '@/lib/database/prisma';
-import { seedDatabase } from '@/lib/database/seed/run-seed';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../../test';
 import { expectToHaveScreenshot } from '../../utils';
 
-test.beforeEach(async () => {
-	await seedDatabase();
-});
-
-test('portal profile-page matches screenshot', async ({ page }) => {
+test('portal profile: page matches screenshot', async ({ page }) => {
 	await page.goto('/portal/profile/account');
 	await expectToHaveScreenshot(page);
 });
 
-test('portal profile updates user personal info', async ({ page }) => {
+test('portal profile: saving updates the user', async ({ page }) => {
 	const updatedFirstName = `Portal-${Date.now()}`;
 
 	await page.goto('/portal/profile/account');
@@ -31,7 +26,7 @@ test('portal profile updates user personal info', async ({ page }) => {
 		.toBe(updatedFirstName);
 });
 
-test('portal organization page matches screenshot', async ({ page }) => {
+test('portal profile: organization page matches screenshot', async ({ page }) => {
 	await page.goto('/portal/profile/organization?sortBy=member&sortDirection=asc');
 	await expectToHaveScreenshot(page);
 });

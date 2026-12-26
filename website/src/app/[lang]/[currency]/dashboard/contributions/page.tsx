@@ -1,4 +1,4 @@
-import { toWebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
+import { toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
 import { AppLoadingSkeleton } from '@socialincome/design-system/feedback/app-loading-skeleton/app-loading-skeleton';
 import { Suspense } from 'react';
 import { DefaultPageProps } from '../..';
@@ -10,7 +10,7 @@ export default async function Page({ params, searchParams }: DefaultPageProps) {
 	return (
 		<Suspense fallback={<AppLoadingSkeleton />}>
 			<ContributionsTable
-				lang={lang as WebsiteLanguage}
+				lang={toWebsiteLanguage(lang)}
 				currency={toWebsiteCurrency(currency)}
 				searchParams={searchParams}
 			/>

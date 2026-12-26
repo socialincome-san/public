@@ -1,25 +1,17 @@
 import type { AnySearchParams } from '@/app/page-props';
+import { getQueryValue } from '@/components/filters/filter-query';
+import { toSdgGoals } from '@/components/sdg/sdg.utils';
 import { getCountryNameByCode } from '@/lib/types/country';
 import type { PublicFocusStatsBySlugMap } from '@/modules/focuses/focus.types';
+import type { SdgGoal } from '@socialincome/design-system/data-display/sdg-badge/sdg-badge';
 import type { FocusStory } from './focus.types';
 import { getFocusSlug, getFocusText, getFocusTitle } from './focus.utils';
-import { COUNTRY_QUERY_KEY, SDG_QUERY_KEY, SEARCH_QUERY_KEY } from './focuses-overview-query';
-import { getSdg } from './sdgs';
+import { COUNTRY_QUERY_KEY, SDG_QUERY_KEY } from './focuses-overview-query';
 
 export type FilterOption = {
 	value: string;
 	label: string;
-};
-
-const getQueryValue = (searchParams: AnySearchParams | undefined, key: string) => {
-	const value = searchParams?.[key];
-	const firstValue = Array.isArray(value) ? value.at(0) : value;
-
-	return typeof firstValue === 'string' ? firstValue.trim() : '';
-};
-
-export const getSearchQuery = (searchParams?: AnySearchParams) => {
-	return getQueryValue(searchParams, SEARCH_QUERY_KEY);
+	shortLabel?: string;
 };
 
 export const getCountryQuery = (searchParams?: AnySearchParams) => {
@@ -62,7 +54,7 @@ export const focusMatchesSdgQuery = (focus: FocusStory, selectedSdg: string | un
 		return true;
 	}
 
-	return focus.content.sdgs?.some((value) => String(getSdg(value)?.number) === selectedSdg) ?? false;
+	return toSdgGoals(focus.content.sdgs).some((goal) => String(goal) === selectedSdg);
 };
 
 export const sortFocusesByCandidatesCountDesc = (focuses: FocusStory[], statsBySlug: PublicFocusStatsBySlugMap) =>
@@ -91,21 +83,16 @@ export const getCountryFilterOptions = (focuses: FocusStory[], statsBySlug: Publ
 	return [...optionsByCountryIsoCode.values()].sort((optionA, optionB) => optionA.label.localeCompare(optionB.label));
 };
 
-export const getSdgFilterOptions = (focuses: FocusStory[]): FilterOption[] => {
-	const optionsBySdgNumber = new Map<number, FilterOption>();
-
-	focuses.forEach((focus) => {
-		focus.content.sdgs?.forEach((value) => {
-			const sdg = getSdg(value);
-
-			if (sdg) {
-				optionsBySdgNumber.set(sdg.number, {
-					value: String(sdg.number),
-					label: `SDG ${sdg.number}: ${sdg.title}`,
-				});
-			}
-		});
-	});
-
-	return [...optionsBySdgNumber.entries()].sort(([numberA], [numberB]) => numberA - numberB).map(([, option]) => option);
+type SdgLabels = {
+	// e.g. "SDG 1: No Poverty"
+	getLabel: (goal: SdgGoal) => string;
+	// e.g. "SDG 1"
+	getShortLabel: (goal: SdgGoal) => string;
 };
+
+export const getSdgFilterOptions = (focuses: FocusStory[], { getLabel, getShortLabel }: SdgLabels): FilterOption[] =>
+	toSdgGoals(focuses.flatMap((focus) => focus.content.sdgs ?? [])).map((goal) => ({
+		value: String(goal),
+		label: getLabel(goal),
+		shortLabel: getShortLabel(goal),
+	}));

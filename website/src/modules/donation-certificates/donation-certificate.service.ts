@@ -1,5 +1,6 @@
 import { ProgramPermission } from '@/generated/prisma/enums';
 import {
+	downloadFirebaseStorageFile,
 	isFirebaseStorageConfigured,
 	uploadFileToFirebaseStorage,
 } from '@/integrations/firebase/firebase-storage.integration';
@@ -39,18 +40,12 @@ export const getPaginatedDonationCertificates = async (
 	query: DonationCertificateTableQuery,
 ): Promise<Result<DonationCertificatePaginatedTableView>> => {
 	try {
-		const accessibleProgramsResult = await getAccessiblePrograms(userId);
+		const accessibleProgramsResult = await getOperatorProgramIds(userId);
 		if (!accessibleProgramsResult.success) {
 			return resultFail(accessibleProgramsResult.error);
 		}
 
-		const accessibleProgramIds = Array.from(
-			new Set(
-				accessibleProgramsResult.data
-					.filter(({ permission }) => permission === ProgramPermission.operator)
-					.map(({ programId }) => programId),
-			),
-		);
+		const accessibleProgramIds = accessibleProgramsResult.data;
 		if (accessibleProgramIds.length === 0) {
 			return resultOk({ tableRows: [], totalCount: 0, contributorFilterOptions: [] });
 		}
@@ -76,7 +71,6 @@ export const getPaginatedDonationCertificates = async (
 			contributorFirstName: certificate.contributor.contact?.firstName ?? '',
 			contributorLastName: certificate.contributor.contact?.lastName ?? '',
 			email: certificate.contributor.contact?.email ?? '',
-			storagePath: certificate.storagePath,
 			createdAt: certificate.createdAt,
 		}));
 
@@ -85,6 +79,50 @@ export const getPaginatedDonationCertificates = async (
 		console.error('Could not fetch donation certificates', { userId, error });
 
 		return resultFail('Could not fetch donation certificates');
+	}
+};
+
+export const downloadDonationCertificateForUser = async (
+	userId: string,
+	certificateId: string,
+): Promise<Result<{ contents: Buffer; filename: string }>> => {
+	try {
+		const accessibleProgramsResult = await getOperatorProgramIds(userId);
+		if (!accessibleProgramsResult.success) {
+			return resultFail(accessibleProgramsResult.error);
+		}
+		if (accessibleProgramsResult.data.length === 0) {
+			return resultFail('Donation certificate not found', 404);
+		}
+
+		const certificate = await donationCertificateRepository.findDonationCertificateForPrograms(
+			certificateId,
+			accessibleProgramsResult.data,
+		);
+		if (!certificate) {
+			return resultFail('Donation certificate not found', 404);
+		}
+
+		const bucketName = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
+		if (!bucketName) {
+			console.error('Firebase Storage bucket name missing', { userId, certificateId });
+
+			return resultFail('Could not download donation certificate');
+		}
+
+		const fileResult = await downloadFirebaseStorageFile(bucketName, certificate.storagePath);
+		if (!fileResult.success) {
+			return resultFail('Could not download donation certificate');
+		}
+
+		return resultOk({
+			contents: fileResult.data,
+			filename: `donation-certificate-${certificate.year}.pdf`,
+		});
+	} catch (error) {
+		console.error('Could not download donation certificate', { userId, certificateId, error });
+
+		return resultFail('Could not download donation certificate');
 	}
 };
 
@@ -347,7 +385,9 @@ const writeDonationCertificatePdf = async (
 				currencyContributions.forEach(([currency, amount]) => {
 					pdfDocument.text(
 						`– ${t('contribution', {
-							amount: new Intl.NumberFormat('de-CH', { style: 'currency', currency }).format(amount),
+							amount: new Intl.NumberFormat('de-CH', { style: 'currency', currency, currencyDisplay: 'code' }).format(
+								amount,
+							),
 						})}`,
 					);
 				});
@@ -362,8 +402,13 @@ const writeDonationCertificatePdf = async (
 			pdfDocument.moveDown(2);
 			pdfDocument.text(text5);
 			pdfDocument.moveDown(1);
-			pdfDocument.image(path.join(ASSET_DIR, 'signatures', 'signature_kerrin.png'), 45, pdfDocument.y, { width: 200 });
-			pdfDocument.moveDown(1);
+			// pdfkit does not advance the cursor for images placed at explicit coordinates,
+			// so move below the signature manually to keep the name from overlapping it
+			const signatureTop = pdfDocument.y;
+			pdfDocument.image(path.join(ASSET_DIR, 'signatures', 'signature_kerrin.png'), 45, signatureTop, {
+				width: SIGNATURE_WIDTH,
+			});
+			pdfDocument.y = signatureTop + SIGNATURE_WIDTH * SIGNATURE_ASPECT_RATIO + 6;
 			pdfDocument.text('Kerrin Dieckmann', 45, pdfDocument.y);
 			pdfDocument.text(titleKerrin, 45, pdfDocument.y);
 			pdfDocument.fontSize(10).text(footerLeftLine1, 45, pdfDocument.page.height - 70, { lineBreak: false });
@@ -401,6 +446,26 @@ const groupContributionsByCurrency = (contributions: ContributionDonationEntry[]
 	}, {});
 
 const ASSET_DIR = path.join(process.cwd(), 'public', 'assets');
+const SIGNATURE_WIDTH = 200;
+// signature_kerrin.png is 520 × 140 px
+const SIGNATURE_ASPECT_RATIO = 140 / 520;
 const DONATION_CERTIFICATE_TECHNICAL_ERROR: DonationCertificateError = 'technicalError';
 const DONATION_CERTIFICATE_BUCKET_MISSING: DonationCertificateError = 'bucketMissing';
 const DONATION_CERTIFICATE_NO_CONTRIBUTIONS: DonationCertificateError = 'noContributions';
+
+const getOperatorProgramIds = async (userId: string): Promise<Result<string[]>> => {
+	const accessibleProgramsResult = await getAccessiblePrograms(userId);
+	if (!accessibleProgramsResult.success) {
+		return resultFail(accessibleProgramsResult.error);
+	}
+
+	return resultOk(
+		Array.from(
+			new Set(
+				accessibleProgramsResult.data
+					.filter(({ permission }) => permission === ProgramPermission.operator)
+					.map(({ programId }) => programId),
+			),
+		),
+	);
+};

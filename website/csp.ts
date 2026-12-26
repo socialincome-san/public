@@ -32,11 +32,18 @@ const IMG_SRC = [
 	'blob:',
 	'https://a.storyblok.com',
 	'https://avatars.githubusercontent.com',
+	'https://jjjjivv3brvymvql.public.blob.vercel-storage.com',
 	'https://image.mux.com',
 	'https://*.stripe.com',
+	// Email images: mails link them on production, so previews on other hosts load them from there.
+	'https://www.socialincome.org/assets/email/',
 ] as const;
 
-const FONT_SRC = ["'self'"] as const;
+const FONT_SRC = [
+	"'self'",
+	// Email font: the letter layout loads it from there, also in the portal's email preview.
+	'https://storage.googleapis.com/si-fonts-public/',
+] as const;
 
 const PRODUCTION_CONNECT_SRC = [
 	"'self'",

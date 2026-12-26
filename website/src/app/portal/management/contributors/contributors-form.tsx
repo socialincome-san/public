@@ -1,7 +1,10 @@
 'use client';
 
-import { getFormSchema as getContactFormSchema } from '@/components/dynamic-form/contact-form-schemas';
-import DynamicForm, { FormField, FormSchema } from '@/components/dynamic-form/dynamic-form';
+import {
+	type ContactFormSchema,
+	getFormSchema as getContactFormSchema,
+} from '@/components/dynamic-form/contact-form-schemas';
+import DynamicForm, { type FormField } from '@/components/dynamic-form/dynamic-form';
 import { clearFormSchemaValues, cloneFormSchema, getContactValuesFromPayload } from '@/components/dynamic-form/helper';
 import { ContributorReferralSource } from '@/generated/prisma/enums';
 import { handleResult } from '@/lib/result-client';
@@ -18,10 +21,10 @@ import { buildCreateContributorInput, buildUpdateContributorsInput } from './con
 export type ContributorFormSchema = {
 	label: string;
 	fields: {
-		referral: FormField;
-		paymentReferenceId: FormField;
-		stripeCustomerId: FormField;
-		contact: FormSchema;
+		referral: FormField<ContributorReferralSource>;
+		paymentReferenceId: FormField<string | null>;
+		stripeCustomerId: FormField<string | null>;
+		contact: ContactFormSchema;
 	};
 };
 

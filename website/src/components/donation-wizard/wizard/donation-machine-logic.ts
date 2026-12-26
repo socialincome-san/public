@@ -54,7 +54,6 @@ export const wizardContextFromResumedDonation = (
 ): DonationWizardContext => ({
 	...getInitialWizardContext(context.currency),
 	...context,
-	pendingStep: step,
 	// These steps are normally entered through a payment choice, which also records how the donor pays.
 	...(step === 'stepStripeCheckout'
 		? { wizardPaymentSource: 'stripe' as const, stripeCheckoutStatus: 'loading' as const }

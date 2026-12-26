@@ -28,8 +28,8 @@ class OnHoldBottomCard extends StatelessWidget {
                   child: Text(
                     context.l10n.paymentsSuspended,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Colors.black,
-                        ),
+                      color: Colors.black,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),

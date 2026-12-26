@@ -36,7 +36,7 @@ export const ChangeList = ({ items, ariaLabel, previousLabel = 'Before', nextLab
 						</span>
 					)}
 					{item.next !== null && (
-						<ins className="bg-confirm/10 text-confirm rounded-sm px-1.5 py-0.5 break-words no-underline">
+						<ins className="bg-confirm/5 text-confirm rounded-sm px-1.5 py-0.5 break-words no-underline">
 							<span className="sr-only">{nextLabel}: </span>
 							{item.next}
 						</ins>

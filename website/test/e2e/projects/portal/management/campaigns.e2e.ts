@@ -1,31 +1,19 @@
 import { prisma } from '@/lib/database/prisma';
-import { seedDatabase } from '@/lib/database/seed/run-seed';
-import { expect, test } from '@playwright/test';
-import { getCampaignTitleForSlug } from '../../../get-campaign-title';
+import { expect, test } from '../../../test';
+import { shownCampaignTitle } from '../../../utils';
 
-test.beforeEach(async () => {
-	await seedDatabase();
-});
+const titleOf = async (id: string) =>
+	shownCampaignTitle((await prisma.campaign.findUniqueOrThrow({ where: { id }, select: { slug: true } })).slug);
 
-test('lists campaigns belonging to the active organization', async ({ page }) => {
-	const existing = await prisma.campaign.findUnique({
-		where: { id: 'campaign-si-core-sl-default' },
-		select: { slug: true },
-	});
-	expect(existing?.slug).toBeTruthy();
-	const title = await getCampaignTitleForSlug(existing!.slug!);
+test('management campaigns: lists campaigns of the active organization', async ({ page }) => {
+	const title = await titleOf('campaign-si-core-sl-default');
 
 	await page.goto(`/portal/management/campaigns?page=1&pageSize=10&search=${encodeURIComponent(title)}`);
 	await expect(page.getByRole('cell', { name: title })).toBeVisible();
 });
 
-test('does not show owner-only campaign rows under management', async ({ page }) => {
-	const ownerOnly = await prisma.campaign.findUnique({
-		where: { id: 'campaign-si-health-lr-default' },
-		select: { slug: true },
-	});
-	expect(ownerOnly?.slug).toBeTruthy();
-	const title = await getCampaignTitleForSlug(ownerOnly!.slug!);
+test('management campaigns: hides campaigns the organization only owns', async ({ page }) => {
+	const title = await titleOf('campaign-si-health-lr-default');
 
 	await page.goto(`/portal/management/campaigns?page=1&pageSize=10&search=${encodeURIComponent(title)}`);
 	await expect(page.getByText(title, { exact: true })).toBeHidden();

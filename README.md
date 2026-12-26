@@ -144,6 +144,11 @@ campaign submissions, or schema/type generation:
 - `STORYBLOK_PERSONAL_ACCESS_TOKEN`
 - `STORYBLOK_SPACE_ID`
 
+`GITHUB_PAT` is optional. The open source pages load without it, the code
+contributions on a person's page need it: without the token that card is
+left out. A fine-grained token with read-only access to public repositories
+is enough.
+
 ### 3. Start The Local Environment
 
 ```bash
@@ -283,31 +288,31 @@ The cron jobs in `website/vercel.json` only run on production. To run one
 on staging, call it with `Authorization: Bearer $CRON_SECRET`.
 Production releases are handled by maintainers.
 
-Useful local checks for website changes:
+Before opening a PR, run from the root:
 
 ```bash
-cd website
-npm run lint
-npm run typecheck
-npm run test:unit
+npm run check:changed
+```
+
+It runs typecheck, lint, format, unused-code and related unit tests for
+every workspace your branch changed. E2E tests are separate:
+
+```bash
+cd website # or design-system
 npm run test:e2e
 ```
 
-Useful local checks for design system changes:
+In `design-system/`, `npm run test:e2e` checks every story with axe and
+against its screenshot (see "Story Tests" in `design-system/AGENTS.md`).
 
-```bash
-cd design-system
-npm run lint
-npm run typecheck
-npm run test:unit
-```
+In `website/`, `npm run test:e2e` needs Docker and runs the Playwright tests in parallel,
+each worker with its own database and server, with the browser in Docker so
+screenshots match CI. See `website/test/e2e/README.md`. In CI, the E2E job
+reads Stripe test keys and tokens from the `E2E_*` repository secrets (see
+`.github/workflows/website.yml`).
 
-In CI, the E2E job reads Stripe test keys and tokens from the `E2E_*`
-repository secrets (see `.github/workflows/website.yml`).
-
-For many small UI or content changes, `lint` and `typecheck` are a good
-minimum before opening a PR. Run the broader test suite when touching shared
-logic, authentication, database behavior, or user flows.
+Run the E2E tests when touching shared logic, authentication, database
+behavior, or user flows.
 
 ## Storyblok Development
 
@@ -468,7 +473,8 @@ PostgreSQL data. Run `mise dev` and `npm run db:seed` again afterwards.
 The Playwright CI job updates changed screenshots and commits them back into
 the PR as the `socialincome-ci` GitHub App, which runs the checks again.
 Pull the branch before you push again. For Renovate, Dependabot and fork PRs
-the job only compares screenshots and fails if they changed.
+the job only compares screenshots and fails if they changed. Locally,
+`npm run test:e2e:update` in `website/` writes the same screenshots.
 
 ## Useful Commands
 
@@ -548,6 +554,8 @@ We receive in-kind donations from
 [Storyblok](https://www.storyblok.com),
 [1Password](https://1password.com),
 [Mux](https://www.mux.com),
+[Monday.com](https://www.monday.com),
+[Neon](https://neon.com),
 [Sentry](https://sentry.io), [Make](https://make.com),
 [Lineto](https://www.lineto.com). Our tools also use open-source technologies
 such as [Storybook](https://storybook.js.org) and

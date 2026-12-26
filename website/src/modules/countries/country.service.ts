@@ -2,8 +2,9 @@ import { CountryCode, type NetworkTechnology, type SanctionRegime } from '@/gene
 import { fetchWorldBankIndicator } from '@/integrations/world-bank/world-bank.integration';
 import { getSessionAuditContext } from '@/lib/audit/audit-context';
 import { resultFail, resultOk, type Result } from '@/lib/result';
-import { getCountryNameByCode, isValidCountryCode } from '@/lib/types/country';
-import { getUnassignedRecipientCountries } from '@/modules/recipients/recipient.service';
+import { getCountryNameByCode, isValidCountryCode, toCountryCode } from '@/lib/types/country';
+import { COUNTRY_CONTINENTS } from '@/lib/types/country-continents';
+import { countCandidatesForCountry, getUnassignedRecipientCountries } from '@/modules/recipients/recipient.service';
 import { isAdmin } from '@/modules/users/user.service';
 import type { UserSession } from '@/modules/users/user.types';
 import * as countryRepository from './country.repository.read';
@@ -12,6 +13,7 @@ import type { CountryCreateInput, CountryUpdateInput } from './country.schemas';
 import {
 	CountryCondition,
 	NETWORK_TECH_LABELS,
+	type CountryEligibilityRow,
 	type CountryPageStats,
 	type CountryPaginatedTableView,
 	type CountryPayload,
@@ -59,6 +61,7 @@ const COUNTRY_STATISTIC_DEFINITIONS = [
 ] as const;
 
 type CountryRecord = NonNullable<Awaited<ReturnType<typeof countryRepository.findCountryById>>>;
+type FeasibilityCountry = Awaited<ReturnType<typeof countryRepository.findCountriesForFeasibility>>[number];
 type CountryStatisticKey = (typeof COUNTRY_STATISTIC_DEFINITIONS)[number]['key'];
 type CountryStatisticValueMap = Record<CountryStatisticKey, number | null>;
 
@@ -79,6 +82,22 @@ export const getCountry = async (userId: string, countryId: string): Promise<Res
 		console.error('Could not get country', { countryId, error });
 
 		return resultFail('Could not get country');
+	}
+};
+
+export const getCountryAverageMonthlyIncome = async (isoCode: CountryCode): Promise<Result<number | null>> => {
+	try {
+		const country = await countryRepository.findCountryAverageMonthlyIncome(isoCode);
+
+		return resultOk(
+			country?.averageMonthlyIncome === null || country?.averageMonthlyIncome === undefined
+				? null
+				: Number(country.averageMonthlyIncome),
+		);
+	} catch (error) {
+		console.error('Could not get country average monthly income', { isoCode, error });
+
+		return resultFail('Could not get country average monthly income');
 	}
 };
 
@@ -143,103 +162,23 @@ export const getProgramCountryFeasibility = async (): Promise<Result<ProgramCoun
 			}
 		}
 
-		const rows: ProgramCountryFeasibilityRow[] = countries.map((country) => {
-			const microfinanceIndex = country.microfinanceIndex === null ? null : Number(country.microfinanceIndex);
-			const populationCoverage = country.populationCoverage === null ? null : Number(country.populationCoverage);
-			const cashIsOverridden = country.cashConditionOverride ?? false;
-			const mobileMoneyIsOverridden = country.mobileMoneyConditionOverride ?? false;
-			const cashCondition = getCashCondition(microfinanceIndex, cashIsOverridden);
-			const mobileMoneyProviders = country.mobileMoneyProviders.map(({ mobileMoneyProvider }) => mobileMoneyProvider);
-			const mobileMoneyCondition = getMobileMoneyCondition(mobileMoneyProviders, mobileMoneyIsOverridden);
-			const mobileMoneyProviderCount = mobileMoneyProviders.length;
-			const mobileNetworkCondition = getMobileNetworkCondition(populationCoverage);
-			const networkTechnologyLabel = getNetworkTechnologyLabel(country.networkTechnology);
-			const countryName = getCountryNameByCode(country.isoCode);
-			const mobileNetworkTranslationKey =
-				mobileNetworkCondition === CountryCondition.MET
-					? networkTechnologyLabel
-						? 'step1.details.mobile_network.met_with_tech'
-						: 'step1.details.mobile_network.met'
-					: populationCoverage === null
-						? 'step1.details.mobile_network.not_met_unknown'
-						: 'step1.details.mobile_network.not_met';
-			let mobileNetworkTranslationContext: Record<string, string | number> | undefined;
-			if (mobileNetworkCondition === CountryCondition.MET) {
-				mobileNetworkTranslationContext = {
-					populationCoverage: populationCoverage ?? 0,
-				};
-				if (networkTechnologyLabel) {
-					mobileNetworkTranslationContext.tech = networkTechnologyLabel;
-				}
-			} else if (populationCoverage !== null) {
-				mobileNetworkTranslationContext = { populationCoverage };
-			}
-
-			const recipientCount = country.programs.reduce((total, program) => total + program._count.recipients, 0);
-			const sanctionsCondition = getSanctionsCondition(country.sanctions);
-
-			return {
-				id: country.id,
-				country: {
-					isoCode: country.isoCode,
-					isActive: country.isActive,
-					currency: country.currency,
-					defaultPayoutAmount: Number(country.defaultPayoutAmount),
-				},
-				stats: {
-					programCount: country._count.programs,
-					recipientCount,
-					candidateCount: candidateCountsByCountry.get(country.isoCode) ?? 0,
-				},
-				cash: {
-					condition: cashCondition,
-					details: {
-						translationKey: cashCondition === CountryCondition.MET ? 'step1.details.cash.met' : 'step1.details.cash.not_met',
-						translationContext: { country: countryName },
-						source:
-							country.microfinanceSourceLink ??
-							(cashIsOverridden ? { translationKey: 'step1.source.si_research' } : undefined),
-					},
-				},
-				mobileMoney: {
-					condition: mobileMoneyCondition,
-					details: {
-						translationKey:
-							mobileMoneyCondition === CountryCondition.MET
-								? 'step1.details.mobile_money.met'
-								: 'step1.details.mobile_money.not_met',
-						translationContext:
-							mobileMoneyCondition === CountryCondition.MET
-								? {
-										providerCount: mobileMoneyProviderCount,
-										providerLabel: mobileMoneyProviderCount > 1 ? 'providers' : 'provider',
-										providers: mobileMoneyProviders.map((provider) => provider.name).join(', '),
-									}
-								: undefined,
-						source: { translationKey: 'step1.source.si_research' },
-					},
-				},
-				mobileNetwork: {
-					condition: mobileNetworkCondition,
-					details: {
-						translationKey: mobileNetworkTranslationKey,
-						translationContext: mobileNetworkTranslationContext,
-						source: country.networkSourceLink ?? undefined,
-					},
-				},
-				sanctions: {
-					condition: sanctionsCondition,
-					details: {
-						translationKey:
-							sanctionsCondition === CountryCondition.RESTRICTIONS_APPLY
-								? 'step1.details.sanctions.restrictions_apply'
-								: 'step1.details.sanctions.met',
-						translationContext: { country: countryName },
-						source: country.sanctions.length > 0 ? { translationKey: 'step1.source.sanctions_lists' } : undefined,
-					},
-				},
-			};
-		});
+		// Programs only run in Africa, but the country list holds countries from everywhere
+		const africanCountries = countries.filter(({ isoCode }) => COUNTRY_CONTINENTS[isoCode] === 'africa');
+		const rows: ProgramCountryFeasibilityRow[] = africanCountries.map((country) => ({
+			id: country.id,
+			country: {
+				isoCode: country.isoCode,
+				isActive: country.isActive,
+				currency: country.currency,
+				defaultPayoutAmount: Number(country.defaultPayoutAmount),
+			},
+			stats: {
+				programCount: country._count.programs,
+				recipientCount: country.programs.reduce((total, program) => total + program._count.recipients, 0),
+				candidateCount: candidateCountsByCountry.get(country.isoCode) ?? 0,
+			},
+			...toEligibilityConditions(country),
+		}));
 
 		return resultOk({ rows });
 	} catch (error) {
@@ -249,41 +188,55 @@ export const getProgramCountryFeasibility = async (): Promise<Result<ProgramCoun
 	}
 };
 
-const getPublicCountryStatsByIsoCode = async (isoCode: string): Promise<Result<PublicCountryStats>> => {
-	const normalizedIsoCode = isoCode.trim().toUpperCase();
-	if (!isValidCountryCode(normalizedIsoCode)) {
-		return resultFail(normalizedIsoCode ? 'Country not found' : 'Missing isoCode');
-	}
-
-	const statsByIsoCodesResult = await getPublicCountryStatsByIsoCodes([normalizedIsoCode]);
-	if (!statsByIsoCodesResult.success) {
-		return resultFail(statsByIsoCodesResult.error);
-	}
-
-	const countryStats = statsByIsoCodesResult.data[normalizedIsoCode];
-
-	return countryStats ? resultOk(countryStats) : resultFail('Country not found');
-};
-
 const emptyCountryPageStats: CountryPageStats = {
 	activeProgramsCount: 0,
 	recipientsCount: 0,
+	candidatesCount: 0,
+};
+
+export const getCountryEligibility = async (): Promise<Result<CountryEligibilityRow[]>> => {
+	try {
+		const countries = await countryRepository.findCountriesForFeasibility();
+
+		return resultOk(
+			countries.map((country) => ({
+				id: country.id,
+				country: { isoCode: country.isoCode, isActive: country.isActive },
+				...toEligibilityConditions(country),
+			})),
+		);
+	} catch (error) {
+		console.error('Could not fetch country eligibility', { error });
+
+		return resultFail('Could not fetch country eligibility');
+	}
 };
 
 export const getCountryPageStats = async (isoCode: string): Promise<Result<CountryPageStats>> => {
-	const normalizedIsoCode = isoCode.trim();
-	if (!normalizedIsoCode || normalizedIsoCode === '-') {
+	const countryCode = toCountryCode(isoCode);
+	if (!countryCode) {
 		return resultOk(emptyCountryPageStats);
 	}
 
-	const statsResult = await getPublicCountryStatsByIsoCode(normalizedIsoCode);
+	const [statsResult, candidatesCountResult] = await Promise.all([
+		getPublicCountryStatsByIsoCodes([countryCode]),
+		countCandidatesForCountry(countryCode),
+	]);
+	// A failed count must not pass as zero: the result is cached, and a failure expires within minutes
 	if (!statsResult.success) {
-		return resultOk(emptyCountryPageStats);
+		return resultFail(statsResult.error);
 	}
+	if (!candidatesCountResult.success) {
+		return resultFail(candidatesCountResult.error);
+	}
+
+	// A country without a record has no programs yet
+	const stats: PublicCountryStats | undefined = statsResult.data[countryCode];
 
 	return resultOk({
-		activeProgramsCount: statsResult.data.programsCount,
-		recipientsCount: statsResult.data.recipientsCount,
+		activeProgramsCount: stats?.programsCount ?? 0,
+		recipientsCount: stats?.recipientsCount ?? 0,
+		candidatesCount: candidatesCountResult.data,
 	});
 };
 
@@ -426,6 +379,7 @@ const toCountryPayload = (country: CountryRecord): CountryPayload => ({
 	isActive: country.isActive,
 	currency: country.currency,
 	defaultPayoutAmount: Number(country.defaultPayoutAmount),
+	averageMonthlyIncome: country.averageMonthlyIncome ? Number(country.averageMonthlyIncome) : null,
 	microfinanceIndex: country.microfinanceIndex ? Number(country.microfinanceIndex) : null,
 	cashConditionOverride: country.cashConditionOverride ?? false,
 	populationCoverage: country.populationCoverage ? Number(country.populationCoverage) : null,
@@ -460,6 +414,90 @@ const loadCountryStatisticValues = async (countryCode: CountryCode): Promise<Res
 	}
 
 	return resultOk(values);
+};
+
+const toEligibilityConditions = (country: FeasibilityCountry) => {
+	const microfinanceIndex = country.microfinanceIndex === null ? null : Number(country.microfinanceIndex);
+	const populationCoverage = country.populationCoverage === null ? null : Number(country.populationCoverage);
+	const cashIsOverridden = country.cashConditionOverride ?? false;
+	const mobileMoneyIsOverridden = country.mobileMoneyConditionOverride ?? false;
+	const cashCondition = getCashCondition(microfinanceIndex, cashIsOverridden);
+	const mobileMoneyProviders = country.mobileMoneyProviders.map(({ mobileMoneyProvider }) => mobileMoneyProvider);
+	const mobileMoneyCondition = getMobileMoneyCondition(mobileMoneyProviders, mobileMoneyIsOverridden);
+	const mobileMoneyProviderCount = mobileMoneyProviders.length;
+	const mobileNetworkCondition = getMobileNetworkCondition(populationCoverage);
+	const networkTechnologyLabel = getNetworkTechnologyLabel(country.networkTechnology);
+	const countryName = getCountryNameByCode(country.isoCode);
+	const mobileNetworkTranslationKey =
+		mobileNetworkCondition === CountryCondition.MET
+			? networkTechnologyLabel
+				? 'step1.details.mobile_network.met_with_tech'
+				: 'step1.details.mobile_network.met'
+			: populationCoverage === null
+				? 'step1.details.mobile_network.not_met_unknown'
+				: 'step1.details.mobile_network.not_met';
+	let mobileNetworkTranslationContext: Record<string, string | number> | undefined;
+	if (mobileNetworkCondition === CountryCondition.MET) {
+		mobileNetworkTranslationContext = {
+			populationCoverage: populationCoverage ?? 0,
+		};
+		if (networkTechnologyLabel) {
+			mobileNetworkTranslationContext.tech = networkTechnologyLabel;
+		}
+	} else if (populationCoverage !== null) {
+		mobileNetworkTranslationContext = { populationCoverage };
+	}
+
+	const sanctionsCondition = getSanctionsCondition(country.sanctions);
+
+	return {
+		cash: {
+			condition: cashCondition,
+			details: {
+				translationKey: cashCondition === CountryCondition.MET ? 'step1.details.cash.met' : 'step1.details.cash.not_met',
+				translationContext: { country: countryName },
+				source:
+					country.microfinanceSourceLink ?? (cashIsOverridden ? { translationKey: 'step1.source.si_research' } : undefined),
+			},
+		},
+		mobileMoney: {
+			condition: mobileMoneyCondition,
+			details: {
+				translationKey:
+					mobileMoneyCondition === CountryCondition.MET
+						? 'step1.details.mobile_money.met'
+						: 'step1.details.mobile_money.not_met',
+				translationContext:
+					mobileMoneyCondition === CountryCondition.MET
+						? {
+								providerCount: mobileMoneyProviderCount,
+								providerLabel: mobileMoneyProviderCount > 1 ? 'providers' : 'provider',
+								providers: mobileMoneyProviders.map((provider) => provider.name).join(', '),
+							}
+						: undefined,
+				source: { translationKey: 'step1.source.si_research' },
+			},
+		},
+		mobileNetwork: {
+			condition: mobileNetworkCondition,
+			details: {
+				translationKey: mobileNetworkTranslationKey,
+				translationContext: mobileNetworkTranslationContext,
+				source: country.networkSourceLink ?? undefined,
+			},
+		},
+		sanctions: {
+			condition: sanctionsCondition,
+			details: {
+				translationKey:
+					sanctionsCondition === CountryCondition.RESTRICTIONS_APPLY
+						? 'step1.details.sanctions.restrictions_apply'
+						: 'step1.details.sanctions.met',
+				translationContext: { country: countryName },
+				source: country.sanctions.length > 0 ? { translationKey: 'step1.source.sanctions_lists' } : undefined,
+			},
+		},
+	};
 };
 
 const getCashCondition = (microfinanceIndex: number | null, overwriteCondition: boolean): CountryCondition => {

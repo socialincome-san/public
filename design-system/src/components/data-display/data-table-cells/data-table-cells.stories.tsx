@@ -9,6 +9,7 @@ import {
 	DataTableIdCell,
 	DataTableProgressCell,
 	DataTableRowChevronCell,
+	DataTableSortHeader,
 	DataTableTextCell,
 	DataTableValueCell,
 } from './data-table-cells';
@@ -45,6 +46,7 @@ const cells = [
 	{ name: 'Days count (later)', cell: <DataTableDaysCountCell days={45} /> },
 	{ name: 'Progress', cell: <DataTableProgressCell percent={33} received={12} total={36} /> },
 	{ name: 'Progress (urgent)', cell: <DataTableProgressCell percent={92} received={33} total={36} urgent /> },
+	{ name: 'Progress (percentage only)', cell: <DataTableProgressCell percent={33} /> },
 	{ name: 'Gender', cell: <DataTableGenderCell gender="female" /> },
 	{ name: 'ID', cell: <DataTableIdCell id="clx2w7k9a0000s6ab1c2d3e4f" /> },
 	{ name: 'Copy URL', cell: <DataTableCopyUrlCell url="https://socialincome.org/survey/abc" /> },
@@ -52,6 +54,32 @@ const cells = [
 	{ name: 'Download (unavailable)', cell: <DataTableDownloadCell unavailable /> },
 	{ name: 'Row chevron', cell: <DataTableRowChevronCell /> },
 ];
+
+const noop = () => undefined;
+
+export const SortHeaders: Story = {
+	render: () => (
+		<Table size="lg">
+			<TableHeader>
+				<TableRow>
+					<TableHead>
+						<DataTableSortHeader onToggle={noop}>Unsorted</DataTableSortHeader>
+					</TableHead>
+					<TableHead>
+						<DataTableSortHeader direction="asc" onToggle={noop}>
+							Ascending
+						</DataTableSortHeader>
+					</TableHead>
+					<TableHead>
+						<DataTableSortHeader direction="desc" onToggle={noop}>
+							Descending
+						</DataTableSortHeader>
+					</TableHead>
+				</TableRow>
+			</TableHeader>
+		</Table>
+	),
+};
 
 export const AllCells: Story = {
 	render: () => (

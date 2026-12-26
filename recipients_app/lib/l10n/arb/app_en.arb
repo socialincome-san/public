@@ -43,6 +43,7 @@
     "accountInfo": "In case you want to delete your account, please contact us.",
     "signOut": "Sign Out",
     "dashboardUp2Date": "You are up to date.\nNo news today.",
+    "dashboardWelcomeMessage": "Welcome to the Social Income app!",
     "edit": "Edit",
     "underInvestigation": "Currently under investigation",
     "didYouGetSocialIncome": "Did you get your Social Income?",
@@ -56,6 +57,7 @@
     "futurePayments": "Future Payments",
     "paymentsSuspended": "Suspended",
     "paymentsEmptyList": "No payments.",
+    "paymentsLoadError": "Could not load your payments. Pull down to try again.",
     "survey": "Survey",
     "acceptAndContinueInfo": "Before proceeding, you must accept our ",
     "privacyPolicy": "Privacy Policy",
@@ -179,6 +181,8 @@
     },
     "mySurveysTitle": "My surveys",
     "invalidPhoneNumberError": "Invalid phone number. Please check your phone number and try again.",
+    "tooManyVerificationRequestsError": "Too many attempts. Please wait a few minutes and try again.",
+    "verificationCodeNotSentError": "We could not send the verification code. Please try again later.",
     "failedSentVerificationCodeError": "Failed to send verification code. Please check your Internet and try again. {errorMessage}",
     "@failedSentVerificationCodeError": {
         "placeholders": {
@@ -313,5 +317,8 @@
     "offlineMutationError": "This action requires an internet connection",
     "offlineBannerMessage": "You are offline. Showing cached data.",
     "openGoogleSupportPageUpdatePlayStore" : "Open Support Page",
-    "appAttestationFailedError" : "Firebase AppCheck: App attestation failed."
+    "appAttestationFailedError" : "Firebase AppCheck: App attestation failed.",
+    "countrySearchHint": "Search by country name or dial code",
+    "onboarding": "Onboarding",
+    "onboardingText": "Please fill in some important information to make your experience with Social Income as smooth as possible."
 }

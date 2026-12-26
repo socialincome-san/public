@@ -252,9 +252,9 @@ const COUNTRY_NAMES: Record<CountryCode, string> = {
 	ZW: 'Zimbabwe',
 };
 
-export const COUNTRY_CODES = Object.keys(COUNTRY_NAMES) as CountryCode[];
+export const isValidCountryCode = (code: string): code is CountryCode => Object.hasOwn(COUNTRY_NAMES, code);
 
-export const isValidCountryCode = (code: string): code is CountryCode => code in COUNTRY_NAMES;
+export const COUNTRY_CODES = Object.keys(COUNTRY_NAMES).filter(isValidCountryCode);
 
 export const toCountryCode = (value: string | null | undefined): CountryCode | null => {
 	const code = value?.trim().toUpperCase();

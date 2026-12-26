@@ -3,7 +3,6 @@
 		"title": "Mein Profil | Social Income"
 	},
 	"breadcrumb": {
-		"website": "Website",
 		"dashboard": "Dashboard"
 	},
 	"title": {
@@ -57,7 +56,9 @@
 			"payments": "Zahlungen",
 			"subscriptions": "Abonnemente",
 			"donation-certificates-long": "Spendebescheinigungen"
-		}
+		},
+		"campaigns": "Kampagnen",
+		"email-preferences": "E-Mail-Einstellungen"
 	},
 	"donate-now": "Jetzt spenden",
 	"contributions": {
@@ -75,7 +76,7 @@
 			"wire-transfer": "Banküberweisung"
 		},
 		"status": {
-			"succeeded": "Bezahlt",
+			"succeeded": "Erfolgreich",
 			"pending": "In Bearbeitung",
 			"failed": "Fehlgeschlagen",
 			"unknown": "Unbekannt"
@@ -161,14 +162,14 @@
 			"monthly-contribution": "Monatlicher Beitrag",
 			"total-contributions": "Gesamtbeiträge",
 			"no-active-subscriptions": "Keine aktiven Abonnemente",
-			"active-subscriptions-count": "{count} aktive Abonnemente",
-			"contributions-since": "{count} Beiträge seit {date}",
+			"active-subscriptions-count": "{count, plural, one {# aktives Abonnement} other {# aktive Abonnemente}}",
+			"contributions-since": "{count, plural, one {# Beitrag seit {date}} other {# Beiträge seit {date}}}",
 			"no-contributions-yet": "Noch keine Beiträge"
 		},
 		"active-subscriptions": "Aktive Abonnemente",
 		"upcoming-payments": "Bevorstehende Zahlungen",
 		"scheduled": "Geplant",
-		"per-month": "pro Monat",
+		"per-month": "/ Monat",
 		"since": "seit",
 		"card-fallback": "Karte",
 		"cover-transaction-costs": {
@@ -186,8 +187,8 @@
 		"created": "Erstellt",
 		"language": "Sprache",
 		"year": "Jahr",
-		"generate-certificate": "Spendebescheinigung erstellen",
-		"no-certificates-yet": "Du hast noch keine Spendebescheinigungen. Erstelle welche mit \"Spendebescheinigung erstellen\". <br></br> Bei Fragen kannst du uns jederzeit <contact>kontaktieren</contact>.",
+		"generate-certificate": "Generieren",
+		"no-certificates-yet": "Du hast noch keine Spendebescheinigungen. Erstelle welche mit \"Generieren\". <br></br> Bei Fragen kannst du uns jederzeit <contact>kontaktieren</contact>.",
 		"no-contributions": "Keine Beiträge gefunden, daher kein Zertifikat. Wenn das nicht stimmt, melde dich bei contributors@socialincome.org.",
 		"technical-error": "Es ist ein technischer Fehler aufgetreten, bitte probiere es noch einmal. Wenn dies weiterhin passiert, melde dich bei contributors@socialincome.org.",
 		"generate-dialog": {
@@ -204,8 +205,44 @@
 			"button_close": "Schließen"
 		}
 	},
-	"personal-info": {
-		"newsletter-switch": "Ich möchte den Newsletter erhalten"
+	"email-preferences": {
+		"title": "E-Mail-Einstellungen",
+		"intro": "Wähle, welche E-Mails du an {email} erhältst.",
+		"newsletter": {
+			"title": "Monatlicher Newsletter",
+			"description": "Geschichten und Neuigkeiten von Social Income, einmal im Monat."
+		},
+		"welcome": {
+			"title": "Willkommensserie",
+			"description": "Eine kurze Serie, die dir Social Income vorstellt."
+		},
+		"donations": {
+			"title": "Spenden & Wirkung",
+			"description": "Neuigkeiten zur Wirkung deiner Spenden und neue Kampagnen zum Unterstützen."
+		},
+		"status": {
+			"subscribed": "Abonniert",
+			"not-subscribed": "Nicht abonniert",
+			"not-started": "Nicht gestartet",
+			"running": "{received} von {total} E-Mails erhalten",
+			"stopped": "Gestoppt nach {received} von {total} E-Mails",
+			"completed": "Abgeschlossen",
+			"unavailable": "Status gerade nicht verfügbar"
+		},
+		"actions": {
+			"subscribe": "Abonnieren",
+			"unsubscribe": "Abmelden",
+			"start": "Serie starten",
+			"stop": "Serie stoppen",
+			"resume": "Serie fortsetzen",
+			"unsubscribe-all": "Von allen optionalen E-Mails abmelden"
+		},
+		"essential": {
+			"title": "Wichtige E-Mails",
+			"description": "Spendenquittungen, Login-Links und Sicherheitshinweise erhältst du weiterhin, wenn nötig."
+		},
+		"load-error": "Deine E-Mail-Einstellungen konnten nicht geladen werden. Bitte versuche es später nochmals.",
+		"update-error": "Deine Änderung konnte nicht gespeichert werden. Bitte versuche es nochmals."
 	},
 	"security": {
 		"sign-out": {
@@ -216,5 +253,25 @@
 		"go-to-portal": "Zum Portal",
 		"go-to-dashboard": "Zum Dashboard",
 		"go-to-partner-space": "Zum Partnerbereich"
+	},
+	"campaigns": {
+		"empty": "Sie haben noch keine Kampagne erstellt.",
+		"error": "Ihre Kampagnen konnten nicht geladen werden. Bitte versuchen Sie es später erneut.",
+		"edit": "Bearbeiten",
+		"view": "Ansehen",
+		"save": "Änderungen speichern",
+		"saving": "Wird gespeichert…",
+		"saved-title": "Änderungen gespeichert",
+		"saved-description": "Ihre Änderungen sind live",
+		"raised": "Gesammelt",
+		"goal": "Ziel",
+		"contributions": "Beiträge",
+		"days-left": "Verbleibende Tage",
+		"status": {
+			"listed": "Gelistet",
+			"awaiting-approval": "Wartet auf Freigabe",
+			"private": "Privat",
+			"ended": "Beendet"
+		}
 	}
 }

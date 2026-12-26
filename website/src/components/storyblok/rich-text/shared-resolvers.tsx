@@ -1,5 +1,6 @@
 'use client';
 
+import { RichTextLink } from '@/components/storyblok/rich-text/rich-text-link';
 import type {
 	RichTextAlignment,
 	RichTextAlignmentProps,
@@ -7,11 +8,10 @@ import type {
 	RichTextLinkProps,
 	RichTextTableCellProps,
 } from '@/components/storyblok/rich-text/rich-text.types';
-import { getWebsiteRelativePathFromStoryblokSlug } from '@/lib/storyblok/storyblok-paths';
+import type { StoryblokRichTextDoc } from '@/generated/storyblok/types/storyblok';
 import { cn } from '@socialincome/design-system/cn';
 import { Table, TableBody, TableCell, TableHead, TableRow } from '@socialincome/design-system/data-display/table/table';
-import { headingStyles } from '@socialincome/design-system/layout/section-heading/heading-styles';
-import NextLink from 'next/link';
+import { headingStyles, type HeadingSize } from '@socialincome/design-system/layout/section-heading/heading-styles';
 import { createElement, ReactNode } from 'react';
 import {
 	MARK_LINK,
@@ -24,9 +24,9 @@ import {
 	NODE_TABLE_HEADER,
 	NODE_TABLE_ROW,
 	NODE_UL,
+	render,
+	type RenderOptions,
 } from 'storyblok-rich-text-react-renderer';
-
-const linkClassName = 'text-primary font-medium underline underline-offset-4';
 
 const alignmentClassNames: Record<RichTextAlignment, string> = {
 	left: 'text-left',
@@ -44,57 +44,52 @@ export const getRichTextAlignmentClassName = ({ textAlign, align, alignment }: R
 	return isRichTextAlignment(value) ? alignmentClassNames[value] : undefined;
 };
 
-export const buildLinkRel = (target?: string, rel?: string) => {
-	if (target !== '_blank') {
-		return rel;
-	}
-
-	const tokens = new Set(rel?.split(/\s+/).filter(Boolean) ?? []);
-	tokens.add('noopener');
-	tokens.add('noreferrer');
-
-	return [...tokens].join(' ');
-};
-
-export const resolveRichTextHref = (href: string) => {
-	const match = href.match(/^(https?:\/\/[^/]+)?\/?(pages\/.*)$/);
-
-	return match ? `${match[1] ?? ''}${getWebsiteRelativePathFromStoryblokSlug(match[2])}` : href;
-};
-
 export const storyblokRichTextMarkResolvers = {
-	[MARK_LINK]: (children: ReactNode, props: RichTextLinkProps) => {
-		const href = props.href?.trim();
-
-		if (!href) {
-			return <span className={linkClassName}>{children}</span>;
-		}
-
-		return (
-			<NextLink
-				href={resolveRichTextHref(href)}
-				className={cn(linkClassName, 'hover:underline')}
-				target={props.target}
-				rel={buildLinkRel(props.target, props.rel)}
-			>
-				{children}
-			</NextLink>
-		);
-	},
+	[MARK_LINK]: (children: ReactNode, props: RichTextLinkProps) => (
+		<RichTextLink {...props} variant="strong">
+			{children}
+		</RichTextLink>
+	),
 };
 
-export const storyblokRichTextBasicNodeResolvers = {
-	[NODE_HEADING]: (children: ReactNode, props: RichTextHeadingProps) =>
-		createElement(
-			`h${props.level}`,
-			{ className: cn(headingStyles[props.level], 'my-4', getRichTextAlignmentClassName(props)) },
-			children,
-		),
-	[NODE_UL]: (children: ReactNode) => <ul className="text-foreground my-4 list-disc space-y-1 pl-6">{children}</ul>,
-	[NODE_OL]: (children: ReactNode) => <ol className="text-foreground my-4 list-decimal space-y-1 pl-6">{children}</ol>,
-	[NODE_LI]: (children: ReactNode) => <li className="[&::marker]:text-foreground my-1 *:m-0 *:p-0">{children}</li>,
+const renderHeading = (children: ReactNode, props: RichTextHeadingProps, level = props.level, size = level) =>
+	createElement(`h${level}`, { className: cn(headingStyles[size], 'my-4', getRichTextAlignmentClassName(props)) }, children);
+
+const HEADING_SIZES: HeadingSize[] = [2, 3, 4, 5, 6];
+const SUBHEADING_SIZE_STEPS = 2;
+
+const toSubheadingSize = (level: number) => HEADING_SIZES.find((size) => size >= level) ?? 6;
+
+// A heading can sit in a blockquote or a list item
+const collectHeadingLevels = (nodes: StoryblokRichTextDoc['content']): number[] =>
+	nodes.flatMap((node) => [
+		...(node.type === 'heading' && node.attrs.level ? [node.attrs.level] : []),
+		...('content' in node && node.content ? collectHeadingLevels(node.content) : []),
+	]);
+
+/**
+ * Headings for a text right below a page title. Editors pick any level, so the largest one used becomes an h2 and
+ * the others follow, which keeps the outline without a gap. They are sized as subheadings, or a Heading 2 would be
+ * as large as the title above it.
+ */
+export const createSubheadingResolver = (document: StoryblokRichTextDoc) => {
+	const shift = 2 - Math.min(...collectHeadingLevels(document.content));
+
+	return (children: ReactNode, props: RichTextHeadingProps) => {
+		const level = toSubheadingSize(props.level + shift);
+
+		return renderHeading(children, props, level, toSubheadingSize(level + SUBHEADING_SIZE_STEPS));
+	};
+};
+
+// Text takes the color of the surface around it, so it also reads on a dark card
+const storyblokRichTextBasicNodeResolvers = {
+	[NODE_HEADING]: (children: ReactNode, props: RichTextHeadingProps) => renderHeading(children, props),
+	[NODE_UL]: (children: ReactNode) => <ul className="my-4 list-disc space-y-1 pl-6">{children}</ul>,
+	[NODE_OL]: (children: ReactNode) => <ol className="my-4 list-decimal space-y-1 pl-6">{children}</ol>,
+	[NODE_LI]: (children: ReactNode) => <li className="my-1 *:m-0 *:p-0 [&::marker]:text-current">{children}</li>,
 	[NODE_PARAGRAPH]: (children: ReactNode, props?: RichTextAlignmentProps) => (
-		<p className={cn('text-foreground my-4', getRichTextAlignmentClassName(props))}>{children}</p>
+		<p className={cn('my-4', getRichTextAlignmentClassName(props))}>{children}</p>
 	),
 };
 
@@ -107,7 +102,7 @@ const getRichTextTableCellSpanProps = ({ colspan, rowspan }: RichTextTableCellPr
 
 const storyblokRichTextTableNodeResolvers = {
 	[NODE_TABLE]: (children: ReactNode) => (
-		<div className="text-foreground my-6">
+		<div className="my-6">
 			<Table>
 				<TableBody>{children}</TableBody>
 			</Table>
@@ -128,3 +123,15 @@ export const storyblokRichTextNodeResolvers = {
 	...storyblokRichTextBasicNodeResolvers,
 	...storyblokRichTextTableNodeResolvers,
 };
+
+// The library declares no return type for render
+export const renderRichText: (document: StoryblokRichTextDoc, options: RenderOptions) => ReactNode = render;
+
+type RichTextBlok = Record<string, unknown> & { component: string };
+
+// The renderer drops `component` from the props it hands to `blokResolvers`, so bloks are resolved by name in
+// `defaultBlokResolver` and narrowed with this guard.
+export const isRichTextBlok = <T extends { component: string }>(
+	blok: RichTextBlok,
+	component: T['component'],
+): blok is RichTextBlok & T => blok.component === component;

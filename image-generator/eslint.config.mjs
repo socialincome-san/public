@@ -5,6 +5,8 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 const eslintConfig = defineConfig([
 	...nextVitals,
 	...nextTs,
+	// Inline comments could switch rules off, so there are no exceptions.
+	{ linterOptions: { noInlineConfig: true } },
 	// Override default ignores of eslint-config-next.
 	globalIgnores([
 		// Default ignores of eslint-config-next:

@@ -43,7 +43,8 @@ export const ContributorsCard = ({ roles, showMoreLabel, showLessLabel, footer }
 				className="group focus-visible:ring-ring flex w-full items-center justify-between gap-4 rounded-3xl px-6 py-4 text-left focus-visible:ring-2 focus-visible:outline-none"
 			>
 				<span className="flex min-w-0 items-center gap-3">
-					<AvatarStack people={summaryPeople} />
+					{/* Without their links: a link inside the button would be a second, hidden control */}
+					<AvatarStack people={summaryPeople.map(({ name, imageSrc }) => ({ name, imageSrc }))} />
 					<span className="text-foreground min-w-0 truncate text-base">
 						{summaryPeople.map((person) => person.name.split(' ')[0]).join(', ')}
 						{hiddenCount > 0 ? ` +${hiddenCount}` : null}

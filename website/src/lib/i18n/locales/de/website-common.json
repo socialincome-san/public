@@ -1,14 +1,27 @@
 {
 	"metadata": {
 		"title": "Social Income",
+		"home-title": "Social Income: Direkte Geldtransfers an Menschen in Armut",
 		"description": "Social Income ist eine Non-Profit-Organisation, die bedingungslose Geldtransfers an bedürftige Menschen vergibt.",
 		"keywords": "Social Income, Grundeinkommen, Bedingungslose Geldtransfers, Non Profit, NGO",
-		"og-image": "/assets/metadata/og/default.jpg",
-		"twitter-image": "/assets/metadata/twitter/default.jpg"
+		"og-image": "/assets/metadata/og/default-2026-de.jpg",
+		"twitter-image": "/assets/metadata/twitter/default-2026-de.jpg"
 	},
 	"navigation": {
 		"finances": "Finanzen",
-		"recipients": "Empfänger:innen"
+		"recipients": "Empfänger:\u200binnen"
+	},
+	"recipient-status": {
+		"interrupted": "Unterbrochen",
+		"active": "Aktiv",
+		"former": "Ehemalig",
+		"suspended": "Pausiert",
+		"new": "Neu (30 Tage)",
+		"waitlisted": "Warteliste"
+	},
+	"audit-fields": {
+		"interrupted-at": "Unterbrochen am",
+		"interruption-comment": "Kommentar zur Unterbrechung"
 	},
 	"menu": {
 		"open": "Menü öffnen",
@@ -38,7 +51,9 @@
 		"active-program-singular": "aktives Programm",
 		"active-program-plural": "aktive Programme",
 		"recipient-singular": "Empfänger:in",
-		"recipient-plural": "Empfänger:innen",
+		"recipient-plural": "Empfänger:\u200binnen",
+		"candidate-singular": "Kandidat:in",
+		"candidate-plural": "Kandidat:\u200binnen",
 		"donate-now": "Jetzt spenden",
 		"about": "Über",
 		"person-carousel-next-button-aria": "Nächste Person anzeigen",
@@ -54,21 +69,24 @@
 		}
 	},
 	"local-partners-page": {
+		"view-all": "Alle {count} lokalen Partner anzeigen",
 		"empty": "Keine lokalen Partner gefunden.",
 		"no-results": "Keine lokalen Partner entsprechen den gewählten Filtern.",
 		"search-label": "Lokale Partner suchen",
 		"search-placeholder": "Suchen",
+		"search-placeholder-count": "{count, plural, one {# Partner} other {# Partner}} durchsuchen",
+		"local-partner-count": "{count, plural, one {# Partner} other {# Partner}}",
 		"all-countries": "Alle Länder ({count})",
 		"recipient-singular": "Empfänger:in",
-		"recipient-plural": "Empfänger:innen",
+		"recipient-plural": "Empfänger:\u200binnen",
 		"completed-survey-singular": "abgeschlossene Umfrage",
 		"completed-survey-plural": "abgeschlossene Umfragen",
 		"recipient-in-program-singular": "Empfänger:in in einem Programm",
-		"recipient-in-program-plural": "Empfänger:innen in einem Programm",
+		"recipient-in-program-plural": "Empfänger:\u200binnen in einem Programm",
 		"recipient-waiting-singular": "Empfänger:in wartet",
-		"recipient-waiting-plural": "Empfänger:innen warten",
-		"candidates-ready-to-enroll": "{count, plural, one {{count} Kandidat:in bereit für die Einschreibung} other {{count} Kandidat:innen bereit für die Einschreibung}}",
-		"no-candidates": "Derzeit gibt es keine Kandidat:innen",
+		"recipient-waiting-plural": "Empfänger:\u200binnen warten",
+		"candidates-ready-to-enroll": "{count, plural, one {{count} Kandidat:in für ein Programm} other {{count} Kandidat:innen für ein Programm}}",
+		"no-candidates": "Keine Kandidat:innen warten auf Finanzierung",
 		"about": "Über",
 		"view-details": "Details anzeigen",
 		"teaser-title": "Lokal verwurzelt.",
@@ -76,12 +94,14 @@
 		"teaser-text": "Durch die Zusammenarbeit mit lokalen Partnern stellen wir sicher, dass Projekte wirksamer, widerstandsfähiger und in den Realitäten der Gemeinden verwurzelt sind, die wir unterstützen möchten.",
 		"teaser-next-button-aria": "Nächsten lokalen Partner anzeigen",
 		"recipient-singular-with-count": "{count} Empfänger:in",
-		"recipient-plural-with-count": "{count} Empfänger:innen",
+		"recipient-plural-with-count": "{count} Empfänger:\u200binnen",
 		"programs-in-count-singular": "in {count} Programm",
 		"programs-in-count-plural": "in {count} Programmen",
 		"programs-fundraising": "Sammelt aktuell Spenden",
 		"programs-more": "+{count} weitere Programme",
-		"programs-build-own": "Eigenes Programm aufbauen",
+		"programs-build-own-with-partner-candidates": "{count, plural, one {Eigenes Programm aufbauen mit {count} Empfänger:in von {partner}} other {Eigenes Programm aufbauen mit bis zu {count} Empfänger:innen von {partner}}}",
+		"programs-build-own-with-candidates": "{count, plural, one {Eigenes Programm aufbauen mit {count} Empfänger:in} other {Eigenes Programm aufbauen mit bis zu {count} Empfänger:innen}}",
+		"programs-build-own-start": "Starten",
 		"programs-count-singular": "{count} Programm",
 		"programs-count-plural": "{count} Programme",
 		"mission": "Mission",
@@ -90,7 +110,53 @@
 		"location": "Standort",
 		"learn-more": "Mehr erfahren",
 		"opens-in-new-tab": "(öffnet in einem neuen Tab)",
-		"website": "Website"
+		"website": "Website",
+		"assessment": "NGO-Prüfung geleitet von <leadLink>{lead}</leadLink>",
+		"assessment-with-reviewer": "NGO-Prüfung geleitet von <leadLink>{lead}</leadLink>, gegengeprüft von <reviewerLink>{reviewer}</reviewerLink>"
+	},
+	"universities-page": {
+		"empty": "Noch keine Hochschulen mit Freiwilligen.",
+		"no-results": "Keine Hochschulen entsprechen den gewählten Filtern.",
+		"loading": "Hochschulen werden geladen…",
+		"load-error": "Die Hochschulen konnten nicht geladen werden.",
+		"search-label": "Hochschulen suchen",
+		"search-placeholder": "Suchen",
+		"search-placeholder-count": "{count, plural, one {# Hochschule} other {# Hochschulen}} durchsuchen",
+		"university-count": "{count, plural, one {# Hochschule} other {# Hochschulen}}",
+		"all-countries": "Alle Länder ({count})",
+		"sort-name": "Name A–Z",
+		"sort-volunteers": "Meiste Freiwillige"
+	},
+	"downloads": {
+		"all-years": "Alle Jahre ({count})",
+		"all-documents": "Alle Dokumente ({count})",
+		"document-count": "{count, plural, one {# Dokument} other {# Dokumente}}",
+		"categories": {
+			"annual-report": "Jahresbericht",
+			"financial-statement": "Jahresrechnung",
+			"audit-report": "Revisionsbericht",
+			"certification": "Zertifizierung"
+		},
+		"search-label": "Dokumente durchsuchen",
+		"search-placeholder": "Suchen",
+		"search-placeholder-count": "{count, plural, one {# Dokument} other {# Dokumente}} durchsuchen",
+		"no-results": "Keine Dokumente entsprechen deiner Suche.",
+		"download-label": "{title} auf {language} herunterladen",
+		"languages": {
+			"en": "Englisch",
+			"de": "Deutsch",
+			"en+de": "Englisch & Deutsch"
+		},
+		"languages-short": {
+			"en": "EN",
+			"de": "DE",
+			"en+de": "EN/DE"
+		},
+		"board-approval": {
+			"message": "{count, plural, one {Dieses Dokument wurde} other {Diese Dokumente wurden}} von unserem Vorstand geprüft und genehmigt.",
+			"approved": "Vom Vorstand genehmigt",
+			"link": "Unser Vorstand"
+		}
 	},
 	"focuses-page": {
 		"empty": "Keine Schwerpunkte gefunden.",
@@ -98,9 +164,11 @@
 		"load-stats-error": "Statistiken zu den Schwerpunkten konnten nicht geladen werden.",
 		"search-label": "Schwerpunkte suchen",
 		"search-placeholder": "Suchen",
+		"search-placeholder-count": "{count, plural, one {# Schwerpunkt} other {# Schwerpunkte}} durchsuchen",
+		"focus-count": "{count, plural, one {# Schwerpunkt} other {# Schwerpunkte}}",
 		"all-countries": "Alle Länder ({count})",
 		"all-sdgs": "Alle SDGs ({count})",
-		"recipients": "Empfänger:innen",
+		"recipients": "Empfänger:\u200binnen",
 		"programs": "Programme",
 		"sdgs": "SDGs",
 		"program-singular": "Programm",
@@ -108,10 +176,10 @@
 		"active-program-singular": "aktives Programm",
 		"active-program-plural": "aktive Programme",
 		"recipient-in-program-singular": "Empfänger:in in einem Programm",
-		"recipient-in-program-plural": "Empfänger:innen in einem Programm",
+		"recipient-in-program-plural": "Empfänger:\u200binnen in einem Programm",
 		"candidate-singular": "Kandidat:in",
 		"candidate-plural": "Kandidat:innen",
-		"candidates-ready-to-enroll": "{count, plural, one {{count} Kandidat:in bereit für die Einschreibung} other {{count} Kandidat:innen bereit für die Einschreibung}}",
+		"candidates-ready-to-enroll": "{count, plural, one {{count} Kandidat:in für ein Programm} other {{count} Kandidat:innen für ein Programm}}",
 		"no-candidates": "Derzeit gibt es keine Kandidat:innen",
 		"about": "Über"
 	},
@@ -119,6 +187,8 @@
 		"empty": "Keine Programme gefunden.",
 		"search-label": "Programme suchen",
 		"search-placeholder": "Suchen",
+		"search-placeholder-count": "{count, plural, one {# Programm} other {# Programme}} durchsuchen",
+		"program-count": "{count, plural, one {# Programm} other {# Programme}}",
 		"all-countries": "Alle Länder ({count})",
 		"all-focuses": "Alle Schwerpunkte ({count})",
 		"view-all": "Alle {count} Programme anzeigen",
@@ -128,7 +198,7 @@
 		"campaign-singular": "Kampagne",
 		"campaign-plural": "Kampagnen",
 		"recipient-singular": "Empfänger:in",
-		"recipient-plural": "Empfänger:innen",
+		"recipient-plural": "Empfänger:\u200binnen",
 		"about": "Über"
 	},
 	"transparency-page": {
@@ -167,7 +237,7 @@
 			"eyebrow": "Abflüsse",
 			"headline-before": "Von jeder Spende erreichen ",
 			"headline-bold": "{percent} %",
-			"headline-after": " die Empfänger:innen direkt.",
+			"headline-after": " die Empfänger:\u200binnen direkt.",
 			"zewo-before": "ZEWO-zertifiziert für gute Governance und jährlich geprüft durch {auditFirm} (",
 			"zewo-link": "Auditberichte 2020–2025 ansehen",
 			"zewo-after": ").",
@@ -208,7 +278,7 @@
 			"no-data": "Keine Daten"
 		},
 		"runway": {
-			"description": "Selbst wenn heute alle Spender:innen aufhören würden zu spenden, könnten wir Empfänger:innen noch {count} Monate lang weiter auszahlen.",
+			"description": "Selbst wenn heute alle Spender:innen aufhören würden zu spenden, könnten wir Empfänger:\u200binnen noch {count} Monate lang weiter auszahlen.",
 			"zewo-hint": "Im Einklang mit <zewo>ZEWO</zewo>"
 		},
 		"countries": {
@@ -228,9 +298,16 @@
 		"program-finances-title": "Programmfinanzen",
 		"login-to-manage": "Zum Verwalten anmelden",
 		"manage": "Verwalten",
-		"payout-forecast-info": "Die Prognose basiert auf derzeit berechtigten Empfänger:innen, verbleibender Auszahlungsdauer und aktuellen Wechselkursen.",
-		"sent-to-recipients": "Bisher an Empfänger:innen ausbezahlt",
-		"payouts-total-title": "An Empfänger:innen des Programms ausbezahlt",
+		"payout-forecast-info": "Die Prognose basiert auf derzeit berechtigten Empfänger:\u200binnen, verbleibender Auszahlungsdauer und aktuellen Wechselkursen.",
+		"tab-overview": "Übersicht",
+		"tab-recipients": "Empfänger:\u200binnen",
+		"tab-finances": "Finanzen",
+		"tab-fundraising": "Fundraising",
+		"tab-surveys": "Umfragen",
+		"fundraising-info": "Zeigt die Spendenkampagnen dieses Programms.",
+		"fundraising-operators-only": "Nur Programmbetreiber sehen die Spendenkampagnen dieses Programms.",
+		"sent-to-recipients": "Bisher an Empfänger:\u200binnen ausbezahlt",
+		"payouts-total-title": "An Empfänger:\u200binnen des Programms ausbezahlt",
 		"total-program-costs": "Gesamte Programmkosten",
 		"available-credits": "Verfügbare Guthaben",
 		"about-title": "Über dieses Programm",
@@ -241,6 +318,7 @@
 		"month-singular": "Monat",
 		"month-plural": "Monate",
 		"start-date": "Startdatum",
+		"program-status": "Programmstatus",
 		"view-demographics": "Demografie anzeigen",
 		"program-recipients-title": "Programmempfänger",
 		"completed-surveys": "Abgeschlossene Umfragen",
@@ -250,7 +328,17 @@
 		"program-design": "Programmdesign",
 		"delivery": "Auszahlung",
 		"country": "Land",
+		"mobile-money-providers": "Mobile-Money-Anbieter",
+		"payments-made": "Getätigte Zahlungen",
+		"payouts-to-date": "Bisherige Auszahlungen",
+		"future-payouts": "Künftige Auszahlungen",
+		"finance-circle": "Finance Circle",
+		"operation-circle": "Operation Circle",
 		"payment-amount": "Auszahlungsbetrag",
+		"conditionality": "Bedingungen",
+		"conditionality-unconditional": "Bedingungslos",
+		"conditionality-info-label": "Was bedeutet bedingungslos?",
+		"conditionality-info": "Empfänger:\u200binnen erhalten das Geld ohne Bedingungen oder Verpflichtungen. Sie entscheiden selbst, wofür sie es einsetzen, ob für Essen, Schulgebühren, Medikamente oder ihr eigenes Geschäft.",
 		"payout-interval-monthly": "monatlich",
 		"payout-interval-quarterly": "vierteljährlich",
 		"payout-interval-yearly": "jährlich",
@@ -261,10 +349,10 @@
 		"payout-forecast-title": "Auszahlungsprognose",
 		"recipient-count-of": "{shown} von {total}",
 		"load-payout-forecast-error": "Auszahlungsprognose konnte nicht geladen werden.",
-		"load-recipients-error": "Empfänger:innen konnten nicht geladen werden.",
+		"load-recipients-error": "Empfänger:\u200binnen konnten nicht geladen werden.",
 		"try-again": "Erneut versuchen",
 		"column-period": "Zeitraum",
-		"column-recipients": "Empfänger:innen",
+		"column-recipients": "Empfänger:\u200binnen",
 		"column-amount": "Betrag",
 		"column-amount-usd": "Betrag (USD)",
 		"column-recipient": "Empfänger:in",
@@ -279,17 +367,30 @@
 	},
 	"campaigns-page": {
 		"empty": "Keine Kampagnen gefunden.",
+		"search-label": "Kampagnen suchen",
+		"search-placeholder": "Suchen",
+		"search-placeholder-count": "{count, plural, one {# Kampagne} other {# Kampagnen}} durchsuchen",
+		"campaign-count": "{count, plural, one {# Kampagne} other {# Kampagnen}}",
 		"contribution-singular": "Spende",
 		"contribution-plural": "Spenden",
 		"day-left-singular": "Tag verbleibend",
 		"day-left-plural": "Tage verbleibend",
 		"raised-percentage": "{percentage}% gesammelt ({currency})",
+		"raised-currency": "{currency} gesammelt",
 		"about": "Über",
-		"all-states": "Alle",
-		"state-active": "Aktiv",
-		"state-inactive": "Inaktiv",
 		"create-campaign": "Kampagne erstellen",
 		"submission": {
+			"markdown": {
+				"toolbar": "Formatierung",
+				"write": "Schreiben",
+				"preview": "Vorschau",
+				"empty-preview": "Noch nichts zum Anzeigen.",
+				"bold": "Fett",
+				"italic": "Kursiv",
+				"bullet-list": "Aufzählung",
+				"link": "Link",
+				"hint": "Mit den Buttons formatierst du fett, kursiv, Listen und Links. Eine leere Zeile beginnt einen neuen Absatz."
+			},
 			"program-step-title": "Für welches Programm möchtest du eine Kampagne erstellen?",
 			"details-step-title": "Kampagnendetails",
 			"about-step-title": "Über",
@@ -359,7 +460,7 @@
 			"filter-by-country": "Nach Land filtern",
 			"form-steps": "Formularschritte",
 			"step-label": "Schritt {number}, {name}",
-			"recipients-count": "{count} Empfänger:innen",
+			"recipients-count": "{count} Empfänger:\u200binnen",
 			"details": "Details",
 			"about": "Über",
 			"personal": "Persönliche Daten",
@@ -400,6 +501,7 @@
 				"program-not-eligible": "Das ausgewählte Programm ist nicht zulässig.",
 				"slug-exists": "Eine Kampagne mit diesem Slug existiert bereits.",
 				"submission-failed": "Ihre Eingabe konnte nicht abgeschlossen werden. Bitte versuchen Sie es in ein paar Minuten erneut.",
+				"campaign-not-found": "Wir konnten diese Kampagne in Ihrem Konto nicht finden.",
 				"turnstile-required": "Bitte schliesse die Verifizierung ab, bevor du die Kampagne einreichst.",
 				"turnstile-invalid": "Verifizierung fehlgeschlagen. Bitte versuche es erneut.",
 				"first-name-required": "Vorname ist erforderlich.",
@@ -409,22 +511,38 @@
 			}
 		}
 	},
+	"link-cards": {
+		"empty": "Hier gibt es noch nichts."
+	},
+	"tab-navigation": {
+		"label": "Bereiche"
+	},
 	"circles": {
 		"title": "Kreise",
-		"member-summary": "{active} aktiv · {interested, plural, one {# interessiertes Mitglied} other {# interessierte Mitglieder}}",
-		"members-empty": "Noch keine Mitglieder",
-		"empty": "Noch keine Kreise."
+		"empty": "Noch keine Kreise.",
+		"projects-empty": "Noch keine Projekte.",
+		"active-count": "{count, plural, one {# Mitglied} other {# Mitglieder}}",
+		"interested-count": "{count} Follower",
+		"legend-active": "Kreismitglieder",
+		"legend-active-info": "Mitglieder tragen die Arbeit des Kreises und sind dafür verantwortlich.",
+		"legend-interested": "Follower",
+		"legend-interested-info": "Follower werden zu den Treffen des Kreises eingeladen und als Erste gefragt, wenn eine Aufgabe mehr Hände braucht."
 	},
 	"task-cards": {
 		"show-all": "Alle {count} Aufgaben anzeigen",
 		"show-fewer": "Weniger Aufgaben anzeigen"
+	},
+	"status-filter": {
+		"all": "Alle Status ({count})",
+		"active": "Aktiv",
+		"concluded": "Abgeschlossen"
 	},
 	"breadcrumb": {
 		"home": "Startseite"
 	},
 	"wallet": {
 		"paid-out": "Ausbezahlt",
-		"recipients": "Empfänger:innen",
+		"recipients": "Empfänger:\u200binnen",
 		"concluded": "Abgeschlossen"
 	},
 	"person-grid": {
@@ -464,5 +582,144 @@
 		"accept": "Akzeptieren",
 		"decline": "Ablehnen",
 		"settings": "Cookie-Einstellungen"
+	},
+	"announcement": {
+		"label": "Mitteilung",
+		"dismiss": "Mitteilung schließen"
+	},
+	"video-carousel": {
+		"show-video": "Video {index} anzeigen"
+	},
+	"africa-map": {
+		"label": "Karte von Afrika",
+		"recipients": "{count, plural, one {# Empfänger:in} other {# Empfänger:\u200binnen}}"
+	},
+	"people-pill": {
+		"volunteer-since": "Freiwillig seit {date}",
+		"circle-more": "{circle} und {count, plural, one {# weiterer Kreis} other {# weitere Kreise}}",
+		"project-more": "{project} und {count, plural, one {# weiteres Projekt} other {# weitere Projekte}}"
+	},
+	"volunteering": {
+		"eyebrow": "Freiwilligeneinsatz",
+		"empty": "Zurzeit sind keine Einsätze offen.",
+		"hours": "{hours} Stunden pro Woche",
+		"open": "Offen für Bewerbungen",
+		"open-until": "Offen bis {date}",
+		"opens-on": "Offen ab {date}",
+		"closed": "Dieser Einsatz ist nicht mehr offen",
+		"facts-title": "Auf einen Blick",
+		"circle": "Kreis",
+		"hours-label": "Stunden pro Woche",
+		"onboarding": "Einführung durch",
+		"contacts-title": "Mit wem du arbeitest",
+		"direct-colleague": "Engste Zusammenarbeit",
+		"contact-person": "Kontaktperson"
+	},
+	"selection-funnel": {
+		"previous": "Vorheriger Schritt",
+		"next-step": "Nächster Schritt",
+		"next": "Weiter: {name}",
+		"start-over": "Von vorne",
+		"pool": "Pool für die Verlosung",
+		"candidates": "Kandidat:innen",
+		"recipients": "Empfänger:innen"
+	},
+	"photo-gallery": {
+		"close": "Schließen",
+		"previous": "Vorheriges Foto",
+		"next": "Nächstes Foto",
+		"open": "Foto {index} von {total} öffnen: {alt}",
+		"open-without-alt": "Foto {index} von {total} öffnen",
+		"photo": "Foto {index} von {total}"
+	},
+	"program-stats": {
+		"title": "Statistiken",
+		"load-error": "Die Finanzstatistiken konnten nicht geladen werden",
+		"contributions": {
+			"title": "Fortschritt der Beiträge",
+			"total": "Beiträge gesamt",
+			"total-info": "Beiträge gesamt ist die Summe der Beitragsbeträge in CHF mit Status erfolgreich.",
+			"program-cost": "Programmkosten gesamt",
+			"program-cost-info": "Die Programmkosten in CHF sind die bisherigen Auszahlungen plus die prognostizierten verbleibenden Auszahlungen. Die Prognose berücksichtigt aktive und künftige Empfänger:\u200binnen sowie die aktuellen Programmeinstellungen für Laufzeit, Intervall und Auszahlungsbetrag.",
+			"contributors": "Beitragende",
+			"contributors-info": "Beitragende ist die Anzahl verschiedener Beitragender über alle erfolgreichen Beiträge.",
+			"count": "Beiträge",
+			"count-info": "Beiträge ist die Anzahl der Beiträge mit Status erfolgreich.",
+			"average": "Ø Beitrag",
+			"average-info": "Der durchschnittliche Beitrag ist die Summe der erfolgreichen Beiträge in CHF geteilt durch ihre Anzahl.",
+			"via-stripe": "Über Stripe",
+			"via-stripe-info": "Über Stripe ist die CHF-Summe der erfolgreichen Beiträge mit Zahlungsart Stripe.",
+			"via-wire-transfer": "Per Überweisung",
+			"via-wire-transfer-info": "Per Überweisung ist die CHF-Summe der erfolgreichen Beiträge mit Zahlungsart Banküberweisung.",
+			"others": "Andere",
+			"others-info": "Andere ist die CHF-Summe der erfolgreichen Beiträge mit anderen Zahlungsarten als Stripe oder Banküberweisung, inklusive Einträgen ohne Zahlungsereignis."
+		},
+		"payouts": {
+			"title": "Fortschritt der Auszahlungen",
+			"paid-out": "Bisher ausbezahlt",
+			"paid-out-info": "Bisher ausbezahlt ist die Summe der Auszahlungen mit Status bezahlt oder bestätigt.",
+			"program-cost": "Programmkosten gesamt",
+			"program-cost-info": "Die Programmkosten in Programmwährung sind die bisherigen Auszahlungen plus die prognostizierten verbleibenden Auszahlungen. Die Prognose verwendet den aktuellen Auszahlungsbetrag, das Intervall und die erwarteten Intervalle.",
+			"per-interval": "Auszahlung / Intervall",
+			"per-interval-info": "Auszahlung pro Intervall ist der aktuell für das Programm eingestellte Auszahlungsbetrag.",
+			"interval": "Intervall",
+			"interval-info": "Intervall ist der aktuell für das Programm eingestellte Auszahlungsrhythmus.",
+			"duration": "Programmlaufzeit",
+			"duration-value": "{count, plural, one {{value} Monat} other {{value} Monate}}",
+			"duration-info": "Die Programmlaufzeit ist die aktuell eingestellte Dauer in Monaten.",
+			"projected-remaining": "Prognose verbleibend",
+			"projected-remaining-info": "Für alle aktiven und künftigen Empfänger:\u200binnen sind die verbleibenden Auszahlungen die erwarteten Auszahlungen minus die bereits bezahlten oder bestätigten, mindestens null. Der prognostizierte Betrag ist die Zahl der verbleibenden Auszahlungen mal die Auszahlung pro Intervall, aufsummiert.",
+			"done": "Erfolgte Auszahlungen",
+			"done-info": "Erfolgte Auszahlungen zählt alle Auszahlungen, unabhängig vom Status.",
+			"remaining": "Verbleibende Auszahlungen",
+			"remaining-info": "Verbleibende Auszahlungen ist die Zahl der Auszahlungen, die für aktive und künftige Empfänger:\u200binnen bis zum Abschluss noch erwartet werden."
+		},
+		"credits": {
+			"title": "Verfügbares Guthaben",
+			"intervals-value": "{count, plural, one {{value} Intervall} other {{value} Intervalle}}",
+			"intervals-info-label": "Berechnung der verfügbaren Intervalle anzeigen",
+			"intervals-info": "Das verfügbare Guthaben in CHF sind die erfolgreichen Beiträge minus bezahlte und bestätigte Auszahlungen. Die verfügbaren Intervalle sind das Guthaben geteilt durch die Kosten pro Intervall.",
+			"available": "Verfügbares Guthaben",
+			"available-info": "Das verfügbare Guthaben in Programmwährung wird aus dem Guthaben in CHF mit den aktuellen Wechselkursen umgerechnet.",
+			"cost-per-interval": "Kosten / Intervall",
+			"cost-per-interval-info": "Die Kosten pro Intervall sind die aktiven Empfänger:\u200binnen mal die Auszahlung pro Intervall, in Programmwährung.",
+			"status": "Guthabenstatus",
+			"status-info": "Der Guthabenstatus vergleicht die verfügbaren Intervalle mit Schwellenwerten und den erwarteten Intervallen.",
+			"remaining-intervals": "Verbleibende Intervalle",
+			"remaining-intervals-info": "Verbleibende Intervalle ist die höchste Zahl verbleibender Intervalle unter allen aktiven und künftigen Empfänger:\u200binnen.",
+			"status-not-secured": "Nicht gesichert",
+			"status-not-secured-info": "Das verfügbare Guthaben deckt kein ganzes Intervall. Ergänze die Finanzierung, um das erste Intervall zu decken und die Auszahlungen zu starten.",
+			"status-fully-funded": "Voll finanziert",
+			"status-fully-funded-info": "Das Guthaben deckt alle erwarteten Intervalle des Programms.",
+			"status-healthy": "Gutes Guthaben",
+			"status-healthy-info": "Das Guthaben deckt mehr als einige Intervalle und bietet einen guten Puffer.",
+			"status-low": "Wenig Guthaben",
+			"status-low-info": "Das Guthaben deckt nur wenige Intervalle. Ergänze die Finanzierung, um den Puffer zu vergrössern.",
+			"status-unknown": "Unbekannt",
+			"status-unknown-info": "Der Guthabenstatus konnte nicht bestimmt werden."
+		},
+		"recipients": {
+			"title": "Status der Empfänger:\u200binnen",
+			"total-value": "{count, plural, one {{value} Empfänger:\u200bin} other {{value} Empfänger:\u200binnen}}",
+			"total-info-label": "Erklärung zur Gesamtzahl der Empfänger:\u200binnen anzeigen",
+			"total-info": "Die Gesamtzahl der Empfänger:\u200binnen, die diesem Programm zugeordnet sind.",
+			"future": "Künftig",
+			"future-info": "Künftige Empfänger:\u200binnen haben ein Startdatum in der Zukunft und erhalten noch keine Auszahlungen.",
+			"active": "Aktiv",
+			"active-info": "Aktive Empfänger:\u200binnen haben begonnen, sind nicht pausiert und nicht abgeschlossen.",
+			"suspended": "Pausiert",
+			"suspended-info": "Pausierte Empfänger:\u200binnen haben ein Pausierungsdatum, das erreicht ist, und zählen nicht als aktiv.",
+			"interrupted": "Unterbrochen",
+			"interrupted-info": "Unterbrochene Empfänger:\u200binnen (z. B. verstorben) erhalten keine weiteren Auszahlungen oder Umfragen.",
+			"completed": "Abgeschlossen",
+			"completed-info": "Abgeschlossene Empfänger:\u200binnen haben mindestens so viele bezahlte oder bestätigte Auszahlungen, wie das aktuelle Programm Intervalle erwartet."
+		},
+		"surveys": {
+			"title": "Fortschritt der Umfragen",
+			"completed": "Abgeschlossene Umfragen",
+			"completed-info": "Zählt die Umfragen mit Status abgeschlossen.",
+			"total": "Umfragen gesamt",
+			"total-info": "Zählt alle Umfragen der Empfänger:\u200binnen dieses Programms."
+		}
 	}
 }

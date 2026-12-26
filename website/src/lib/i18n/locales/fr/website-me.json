@@ -3,7 +3,6 @@
 		"title": "Mon profil | Social Income"
 	},
 	"breadcrumb": {
-		"website": "Site",
 		"dashboard": "Tableau de bord"
 	},
 	"title": {
@@ -57,7 +56,9 @@
 			"payments": "Paiements",
 			"subscriptions": "Souscriptions",
 			"donation-certificates-long": "Attestations de don"
-		}
+		},
+		"campaigns": "Campagnes",
+		"email-preferences": "Préférences e-mail"
 	},
 	"donate-now": "Faire un don",
 	"contributions": {
@@ -75,7 +76,7 @@
 			"wire-transfer": "Virement bancaire"
 		},
 		"status": {
-			"succeeded": "Payé",
+			"succeeded": "Réussi",
 			"pending": "En attente",
 			"failed": "Échoué",
 			"unknown": "Inconnu"
@@ -161,14 +162,14 @@
 			"monthly-contribution": "Contribution mensuelle",
 			"total-contributions": "Contributions totales",
 			"no-active-subscriptions": "Aucune souscription active",
-			"active-subscriptions-count": "{count} souscriptions actives",
-			"contributions-since": "{count} contributions depuis le {date}",
+			"active-subscriptions-count": "{count, plural, one {# souscription active} other {# souscriptions actives}}",
+			"contributions-since": "{count, plural, one {# contribution depuis le {date}} other {# contributions depuis le {date}}}",
 			"no-contributions-yet": "Aucune contribution pour l'instant"
 		},
 		"active-subscriptions": "Souscriptions actives",
 		"upcoming-payments": "Paiements à venir",
 		"scheduled": "Planifié",
-		"per-month": "par mois",
+		"per-month": "/ mois",
 		"since": "depuis le",
 		"card-fallback": "Carte",
 		"cover-transaction-costs": {
@@ -186,8 +187,8 @@
 		"created": "Créé",
 		"language": "Langue",
 		"year": "Année",
-		"generate-certificate": "Générer une attestation de don",
-		"no-certificates-yet": "Tu n’as pas reçu d’attestation de don? Crée-en une en cliquant sur \"Générer une attestation de don\". <br></br> Pour toute question, prends <contact> contact avec nous</contact>.",
+		"generate-certificate": "Générer",
+		"no-certificates-yet": "Tu n’as pas reçu d’attestation de don? Crée-en une en cliquant sur \"Générer\". <br></br> Pour toute question, prends <contact> contact avec nous</contact>.",
 		"no-contributions": "Aucune contribution trouvée, donc pas de certificat. Si tu penses que c’est une erreur, écris à contributors@socialincome.org.",
 		"technical-error": "Une erreur technique est survenue, veuillez réessayer. Si cela persiste, veuillez contacter contributors@socialincome.org.",
 		"generate-dialog": {
@@ -204,8 +205,44 @@
 			"button_close": "Fermer"
 		}
 	},
-	"personal-info": {
-		"newsletter-switch": "Je souhaite recevoir la newsletter"
+	"email-preferences": {
+		"title": "Préférences e-mail",
+		"intro": "Choisis les e-mails que tu reçois à l'adresse {email}.",
+		"newsletter": {
+			"title": "Newsletter mensuelle",
+			"description": "Histoires et nouvelles de Social Income, une fois par mois."
+		},
+		"welcome": {
+			"title": "Série de bienvenue",
+			"description": "Une courte série qui te présente Social Income."
+		},
+		"donations": {
+			"title": "Dons & impact",
+			"description": "Des nouvelles sur l'impact de tes dons et de nouvelles campagnes à soutenir."
+		},
+		"status": {
+			"subscribed": "Abonné·e",
+			"not-subscribed": "Pas abonné·e",
+			"not-started": "Pas commencée",
+			"running": "{received} e-mails sur {total} reçus",
+			"stopped": "Arrêtée après {received} e-mails sur {total}",
+			"completed": "Terminée",
+			"unavailable": "Statut actuellement indisponible"
+		},
+		"actions": {
+			"subscribe": "S'abonner",
+			"unsubscribe": "Se désabonner",
+			"start": "Commencer la série",
+			"stop": "Arrêter la série",
+			"resume": "Reprendre la série",
+			"unsubscribe-all": "Se désabonner de tous les e-mails facultatifs"
+		},
+		"essential": {
+			"title": "E-mails essentiels",
+			"description": "Tu continueras à recevoir les reçus de don, les liens de connexion et les alertes de sécurité si nécessaire."
+		},
+		"load-error": "Impossible de charger tes préférences e-mail. Réessaie plus tard.",
+		"update-error": "Ta modification n'a pas pu être enregistrée. Réessaie."
 	},
 	"security": {
 		"sign-out": {
@@ -216,5 +253,25 @@
 		"go-to-portal": "Aller au portail",
 		"go-to-dashboard": "Aller au tableau de bord",
 		"go-to-partner-space": "Aller à l’espace partenaire"
+	},
+	"campaigns": {
+		"empty": "Vous n'avez pas encore créé de campagne.",
+		"error": "Nous n'avons pas pu charger vos campagnes. Veuillez réessayer plus tard.",
+		"edit": "Modifier",
+		"view": "Voir",
+		"save": "Enregistrer les modifications",
+		"saving": "Enregistrement…",
+		"saved-title": "Modifications enregistrées",
+		"saved-description": "Vos modifications sont en ligne",
+		"raised": "Collecté",
+		"goal": "Objectif",
+		"contributions": "Contributions",
+		"days-left": "Jours restants",
+		"status": {
+			"listed": "Publiée",
+			"awaiting-approval": "En attente d'approbation",
+			"private": "Privée",
+			"ended": "Terminée"
+		}
 	}
 }

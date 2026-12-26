@@ -1,4 +1,5 @@
 import "dart:async";
+import "dart:io";
 
 import "package:app/data/services/auth_service.dart";
 import "package:firebase_app_check/firebase_app_check.dart";
@@ -14,8 +15,16 @@ class AuthenticatedClient extends http.BaseClient {
   final FirebaseAuth _firebaseAuth;
   final http.Client _baseHttpClient;
   final Uri _baseUri;
+  final FirebaseAppCheck _appCheck;
 
-  AuthenticatedClient(this._firebaseAuth, this._baseHttpClient, this._baseUri);
+  static const _appCheckRetryDelay = Duration(seconds: 1);
+
+  AuthenticatedClient(
+    this._firebaseAuth,
+    this._baseHttpClient,
+    this._baseUri, {
+    FirebaseAppCheck? appCheck,
+  }) : _appCheck = appCheck ?? FirebaseAppCheck.instance;
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
@@ -42,7 +51,7 @@ class AuthenticatedClient extends http.BaseClient {
     // Add Firebase ID token as Bearer authentication if available.
     final user = _firebaseAuth.currentUser;
     if (user != null) {
-      final idToken = await user.getIdToken();
+      final idToken = await _getIdToken(user);
       request.headers["Authorization"] = "Bearer $idToken";
     }
 
@@ -55,12 +64,15 @@ class AuthenticatedClient extends http.BaseClient {
         );
 
     // If statusCode 401 (Unauthorized) is returned, force-refresh id token and retry once.
-    if (response.statusCode == 401) {
-      final newToken = await user?.getIdToken(true);
+    // A sent request cannot be sent again, so only requests whose body can be copied are retried.
+    if (response.statusCode == 401 && request is http.Request) {
+      final newToken = user == null ? null : await _getIdToken(user, forceRefresh: true);
       if (newToken != null) {
-        request.headers["Authorization"] = "Bearer $newToken";
+        await _releaseConnection(response);
+        final retryRequest = _copyRequest(request);
+        retryRequest.headers["Authorization"] = "Bearer $newToken";
         response = await _baseHttpClient
-            .send(request)
+            .send(retryRequest)
             .timeout(
               const Duration(seconds: 30),
               onTimeout: () => throw TimeoutException("Request to '${request.url}' timed out. Please try again."),
@@ -75,9 +87,38 @@ class AuthenticatedClient extends http.BaseClient {
     return _baseUri.resolve(path);
   }
 
+  /// Releases the connection of a [response] that will not be used, so it can be reused for
+  /// the next request. The connection stays busy until the body is read, so the body is read
+  /// and discarded.
+  static Future<void> _releaseConnection(http.StreamedResponse response) {
+    return response.stream.timeout(const Duration(seconds: 30)).drain<void>();
+  }
+
+  /// Returns an unsent copy of [request], since `http` refuses to send the same request twice.
+  static http.Request _copyRequest(http.Request request) {
+    return http.Request(request.method, request.url)
+      ..headers.addAll(request.headers)
+      ..followRedirects = request.followRedirects
+      ..maxRedirects = request.maxRedirects
+      ..persistentConnection = request.persistentConnection
+      ..bodyBytes = request.bodyBytes;
+  }
+
+  Future<String?> _getIdToken(User user, {bool forceRefresh = false}) async {
+    try {
+      return await user.getIdToken(forceRefresh);
+    } on FirebaseAuthException catch (e) {
+      // An offline token refresh is a network error, so callers fall back to cached data.
+      if (e.code == "network-request-failed") {
+        throw HttpException("Failed to get ID token: ${e.message}");
+      }
+      rethrow;
+    }
+  }
+
   Future<String> _getAppCheckToken() async {
     try {
-      final appCheckToken = await FirebaseAppCheck.instance.getToken();
+      final appCheckToken = await _fetchAppCheckToken();
       if (appCheckToken == null) {
         throw AuthException(
           code: "invalid-app-check-token",
@@ -96,7 +137,18 @@ class AuthenticatedClient extends http.BaseClient {
       if (message.contains("app attestation failed")) {
         throw AuthException(code: "app-attestation-failed", message: e.toString());
       }
-      rethrow;
+      // The SDK reports a dropped connection with the code "unknown", so what is left is treated
+      // as a network error. Callers then fall back to cached data like for any failed request.
+      throw HttpException("Failed to get App Check token: ${e.message}");
+    }
+  }
+
+  Future<String?> _fetchAppCheckToken() async {
+    try {
+      return await _appCheck.getToken();
+    } on FirebaseException {
+      await Future<void>.delayed(_appCheckRetryDelay);
+      return _appCheck.getToken();
     }
   }
 

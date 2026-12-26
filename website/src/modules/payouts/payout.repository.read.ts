@@ -184,7 +184,7 @@ export const findPayoutForDeletion = async (payoutId: string) =>
 export const findPayoutForRecipientStatusUpdate = async (recipientId: string, payoutId: string) =>
 	prisma.payout.findFirst({
 		where: { id: payoutId, recipientId },
-		select: { id: true },
+		select: { id: true, status: true },
 	});
 
 export const findPayoutProcessRecipientPrograms = async (recipientIds: string[]) =>

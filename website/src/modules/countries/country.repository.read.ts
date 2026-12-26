@@ -1,6 +1,7 @@
 import type { Prisma } from '@/generated/prisma/client';
 import { CountryCode, NetworkTechnology } from '@/generated/prisma/enums';
 import { prisma } from '@/lib/database/prisma';
+import { getCountryNameByCode } from '@/lib/types/country';
 import { toSortKey } from '@/lib/utils/to-sort-key';
 import type { CountryTableQuery } from './country.types';
 
@@ -10,6 +11,7 @@ export const countryPayloadSelect = {
 	isActive: true,
 	currency: true,
 	defaultPayoutAmount: true,
+	averageMonthlyIncome: true,
 	microfinanceIndex: true,
 	cashConditionOverride: true,
 	populationCoverage: true,
@@ -49,6 +51,29 @@ export const findCountryById = async (countryId: string) =>
 		select: countryPayloadSelect,
 	});
 
+const countryTableSelect = {
+	id: true,
+	isoCode: true,
+	isActive: true,
+	microfinanceIndex: true,
+	populationCoverage: true,
+	networkTechnology: true,
+	latestSurveyDate: true,
+	mobileMoneyProviders: {
+		select: {
+			mobileMoneyProvider: {
+				select: {
+					id: true,
+					name: true,
+				},
+			},
+		},
+	},
+	sanctions: true,
+	createdAt: true,
+	updatedAt: true,
+} as const;
+
 export const findPaginatedCountries = async (query: CountryTableQuery) => {
 	const search = query.search.trim();
 	const matchedIsoCode = Object.values(CountryCode).find((code) => code.toLowerCase() === search.toLowerCase());
@@ -70,33 +95,24 @@ export const findPaginatedCountries = async (query: CountryTableQuery) => {
 			: {}),
 	};
 
+	const skip = (query.page - 1) * query.pageSize;
+
+	// The name is translated from the ISO code, so the database cannot sort by it. There is one row per country at most.
+	if (query.sortBy === 'name') {
+		const direction = query.sortDirection === 'asc' ? 1 : -1;
+		const countries = (await prisma.country.findMany({ where, select: countryTableSelect })).toSorted(
+			(a, b) => direction * getCountryNameByCode(a.isoCode).localeCompare(getCountryNameByCode(b.isoCode)),
+		);
+
+		return { countries: countries.slice(skip, skip + query.pageSize), totalCount: countries.length };
+	}
+
 	const [countries, totalCount] = await Promise.all([
 		prisma.country.findMany({
 			where,
-			select: {
-				id: true,
-				isoCode: true,
-				isActive: true,
-				microfinanceIndex: true,
-				populationCoverage: true,
-				networkTechnology: true,
-				latestSurveyDate: true,
-				mobileMoneyProviders: {
-					select: {
-						mobileMoneyProvider: {
-							select: {
-								id: true,
-								name: true,
-							},
-						},
-					},
-				},
-				sanctions: true,
-				createdAt: true,
-				updatedAt: true,
-			},
+			select: countryTableSelect,
 			orderBy: buildCountryOrderBy(query),
-			skip: (query.page - 1) * query.pageSize,
+			skip,
 			take: query.pageSize,
 		}),
 		prisma.country.count({ where }),
@@ -175,6 +191,12 @@ export const findCountryByIsoCode = async (isoCode: CountryCode) =>
 		select: { id: true, isoCode: true },
 	});
 
+export const findCountryAverageMonthlyIncome = async (isoCode: CountryCode) =>
+	prisma.country.findUnique({
+		where: { isoCode },
+		select: { averageMonthlyIncome: true },
+	});
+
 export const findCountryForDeletion = async (countryId: string) =>
 	prisma.country.findUnique({
 		where: { id: countryId },
@@ -193,6 +215,7 @@ const buildCountryOrderBy = (query: CountryTableQuery): Prisma.CountryOrderByWit
 	const sortBy = toSortKey(query.sortBy, [
 		'id',
 		'isoCode',
+		'flag',
 		'isActive',
 		'microfinanceIndex',
 		'populationCoverage',
@@ -205,6 +228,7 @@ const buildCountryOrderBy = (query: CountryTableQuery): Prisma.CountryOrderByWit
 		case 'id':
 			return [{ id: direction }];
 		case 'isoCode':
+		case 'flag':
 			return [{ isoCode: direction }];
 		case 'isActive':
 			return [{ isActive: direction }];

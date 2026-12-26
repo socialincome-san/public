@@ -3,7 +3,6 @@
 		"title": "Il Mio Profilo | Social Income"
 	},
 	"breadcrumb": {
-		"website": "Sito",
 		"dashboard": "Dashboard"
 	},
 	"title": {
@@ -57,7 +56,9 @@
 			"payments": "Pagamenti",
 			"subscriptions": "Sottoscrizioni",
 			"donation-certificates-long": "Certificati di donazione"
-		}
+		},
+		"campaigns": "Campagne",
+		"email-preferences": "Preferenze email"
 	},
 	"donate-now": "Dona ora",
 	"contributions": {
@@ -75,7 +76,7 @@
 			"wire-transfer": "Wire Transfer"
 		},
 		"status": {
-			"succeeded": "Pagato",
+			"succeeded": "Riuscito",
 			"pending": "In attesa",
 			"failed": "Fallito",
 			"unknown": "Sconosciuto"
@@ -161,14 +162,14 @@
 			"monthly-contribution": "Contributo mensile",
 			"total-contributions": "Contributi totali",
 			"no-active-subscriptions": "Nessuna sottoscrizione attiva",
-			"active-subscriptions-count": "{count} sottoscrizioni attive",
-			"contributions-since": "{count} contributi dal {date}",
+			"active-subscriptions-count": "{count, plural, one {# sottoscrizione attiva} other {# sottoscrizioni attive}}",
+			"contributions-since": "{count, plural, one {# contributo dal {date}} other {# contributi dal {date}}}",
 			"no-contributions-yet": "Nessun contributo ancora"
 		},
 		"active-subscriptions": "Sottoscrizioni attive",
 		"upcoming-payments": "Pagamenti in arrivo",
 		"scheduled": "Programmato",
-		"per-month": "al mese",
+		"per-month": "/ mese",
 		"since": "dal",
 		"card-fallback": "Carta",
 		"cover-transaction-costs": {
@@ -186,8 +187,8 @@
 		"created": "Creato",
 		"language": "Lingua",
 		"year": "Anno",
-		"generate-certificate": "Genera certificato di donazione",
-		"no-certificates-yet": "Non hai ancora certificati di donazione. Creane uno cliccando su \"Genera certificato di donazione\". <br></br> Se avete domande, non esitate a <contact>contattarci</contact>.",
+		"generate-certificate": "Genera",
+		"no-certificates-yet": "Non hai ancora certificati di donazione. Creane uno cliccando su \"Genera\". <br></br> Se avete domande, non esitate a <contact>contattarci</contact>.",
 		"no-contributions": "Nessuna contribuzione trovata, quindi niente certificato. Se pensi che sia un errore, contatta contributors@socialincome.org.",
 		"technical-error": "Si è verificato un errore tecnico, riprova. Se questo continua ad accadere, contatta contributors@socialincome.org.",
 		"generate-dialog": {
@@ -204,6 +205,45 @@
 			"button_close": "Chiudi"
 		}
 	},
+	"email-preferences": {
+		"title": "Preferenze email",
+		"intro": "Scegli quali email ricevi all'indirizzo {email}.",
+		"newsletter": {
+			"title": "Newsletter mensile",
+			"description": "Storie e novità da Social Income, una volta al mese."
+		},
+		"welcome": {
+			"title": "Serie di benvenuto",
+			"description": "Una breve serie che ti presenta Social Income."
+		},
+		"donations": {
+			"title": "Donazioni & impatto",
+			"description": "Novità sull'impatto delle tue donazioni e nuove campagne da sostenere."
+		},
+		"status": {
+			"subscribed": "Iscritto",
+			"not-subscribed": "Non iscritto",
+			"not-started": "Non iniziata",
+			"running": "{received} email su {total} ricevute",
+			"stopped": "Interrotta dopo {received} email su {total}",
+			"completed": "Completata",
+			"unavailable": "Stato al momento non disponibile"
+		},
+		"actions": {
+			"subscribe": "Iscriviti",
+			"unsubscribe": "Annulla iscrizione",
+			"start": "Inizia la serie",
+			"stop": "Interrompi la serie",
+			"resume": "Riprendi la serie",
+			"unsubscribe-all": "Annulla l'iscrizione a tutte le email facoltative"
+		},
+		"essential": {
+			"title": "Email essenziali",
+			"description": "Continuerai a ricevere ricevute di donazione, link di accesso e avvisi di sicurezza quando necessario."
+		},
+		"load-error": "Non è stato possibile caricare le tue preferenze email. Riprova più tardi.",
+		"update-error": "Non è stato possibile salvare la modifica. Riprova."
+	},
 	"security": {
 		"sign-out": {
 			"button": "Effettua il log out"
@@ -213,5 +253,25 @@
 		"go-to-portal": "Vai al portale",
 		"go-to-dashboard": "Vai alla dashboard",
 		"go-to-partner-space": "Vai all'area partner"
+	},
+	"campaigns": {
+		"empty": "Non hai ancora creato una campagna.",
+		"error": "Non siamo riusciti a caricare le tue campagne. Riprova più tardi.",
+		"edit": "Modifica",
+		"view": "Visualizza",
+		"save": "Salva modifiche",
+		"saving": "Salvataggio…",
+		"saved-title": "Modifiche salvate",
+		"saved-description": "Le tue modifiche sono online",
+		"raised": "Raccolto",
+		"goal": "Obiettivo",
+		"contributions": "Contributi",
+		"days-left": "Giorni rimanenti",
+		"status": {
+			"listed": "Pubblicata",
+			"awaiting-approval": "In attesa di approvazione",
+			"private": "Privata",
+			"ended": "Conclusa"
+		}
 	}
 }

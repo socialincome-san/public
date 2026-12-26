@@ -2,7 +2,7 @@
 
 import DynamicForm, { FormField } from '@/components/dynamic-form/dynamic-form';
 import { clearFormSchemaValues, cloneFormSchema, getZodEnum } from '@/components/dynamic-form/helper';
-import { PayoutStatus } from '@/generated/prisma/enums';
+import { type Currency, PayoutStatus } from '@/generated/prisma/enums';
 import { handleResult } from '@/lib/result-client';
 import { allCurrencies } from '@/lib/types/currency';
 import {
@@ -28,13 +28,13 @@ type PayoutFormProps = {
 export type PayoutFormSchema = {
 	label: string;
 	fields: {
-		recipientId: FormField;
-		amount: FormField;
-		currency: FormField;
-		amountChf: FormField;
-		phoneNumber: FormField;
-		paymentAt: FormField;
-		status: FormField;
+		recipientId: FormField<string>;
+		amount: FormField<number>;
+		currency: FormField<Currency>;
+		amountChf: FormField<number | undefined>;
+		phoneNumber: FormField<string | undefined>;
+		paymentAt: FormField<Date>;
+		status: FormField<PayoutStatus>;
 	};
 };
 
@@ -55,7 +55,7 @@ const initialFormSchema: PayoutFormSchema = {
 			placeholder: 'Select currency',
 			label: 'Currency Code',
 			useCombobox: true,
-			zodSchema: z.nativeEnum(getZodEnum(allCurrencies.map((c) => ({ id: c, label: c })))),
+			zodSchema: z.enum(allCurrencies),
 		},
 		amountChf: {
 			placeholder: 'Amount in CHF',

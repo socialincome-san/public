@@ -1,8 +1,8 @@
 'use client';
 
+import { DonateNavButton } from '@/components/app-shells/website/navbar/donate-nav-button';
 import { AccountSlot, SignedOutSlot } from '@/components/app-shells/website/navbar/session-slots';
 import { type Scope } from '@/components/app-shells/website/navbar/utils';
-import { OpenDonationWizardButton } from '@/components/donation-wizard/triggers/open-donation-wizard-button';
 import { getWebsiteBasePath, WebsiteLanguage, type WebsiteCurrency } from '@/lib/i18n/utils';
 import type { Session } from '@/modules/auth/auth.types';
 import { type SiteMenuEntry } from '@socialincome/design-system/navigation/site-header/site-header';
@@ -20,14 +20,20 @@ type Props = {
 	localeSwitcher: ReactNode;
 };
 
-const KeyedByPathname = ({ children }: { children: ReactNode }) => <Fragment key={usePathname()}>{children}</Fragment>;
+// Remounts the menu on navigation so it closes, and tells it which page is current
+const WithPathname = ({ render }: { render: (pathname: string) => ReactNode }) => {
+	const pathname = usePathname();
+
+	return <Fragment key={pathname}>{render(pathname)}</Fragment>;
+};
 
 export const MenuMobile = ({ sessions, scope, menuEntries, lang, currency, localeSwitcher }: Props) => {
 	const t = useTranslations('website-common');
 	const tDonate = useTranslations('website-donate');
-	const menu = (
+	const renderMenu = (currentHref?: string) => (
 		<SiteMenuMobile
 			entries={menuEntries}
+			currentHref={currentHref}
 			homeHref={getWebsiteBasePath(lang, currency)}
 			labels={{
 				openMenu: t('menu.open'),
@@ -38,28 +44,22 @@ export const MenuMobile = ({ sessions, scope, menuEntries, lang, currency, local
 			}}
 			renderDonateAction={(closeMenu) => (
 				<SignedOutSlot sessions={sessions} scope={scope}>
-					<OpenDonationWizardButton
-						label={tDonate('donation-form.donate-now')}
-						size="md"
-						onBeforeOpen={closeMenu}
-						analyticsEvent="donate_nav_click"
-					/>
+					<DonateNavButton label={tDonate('donation-form.donate-now')} onClick={closeMenu} />
 				</SignedOutSlot>
 			)}
 			footerControls={
 				<>
 					{localeSwitcher}
-					<AccountSlot sessions={sessions} scope={scope} />
+					<AccountSlot sessions={sessions} scope={scope} loginVariant="outline" />
 				</>
 			}
 		/>
 	);
 
-	// Remounts the menu on navigation so it closes. The pathname is unknown while prerendering dynamic routes, so the
-	// static shell renders the menu without the key.
+	// The pathname is unknown while prerendering dynamic routes, so the static shell renders the menu without it
 	return (
-		<Suspense fallback={menu}>
-			<KeyedByPathname>{menu}</KeyedByPathname>
+		<Suspense fallback={renderMenu()}>
+			<WithPathname render={renderMenu} />
 		</Suspense>
 	);
 };

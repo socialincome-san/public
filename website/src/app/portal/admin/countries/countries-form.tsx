@@ -1,8 +1,8 @@
 'use client';
 
 import DynamicForm, { FormField } from '@/components/dynamic-form/dynamic-form';
-import { cloneFormSchema, getZodEnum } from '@/components/dynamic-form/helper';
-import { NetworkTechnology, SanctionRegime } from '@/generated/prisma/enums';
+import { cloneFormSchema } from '@/components/dynamic-form/helper';
+import { type CountryCode, type Currency, NetworkTechnology, SanctionRegime } from '@/generated/prisma/enums';
 import { handleResult } from '@/lib/result-client';
 import { COUNTRY_OPTIONS, isValidCountryCode } from '@/lib/types/country';
 import { allCurrencies, bestGuessCurrency } from '@/lib/types/currency';
@@ -12,7 +12,13 @@ import {
 	getCountryAction,
 	updateCountryAction,
 } from '@/modules/countries/country.actions';
-import { type CountryPayload, NETWORK_TECH_LABELS } from '@/modules/countries/country.types';
+import {
+	AVERAGE_MONTHLY_INCOME_MAX,
+	AVERAGE_MONTHLY_INCOME_MIN,
+	AVERAGE_MONTHLY_INCOME_STEP,
+	type CountryPayload,
+	NETWORK_TECH_LABELS,
+} from '@/modules/countries/country.types';
 import { getRootMobileMoneyProviderOptionsAction } from '@/modules/mobile-money-providers/mobile-money-provider.actions';
 import { useEffect, useState, useTransition } from 'react';
 import z from 'zod';
@@ -31,42 +37,43 @@ export type CountryFormSchema = {
 		countrySettings: {
 			label: string;
 			fields: {
-				isoCode: FormField;
-				isActive: FormField;
-				currency: FormField;
-				defaultPayoutAmount: FormField;
+				isoCode: FormField<CountryCode>;
+				isActive: FormField<boolean | undefined>;
+				currency: FormField<Currency>;
+				defaultPayoutAmount: FormField<number>;
+				averageMonthlyIncome: FormField<number | undefined>;
 			};
 		};
 		suitabilityOfCash: {
 			label: string;
 			fields: {
-				cashConditionOverride: FormField;
-				microfinanceIndex: FormField;
-				latestSurveyDate: FormField;
-				microfinanceSourceText: FormField;
-				microfinanceSourceHref: FormField;
+				cashConditionOverride: FormField<boolean | undefined>;
+				microfinanceIndex: FormField<number | undefined>;
+				latestSurveyDate: FormField<Date | undefined>;
+				microfinanceSourceText: FormField<string | undefined>;
+				microfinanceSourceHref: FormField<string | undefined>;
 			};
 		};
 		mobileMoney: {
 			label: string;
 			fields: {
-				mobileMoneyConditionOverride: FormField;
-				mobileMoneyProviders: FormField;
+				mobileMoneyConditionOverride: FormField<boolean | undefined>;
+				mobileMoneyProviders: FormField<string[] | undefined>;
 			};
 		};
 		mobileNetwork: {
 			label: string;
 			fields: {
-				populationCoverage: FormField;
-				networkTechnology: FormField;
-				networkSourceText: FormField;
-				networkSourceHref: FormField;
+				populationCoverage: FormField<number | undefined>;
+				networkTechnology: FormField<NetworkTechnology | undefined>;
+				networkSourceText: FormField<string | undefined>;
+				networkSourceHref: FormField<string | undefined>;
 			};
 		};
 		noSanctions: {
 			label: string;
 			fields: {
-				sanctions: FormField;
+				sanctions: FormField<SanctionRegime[] | undefined>;
 			};
 		};
 	};
@@ -80,7 +87,7 @@ const initialFormSchema: CountryFormSchema = {
 			fields: {
 				isoCode: {
 					label: 'Country',
-					zodSchema: z.enum(COUNTRY_OPTIONS.map((c) => c.code) as [string, ...string[]]),
+					zodSchema: z.enum(COUNTRY_OPTIONS.map((c) => c.code)),
 					useCombobox: true,
 					options: COUNTRY_OPTIONS.map((c) => ({
 						id: c.code,
@@ -105,12 +112,22 @@ const initialFormSchema: CountryFormSchema = {
 					label: 'Currency',
 					placeholder: 'Select currency',
 					useCombobox: true,
-					zodSchema: z.nativeEnum(getZodEnum(allCurrencies.map((currency) => ({ id: currency, label: currency })))),
+					zodSchema: z.enum(allCurrencies),
 				},
 				defaultPayoutAmount: {
 					placeholder: '100',
 					label: 'Default payout amount',
 					zodSchema: z.coerce.number().positive('Default payout amount must be greater than 0.'),
+				},
+				averageMonthlyIncome: {
+					placeholder: '5000',
+					label: 'Average monthly income (donation calculator start, used as CHF, EUR or USD)',
+					zodSchema: z.coerce
+						.number()
+						.min(AVERAGE_MONTHLY_INCOME_MIN)
+						.max(AVERAGE_MONTHLY_INCOME_MAX)
+						.multipleOf(AVERAGE_MONTHLY_INCOME_STEP)
+						.optional(),
 				},
 			},
 		},
@@ -256,6 +273,8 @@ export default function CountriesForm({ onSuccess, onError, onCancel, countryId 
 						next.fields.countrySettings.fields.isActive.value = countryResult.data.isActive;
 						next.fields.countrySettings.fields.currency.value = countryResult.data.currency;
 						next.fields.countrySettings.fields.defaultPayoutAmount.value = countryResult.data.defaultPayoutAmount;
+						next.fields.countrySettings.fields.averageMonthlyIncome.value =
+							countryResult.data.averageMonthlyIncome ?? undefined;
 						next.fields.suitabilityOfCash.fields.cashConditionOverride.value =
 							countryResult.data.cashConditionOverride ?? false;
 						next.fields.suitabilityOfCash.fields.microfinanceIndex.value = countryResult.data.microfinanceIndex ?? undefined;

@@ -1,6 +1,6 @@
 import { type DefaultLayoutProps, type DefaultParams } from '@/app/[lang]/[currency]';
 import { StoryblokPreviewCampaignPage } from '@/components/storyblok/storyblok-preview-campaign-page';
-import { getWebsiteBasePath, toWebsiteCurrency, type WebsiteLanguage } from '@/lib/i18n/utils';
+import { getWebsiteBasePath, toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
 import { getCampaignStoryPath } from '@/lib/storyblok/storyblok-paths';
 
 type PreviewPageProps = DefaultLayoutProps<DefaultParams & { slug: string }> & {
@@ -14,7 +14,7 @@ export default async function PreviewCampaignPage({ params, searchParams }: Prev
 	return (
 		<StoryblokPreviewCampaignPage
 			storyPath={getCampaignStoryPath(slug)}
-			lang={lang as WebsiteLanguage}
+			lang={toWebsiteLanguage(lang)}
 			currency={toWebsiteCurrency(currency)}
 			previewRoutePath={`${getWebsiteBasePath(lang, toWebsiteCurrency(currency))}/campaigns/${slug}/preview`}
 			searchParams={resolvedSearchParams}

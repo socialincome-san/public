@@ -1,5 +1,5 @@
 import { activeCandidateFilters } from '@/components/candidate-selection/candidate-filters';
-import { Currency, PayoutInterval, Profile } from '@/generated/prisma/enums';
+import { type CountryCode, Currency, PayoutInterval, Profile } from '@/generated/prisma/enums';
 import { EMAIL_REGEX } from '@/lib/utils/regex';
 import { getIsAuthenticatedUserAction } from '@/modules/auth/auth.actions';
 import { getCandidateCountAction } from '@/modules/candidates/candidate.actions';
@@ -15,92 +15,111 @@ import type {
 import { assign, fromPromise, setup } from 'xstate';
 import type { RecipientApproachType } from './types';
 
+type CreateProgramMachineTypes = {
+	context: {
+		// step 1
+		countries: ProgramCountryFeasibilityRow[];
+		initialCountryCode?: CountryCode;
+		selectedCountryId: string | null;
+		openCountryRowIds: string[];
+
+		// step 2
+		recipientApproach: RecipientApproachType | null;
+		targetFocuses: string[];
+		focusOptions: { id: string; name: string }[];
+		focusOptionsError?: string;
+		targetProfiles: Profile[];
+		targetLocalPartnerIds: string[];
+		localPartnerOptions: { id: string; name: string }[];
+		localPartnerOptionsError?: string;
+
+		// step 3
+		amountOfRecipients: number;
+		totalRecipients: number;
+		filteredRecipients: number;
+		isCountingRecipients: boolean;
+
+		programDuration: number;
+		defaultPayoutPerInterval: number;
+		payoutPerInterval: number;
+		payoutInterval: PayoutInterval;
+		payoutCurrency: Currency;
+		displayCurrency: Currency;
+		calculatedTotalBudget: number;
+		displayMonthlyCost: number;
+		exchangeRateText?: string;
+		payoutToDisplayRate?: number;
+		totalBudgetTooltipText: string;
+		payoutPerIntervalMin: number;
+		payoutPerIntervalMax: number;
+		isCalculatingBudget: boolean;
+		customizePayouts: boolean;
+
+		// step 4
+		isAuthenticated: boolean;
+		contactEmail: string;
+		contactFirstName: string;
+		contactLastName: string;
+
+		// meta
+		createdProgramId?: string;
+		error?: string;
+	};
+
+	events:
+		| { type: 'SELECT_COUNTRY'; id: string }
+		| { type: 'TOGGLE_COUNTRY_ROW'; id: string }
+
+		// step 2
+		| { type: 'SELECT_RECIPIENT_APPROACH'; value: RecipientApproachType }
+		| { type: 'TOGGLE_TARGET_FOCUS'; focus: string }
+		| { type: 'TOGGLE_TARGET_PROFILE'; profile: Profile }
+		| { type: 'TOGGLE_TARGET_LOCAL_PARTNER'; localPartnerId: string }
+
+		// step 3
+		| { type: 'SET_AMOUNT_OF_RECIPIENTS'; value: number }
+		| { type: 'SET_PROGRAM_DURATION'; value: number }
+		| { type: 'SET_PAYOUT_PER_INTERVAL'; value: number }
+		| { type: 'SET_PAYOUT_INTERVAL'; value: PayoutInterval }
+		| { type: 'SET_CURRENCY'; value: Currency }
+		| { type: 'TOGGLE_CUSTOMIZE_PAYOUTS' }
+		| { type: 'NEXT' }
+		| { type: 'BACK' }
+
+		// step 4
+		| { type: 'SET_CONTACT_EMAIL'; value: string }
+		| { type: 'SET_CONTACT_FIRST_NAME'; value: string }
+		| { type: 'SET_CONTACT_LAST_NAME'; value: string }
+
+		// meta
+		| { type: 'OPEN' }
+		| { type: 'CLOSE' }
+		| { type: 'RETRY' };
+
+	input: {
+		isAuthenticated: boolean;
+		// Chosen in step 1 when the wizard opens, e.g. from a button that belongs to one country
+		initialCountryCode?: CountryCode;
+	};
+};
+
+// The payout defaults follow the chosen country
+const selectCountry = (context: CreateProgramMachineTypes['context'], selectedCountryId: string) => {
+	const selectedCountry = context.countries.find((country) => country.id === selectedCountryId);
+
+	return {
+		selectedCountryId,
+		payoutPerInterval: selectedCountry?.country.defaultPayoutAmount ?? context.payoutPerInterval,
+		defaultPayoutPerInterval: selectedCountry?.country.defaultPayoutAmount ?? context.defaultPayoutPerInterval,
+		payoutCurrency: selectedCountry?.country.currency ?? context.payoutCurrency,
+	};
+};
+
+// setup() only reads the types of this object.
+const machineTypes: Partial<CreateProgramMachineTypes> = {};
+
 export const createProgramWizardMachine = setup({
-	// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- XState uses this empty object to carry machine types.
-	types: {} as {
-		context: {
-			// step 1
-			countries: ProgramCountryFeasibilityRow[];
-			selectedCountryId: string | null;
-			openCountryRowIds: string[];
-
-			// step 2
-			recipientApproach: RecipientApproachType | null;
-			targetFocuses: string[];
-			focusOptions: { id: string; name: string }[];
-			focusOptionsError?: string;
-			targetProfiles: Profile[];
-			targetLocalPartnerIds: string[];
-			localPartnerOptions: { id: string; name: string }[];
-			localPartnerOptionsError?: string;
-
-			// step 3
-			amountOfRecipients: number;
-			totalRecipients: number;
-			filteredRecipients: number;
-			isCountingRecipients: boolean;
-
-			programDuration: number;
-			defaultPayoutPerInterval: number;
-			payoutPerInterval: number;
-			payoutInterval: PayoutInterval;
-			payoutCurrency: Currency;
-			displayCurrency: Currency;
-			calculatedTotalBudget: number;
-			displayMonthlyCost: number;
-			exchangeRateText?: string;
-			payoutToDisplayRate?: number;
-			totalBudgetTooltipText: string;
-			payoutPerIntervalMin: number;
-			payoutPerIntervalMax: number;
-			isCalculatingBudget: boolean;
-			customizePayouts: boolean;
-
-			// step 4
-			isAuthenticated: boolean;
-			contactEmail: string;
-			contactFirstName: string;
-			contactLastName: string;
-
-			// meta
-			createdProgramId?: string;
-			error?: string;
-		};
-
-		events:
-			| { type: 'SELECT_COUNTRY'; id: string }
-			| { type: 'TOGGLE_COUNTRY_ROW'; id: string }
-
-			// step 2
-			| { type: 'SELECT_RECIPIENT_APPROACH'; value: RecipientApproachType }
-			| { type: 'TOGGLE_TARGET_FOCUS'; focus: string }
-			| { type: 'TOGGLE_TARGET_PROFILE'; profile: Profile }
-			| { type: 'TOGGLE_TARGET_LOCAL_PARTNER'; localPartnerId: string }
-
-			// step 3
-			| { type: 'SET_AMOUNT_OF_RECIPIENTS'; value: number }
-			| { type: 'SET_PROGRAM_DURATION'; value: number }
-			| { type: 'SET_PAYOUT_PER_INTERVAL'; value: number }
-			| { type: 'SET_PAYOUT_INTERVAL'; value: PayoutInterval }
-			| { type: 'SET_CURRENCY'; value: Currency }
-			| { type: 'TOGGLE_CUSTOMIZE_PAYOUTS' }
-			| { type: 'NEXT' }
-			| { type: 'BACK' }
-
-			// step 4
-			| { type: 'SET_CONTACT_EMAIL'; value: string }
-			| { type: 'SET_CONTACT_FIRST_NAME'; value: string }
-			| { type: 'SET_CONTACT_LAST_NAME'; value: string }
-
-			// meta
-			| { type: 'OPEN' }
-			| { type: 'CLOSE' }
-			| { type: 'RETRY' };
-
-		input: {
-			isAuthenticated: boolean;
-		};
-	},
+	types: machineTypes,
 
 	actors: {
 		loadCountries: fromPromise(async ({ input }: { input: { isAuthenticated: boolean } }) => {
@@ -231,6 +250,7 @@ export const createProgramWizardMachine = setup({
 	context: ({ input }) => ({
 		// step 1
 		countries: [],
+		initialCountryCode: input?.initialCountryCode,
 		selectedCountryId: null,
 		openCountryRowIds: [],
 
@@ -281,21 +301,7 @@ export const createProgramWizardMachine = setup({
 		countrySelection: {
 			on: {
 				SELECT_COUNTRY: {
-					actions: assign(({ context, event }) => {
-						const selectedCountryId = event.id;
-						const selectedCountry = context.countries.find((country) => country.id === selectedCountryId);
-						const payoutPerInterval = selectedCountry?.country.defaultPayoutAmount ?? context.payoutPerInterval;
-						const defaultPayoutPerInterval =
-							selectedCountry?.country.defaultPayoutAmount ?? context.defaultPayoutPerInterval;
-						const payoutCurrency = selectedCountry?.country.currency ?? context.payoutCurrency;
-
-						return {
-							selectedCountryId,
-							payoutPerInterval,
-							defaultPayoutPerInterval,
-							payoutCurrency,
-						};
-					}),
+					actions: assign(({ context, event }) => selectCountry(context, event.id)),
 				},
 				TOGGLE_COUNTRY_ROW: {
 					actions: assign({
@@ -492,15 +498,28 @@ export const createProgramWizardMachine = setup({
 				input: ({ context }) => ({ isAuthenticated: context.isAuthenticated }),
 				onDone: {
 					target: 'countrySelection',
-					actions: assign({
-						countries: ({ event }) => event.output.countries,
-						focusOptions: ({ event }) => event.output.focusOptions,
-						focusOptionsError: ({ event }) => event.output.focusOptionsError,
-						localPartnerOptions: ({ event }) => event.output.localPartnerOptions,
-						localPartnerOptionsError: ({ event }) => event.output.localPartnerOptionsError,
-						isAuthenticated: ({ event }) => event.output.isAuthenticated,
-						error: () => undefined,
-					}),
+					actions: [
+						assign({
+							countries: ({ event }) => event.output.countries,
+							focusOptions: ({ event }) => event.output.focusOptions,
+							focusOptionsError: ({ event }) => event.output.focusOptionsError,
+							localPartnerOptions: ({ event }) => event.output.localPartnerOptions,
+							localPartnerOptionsError: ({ event }) => event.output.localPartnerOptionsError,
+							isAuthenticated: ({ event }) => event.output.isAuthenticated,
+							error: () => undefined,
+						}),
+						// A choice the visitor made before closing the wizard stays. Step 1 lists active countries only, so an
+						// inactive one is not chosen: the visitor could not see or change it
+						assign(({ context }) => {
+							const initialCountry = context.selectedCountryId
+								? undefined
+								: context.countries.find(
+										(row) => row.country.isActive && row.country.isoCode === context.initialCountryCode,
+									);
+
+							return initialCountry ? selectCountry(context, initialCountry.id) : {};
+						}),
+					],
 				},
 				onError: {
 					target: 'error',

@@ -1,8 +1,8 @@
 services:
   postgres:
-    image: postgres:18-alpine@sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5
+    image: postgres:19-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
     ports:
-      - "5432:5432"
+      - "5434:5432"
     environment:
       POSTGRES_USER: social-income-image-generator
       POSTGRES_PASSWORD: social-income-image-generator

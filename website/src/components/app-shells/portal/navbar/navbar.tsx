@@ -22,26 +22,34 @@ export const Navbar = ({ sessions }: NavbarProps) => {
 		return null;
 	}
 
+	// The dialog sits beside the navbar, not in the Programs menu, so closing the menu does not close it
 	return (
-		<PortalNavbar
-			homeHref="/portal"
-			links={links}
-			programMenu={{
-				label: 'Programs',
-				active: isProgramsActive,
-				programs: user.programs.map(({ id, name }) => ({ href: `/portal/programs/${id}/overview`, label: name })),
-				emptyLabel: 'No programs',
-				createProgramLabel: 'Create new program',
-				renderCreateProgram: (trigger) => <CreateProgramModal isAuthenticated trigger={trigger} />,
-			}}
-			userMenu={{
-				name: [user.firstName, user.lastName].join(' '),
-				initials: `${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`,
-				subtitle: user.activeOrganization?.name ?? 'No active organization',
-				links: userMenuNavLinks,
-				signOutLabel: 'Sign out',
-				onSignOut: () => void logout(),
-			}}
+		<CreateProgramModal
+			isAuthenticated
+			trigger={({ open }) => (
+				<PortalNavbar
+					homeHref="/portal"
+					homeLabel="Portal home"
+					menuLabel="Menu"
+					links={links}
+					programMenu={{
+						label: 'Programs',
+						active: isProgramsActive,
+						programs: user.programs.map(({ id, name }) => ({ href: `/portal/programs/${id}/overview`, label: name })),
+						emptyLabel: 'No programs',
+						createProgramLabel: 'Create new program',
+						onCreateProgram: open,
+					}}
+					userMenu={{
+						name: [user.firstName, user.lastName].join(' '),
+						initials: `${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`,
+						subtitle: user.activeOrganization?.name ?? 'No active organization',
+						links: userMenuNavLinks,
+						signOutLabel: 'Sign out',
+						onSignOut: () => void logout(),
+					}}
+				/>
+			)}
 		/>
 	);
 };

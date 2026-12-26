@@ -44,6 +44,7 @@ export type CountryPayload = {
 	isActive: boolean;
 	currency: Currency;
 	defaultPayoutAmount: number;
+	averageMonthlyIncome?: number | null;
 	microfinanceIndex?: number | null;
 	cashConditionOverride: boolean;
 	populationCoverage?: number | null;
@@ -78,11 +79,21 @@ type CountryFeasibility = {
 	};
 };
 
-export type ProgramCountryFeasibilityRow = {
+/** What the public page sends to the client: no payout settings and no program, recipient or candidate counts. */
+export type CountryEligibilityRow = {
 	id: string;
 	country: {
 		isoCode: CountryCode;
 		isActive: boolean;
+	};
+	cash: CountryFeasibility;
+	mobileMoney: CountryFeasibility;
+	mobileNetwork: CountryFeasibility;
+	sanctions: CountryFeasibility;
+};
+
+export type ProgramCountryFeasibilityRow = CountryEligibilityRow & {
+	country: {
 		currency: Currency;
 		defaultPayoutAmount: number;
 	};
@@ -91,10 +102,6 @@ export type ProgramCountryFeasibilityRow = {
 		recipientCount: number;
 		candidateCount: number;
 	};
-	cash: CountryFeasibility;
-	mobileMoney: CountryFeasibility;
-	mobileNetwork: CountryFeasibility;
-	sanctions: CountryFeasibility;
 };
 
 export type ProgramCountryFeasibilityView = {
@@ -126,6 +133,7 @@ export type CountryStatisticRow = {
 export type CountryPageStats = {
 	activeProgramsCount: number;
 	recipientsCount: number;
+	candidatesCount: number;
 };
 
 export const NETWORK_TECH_LABELS: Record<NetworkTechnology, string> = {
@@ -137,3 +145,8 @@ export const NETWORK_TECH_LABELS: Record<NetworkTechnology, string> = {
 };
 
 export const COUNTRY_CACHE_TAG = 'countries';
+
+// The donation calculator starts from this income in the website currency (CHF, EUR, USD), without conversion
+export const AVERAGE_MONTHLY_INCOME_MIN = 100;
+export const AVERAGE_MONTHLY_INCOME_MAX = 16_000;
+export const AVERAGE_MONTHLY_INCOME_STEP = 100;

@@ -1,14 +1,27 @@
 {
 	"metadata": {
 		"title": "Social Income",
+		"home-title": "Social Income: Direct Cash Transfers to People in Poverty",
 		"description": "Social Income is a non-profit organization that provides unconditional cash transfers to people in need.",
 		"keywords": "Social Income, Basic Income, Unconditional Cash Transfers, Non Profit, NGO",
-		"og-image": "/assets/metadata/og/default.jpg",
-		"twitter-image": "/assets/metadata/twitter/default.jpg"
+		"og-image": "/assets/metadata/og/default-2026-en.jpg",
+		"twitter-image": "/assets/metadata/twitter/default-2026-en.jpg"
 	},
 	"navigation": {
 		"finances": "Finances",
 		"recipients": "Recipients"
+	},
+	"recipient-status": {
+		"interrupted": "Interrupted",
+		"active": "Active",
+		"former": "Former",
+		"suspended": "Suspended",
+		"new": "New (30 days)",
+		"waitlisted": "Waitlisted"
+	},
+	"audit-fields": {
+		"interrupted-at": "Interrupted at",
+		"interruption-comment": "Interruption comment"
 	},
 	"menu": {
 		"open": "Open menu",
@@ -39,6 +52,8 @@
 		"active-program-plural": "active programs",
 		"recipient-singular": "recipient",
 		"recipient-plural": "recipients",
+		"candidate-singular": "candidate",
+		"candidate-plural": "candidates",
 		"donate-now": "Donate now",
 		"about": "About",
 		"person-carousel-next-button-aria": "Show next person",
@@ -54,10 +69,13 @@
 		}
 	},
 	"local-partners-page": {
+		"view-all": "View all {count} local partners",
 		"empty": "No local partners found.",
 		"no-results": "No local partners match the selected filters.",
 		"search-label": "Search local partners",
 		"search-placeholder": "Search",
+		"search-placeholder-count": "Search {count, plural, one {# partner} other {# partners}}",
+		"local-partner-count": "{count, plural, one {# partner} other {# partners}}",
 		"all-countries": "All countries ({count})",
 		"recipient-singular": "recipient",
 		"recipient-plural": "recipients",
@@ -68,7 +86,7 @@
 		"recipient-waiting-singular": "recipient waiting",
 		"recipient-waiting-plural": "recipients waiting",
 		"candidates-ready-to-enroll": "{count, plural, one {{count} candidate ready to enroll} other {{count} candidates ready to enroll}}",
-		"no-candidates": "There are currently no candidates",
+		"no-candidates": "No candidates awaiting funding",
 		"about": "About",
 		"view-details": "View details",
 		"teaser-title": "Locally Driven.",
@@ -81,7 +99,9 @@
 		"programs-in-count-plural": "in {count} programs",
 		"programs-fundraising": "Currently fundraising",
 		"programs-more": "+{count} more programs",
-		"programs-build-own": "Build your own program",
+		"programs-build-own-with-partner-candidates": "{count, plural, one {Build your own program with {count} recipient from {partner}} other {Build your own program with up to {count} recipients from {partner}}}",
+		"programs-build-own-with-candidates": "{count, plural, one {Build your own program with {count} recipient} other {Build your own program with up to {count} recipients}}",
+		"programs-build-own-start": "Start",
 		"programs-count-singular": "{count} program",
 		"programs-count-plural": "{count} programs",
 		"mission": "Mission",
@@ -90,7 +110,53 @@
 		"location": "Location",
 		"learn-more": "Learn more",
 		"opens-in-new-tab": "(opens in a new tab)",
-		"website": "Website"
+		"website": "Website",
+		"assessment": "NGO assessment led by <leadLink>{lead}</leadLink>",
+		"assessment-with-reviewer": "NGO assessment led by <leadLink>{lead}</leadLink>, reviewed by <reviewerLink>{reviewer}</reviewerLink>"
+	},
+	"universities-page": {
+		"empty": "No universities with volunteers yet.",
+		"no-results": "No universities match the selected filters.",
+		"loading": "Loading universities…",
+		"load-error": "Could not load the universities.",
+		"search-label": "Search universities",
+		"search-placeholder": "Search",
+		"search-placeholder-count": "Search {count, plural, one {# university} other {# universities}}",
+		"university-count": "{count, plural, one {# university} other {# universities}}",
+		"all-countries": "All countries ({count})",
+		"sort-name": "Name A–Z",
+		"sort-volunteers": "Most volunteers"
+	},
+	"downloads": {
+		"all-years": "All years ({count})",
+		"all-documents": "All documents ({count})",
+		"document-count": "{count, plural, one {# document} other {# documents}}",
+		"categories": {
+			"annual-report": "Annual Report",
+			"financial-statement": "Financial Statement",
+			"audit-report": "Audit Report",
+			"certification": "Certification"
+		},
+		"search-label": "Search documents",
+		"search-placeholder": "Search",
+		"search-placeholder-count": "Search {count, plural, one {# document} other {# documents}}",
+		"no-results": "No documents match your search.",
+		"download-label": "Download {title} in {language}",
+		"languages": {
+			"en": "English",
+			"de": "German",
+			"en+de": "English & German"
+		},
+		"languages-short": {
+			"en": "EN",
+			"de": "DE",
+			"en+de": "EN/DE"
+		},
+		"board-approval": {
+			"message": "{count, plural, one {This document has} other {These documents have}} been reviewed and approved by our Board.",
+			"approved": "Approved by the Board",
+			"link": "Meet our Board"
+		}
 	},
 	"focuses-page": {
 		"empty": "No focuses found.",
@@ -98,6 +164,8 @@
 		"load-stats-error": "Could not load focus statistics.",
 		"search-label": "Search focuses",
 		"search-placeholder": "Search",
+		"search-placeholder-count": "Search {count, plural, one {# focus} other {# focuses}}",
+		"focus-count": "{count, plural, one {# focus} other {# focuses}}",
 		"all-countries": "All countries ({count})",
 		"all-sdgs": "All SDGs ({count})",
 		"recipients": "Recipients",
@@ -119,6 +187,8 @@
 		"empty": "No programs found.",
 		"search-label": "Search programs",
 		"search-placeholder": "Search",
+		"search-placeholder-count": "Search {count, plural, one {# program} other {# programs}}",
+		"program-count": "{count, plural, one {# program} other {# programs}}",
 		"all-countries": "All countries ({count})",
 		"all-focuses": "All focuses ({count})",
 		"view-all": "View all {count} programs",
@@ -229,6 +299,13 @@
 		"login-to-manage": "Login to Manage",
 		"manage": "Manage",
 		"payout-forecast-info": "Forecast is calculated from currently eligible recipients, remaining payout duration, and latest exchange rates.",
+		"tab-overview": "Overview",
+		"tab-recipients": "Recipients",
+		"tab-finances": "Finances",
+		"tab-fundraising": "Fundraising",
+		"tab-surveys": "Surveys",
+		"fundraising-info": "Shows the fundraising campaigns of this program.",
+		"fundraising-operators-only": "Only program operators can see the fundraising campaigns of this program.",
 		"sent-to-recipients": "Sent to recipients to date",
 		"payouts-total-title": "Paid to recipients through this program",
 		"total-program-costs": "Total program costs",
@@ -241,6 +318,7 @@
 		"month-singular": "month",
 		"month-plural": "months",
 		"start-date": "Start date",
+		"program-status": "Program status",
 		"view-demographics": "View demographics",
 		"program-recipients-title": "Program Recipients",
 		"completed-surveys": "Completed surveys",
@@ -250,7 +328,17 @@
 		"program-design": "Program Design",
 		"delivery": "Delivery",
 		"country": "Country",
+		"mobile-money-providers": "Mobile money providers",
+		"payments-made": "Payments made",
+		"payouts-to-date": "Payouts to date",
+		"future-payouts": "Future payouts",
+		"finance-circle": "Finance Circle",
+		"operation-circle": "Operation Circle",
 		"payment-amount": "Payment amount",
+		"conditionality": "Conditionality",
+		"conditionality-unconditional": "Unconditional",
+		"conditionality-info-label": "What does unconditional mean?",
+		"conditionality-info": "Recipients get the money without any conditions or obligations. They decide for themselves how to use it, whether for food, school fees, medicine or their own business.",
 		"payout-interval-monthly": "monthly",
 		"payout-interval-quarterly": "quarterly",
 		"payout-interval-yearly": "yearly",
@@ -279,17 +367,30 @@
 	},
 	"campaigns-page": {
 		"empty": "No campaigns found.",
+		"search-label": "Search campaigns",
+		"search-placeholder": "Search",
+		"search-placeholder-count": "Search {count, plural, one {# campaign} other {# campaigns}}",
+		"campaign-count": "{count, plural, one {# campaign} other {# campaigns}}",
 		"contribution-singular": "contribution",
 		"contribution-plural": "contributions",
 		"day-left-singular": "day left",
 		"day-left-plural": "days left",
 		"raised-percentage": "{percentage}% raised ({currency})",
+		"raised-currency": "{currency} raised",
 		"about": "About",
-		"all-states": "All",
-		"state-active": "Active",
-		"state-inactive": "Inactive",
 		"create-campaign": "Create campaign",
 		"submission": {
+			"markdown": {
+				"toolbar": "Formatting",
+				"write": "Write",
+				"preview": "Preview",
+				"empty-preview": "Nothing to preview yet.",
+				"bold": "Bold",
+				"italic": "Italic",
+				"bullet-list": "Bullet list",
+				"link": "Link",
+				"hint": "Use the buttons for bold, italic, lists and links. An empty line starts a new paragraph."
+			},
 			"program-step-title": "Which program would you like to create a campaign for?",
 			"details-step-title": "Campaign Details",
 			"about-step-title": "About",
@@ -400,6 +501,7 @@
 				"program-not-eligible": "Selected program is not eligible.",
 				"slug-exists": "A campaign with this slug already exists.",
 				"submission-failed": "We could not complete your submission. Please try again in a few minutes.",
+				"campaign-not-found": "We could not find this campaign in your account.",
 				"turnstile-required": "Please complete the verification before submitting.",
 				"turnstile-invalid": "Verification failed. Please try again.",
 				"first-name-required": "First name is required.",
@@ -409,15 +511,31 @@
 			}
 		}
 	},
+	"link-cards": {
+		"empty": "Nothing here yet."
+	},
+	"tab-navigation": {
+		"label": "Sections"
+	},
 	"circles": {
 		"title": "Circles",
-		"member-summary": "{active} active · {interested, plural, one {# interested member} other {# interested members}}",
-		"members-empty": "No members yet",
-		"empty": "No circles yet."
+		"empty": "No circles yet.",
+		"projects-empty": "No projects yet.",
+		"active-count": "{count, plural, one {# Member} other {# Members}}",
+		"interested-count": "{count, plural, one {# Follower} other {# Followers}}",
+		"legend-active": "Circle Members",
+		"legend-active-info": "Members carry the circle's work and are responsible for getting it done.",
+		"legend-interested": "Followers",
+		"legend-interested-info": "Followers are invited to the circle's meetings and are the first we ask when a task needs more hands."
 	},
 	"task-cards": {
 		"show-all": "Show all {count} tasks",
 		"show-fewer": "Show fewer tasks"
+	},
+	"status-filter": {
+		"all": "All statuses ({count})",
+		"active": "Active",
+		"concluded": "Concluded"
 	},
 	"breadcrumb": {
 		"home": "Home"
@@ -464,5 +582,144 @@
 		"accept": "Accept",
 		"decline": "Decline",
 		"settings": "Cookie settings"
+	},
+	"announcement": {
+		"label": "Announcement",
+		"dismiss": "Close announcement"
+	},
+	"video-carousel": {
+		"show-video": "Show video {index}"
+	},
+	"africa-map": {
+		"label": "Map of Africa",
+		"recipients": "{count, plural, one {# recipient} other {# recipients}}"
+	},
+	"people-pill": {
+		"volunteer-since": "Volunteer since {date}",
+		"circle-more": "{circle} and {count, plural, one {# more circle} other {# more circles}}",
+		"project-more": "{project} and {count, plural, one {# more project} other {# more projects}}"
+	},
+	"volunteering": {
+		"eyebrow": "Volunteer opening",
+		"empty": "There are no open roles right now.",
+		"hours": "{hours} hours a week",
+		"open": "Open for applications",
+		"open-until": "Open until {date}",
+		"opens-on": "Opens on {date}",
+		"closed": "This opening is closed",
+		"facts-title": "At a glance",
+		"circle": "Circle",
+		"hours-label": "Hours a week",
+		"onboarding": "Onboarding by",
+		"contacts-title": "Who you work with",
+		"direct-colleague": "Direct colleague",
+		"contact-person": "Contact person"
+	},
+	"selection-funnel": {
+		"previous": "Previous step",
+		"next-step": "Next step",
+		"next": "Next: {name}",
+		"start-over": "Start over",
+		"pool": "Pool for lottery",
+		"candidates": "Candidates",
+		"recipients": "Recipients"
+	},
+	"photo-gallery": {
+		"close": "Close",
+		"previous": "Previous photo",
+		"next": "Next photo",
+		"open": "Open photo {index} of {total}: {alt}",
+		"open-without-alt": "Open photo {index} of {total}",
+		"photo": "Photo {index} of {total}"
+	},
+	"program-stats": {
+		"title": "Statistics",
+		"load-error": "Error loading financial statistics",
+		"contributions": {
+			"title": "Contributions Progress",
+			"total": "Total Contributions",
+			"total-info": "Total contributions are the sum of contribution amounts in CHF where status is succeeded.",
+			"program-cost": "Total Program Cost",
+			"program-cost-info": "Total program cost in CHF is paid out so far plus projected remaining payouts. Projected remaining uses active and future recipients and current program settings for duration, interval, and payout amount.",
+			"contributors": "Contributors",
+			"contributors-info": "Contributors is the distinct count of contributor identifiers across succeeded contributions.",
+			"count": "Contributions",
+			"count-info": "Contributions is the count of contribution records with succeeded status.",
+			"average": "Avg Contribution",
+			"average-info": "Average contribution is total succeeded contributions in CHF divided by succeeded contributions count.",
+			"via-stripe": "Via Stripe",
+			"via-stripe-info": "Via Stripe is the CHF sum of succeeded contributions with payment event type stripe.",
+			"via-wire-transfer": "Via Wire Transfer",
+			"via-wire-transfer-info": "Via wire transfer is the CHF sum of succeeded contributions with payment event type bank transfer.",
+			"others": "Others",
+			"others-info": "Others is the CHF sum of succeeded contributions with payment event types other than stripe or bank transfer, including entries without a payment event."
+		},
+		"payouts": {
+			"title": "Payout Progress",
+			"paid-out": "Paid out so far",
+			"paid-out-info": "Paid out so far is the sum of payout amounts where status is paid or confirmed.",
+			"program-cost": "Total Program Cost",
+			"program-cost-info": "Total program cost in program currency is paid out so far plus projected remaining payouts. Projected remaining uses current payout amount, interval, and expected intervals.",
+			"per-interval": "Payout / Interval",
+			"per-interval-info": "Payout per interval is the current payout amount configured for the program.",
+			"interval": "Interval",
+			"interval-info": "Interval is the current payout cadence configured for the program.",
+			"duration": "Program Duration",
+			"duration-value": "{count, plural, one {{value} month} other {{value} months}}",
+			"duration-info": "Program duration is the currently configured runtime in months.",
+			"projected-remaining": "Projected Remaining",
+			"projected-remaining-info": "For each active or future recipient, remaining payouts are expected payouts minus already paid or confirmed payouts, with a minimum of zero. Projected remaining amount is remaining payouts multiplied by payout per interval, then summed.",
+			"done": "Payouts Done",
+			"done-info": "Payouts done counts all payout records, independent of payout status.",
+			"remaining": "Remaining Payouts",
+			"remaining-info": "Remaining payouts is the total number of payouts still expected for active and future recipients until completion."
+		},
+		"credits": {
+			"title": "Available Credits",
+			"intervals-value": "{count, plural, one {{value} interval} other {{value} intervals}}",
+			"intervals-info-label": "Show available intervals calculation",
+			"intervals-info": "Available credits in CHF are succeeded contributions minus paid and confirmed payouts. Available intervals are available credits divided by cost per interval.",
+			"available": "Available Credits",
+			"available-info": "Available credits in program currency are derived from available credits in CHF and converted with latest exchange rates.",
+			"cost-per-interval": "Cost / Interval",
+			"cost-per-interval-info": "Cost per interval is active recipients multiplied by payout per interval, shown in the program currency.",
+			"status": "Credit Status",
+			"status-info": "Credit status is based on available intervals compared with status thresholds and expected intervals.",
+			"remaining-intervals": "Remaining Intervals",
+			"remaining-intervals-info": "Remaining intervals is the highest remaining interval count across active and future recipients.",
+			"status-not-secured": "Not secured",
+			"status-not-secured-info": "Available credits are below one interval. Add funding to cover the first interval and start payouts.",
+			"status-fully-funded": "Fully funded",
+			"status-fully-funded-info": "Credits cover all expected intervals for the program.",
+			"status-healthy": "Healthy credits",
+			"status-healthy-info": "Credits cover more than a few intervals, providing a healthy buffer.",
+			"status-low": "Low credits",
+			"status-low-info": "Credits cover only a small number of intervals. Consider adding funding to improve the buffer.",
+			"status-unknown": "Unknown",
+			"status-unknown-info": "The credit status could not be determined."
+		},
+		"recipients": {
+			"title": "Recipient Status",
+			"total-value": "{count, plural, one {{value} recipient} other {{value} recipients}}",
+			"total-info-label": "Show recipients total explanation",
+			"total-info": "Recipients is the total number of recipients linked to this program.",
+			"future": "Future",
+			"future-info": "Future recipients have a start date in the future and are not yet payout eligible.",
+			"active": "Active",
+			"active-info": "Active recipients are started, not suspended, and not completed.",
+			"suspended": "Suspended",
+			"suspended-info": "Suspended recipients have a suspension date at or before now and are not counted as active.",
+			"interrupted": "Interrupted",
+			"interrupted-info": "Interrupted recipients (e.g. deceased) receive no further payouts or surveys.",
+			"completed": "Completed",
+			"completed-info": "Completed recipients have paid or confirmed payout count at least equal to expected intervals for the current program setup."
+		},
+		"surveys": {
+			"title": "Survey Progress",
+			"completed": "Completed Surveys",
+			"completed-info": "Completed surveys counts surveys with completed status.",
+			"total": "Total Surveys",
+			"total-info": "Total surveys counts all surveys linked to recipients in this program."
+		}
 	}
 }

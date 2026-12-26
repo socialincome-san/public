@@ -45,6 +45,7 @@ jest.mock('@/integrations/stripe/stripe.integration', () => ({
 
 		return null;
 	},
+	resolveStripeCheckoutSessionIdForCharge: jest.fn(),
 	resolveStripeResourceId: (value: string | { id: string } | null | undefined) =>
 		typeof value === 'string' ? value : (value?.id ?? null),
 	resolveStripeSubscriptionCanceledAt: (subscription: { canceled_at?: number | null }) =>
@@ -86,6 +87,8 @@ jest.mock('@/modules/contributions/contribution.service', () => ({
 	upsertFromStripeEvent: jest.fn(),
 }));
 
+jest.mock('@/modules/mail/mail-sequences.service', () => ({}));
+
 jest.mock('@/modules/program-access/program-access.service', () => ({
 	getAccessiblePrograms: jest.fn(),
 }));
@@ -96,11 +99,11 @@ jest.mock('@/modules/users/user.service', () => ({
 }));
 
 const mockUpdateSubscriptionLifecycle = jest.mocked(updateSubscriptionLifecycle);
-const mockRetrieveStripeSubscription = retrieveStripeSubscription as jest.Mock;
-const mockCancelStripeSubscription = cancelStripeSubscription as jest.Mock;
-const mockListOpenStripeInvoices = listOpenStripeInvoices as jest.Mock;
-const mockVoidStripeInvoice = voidStripeInvoice as jest.Mock;
-const mockFindOwnedStripeSubscription = stripePaymentRepository.findOwnedStripeSubscription as jest.Mock;
+const mockRetrieveStripeSubscription: jest.Mock = jest.mocked(retrieveStripeSubscription);
+const mockCancelStripeSubscription: jest.Mock = jest.mocked(cancelStripeSubscription);
+const mockListOpenStripeInvoices: jest.Mock = jest.mocked(listOpenStripeInvoices);
+const mockVoidStripeInvoice = jest.mocked(voidStripeInvoice);
+const mockFindOwnedStripeSubscription = jest.mocked(stripePaymentRepository.findOwnedStripeSubscription);
 const audit = {
 	actor: { type: 'contributor' as const, id: 'contributor_1', name: 'Ada Lovelace' },
 	source: 'website' as const,

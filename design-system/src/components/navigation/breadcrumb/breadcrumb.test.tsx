@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
 
 import { Breadcrumb, truncateBreadcrumbLabel } from './breadcrumb';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 window.matchMedia = (): MediaQueryList => ({
 	matches: false,
 	media: '',
@@ -35,7 +35,7 @@ describe('truncateBreadcrumbLabel', () => {
 		['Short', 12],
 		['Exactly twelve', 14],
 		['Exactly twenty chars', 20],
-	])('preserves labels at or below the limit', (label, limit) => {
+	])('preserves %p at a limit of %d', (label, limit) => {
 		expect(truncateBreadcrumbLabel(label, limit)).toBe(label);
 	});
 

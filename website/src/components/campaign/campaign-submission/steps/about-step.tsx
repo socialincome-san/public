@@ -1,11 +1,13 @@
 'use client';
 
-import { cn } from '@socialincome/design-system/cn';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@socialincome/design-system/forms/form/form';
 import { Input } from '@socialincome/design-system/forms/input/input';
 import { Label } from '@socialincome/design-system/forms/label/label';
+import { MarkdownEditor } from '@socialincome/design-system/forms/markdown-editor/markdown-editor';
 import { Switch } from '@socialincome/design-system/forms/switch/switch';
+import { Textarea } from '@socialincome/design-system/forms/textarea/textarea';
 import { useEffect, useRef } from 'react';
+import { CampaignMarkdown } from '../../campaign-markdown';
 import { CampaignSubmissionFormCard } from '../form-layout';
 import { ImageUploadField } from '../image-upload-field';
 import { TurnstileWidget } from '../turnstile/turnstile-widget';
@@ -25,12 +27,6 @@ const ADDITIONAL_FIELD_NAMES = [
 	'linkWebsite',
 	'tiktokHandle',
 ] as const satisfies readonly (keyof CampaignSubmissionFormValues)[];
-
-const textareaClassName = cn(
-	'placeholder:text-muted-foreground border-border text-foreground w-full min-w-0 rounded-2xl border bg-transparent px-3 py-2 text-sm shadow-xs outline-hidden',
-	'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
-	'disabled:opacity-50',
-);
 
 export const AboutStep = ({
 	form,
@@ -119,13 +115,7 @@ export const AboutStep = ({
 							<FormItem>
 								<FormLabel>{labels.quote}</FormLabel>
 								<FormControl>
-									<textarea
-										{...field}
-										rows={3}
-										placeholder={labels.quotePlaceholder}
-										disabled={isSubmitting}
-										className={textareaClassName}
-									/>
+									<Textarea {...field} rows={3} placeholder={labels.quotePlaceholder} disabled={isSubmitting} />
 								</FormControl>
 								<p className="text-muted-foreground text-xs">{labels.quoteHint}</p>
 								<FormMessage />
@@ -165,12 +155,13 @@ export const AboutStep = ({
 									<FormItem>
 										<FormLabel>{labels.sectionDescription}</FormLabel>
 										<FormControl>
-											<textarea
+											<MarkdownEditor
 												{...field}
 												value={field.value ?? ''}
-												rows={4}
+												rows={6}
 												disabled={isSubmitting}
-												className={textareaClassName}
+												labels={labels.markdown}
+												renderPreview={(value) => <CampaignMarkdown>{value}</CampaignMarkdown>}
 											/>
 										</FormControl>
 										<FormMessage />

@@ -21,12 +21,13 @@ jest.mock('@/modules/mobile-money-providers/mobile-money-provider.service', () =
 jest.mock('@/modules/organizations/organization.service', () => ({ getOrganization: jest.fn() }));
 jest.mock('@/modules/payouts/payout.service', () => ({ getPayout: jest.fn() }));
 jest.mock('@/modules/programs/program.service', () => ({ getProgramSettings: jest.fn() }));
-jest.mock('@/modules/surveys/survey.service', () => ({ getSurvey: jest.fn() }));
+jest.mock('@/modules/surveys/survey.service', () => ({ canReadSurveyAudit: jest.fn() }));
 jest.mock('./audit.repository', () => ({
 	findAuditEventPage: mockFindAuditEventPage,
 	findAuditEventHistory: mockFindAuditEventHistory,
 }));
 
+import { UserRole } from '@/generated/prisma/enums';
 import type { UserSession } from '@/modules/users/user.types';
 import { getAuditTableView, getEntityAuditTableView } from './audit.service';
 
@@ -67,9 +68,27 @@ describe('getAuditTableView', () => {
 	});
 
 	test('pages, filters and searches in the database', async () => {
-		await getAuditTableView('user-1', { ...query, page: 2, search: ' max ', entityType: 'recipient' });
+		await getAuditTableView('user-1', {
+			...query,
+			page: 2,
+			search: ' max ',
+			entityType: 'recipient',
+			paymentPhone: '+2322',
+			contactPhone: '+2321',
+			firstName: 'Ada',
+			lastName: 'King',
+		});
 
-		expect(mockFindAuditEventPage).toHaveBeenCalledWith({ entityType: 'recipient', search: 'max', skip: 10, take: 10 });
+		expect(mockFindAuditEventPage).toHaveBeenCalledWith({
+			entityType: 'recipient',
+			search: 'max',
+			paymentPhone: '+2322',
+			contactPhone: '+2321',
+			firstName: 'Ada',
+			lastName: 'King',
+			skip: 10,
+			take: 10,
+		});
 		expect(mockFindAuditEventHistory).toHaveBeenCalledWith([{ entityType: 'recipient', entityId: 'recipient-1' }]);
 	});
 
@@ -94,7 +113,25 @@ describe('getAuditTableView', () => {
 });
 
 describe('getEntityAuditTableView', () => {
-	const session = { id: 'user-1' } as UserSession;
+	const session: UserSession = {
+		type: 'user',
+		id: 'user-1',
+		gender: null,
+		email: null,
+		firstName: null,
+		lastName: null,
+		language: null,
+		street: null,
+		number: null,
+		city: null,
+		zip: null,
+		country: null,
+		role: UserRole.user,
+		activeOrganization: null,
+		organizations: [],
+		programs: [],
+		hasAnyOperatorProgramAccess: false,
+	};
 	const history = [
 		event('v1', 'create', { firstName: 'Ada' }, 'Ada'),
 		event('v2', 'update', { firstName: 'Ada', lastName: 'King' }, 'Ada King'),

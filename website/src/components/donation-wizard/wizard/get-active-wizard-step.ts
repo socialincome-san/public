@@ -12,10 +12,6 @@ export type ActiveDonationWizardStep =
 	| 'stepThankYou';
 
 export const getActiveWizardStep = (state: DonationWizardState): ActiveDonationWizardStep | null => {
-	if (state.matches('loadingCommunityStats')) {
-		return state.context.pendingStep;
-	}
-
 	if (state.matches('stepAmount')) {
 		return 'stepAmount';
 	}

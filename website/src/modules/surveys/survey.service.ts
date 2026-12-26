@@ -2,9 +2,13 @@ import { Gender, ProgramPermission, SurveyQuestionnaire, SurveyStatus } from '@/
 import { getSessionAuditContext } from '@/lib/audit/audit-context';
 import type { AuditContext } from '@/lib/audit/audit-types';
 import { resultFail, resultOk, type Result } from '@/lib/result';
-import { now, nowMs } from '@/lib/utils/now';
+import { now } from '@/lib/utils/now';
 import { TRAILING_SLASHES_REGEX } from '@/lib/utils/regex';
-import { createFirebaseSurveyUser, synchronizeFirebaseSurveyUser } from '@/modules/auth/auth.service';
+import {
+	createFirebaseSurveyUser,
+	deleteFirebaseUserByEmailIfExists,
+	synchronizeFirebaseSurveyUser,
+} from '@/modules/auth/auth.service';
 import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
 import {
 	getRecipientAuditContext,
@@ -109,7 +113,8 @@ export const getPaginatedUpcomingSurveyTableView = async (
 	}
 };
 
-export const getSurvey = async (userId: string, surveyId: string): Promise<Result<SurveyPayload>> => {
+// Everyone with access to the program may read a survey's audit history; the payload holds the access password and stays operator-only.
+export const canReadSurveyAudit = async (userId: string, surveyId: string): Promise<Result<true>> => {
 	try {
 		const survey = await surveyRepository.findSurveyById(surveyId);
 		if (!survey) {
@@ -126,6 +131,34 @@ export const getSurvey = async (userId: string, surveyId: string): Promise<Resul
 			return resultFail(accessResult.error);
 		}
 		if (!hasSurveyProgramAccess(accessResult.data, programId)) {
+			return resultFail('Access denied');
+		}
+
+		return resultOk(true);
+	} catch (error) {
+		console.error('Failed to check survey audit access', { userId, surveyId, error });
+
+		return resultFail('Failed to get survey');
+	}
+};
+
+export const getSurvey = async (userId: string, surveyId: string): Promise<Result<SurveyPayload>> => {
+	try {
+		const survey = await surveyRepository.findSurveyById(surveyId);
+		if (!survey) {
+			return resultFail('Survey not found');
+		}
+
+		const programId = survey.recipient.program?.id;
+		if (!programId) {
+			return resultFail('Access denied');
+		}
+
+		const accessResult = await getAccessiblePrograms(userId);
+		if (!accessResult.success) {
+			return resultFail(accessResult.error);
+		}
+		if (!hasSurveyOperatorAccess(accessResult.data, programId)) {
 			return resultFail('Access denied');
 		}
 
@@ -433,7 +466,34 @@ export const generateSurveys = async (session: UserSession): Promise<Result<Surv
 
 				return resultFail('Could not create survey authentication user');
 			}
-			await surveyWriteRepository.createSurvey(audit, surveyInput);
+			let survey: Awaited<ReturnType<typeof surveyWriteRepository.createSurveyForActiveRecipient>>;
+			try {
+				survey = await surveyWriteRepository.createSurveyForActiveRecipient(audit, surveyInput);
+			} catch (error) {
+				const cleanupResult = await deleteFirebaseUserByEmailIfExists(surveyInput.accessEmail);
+				if (!cleanupResult.success) {
+					console.error('Could not remove Firebase user after survey creation failed', {
+						recipientId: surveyInput.recipientId,
+						error: cleanupResult.error,
+					});
+				}
+				console.error('Failed to generate surveys', { userId: session.id, error });
+
+				return resultFail('Failed to generate surveys');
+			}
+			if (!survey) {
+				const cleanupResult = await deleteFirebaseUserByEmailIfExists(surveyInput.accessEmail);
+				if (!cleanupResult.success) {
+					console.error('Could not remove Firebase user for interrupted recipient', {
+						recipientId: surveyInput.recipientId,
+						error: cleanupResult.error,
+					});
+
+					return resultFail('Could not remove survey authentication user');
+				}
+
+				continue;
+			}
 			surveysCreated += 1;
 		}
 
@@ -493,9 +553,16 @@ export const detachProgramSurveys = async (audit: AuditContext, programId: strin
 	}
 };
 
-export const getSurveyImpactMeasurements = async (filters?: SurveyImpactFilters): Promise<Result<SurveyImpactData>> => {
+/** `scope` is a fixed selection, e.g. of a page block; `filters` narrow the data inside it and never beyond it. */
+export const getSurveyImpactMeasurements = async (
+	filters?: SurveyImpactFilters,
+	scope?: SurveyImpactFilters,
+): Promise<Result<SurveyImpactData>> => {
 	try {
-		const surveys = await surveyRepository.findCompletedSurveyImpactSource(toImpactQuery(filters));
+		const surveys = await surveyRepository.findCompletedSurveyImpactSource(
+			toImpactQuery(filters),
+			scope && toImpactQuery(scope),
+		);
 		const surveyAnswers: SurveyAnswerRecord[] = [];
 		for (const survey of surveys) {
 			const answers = toAnswerRecord(survey.data);
@@ -529,15 +596,18 @@ export const getSurveyImpactMeasurements = async (filters?: SurveyImpactFilters)
 			questions,
 		});
 	} catch (error) {
-		console.error('Could not load survey impact measurements', { filters, error });
+		console.error('Could not load survey impact measurements', { filters, scope, error });
 
 		return resultFail('Could not load survey impact measurements');
 	}
 };
 
-export const getSurveyImpactFilterOptions = async (): Promise<Result<SurveyImpactFilterOptions>> => {
+/** The options that have completed surveys, within `scope` if given. */
+export const getSurveyImpactFilterOptions = async (
+	scope?: SurveyImpactFilters,
+): Promise<Result<SurveyImpactFilterOptions>> => {
 	try {
-		const surveys = await surveyRepository.findSurveyImpactFilterSource();
+		const surveys = await surveyRepository.findSurveyImpactFilterSource(toImpactQuery(scope));
 		const countrySet = new Set<string>();
 		const focusMap = new Map<string, string>();
 		const programMap = new Map<string, string>();
@@ -546,7 +616,10 @@ export const getSurveyImpactFilterOptions = async (): Promise<Result<SurveyImpac
 		for (const survey of surveys) {
 			questionnaireSet.add(survey.questionnaire);
 			for (const { focus } of survey.recipient.localPartner.focuses) {
-				focusMap.set(focus.id, focus.slug);
+				// A local partner inside the scope can also have focuses outside it
+				if (isInScope(scope?.focusSlugs, focus.slug) && isInScope(scope?.focusIds, focus.id)) {
+					focusMap.set(focus.id, focus.slug);
+				}
 			}
 			const program = survey.recipient.program;
 			if (program) {
@@ -564,7 +637,7 @@ export const getSurveyImpactFilterOptions = async (): Promise<Result<SurveyImpac
 			questionnaires: toSortedFilterOptions(questionnaireSet),
 		});
 	} catch (error) {
-		console.error('Could not load survey impact filter options', { error });
+		console.error('Could not load survey impact filter options', { scope, error });
 
 		return resultFail('Could not load survey impact filter options');
 	}
@@ -572,9 +645,13 @@ export const getSurveyImpactFilterOptions = async (): Promise<Result<SurveyImpac
 
 export const getSurveyImpactStudyDetails = async (
 	filters?: SurveyImpactFilters,
+	scope?: SurveyImpactFilters,
 ): Promise<Result<SurveyImpactStudyDetails>> => {
 	try {
-		const surveys = await surveyRepository.findSurveyImpactStudySource(toImpactQuery(filters));
+		const surveys = await surveyRepository.findSurveyImpactStudySource(
+			toImpactQuery(filters),
+			scope && toImpactQuery(scope),
+		);
 		const uniqueRecipients = new Map<string, (typeof surveys)[number]['recipient']>();
 		for (const survey of surveys) {
 			if (!uniqueRecipients.has(survey.recipientId)) {
@@ -612,7 +689,7 @@ export const getSurveyImpactStudyDetails = async (
 		return resultOk({
 			totalCompletedSurveys: surveys.length,
 			totalRecipients: uniqueRecipients.size,
-			lastResponseDaysAgo: lastCompletedAt ? Math.max(0, differenceInDays(nowMs(), lastCompletedAt)) : null,
+			lastCompletedAt,
 			timeFrameStart,
 			timeFrameEnd,
 			timeFrameDays: timeFrameStart && timeFrameEnd ? Math.max(0, differenceInDays(timeFrameEnd, timeFrameStart)) : null,
@@ -621,7 +698,7 @@ export const getSurveyImpactStudyDetails = async (
 			ageBreakdown: toBreakdownItems(ageCounts, uniqueRecipients.size, false),
 		});
 	} catch (error) {
-		console.error('Could not load survey impact study details', { filters, error });
+		console.error('Could not load survey impact study details', { filters, scope, error });
 
 		return resultFail('Could not load survey impact study details');
 	}
@@ -777,7 +854,8 @@ const toImpactQuery = (filters?: SurveyImpactFilters): SurveyImpactQuery => {
 			const bounds = RECIPIENT_AGE_GROUP_BOUNDS[group];
 
 			return {
-				...(bounds.maxAge !== undefined ? { gte: shiftYears(currentDate, -bounds.maxAge) } : {}),
+				// Someone stays `maxAge` until the day before the next birthday, so the range reaches a year further back
+				...(bounds.maxAge !== undefined ? { gt: shiftYears(currentDate, -(bounds.maxAge + 1)) } : {}),
 				...(bounds.minAge !== undefined ? { lte: shiftYears(currentDate, -bounds.minAge) } : {}),
 			};
 		},
@@ -955,6 +1033,9 @@ const getQuestionQuestionnaires = (questionName: string): SurveyQuestionnaire[] 
 
 	return defaultQuestionnaires;
 };
+
+const isInScope = (scopedValues: string[] | undefined, value: string): boolean =>
+	!scopedValues?.length || scopedValues.includes(value);
 
 const toSortedFilterOptions = (values: Set<string>): { value: string; label: string }[] =>
 	Array.from(values)

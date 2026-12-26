@@ -12,6 +12,8 @@ const meta = {
 	},
 	args: {
 		homeHref: '/portal',
+		homeLabel: 'Portal home',
+		menuLabel: 'Menu',
 		links: [
 			{ href: '/portal/monitoring/payout-confirmation', label: 'Monitoring', active: true },
 			{ href: '/portal/management/recipients', label: 'Management', active: false },
@@ -27,7 +29,7 @@ const meta = {
 			],
 			emptyLabel: 'No programs',
 			createProgramLabel: 'Create new program',
-			renderCreateProgram: (trigger) => <div>{trigger}</div>,
+			onCreateProgram: () => undefined,
 		},
 		userMenu: {
 			name: 'Aminata Kamara',

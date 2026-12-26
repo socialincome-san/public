@@ -22,6 +22,7 @@ export const StoryblokPreviewCampaignsOverviewPage = async ({
 }: Props) => {
 	return await StoryblokPreviewStory<ISbStoryData<CampaignOverview>>({
 		storyPath,
+		component: 'Campaign Overview',
 		lang,
 		previewRoutePath,
 		searchParams,
