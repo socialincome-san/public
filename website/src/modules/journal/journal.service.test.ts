@@ -24,6 +24,7 @@ const mockGetRelativeArticles = jest.fn();
 const mockGetLatestJournalArticles = jest.fn();
 const mockGetArticlesByUuids = jest.fn();
 const mockGetAllPersons = jest.fn();
+const mockGetVolunteerOpportunities = jest.fn();
 const mockGetPersonContributions = jest.fn();
 const mockGetPersonAssessments = jest.fn();
 const mockGetPullRequestContributions = jest.fn();
@@ -54,6 +55,7 @@ jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({
 	getLatestJournalArticles: mockGetLatestJournalArticles,
 	getArticlesByUuids: mockGetArticlesByUuids,
 	getAllPersons: mockGetAllPersons,
+	getVolunteerOpportunities: mockGetVolunteerOpportunities,
 }));
 
 jest.mock('@/modules/community/community.cache', () => ({
@@ -138,6 +140,7 @@ beforeEach(() => {
 	mockGetPerson.mockResolvedValue({ success: true, data: author });
 	mockGetRelativeArticles.mockResolvedValue({ success: true, data: [article] });
 	mockGetAllPersons.mockResolvedValue({ success: true, data: [] });
+	mockGetVolunteerOpportunities.mockResolvedValue({ success: true, data: [] });
 	mockGetPersonContributions.mockResolvedValue({ success: true, data: [] });
 	mockGetPersonAssessments.mockResolvedValue({ success: true, data: [] });
 	mockGetPersonDocuments.mockResolvedValue({ success: true, data: [] });
@@ -294,6 +297,31 @@ describe('getJournalPersonPageData', () => {
 		});
 
 		expect(result.success && result.data.otherPersons.map((person) => person.uuid)).toEqual(['same-circle', 'other-circle']);
+	});
+
+	test('keeps the openings that name the person as direct colleague, unless the person left', async () => {
+		const opening = (slug: string, directColleague: unknown) => ({ slug, content: { directColleague } });
+		mockGetVolunteerOpportunities.mockResolvedValue({
+			success: true,
+			data: [opening('by-uuid', 'author-1'), opening('resolved', author), opening('other', 'author-2'), opening('none', '')],
+		});
+		const getSlugs = async () => {
+			const result = await getJournalPersonPageData({ lang: 'en', currency: 'CHF', slug: 'ada' });
+
+			return result.success && result.data.volunteerOpportunities.map(({ slug }) => slug);
+		};
+
+		expect(await getSlugs()).toEqual(['by-uuid', 'resolved']);
+
+		mockGetPerson.mockResolvedValue({
+			success: true,
+			data: { ...author, content: { ...author.content, volunteerStatus: 'inactive' } },
+		});
+		expect(await getSlugs()).toEqual([]);
+
+		mockGetPerson.mockResolvedValue({ success: true, data: author });
+		mockGetVolunteerOpportunities.mockResolvedValue({ success: false, error: 'Could not fetch volunteer opportunities' });
+		expect(await getSlugs()).toEqual([]);
 	});
 
 	test('counts the active and former volunteers linked to a university', async () => {

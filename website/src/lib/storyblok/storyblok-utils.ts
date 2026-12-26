@@ -24,6 +24,10 @@ export const toStringArray = (value: string | number | (string | number)[] | und
 	return list.map((entry) => (typeof entry === 'string' ? entry.trim() : String(entry))).filter(Boolean);
 };
 
+// A relation is the story where the request resolved it, and its uuid elsewhere
+export const getRelationUuid = (relation: { uuid: string } | string | undefined) =>
+	typeof relation === 'string' ? relation : relation?.uuid;
+
 export const isResolvedRelation = (value: unknown): value is ISbStoryData =>
 	typeof value === 'object' &&
 	value !== null &&

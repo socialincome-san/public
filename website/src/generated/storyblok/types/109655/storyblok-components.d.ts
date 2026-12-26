@@ -1591,7 +1591,8 @@ export interface VideoText {
 export interface VolunteerOpportunity {
   title: string;
   text?: StoryblokRichTextDoc;
-  circle?: number | string;
+  circle: number | string;
+  countryOffice?: number | string;
   directColleague?: ISbStoryData<Person> | string;
   onboardingCircle?: number | string;
   contactPerson?: ISbStoryData<Person> | string;
@@ -1606,6 +1607,10 @@ export interface VolunteerOpportunity {
 }
 
 export interface VolunteerOpportunityGrid {
+  filterBy?: "" | "circle" | "person" | "countryOffice";
+  filterCircle?: number | string;
+  filterPerson?: ISbStoryData<Person> | string;
+  filterCountryOffice?: number | string;
   title?: string;
   smallCards?: boolean;
   marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";

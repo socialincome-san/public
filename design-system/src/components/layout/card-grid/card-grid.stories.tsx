@@ -34,6 +34,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+export const TwoColumns: Story = {
+	args: { columns: 'two' },
+};
+
 export const ThreeColumns: Story = {
 	args: {
 		columns: 'three',

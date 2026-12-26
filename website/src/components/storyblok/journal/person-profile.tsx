@@ -6,6 +6,8 @@ import { PersonBio } from '@/components/storyblok/journal/person-bio';
 import { PersonHero } from '@/components/storyblok/journal/person-hero';
 import { PersonUniversities } from '@/components/storyblok/journal/person-universities';
 import { PersonCarousel } from '@/components/storyblok/shared/person-carousel';
+import { VolunteerOpeningCards } from '@/components/storyblok/volunteering/volunteer-opening-cards';
+import { getOpenVolunteerOpportunities } from '@/components/storyblok/volunteering/volunteer-opportunity.utils';
 import type { University } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency } from '@/lib/i18n/utils';
 import { getBioSegments } from '@/lib/storyblok/person-bio';
@@ -33,6 +35,7 @@ type Props = Pick<
 	| 'codeContributions'
 	| 'documents'
 	| 'otherPersons'
+	| 'volunteerOpportunities'
 	| 'neighbors'
 	| 'activePeopleCount'
 	| 'pathname'
@@ -65,6 +68,7 @@ export const PersonProfile = ({
 	codeContributions,
 	documents,
 	otherPersons,
+	volunteerOpportunities,
 	neighbors,
 	activePeopleCount,
 	lang,
@@ -79,6 +83,7 @@ export const PersonProfile = ({
 	todayMs,
 }: Props) => {
 	const t = useTranslations('website-journal');
+	const tCommon = useTranslations('website-common');
 	const shortName = getPersonFirstName(person);
 	// A university stays a bare uuid on the live site while it is unpublished
 	const universities = (person.content.universities ?? []).filter(
@@ -98,6 +103,8 @@ export const PersonProfile = ({
 	};
 	const hasContributions =
 		contributions.length > 0 || assessments.length > 0 || documents.length > 0 || codeContributions.items.length > 0;
+	const openings = getOpenVolunteerOpportunities(volunteerOpportunities, todayMs);
+	const hasOpenings = openings.length > 0;
 	const hasArticles = articles.length > 0;
 
 	return (
@@ -198,9 +205,18 @@ export const PersonProfile = ({
 					</>
 				)}
 
-				{hasArticles && (
+				{hasOpenings && (
 					<>
 						{(hasIntro || hasContributions) && <Separator />}
+						<Section title={tCommon('volunteering.title-person', { name: shortName })}>
+							<VolunteerOpeningCards openings={openings} lang={lang} currency={currency} circleLabels={circleLabels} />
+						</Section>
+					</>
+				)}
+
+				{hasArticles && (
+					<>
+						{(hasIntro || hasContributions || hasOpenings) && <Separator />}
 						<Section title={t('person.articles', { name: shortName })}>
 							<ShowMoreToggle
 								layout="grid"
@@ -225,7 +241,7 @@ export const PersonProfile = ({
 
 				{otherPersons.length > 0 && (
 					<>
-						{(hasIntro || hasContributions || hasArticles) && <Separator />}
+						{(hasIntro || hasContributions || hasOpenings || hasArticles) && <Separator />}
 						<Section title={t('person.more-people')}>
 							<PersonCarousel persons={otherPersons} personLink={{ lang, currency }} size="small" roleLabels={roleLabels} />
 						</Section>
