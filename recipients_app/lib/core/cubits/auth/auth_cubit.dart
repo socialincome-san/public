@@ -21,6 +21,7 @@ class AuthCubit extends Cubit<AuthState> {
 
   late final StreamSubscription<User?> _authSubscription;
   StreamSubscription<Recipient?>? _recipientSubscription;
+  int _recipientListenerVersion = 0;
 
   AuthCubit({
     required this.userRepository,
@@ -30,10 +31,11 @@ class AuthCubit extends Cubit<AuthState> {
   }) : super(const AuthState()) {
     /// Register a listener which will be triggered if the auth state of the user
     /// changes for whatever reason.
-    _authSubscription = authService.authStateChanges().listen((user) async{
+    _authSubscription = authService.authStateChanges().listen((user) async {
       if (user != null) {
         await _listenToRecipient(user);
       } else {
+        _recipientListenerVersion++;
         await _recipientSubscription?.cancel();
         _recipientSubscription = null;
         emit(const AuthState());
@@ -42,11 +44,22 @@ class AuthCubit extends Cubit<AuthState> {
   }
 
   Future<void> _listenToRecipient(User user) async {
-    await _recipientSubscription?.cancel();
+    final version = ++_recipientListenerVersion;
+    final previousSubscription = _recipientSubscription;
+    _recipientSubscription = null;
+    await previousSubscription?.cancel();
+
+    if (version != _recipientListenerVersion) {
+      return;
+    }
+
     _recipientSubscription = userRepository
         .fetchRecipient(user)
         .listen(
           (recipient) {
+            if (version != _recipientListenerVersion) {
+              return;
+            }
             if (recipient == null) {
               emit(const AuthState(status: AuthStatus.authenticatedWithoutRecipient));
               return;
@@ -61,6 +74,9 @@ class AuthCubit extends Cubit<AuthState> {
             );
           },
           onError: (Object error, StackTrace stackTrace) {
+            if (version != _recipientListenerVersion) {
+              return;
+            }
             if (error is SocketException) {
               // Do not log this kind of errors in Sentry as they are caused by network issues on the client side
               // and do not indicate a problem in the app itself.
@@ -105,6 +121,11 @@ class AuthCubit extends Cubit<AuthState> {
 
   /// Use the RecipientSelfUpdate model to update the recipient.
   Future<bool> updateRecipient({required RecipientSelfUpdate selfUpdate}) async {
+    _recipientListenerVersion++;
+    final previousSubscription = _recipientSubscription;
+    _recipientSubscription = null;
+    await previousSubscription?.cancel();
+
     emit(state.copyWith(status: AuthStatus.updatingRecipient));
 
     try {
@@ -131,6 +152,11 @@ class AuthCubit extends Cubit<AuthState> {
   }
 
   Future<void> logout() async {
+    _recipientListenerVersion++;
+    final previousSubscription = _recipientSubscription;
+    _recipientSubscription = null;
+    await previousSubscription?.cancel();
+
     emit(const AuthState(status: AuthStatus.loading));
     try {
       await authService.signOut();
