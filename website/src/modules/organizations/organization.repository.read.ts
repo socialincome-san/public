@@ -259,14 +259,18 @@ const buildOrganizationMemberOrderBy = (
 		case 'id':
 			return [{ user: { id: direction } }];
 		case 'member':
-			return [{ user: { contact: { firstName: direction } } }, { user: { contact: { lastName: direction } } }];
+			return [
+				{ user: { contact: { firstName: direction } } },
+				{ user: { contact: { lastName: direction } } },
+				{ user: { id: 'asc' } },
+			];
 		case 'email':
-			return [{ user: { contact: { email: direction } } }];
+			return [{ user: { contact: { email: direction } } }, { user: { id: 'asc' } }];
 		case 'country':
 			return [{ user: { contact: { address: { country: direction } } } }, { user: { id: 'asc' } }];
 		case 'role':
 			return [{ user: { role: direction } }, { user: { id: 'asc' } }];
 		default:
-			return [{ user: { contact: { firstName: 'asc' } } }];
+			return [{ user: { contact: { firstName: 'asc' } } }, { user: { id: 'asc' } }];
 	}
 };
