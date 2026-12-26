@@ -21,7 +21,8 @@
 	},
 	"audit-fields": {
 		"interrupted-at": "Interrupted at",
-		"interruption-comment": "Interruption comment"
+		"interruption-comment": "Interruption comment",
+		"linked-accounts": "Linked accounts"
 	},
 	"menu": {
 		"open": "Open menu",
