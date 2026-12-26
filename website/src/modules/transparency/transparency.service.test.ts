@@ -34,12 +34,12 @@ jest.mock('@/modules/reserves/reserve.service', () => ({
 	getLatestReserves: mockGetLatestReserves,
 }));
 
-const mockCountPublicLocalPartners = jest.fn<Promise<Result<number>>, []>();
+const mockGetLocalPartners = jest.fn<Promise<Result<unknown[]>>, [language: string]>();
 const mockCountUnassignedCandidates = jest.fn<Promise<Result<{ count: number }>>, [filter: UnassignedCandidateFilter]>();
 const mockGetPublicCountryStatsByIsoCodes = jest.fn<Promise<Result<PublicCountryStatsMap>>, [isoCodes: string[]]>();
 
-jest.mock('@/modules/local-partners/local-partner.service', () => ({
-	countPublicLocalPartners: mockCountPublicLocalPartners,
+jest.mock('@/modules/storyblok-content/storyblok-content.cache', () => ({
+	getLocalPartners: mockGetLocalPartners,
 }));
 
 jest.mock('@/modules/candidates/candidate.service', () => ({
@@ -280,8 +280,10 @@ describe('getSelectionFunnelStats', () => {
 			);
 		});
 
-	it('counts local partners and sums the pool, recipients and programs of the three countries', async () => {
-		mockCountPublicLocalPartners.mockResolvedValue({ success: true, data: 12 });
+	const partnerPages = (count: number) => Array.from({ length: count }, (_, index) => ({ uuid: `partner-${index}` }));
+
+	it('counts local partner pages and sums the pool, recipients and programs of the three countries', async () => {
+		mockGetLocalPartners.mockResolvedValue({ success: true, data: partnerPages(12) });
 		poolByCountry({ SL: 800, LR: 300, GH: 200 });
 		mockGetPublicCountryStatsByIsoCodes.mockResolvedValue({
 			success: true,
@@ -294,10 +296,11 @@ describe('getSelectionFunnelStats', () => {
 		});
 		expect(mockCountUnassignedCandidates.mock.calls.map(([filter]) => filter.countryCode)).toEqual(['SL', 'LR', 'GH']);
 		expect(mockGetPublicCountryStatsByIsoCodes).toHaveBeenCalledWith(['SL', 'LR', 'GH']);
+		expect(mockGetLocalPartners).toHaveBeenCalledWith('en');
 	});
 
 	it('leaves out only the numbers that fail to load', async () => {
-		mockCountPublicLocalPartners.mockResolvedValue({ success: false, error: 'Could not count local partners' });
+		mockGetLocalPartners.mockResolvedValue({ success: false, error: 'Could not fetch Storyblok local partners' });
 		poolByCountry({ SL: 25, LR: 10, GH: 5 });
 		mockGetPublicCountryStatsByIsoCodes.mockResolvedValue({ success: false, error: 'Could not load country stats map' });
 
@@ -308,7 +311,7 @@ describe('getSelectionFunnelStats', () => {
 	});
 
 	it('leaves out the pool when one country could not be counted', async () => {
-		mockCountPublicLocalPartners.mockResolvedValue({ success: true, data: 12 });
+		mockGetLocalPartners.mockResolvedValue({ success: true, data: partnerPages(12) });
 		poolByCountry({ SL: 25, GH: 5 });
 		mockGetPublicCountryStatsByIsoCodes.mockResolvedValue({ success: true, data: {} });
 
