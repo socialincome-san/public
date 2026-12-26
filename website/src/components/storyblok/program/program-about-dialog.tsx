@@ -54,7 +54,7 @@ const OverlaySection = ({ section }: { section: ProgramAboutOverlaySection }) =>
 );
 
 export const ProgramAboutDialog = ({ aboutTitle, viewDetailsLabel, closeAriaLabel, content, wallet }: Props) => (
-	<ProgramDetailDialog title={aboutTitle} triggerLabel={viewDetailsLabel} closeAriaLabel={closeAriaLabel}>
+	<ProgramDetailDialog dialogId="about" title={aboutTitle} triggerLabel={viewDetailsLabel} closeAriaLabel={closeAriaLabel}>
 		{/* Same columns as the detail rows below; the top padding leaves room for the wallet images rising on hover */}
 		<div className="grid grid-cols-1 items-start gap-6 pt-8 sm:grid-cols-[minmax(0,250px)_1fr] sm:gap-10">
 			<div className="w-48">{wallet}</div>
