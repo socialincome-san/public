@@ -22,6 +22,38 @@ const DialogModeContext = React.createContext({ isDrawer: false, dismissible: tr
 // Whether content scrolls beneath the top of the dialog, so its header can show the scroll shadow
 const DialogScrolledContext = React.createContext(false);
 
+// Browser bars also change the visible height, but by less than any keyboard
+const MIN_KEYBOARD_HEIGHT = 120;
+
+/** Vaul resizes the drawer for the on-screen keyboard and then leaves it at a fixed height; this lets it follow its content again. */
+const useDrawerHeightAfterKeyboard = (contentRef: React.RefObject<HTMLElement | null>) => {
+	React.useEffect(() => {
+		const viewport = window.visualViewport;
+		if (!viewport) {
+			return;
+		}
+		let frame = 0;
+		const onResize = () => {
+			cancelAnimationFrame(frame);
+			// After vaul's own listener for the same event, but before the browser paints
+			frame = requestAnimationFrame(() => {
+				const drawer = contentRef.current?.closest('[data-vaul-drawer]');
+				// Times the scale, as pinch zoom shrinks the visible height too
+				const isKeyboardOpen = window.innerHeight - viewport.height * viewport.scale > MIN_KEYBOARD_HEIGHT;
+				if (drawer instanceof HTMLElement && !isKeyboardOpen) {
+					drawer.style.removeProperty('height');
+				}
+			});
+		};
+		viewport.addEventListener('resize', onResize);
+
+		return () => {
+			cancelAnimationFrame(frame);
+			viewport.removeEventListener('resize', onResize);
+		};
+	}, [contentRef]);
+};
+
 type DialogProps = {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
@@ -118,13 +150,13 @@ const surfaceVariants = cva('', {
 	},
 });
 
-// Header, body and footer use --dialog-px to bleed to the edges
+// Header, body and footer use --dialog-px to bleed to the edges, and a body at the end --dialog-pb
 const paddingVariants = cva('', {
 	variants: {
 		padding: {
-			default: 'gap-4 px-(--dialog-px) py-6 [--dialog-px:--spacing(6)]',
-			vertical: 'gap-4 py-6 [--dialog-px:0px]',
-			none: 'gap-0 p-0 [--dialog-px:0px]',
+			default: 'gap-4 px-(--dialog-px) pt-6 pb-(--dialog-pb) [--dialog-pb:--spacing(6)] [--dialog-px:--spacing(6)]',
+			vertical: 'gap-4 pt-6 pb-(--dialog-pb) [--dialog-pb:--spacing(6)] [--dialog-px:0px]',
+			none: 'gap-0 p-0 [--dialog-pb:0px] [--dialog-px:0px]',
 		},
 	},
 });
@@ -178,6 +210,8 @@ const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.C
 		ref,
 	) => {
 		const { isDrawer, dismissible, open } = React.use(DialogModeContext);
+		const drawerContentRef = React.useRef<HTMLDivElement>(null);
+		useDrawerHeightAfterKeyboard(drawerContentRef);
 		// Captured from any scrolling element inside, as content such as a wizard may scroll in its own container
 		const [isScrolled, setIsScrolled] = React.useState(false);
 		// The content stays mounted while it animates out, so reopening would otherwise start with the shadow
@@ -185,8 +219,15 @@ const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.C
 			setIsScrolled(false);
 		}
 		const trackScroll = (event: React.UIEvent<HTMLDivElement>) => {
-			if (event.target instanceof HTMLElement) {
-				setIsScrolled(event.target.scrollTop > 0);
+			if (!(event.target instanceof HTMLElement)) {
+				return;
+			}
+			const { scrollTop, scrollHeight, clientHeight, scrollWidth, clientWidth } = event.target;
+			// Not from elements that only scroll sideways, such as a tab list: their scrollTop is always 0. A body whose
+			// content got shorter does count: it no longer overflows at all, and this event is what clears the shadow
+			const scrollsOnlySideways = scrollWidth > clientWidth && scrollHeight <= clientHeight;
+			if (!scrollsOnlySideways) {
+				setIsScrolled(scrollTop > 0);
 			}
 		};
 		const showClose = dismissible && !hideCloseButton;
@@ -199,7 +240,11 @@ const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.C
 				<span className="sr-only">{closeLabel}</span>
 			</DialogPrimitive.Close>
 		);
-		const closeButton = showClose && !hasToolbar && <div className={closeButtonPositionClassName}>{close}</div>;
+		const closeButton = showClose && !hasToolbar && (
+			<div data-slot="dialog-close" className={closeButtonPositionClassName}>
+				{close}
+			</div>
+		);
 		const toolbarRow = hasToolbar && (
 			// Once content scrolls beneath: a strip of the surface as bottom padding, then a soft shadow, without moving the content
 			<div
@@ -250,6 +295,7 @@ const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.C
 						{toolbarRow}
 						{/* The drawer itself blocks touch scrolling for its swipe gesture, so the content scrolls in here */}
 						<div
+							ref={drawerContentRef}
 							className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain', paddingVariants({ padding }))}
 						>
 							<DialogScrolledContext value={isScrolled}>{children}</DialogScrolledContext>
@@ -327,10 +373,12 @@ DialogHeader.displayName = 'DialogHeader';
 const DialogBody = (props: WithoutClassName<React.HTMLAttributes<HTMLDivElement>>) => (
 	// Focusable, so keyboard users can scroll long text without links or fields.
 	// The negative margin takes back the gap to the header, so scrolled content disappears under the header's
-	// shadow, not at an invisible edge below it; the padding keeps the content where it was
+	// shadow, not at an invisible edge below it; the padding keeps the content where it was. Without a footer the
+	// same goes for the bottom edge, which would otherwise cut through buttons above an empty strip.
+	// Relative, so visually hidden text inside scrolls along instead of stretching the dialog around it
 	<div
 		tabIndex={0}
-		className="focus-visible:ring-ring -mx-(--dialog-px) -mt-4 flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pt-4 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+		className="focus-visible:ring-ring relative -mx-(--dialog-px) -mt-4 flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pt-4 last:-mb-(--dialog-pb) last:pb-(--dialog-pb) focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset has-[+[data-slot=dialog-close]]:-mb-(--dialog-pb) has-[+[data-slot=dialog-close]]:pb-(--dialog-pb)"
 		{...props}
 	/>
 );

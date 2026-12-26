@@ -36,7 +36,8 @@ const TabbedDialogTabs = ({ title, description, tabs, defaultTab }: TabbedDialog
 			<DialogHeader>
 				<DialogTitle>{title}</DialogTitle>
 				{description ? <DialogDescription>{description}</DialogDescription> : null}
-				<div className="pt-3">
+				{/* Below the close button, so it takes back the space the header keeps free for it */}
+				<div className="-mr-10 pt-3">
 					<TabsList>
 						{tabs.map((tab) => (
 							<TabsTrigger key={tab.value} value={tab.value}>
@@ -71,7 +72,7 @@ export const TabbedDialog = ({
 	closeLabel,
 }: TabbedDialogProps) => (
 	<Dialog open={open} onOpenChange={onOpenChange}>
-		<DialogContent size="lg" height="fixed" closeLabel={closeLabel}>
+		<DialogContent size="lg" closeLabel={closeLabel}>
 			<TabbedDialogTabs
 				title={title}
 				description={description}
