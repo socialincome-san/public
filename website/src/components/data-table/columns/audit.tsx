@@ -41,6 +41,7 @@ const AuditChangesCell = ({ row }: { row: AuditTableViewRow }) => {
 			items={getAuditChangeItems(row, {
 				interruptedAt: t('audit-fields.interrupted-at'),
 				interruptionComment: t('audit-fields.interruption-comment'),
+				accountMappings: t('audit-fields.linked-accounts'),
 			})}
 		/>
 	);

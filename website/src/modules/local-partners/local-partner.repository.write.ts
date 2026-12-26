@@ -8,8 +8,8 @@ import type { LocalPartnerCreateInput, LocalPartnerUpdateInput } from './local-p
 // transaction. Reads live in local-partner.repository.read.ts.
 
 export const createLocalPartner = async (audit: AuditContext, input: LocalPartnerCreateInput, firebaseAuthUserId: string) =>
-	auditedWrite({ entity: localPartnerEntity, context: audit, action: 'create' }, (transaction) =>
-		transaction.localPartner.create({
+	auditedWrite({ entity: localPartnerEntity, context: audit, action: 'create' }, async (transaction) => {
+		const localPartner = await transaction.localPartner.create({
 			data: {
 				name: input.name,
 				slug: input.slug,
@@ -17,9 +17,14 @@ export const createLocalPartner = async (audit: AuditContext, input: LocalPartne
 				account: { create: { firebaseAuthUserId } },
 				contact: { create: buildContactCreateData(input) },
 			},
-			select: localPartnerPayloadSelect,
-		}),
-	);
+			select: { ...localPartnerPayloadSelect, accountId: true },
+		});
+		await transaction.localPartnerAccount.create({
+			data: { localPartnerId: localPartner.id, accountId: localPartner.accountId },
+		});
+
+		return localPartner;
+	});
 
 export const updateLocalPartner = async (
 	audit: AuditContext,
@@ -72,13 +77,14 @@ export const deleteLocalPartner = async (audit: AuditContext, localPartnerId: st
 		},
 	);
 
-// The contact with its phone and address, the account and the focus links
-// belong to the local partner's snapshot.
+// The contact with its phone and address, the account, the account mappings
+// and the focus links belong to the local partner's snapshot.
 const localPartnerAuditSnapshotSelect = {
 	legacyFirestoreId: true,
 	name: true,
 	slug: true,
 	account: { select: { firebaseAuthUserId: true } },
+	accountMappings: { select: { accountId: true }, orderBy: { accountId: 'asc' } },
 	focuses: { select: { focusId: true }, orderBy: { focusId: 'asc' } },
 	contact: {
 		select: {

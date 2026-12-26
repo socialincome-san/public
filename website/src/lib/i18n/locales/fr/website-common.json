@@ -21,7 +21,8 @@
 	},
 	"audit-fields": {
 		"interrupted-at": "Interrompu le",
-		"interruption-comment": "Commentaire sur l’interruption"
+		"interruption-comment": "Commentaire sur l’interruption",
+		"linked-accounts": "Comptes liés"
 	},
 	"menu": {
 		"open": "Ouvrir le menu",

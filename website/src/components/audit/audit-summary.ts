@@ -308,16 +308,18 @@ const dateFormat = new Intl.DateTimeFormat('de-CH', { dateStyle: 'short' });
 /** Field changes for ChangeList; empty for rows that are described by text instead. */
 export const getAuditChangeItems = (
 	{ entityType, action, changes }: AuditTableViewRow,
-	interruptionFieldLabels: { interruptedAt: string; interruptionComment: string },
+	fieldLabels: { interruptedAt: string; interruptionComment: string; accountMappings: string },
 ): ChangeListItem[] =>
 	action === 'update'
 		? changes.map((change) => ({
 				label:
 					entityType === 'recipient' && change.path === 'interruptedAt'
-						? interruptionFieldLabels.interruptedAt
+						? fieldLabels.interruptedAt
 						: entityType === 'recipient' && change.path === 'interruptionComment'
-							? interruptionFieldLabels.interruptionComment
-							: (auditEntityTypes[entityType]?.fieldLabels[change.path] ?? change.path),
+							? fieldLabels.interruptionComment
+							: entityType === 'local-partner' && change.path === 'accountMappings'
+								? fieldLabels.accountMappings
+								: (auditEntityTypes[entityType]?.fieldLabels[change.path] ?? change.path),
 				previous: formatValue(change.old),
 				next: formatValue(change.new),
 			}))
