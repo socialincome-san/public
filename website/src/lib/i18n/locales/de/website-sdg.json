@@ -1,6 +1,7 @@
 {
 	"label": "SDG {goal}: {title}",
 	"short": "SDG {goal}",
+	"badges-hint": "Auf diese Ziele wirken sich Geldtransfers in der Regel am stärksten aus. Wir haben sie anhand der Schwerpunkte und der Mission unserer lokalen Partner ausgewählt. Welche Ziele ein Einkommen letztlich voranbringt, hängt davon ab, wofür die Empfängerinnen und Empfänger es einsetzen.",
 	"opens-in-new-tab": "(öffnet in neuem Tab)",
 	"nav": {
 		"label": "Ziele für nachhaltige Entwicklung",

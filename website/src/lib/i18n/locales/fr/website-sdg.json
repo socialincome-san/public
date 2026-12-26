@@ -1,6 +1,7 @@
 {
 	"label": "ODD {goal} : {title}",
 	"short": "ODD {goal}",
+	"badges-hint": "C’est sur ces objectifs que les transferts monétaires ont généralement le plus d’effet. Nous les avons retenus en fonction des domaines d’action et de la mission de nos partenaires locaux. Les objectifs qu’un revenu fait réellement progresser dépendent de l’usage que chaque bénéficiaire choisit d’en faire.",
 	"opens-in-new-tab": "(s’ouvre dans un nouvel onglet)",
 	"nav": {
 		"label": "Objectifs de développement durable",

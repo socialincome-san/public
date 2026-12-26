@@ -118,6 +118,8 @@ export const FocusesOverview = async ({ focuses, lang, currency, searchParams, s
 											? t('focuses-page.candidates-ready-to-enroll', { count: stats.candidatesCount })
 											: t('focuses-page.no-candidates'),
 								}}
+								lang={lang}
+								currency={currency}
 							/>
 						</CardGridItem>
 					);

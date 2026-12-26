@@ -1,3 +1,4 @@
+import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import { StatusCard } from '@socialincome/design-system/data-display/status-card/status-card';
 import { type CardAlertFooterVariant } from '@socialincome/design-system/feedback/card-alert-footer/card-alert-footer';
 import NextLink from 'next/link';
@@ -18,6 +19,8 @@ type FocusDetailCardProps = {
 	sdgValues?: (number | string)[];
 	alertVariant?: CardAlertFooterVariant;
 	labels: FocusDetailCardLabels;
+	lang: WebsiteLanguage;
+	currency: WebsiteCurrency;
 };
 
 type FocusDetailCardStatProps = {
@@ -40,6 +43,8 @@ export const FocusDetailCard = ({
 	sdgValues,
 	alertVariant = 'confirm',
 	labels,
+	lang,
+	currency,
 }: FocusDetailCardProps) => {
 	const titleId = `focus-card-title-${href}`;
 
@@ -60,7 +65,7 @@ export const FocusDetailCard = ({
 				<div className="grid grid-cols-3 gap-3">
 					<FocusDetailCardStat value={recipientsCount} label={labels.recipients} />
 					<FocusDetailCardStat value={programsCount} label={labels.programs} />
-					<FocusSdgs values={sdgValues} label={labels.sdgs} />
+					<FocusSdgs values={sdgValues} label={labels.sdgs} lang={lang} currency={currency} />
 				</div>
 			</div>
 		</StatusCard>
