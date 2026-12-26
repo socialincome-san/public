@@ -114,59 +114,34 @@ export const ProfileForm = ({ session, translations, focusOptions = [] }: Props)
 					<>
 						<h3 className="text-lg font-bold md:col-span-2">Account</h3>
 
-						<FormField
-							control={form.control}
-							name="organizationId"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>Active organization</FormLabel>
-									<Select value={field.value} onValueChange={field.onChange} disabled={loading}>
-										<FormControl>
-											<SelectTrigger>
-												<SelectValue placeholder="Select organization" />
-											</SelectTrigger>
-										</FormControl>
-										<SelectContent>
-											{session.organizations.map((organization) => (
-												<SelectItem key={organization.id} value={organization.id}>
-													{organization.name}
-												</SelectItem>
-											))}
-										</SelectContent>
-									</Select>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
-
-						<FormField
-							control={form.control}
-							name="tablePageSize"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>Rows per page in tables</FormLabel>
-									<Select
-										value={field.value?.toString()}
-										onValueChange={(value) => field.onChange(Number(value))}
-										disabled={loading}
-									>
-										<FormControl>
-											<SelectTrigger>
-												<SelectValue />
-											</SelectTrigger>
-										</FormControl>
-										<SelectContent>
-											{TABLE_PAGE_SIZE_OPTIONS.map((size) => (
-												<SelectItem key={size} value={size.toString()}>
-													{size}
-												</SelectItem>
-											))}
-										</SelectContent>
-									</Select>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
+						<div className="flex md:col-span-2 md:justify-start">
+							<div className="w-full md:w-1/2">
+								<FormField
+									control={form.control}
+									name="organizationId"
+									render={({ field }) => (
+										<FormItem>
+											<FormLabel>Active organization</FormLabel>
+											<Select value={field.value} onValueChange={field.onChange} disabled={loading}>
+												<FormControl>
+													<SelectTrigger>
+														<SelectValue placeholder="Select organization" />
+													</SelectTrigger>
+												</FormControl>
+												<SelectContent>
+													{session.organizations.map((organization) => (
+														<SelectItem key={organization.id} value={organization.id}>
+															{organization.name}
+														</SelectItem>
+													))}
+												</SelectContent>
+											</Select>
+											<FormMessage />
+										</FormItem>
+									)}
+								/>
+							</div>
+						</div>
 					</>
 				)}
 
@@ -342,6 +317,41 @@ export const ProfileForm = ({ session, translations, focusOptions = [] }: Props)
 						)}
 					/>
 				))}
+
+				{isUser && (
+					<>
+						<h3 className="mt-4 text-lg font-bold md:col-span-2">Preferences</h3>
+
+						<FormField
+							control={form.control}
+							name="tablePageSize"
+							render={({ field }) => (
+								<FormItem>
+									<FormLabel>Rows per page in tables</FormLabel>
+									<Select
+										value={field.value?.toString()}
+										onValueChange={(value) => field.onChange(Number(value))}
+										disabled={loading}
+									>
+										<FormControl>
+											<SelectTrigger>
+												<SelectValue />
+											</SelectTrigger>
+										</FormControl>
+										<SelectContent>
+											{TABLE_PAGE_SIZE_OPTIONS.map((size) => (
+												<SelectItem key={size} value={size.toString()}>
+													{size}
+												</SelectItem>
+											))}
+										</SelectContent>
+									</Select>
+									<FormMessage />
+								</FormItem>
+							)}
+						/>
+					</>
+				)}
 
 				{errorMessage && <div className="text-destructive md:col-span-2">{errorMessage}</div>}
 
