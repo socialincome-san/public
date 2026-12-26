@@ -8,6 +8,8 @@ export const findAuditEventPage = async ({
 	contactPhone,
 	firstName,
 	lastName,
+	changedBy,
+	changedPaths,
 	skip,
 	take,
 }: {
@@ -17,6 +19,8 @@ export const findAuditEventPage = async ({
 	contactPhone?: string;
 	firstName?: string;
 	lastName?: string;
+	changedBy?: string;
+	changedPaths?: string[];
 	skip: number;
 	take: number;
 }) => {
@@ -51,7 +55,11 @@ export const findAuditEventPage = async ({
 		entityType,
 		// Baselines are only the starting point for diffs, not changes.
 		action: { not: 'baseline' },
-		AND: filteredRecipients ? { OR: filteredRecipients } : undefined,
+		changedPaths: changedPaths ? { hasSome: changedPaths } : undefined,
+		AND: [
+			...(filteredRecipients ? [{ OR: filteredRecipients }] : []),
+			...(changedBy ? [{ OR: actorMatches(changedBy) }] : []),
+		],
 		OR: search
 			? [
 					{ entityId: { contains: search, mode: 'insensitive' } },
@@ -72,6 +80,18 @@ export const findAuditEventPage = async ({
 	]);
 
 	return { events, totalCount };
+};
+
+/** Matches the name the audit log shows; events without one show the entity itself or the actor type, like "system". */
+const actorMatches = (changedBy: string): Prisma.AuditEventWhereInput[] => {
+	const contains = { contains: changedBy, mode: 'insensitive' } as const;
+	const isEntityItself = { actorType: { equals: prisma.auditEvent.fields.entityType } };
+
+	return [
+		{ actorName: contains },
+		{ actorName: null, entityName: contains, ...isEntityItself },
+		{ actorName: null, actorType: contains, NOT: isEntityItself },
+	];
 };
 
 export const findAuditEventHistory = async (entities: { entityType: string; entityId: string }[]) =>

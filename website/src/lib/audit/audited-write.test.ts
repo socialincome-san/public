@@ -88,6 +88,7 @@ describe('auditedWrite', () => {
 				actorName: 'Max Operator',
 				source: 'portal',
 				snapshot: { name: 'Grace' },
+				changedPaths: [],
 				metadata: { operation: 'test' },
 			},
 		]);
@@ -134,7 +135,7 @@ describe('auditedWrite', () => {
 		expect(mockCommitted.events).toMatchObject([
 			{ entityId: 'a', snapshot: { name: 'Grace' } },
 			{ entityId: 'b', snapshot: { name: 'Bea' } },
-			{ entityId: 'b', snapshot: { name: 'Bob' } },
+			{ entityId: 'b', snapshot: { name: 'Bob' }, changedPaths: ['name'] },
 		]);
 	});
 

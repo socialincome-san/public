@@ -1,5 +1,11 @@
 import type { AuditTableViewRow } from '@/modules/audit/audit.types';
-import { getAuditActorName, getAuditChangeItems, getAuditEntityName } from './audit-summary';
+import {
+	getAuditActorName,
+	getAuditChangeItems,
+	getAuditEntityName,
+	getAuditFieldOptions,
+	getAuditFieldPaths,
+} from './audit-summary';
 
 const row: AuditTableViewRow = {
 	id: 'event-1',
@@ -43,5 +49,22 @@ describe('getAuditChangeItems', () => {
 		);
 
 		expect(items.map(({ label }) => label)).toEqual(['Localized date label', 'Localized comment label']);
+	});
+});
+
+describe('audit field filter', () => {
+	test('offers each label once and only the fields of the chosen type', () => {
+		const labels = getAuditFieldOptions().map(({ label }) => label);
+
+		expect(labels).toContain('Payment phone');
+		expect(new Set(labels).size).toBe(labels.length);
+		expect(getAuditFieldOptions('focus').map(({ label }) => label)).toEqual(['Name', 'Slug']);
+	});
+
+	test('finds every path of a label and none outside the chosen type', () => {
+		expect(getAuditFieldPaths('Phone')).toEqual(['contact.phone.number', 'phoneNumber']);
+		expect(getAuditFieldPaths('Phone', 'payout')).toEqual(['phoneNumber']);
+		expect(getAuditFieldPaths('Payment phone', 'payout')).toBeUndefined();
+		expect(getAuditFieldPaths(undefined)).toBeUndefined();
 	});
 });

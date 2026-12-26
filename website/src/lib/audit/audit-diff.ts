@@ -13,6 +13,17 @@ export const diffSnapshots = (before: JsonValue, after: JsonValue): AuditChange[
 	});
 };
 
+/** Paths of the changed fields with their parents, so `data` also finds a change of `data.answer`. */
+export const getChangedPaths = (before: JsonValue, after: JsonValue): string[] => [
+	...new Set(
+		diffSnapshots(before, after).flatMap(({ path }) => {
+			const keys = path.split('.');
+
+			return keys.map((_key, index) => keys.slice(0, index + 1).join('.'));
+		}),
+	),
+];
+
 const flatten = (value: JsonValue, path = '', leaves = new Map<string, JsonValue>()): Map<string, JsonValue> => {
 	if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
 		Object.entries(value).forEach(([key, child]) => flatten(child ?? null, path ? `${path}.${key}` : key, leaves));

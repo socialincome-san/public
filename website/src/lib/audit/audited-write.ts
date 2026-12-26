@@ -1,5 +1,7 @@
 import type { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/lib/database/prisma';
+import { z } from 'zod';
+import { getChangedPaths } from './audit-diff';
 import type { AuditContext } from './audit-types';
 
 export type AuditedEntity<Snapshot extends Prisma.InputJsonObject = Prisma.InputJsonObject> = {
@@ -51,7 +53,9 @@ export const auditedWrite = async <T, Snapshot extends Prisma.InputJsonObject>(
 		const events: Prisma.AuditEventCreateManyInput[] = [];
 		for (const entityId of entityIds) {
 			const snapshot = options.action === 'delete' ? null : await options.entity.findSnapshot(transaction, entityId);
-			if (options.action === 'update' && !(await hasChanged(transaction, options.entity.type, entityId, snapshot))) {
+			const changedPaths =
+				options.action === 'update' ? await findChangedPaths(transaction, options.entity.type, entityId, snapshot) : [];
+			if (!changedPaths) {
 				continue;
 			}
 
@@ -65,6 +69,7 @@ export const auditedWrite = async <T, Snapshot extends Prisma.InputJsonObject>(
 				actorName: options.context.actor.name,
 				source: options.context.source,
 				snapshot: snapshot ?? undefined,
+				changedPaths,
 				metadata: options.context.metadata,
 			});
 		}
@@ -75,19 +80,26 @@ export const auditedWrite = async <T, Snapshot extends Prisma.InputJsonObject>(
 		return result;
 	});
 
-const hasChanged = async (
+/** `null` if nothing changed; empty for the first recorded state, which has nothing to compare with. */
+const findChangedPaths = async (
 	transaction: Prisma.TransactionClient,
 	entityType: string,
 	entityId: string,
 	snapshot: Prisma.InputJsonObject | null,
-): Promise<boolean> => {
+): Promise<string[] | null> => {
 	const latest = await transaction.auditEvent.findFirst({
 		where: { entityType, entityId },
 		orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
 		select: { snapshot: true },
 	});
 
-	return !latest || toStableJson(latest.snapshot) !== toStableJson(snapshot);
+	if (!latest) {
+		return [];
+	}
+	const before = toStableJson(latest.snapshot);
+	const after = toStableJson(snapshot);
+
+	return before === after ? null : getChangedPaths(z.json().parse(JSON.parse(before)), z.json().parse(JSON.parse(after)));
 };
 
 // Postgres reorders jsonb keys, so compare with sorted keys. Dates become
