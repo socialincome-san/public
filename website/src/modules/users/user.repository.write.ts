@@ -105,6 +105,7 @@ export const updateUserSelf = async (
 		transaction.user.update({
 			where: { id: userId },
 			data: {
+				tablePageSize: input.tablePageSize,
 				activeOrganization: activeOrganizationId ? { connect: { id: activeOrganizationId } } : undefined,
 				contact: {
 					update: {

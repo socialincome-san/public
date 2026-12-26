@@ -76,6 +76,7 @@ const operator: UserSession = {
 	organizations: [],
 	programs: [],
 	hasAnyOperatorProgramAccess: true,
+	tablePageSize: 10,
 };
 
 const input: ProgramCreateInput = {

@@ -2,6 +2,7 @@
 
 import { ContributorReferralSource, Gender } from '@/generated/prisma/enums';
 import { mainWebsiteLanguages } from '@/lib/i18n/utils';
+import { TABLE_PAGE_SIZE_OPTIONS } from '@/lib/table-page-size';
 import { COUNTRY_OPTIONS } from '@/lib/types/country';
 import { ContributorSession } from '@/modules/contributors/contributor.types';
 import { type FocusOption } from '@/modules/focuses/focus.types';
@@ -316,6 +317,41 @@ export const ProfileForm = ({ session, translations, focusOptions = [] }: Props)
 						)}
 					/>
 				))}
+
+				{isUser && (
+					<>
+						<h3 className="mt-4 text-lg font-bold md:col-span-2">Preferences</h3>
+
+						<FormField
+							control={form.control}
+							name="tablePageSize"
+							render={({ field }) => (
+								<FormItem>
+									<FormLabel>Rows per page in tables</FormLabel>
+									<Select
+										value={field.value?.toString()}
+										onValueChange={(value) => field.onChange(Number(value))}
+										disabled={loading}
+									>
+										<FormControl>
+											<SelectTrigger>
+												<SelectValue />
+											</SelectTrigger>
+										</FormControl>
+										<SelectContent>
+											{TABLE_PAGE_SIZE_OPTIONS.map((size) => (
+												<SelectItem key={size} value={size.toString()}>
+													{size}
+												</SelectItem>
+											))}
+										</SelectContent>
+									</Select>
+									<FormMessage />
+								</FormItem>
+							)}
+						/>
+					</>
+				)}
 
 				{errorMessage && <div className="text-destructive md:col-span-2">{errorMessage}</div>}
 

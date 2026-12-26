@@ -18,7 +18,7 @@ export default function CandidatesPage({ searchParams }: SearchParamsPageProps) 
 const CandidatesDataLoader = async ({ searchParams }: SearchParamsPageProps) => {
 	const user = await requireAdmin();
 	const resolvedSearchParams = await searchParams;
-	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams);
+	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams, user.tablePageSize);
 
 	const result = await getPaginatedCandidateTableView(user.id, tableQuery);
 	const error = result.success ? null : result.error;

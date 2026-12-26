@@ -29,9 +29,9 @@ export default RecipientsPageProgramScoped;
 const RecipientsProgramScopedDataLoader = async ({ params, searchParams }: Props) => {
 	const { programId } = await params;
 	const resolvedSearchParams = await searchParams;
-	const baseQuery = tableQueryFromSearchParams(resolvedSearchParams);
-	const tableQuery = { ...baseQuery, programId };
 	const user = await requireSession('user');
+	const baseQuery = tableQueryFromSearchParams(resolvedSearchParams, user.tablePageSize);
+	const tableQuery = { ...baseQuery, programId };
 
 	const recipientsResult = await getPaginatedRecipientTableViewByProgramId(user.id, programId, tableQuery);
 

@@ -51,7 +51,7 @@ const EmailDataLoader = async ({ params, searchParams }: EmailPageProps) => {
 	}
 
 	const email = result.data;
-	const tableQuery = tableQueryFromSearchParams(query);
+	const tableQuery = tableQueryFromSearchParams(query, user.tablePageSize);
 	// Every type sent from the code has a log, even one switched off, e.g. the welcome series before the go-live.
 	const hasLog = email.sentCount !== null;
 	const logResult = hasLog ? await getPaginatedSentEmailTableView(user.id, tableQuery, key) : null;

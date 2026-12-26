@@ -45,6 +45,7 @@ const admin: UserSession = {
 	organizations: [],
 	programs: [],
 	hasAnyOperatorProgramAccess: false,
+	tablePageSize: 10,
 };
 
 describe('mobile money provider service', () => {

@@ -18,7 +18,7 @@ export default function PayoutsPage({ searchParams }: SearchParamsPageProps) {
 const PayoutsDataLoader = async ({ searchParams }: SearchParamsPageProps) => {
 	const user = await requireSession('user');
 	const resolvedSearchParams = await searchParams;
-	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams);
+	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams, user.tablePageSize);
 
 	const result = await getPaginatedPayoutTableView(user.id, tableQuery);
 

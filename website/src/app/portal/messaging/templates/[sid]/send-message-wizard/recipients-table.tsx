@@ -1,5 +1,6 @@
 'use client';
 
+import { useDefaultTablePageSize } from '@/components/data-table/table-page-size-context';
 import { listMessagingRecipientsAction } from '@/modules/messaging/messaging.actions';
 import type {
 	MessagingRecipientFilterOption,
@@ -40,7 +41,6 @@ import {
 	toggleRow,
 } from './selection';
 
-const PAGE_SIZE = 10;
 const DEBOUNCE_MS = 300;
 
 type DebouncedSearchInputProps = {
@@ -245,6 +245,7 @@ export const RecipientsTable = ({
 	onSelectionChange,
 	notice,
 }: RecipientsTableProps) => {
+	const pageSize = useDefaultTablePageSize();
 	const [data, setData] = useState<MessagingRecipientsPage | null>(null);
 	const [filterOptions, setFilterOptions] = useState<MessagingRecipientFilterOptions>({});
 	const [error, setError] = useState<string | null>(null);
@@ -258,7 +259,7 @@ export const RecipientsTable = ({
 			setError(null);
 			const result = await listMessagingRecipientsAction(query.type, {
 				page: query.page,
-				pageSize: PAGE_SIZE,
+				pageSize,
 				search: query.search,
 				filters: query.filters,
 			});
@@ -278,7 +279,7 @@ export const RecipientsTable = ({
 		return () => {
 			active = false;
 		};
-	}, [query, onTotalCountChange]);
+	}, [query, pageSize, onTotalCountChange]);
 
 	const filterDefs = buildFilterDefs(query.type, query.filters, filterOptions);
 	const filtersToolbar =

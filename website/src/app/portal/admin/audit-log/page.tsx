@@ -16,7 +16,7 @@ export default function AuditPage({ searchParams }: SearchParamsPageProps) {
 
 const AuditDataLoader = async ({ searchParams }: SearchParamsPageProps) => {
 	const user = await requireAdmin();
-	const tableQuery = tableQueryFromSearchParams(await searchParams);
+	const tableQuery = tableQueryFromSearchParams(await searchParams, user.tablePageSize);
 	const result = await getAuditTableView(user.id, tableQuery);
 	const view = result.success ? result.data : { tableRows: [], totalCount: 0 };
 

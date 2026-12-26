@@ -18,7 +18,7 @@ export default function SubscriptionsPage({ searchParams }: SearchParamsPageProp
 const SubscriptionsDataLoader = async ({ searchParams }: SearchParamsPageProps) => {
 	const user = await requireSession('user');
 	const resolvedSearchParams = await searchParams;
-	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams);
+	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams, user.tablePageSize);
 
 	const result = await getPaginatedTableView(user.id, tableQuery);
 

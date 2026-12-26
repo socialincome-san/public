@@ -77,8 +77,8 @@ export const updateUserSelfAction = async (input: unknown): Promise<Result<UserP
 
 	const result = await updateUserSelf(sessionResult.data, parsedInput.data);
 	if (result.success) {
-		revalidatePath('/portal/profile/account');
-		revalidatePath('/portal/profile/organization');
+		// The active organization and the table page size affect every portal page
+		revalidatePath('/portal', 'layout');
 	}
 
 	return result;

@@ -31,3 +31,18 @@ describe('recipient audit filter query state', () => {
 		expect(nextParams.get('search')).toBe('Augusta');
 	});
 });
+
+describe('page size query state', () => {
+	test('uses the preferred page size unless the URL has a valid one', () => {
+		expect(tableQueryFromSearchParams({}).pageSize).toBe(10);
+		expect(tableQueryFromSearchParams({}, 100).pageSize).toBe(100);
+		expect(tableQueryFromSearchParams({ pageSize: '50' }, 100).pageSize).toBe(50);
+		expect(tableQueryFromSearchParams({ pageSize: '7' }, 100).pageSize).toBe(100);
+	});
+
+	test('only puts a page size into the URL when the user picked one', () => {
+		expect(applyTableQueryPatch(new URLSearchParams(), { page: 2 }).get('pageSize')).toBeNull();
+		expect(applyTableQueryPatch(new URLSearchParams(), { pageSize: 50 }).get('pageSize')).toBe('50');
+		expect(applyTableQueryPatch(new URLSearchParams('pageSize=50'), { page: 2 }).get('pageSize')).toBe('50');
+	});
+});

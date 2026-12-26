@@ -94,6 +94,7 @@ const operator: UserSession = {
 	organizations: [],
 	programs: [],
 	hasAnyOperatorProgramAccess: true,
+	tablePageSize: 10,
 };
 
 describe('program service', () => {
