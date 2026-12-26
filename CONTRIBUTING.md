@@ -19,5 +19,19 @@ module, integration and lib structure. Point your agent at them, and run
 #### Find your issue to work on:
 
 - [Good first issues](https://github.com/socialincome-san/public/contribute)
-- [Help wanted](https://github.com/socialincome-san/public/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22)
+- [Help wanted](https://github.com/socialincome-san/public/issues?q=is%3Aopen+is%3Aissue+label%3A%22help+wanted%22)
 - [All issues](https://github.com/socialincome-san/public/issues?q=is%3Aopen+is%3Aissue)
+
+#### See what donors see
+
+The best way to understand what we're building is to use it. As a code
+contributor, you can
+[make a donation](https://www.socialincome.org/get-involved/individuals/donate)
+from USD 1 and get access to your own donor dashboard and the same
+emails our donors receive. Donating is optional and never affects how we
+review your code.
+
+Spot something we could improve for donors?
+[Open an issue](https://github.com/socialincome-san/public/issues/new),
+and if you can, fix it yourself. Please leave personal or payment
+details out of screenshots.

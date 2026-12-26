@@ -1,0 +1,41 @@
+name: First code contribution
+
+# Runs with a write token for pull requests from forks, so never check out or run
+# the contributor's code here.
+on:
+  pull_request_target:
+    types: [closed]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  thank-you:
+    name: Thank first-time code contributors
+    if: github.event.pull_request.merged && github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Comment on first merged pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR: ${{ github.event.pull_request.number }}
+          MESSAGE: |
+            Your first code contribution is merged, thank you!
+
+            You'll be listed among our code contributors within a day or two: https://www.socialincome.org/open-source
+
+            Want to see Social Income from the donor's side too? If you haven't already, make a small donation from USD 1 and explore your own donor dashboard: https://www.socialincome.org/get-involved/individuals/donate
+
+            Spot something we could improve for donors? Open an issue, and if you can, fix it yourself: https://github.com/socialincome-san/public/issues/new
+            Please leave personal or payment details out of screenshots.
+
+            Donating is optional, of course.
+        run: |
+          earlier=$(gh pr list --repo "$REPO" --state merged --author "$AUTHOR" \
+            --json number --jq "map(select(.number != $PR)) | length")
+          if [ "$earlier" -eq 0 ]; then
+            gh pr comment "$PR" --repo "$REPO" --body "$MESSAGE"
+          fi
