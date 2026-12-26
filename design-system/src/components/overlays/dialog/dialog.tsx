@@ -22,6 +22,38 @@ const DialogModeContext = React.createContext({ isDrawer: false, dismissible: tr
 // Whether content scrolls beneath the top of the dialog, so its header can show the scroll shadow
 const DialogScrolledContext = React.createContext(false);
 
+// Browser bars also change the visible height, but by less than any keyboard
+const MIN_KEYBOARD_HEIGHT = 120;
+
+/** Vaul resizes the drawer for the on-screen keyboard and then leaves it at a fixed height; this lets it follow its content again. */
+const useDrawerHeightAfterKeyboard = (contentRef: React.RefObject<HTMLElement | null>) => {
+	React.useEffect(() => {
+		const viewport = window.visualViewport;
+		if (!viewport) {
+			return;
+		}
+		let frame = 0;
+		const onResize = () => {
+			cancelAnimationFrame(frame);
+			// After vaul's own listener for the same event, but before the browser paints
+			frame = requestAnimationFrame(() => {
+				const drawer = contentRef.current?.closest('[data-vaul-drawer]');
+				// Times the scale, as pinch zoom shrinks the visible height too
+				const isKeyboardOpen = window.innerHeight - viewport.height * viewport.scale > MIN_KEYBOARD_HEIGHT;
+				if (drawer instanceof HTMLElement && !isKeyboardOpen) {
+					drawer.style.removeProperty('height');
+				}
+			});
+		};
+		viewport.addEventListener('resize', onResize);
+
+		return () => {
+			cancelAnimationFrame(frame);
+			viewport.removeEventListener('resize', onResize);
+		};
+	}, [contentRef]);
+};
+
 type DialogProps = {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
@@ -178,6 +210,8 @@ const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.C
 		ref,
 	) => {
 		const { isDrawer, dismissible, open } = React.use(DialogModeContext);
+		const drawerContentRef = React.useRef<HTMLDivElement>(null);
+		useDrawerHeightAfterKeyboard(drawerContentRef);
 		// Captured from any scrolling element inside, as content such as a wizard may scroll in its own container
 		const [isScrolled, setIsScrolled] = React.useState(false);
 		// The content stays mounted while it animates out, so reopening would otherwise start with the shadow
@@ -185,9 +219,15 @@ const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.C
 			setIsScrolled(false);
 		}
 		const trackScroll = (event: React.UIEvent<HTMLDivElement>) => {
-			// Not from elements that only scroll sideways, such as a tab list: their scrollTop is always 0
-			if (event.target instanceof HTMLElement && event.target.scrollHeight > event.target.clientHeight) {
-				setIsScrolled(event.target.scrollTop > 0);
+			if (!(event.target instanceof HTMLElement)) {
+				return;
+			}
+			const { scrollTop, scrollHeight, clientHeight, scrollWidth, clientWidth } = event.target;
+			// Not from elements that only scroll sideways, such as a tab list: their scrollTop is always 0. A body whose
+			// content got shorter does count: it no longer overflows at all, and this event is what clears the shadow
+			const scrollsOnlySideways = scrollWidth > clientWidth && scrollHeight <= clientHeight;
+			if (!scrollsOnlySideways) {
+				setIsScrolled(scrollTop > 0);
 			}
 		};
 		const showClose = dismissible && !hideCloseButton;
@@ -255,6 +295,7 @@ const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.C
 						{toolbarRow}
 						{/* The drawer itself blocks touch scrolling for its swipe gesture, so the content scrolls in here */}
 						<div
+							ref={drawerContentRef}
 							className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain', paddingVariants({ padding }))}
 						>
 							<DialogScrolledContext value={isScrolled}>{children}</DialogScrolledContext>

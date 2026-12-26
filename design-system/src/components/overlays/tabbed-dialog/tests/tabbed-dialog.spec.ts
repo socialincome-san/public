@@ -69,4 +69,35 @@ test.describe('Overlays/Tabbed Dialog', () => {
 		await expect(page.getByTestId('tabs-scroll-before')).toBeVisible();
 		await expect(lastTab).toBeInViewport({ ratio: 1 });
 	});
+
+	test('the scroll shadow goes away on a tab that does not scroll', async ({ page }) => {
+		await openStory(page, 'overlays-tabbed-dialog--open-on-second-tab');
+		await page.getByRole('button', { name: 'Open record' }).click();
+		const shadow = page.getByRole('dialog').locator('[data-scrolled="true"]');
+		await page.getByText('Payment 30', { exact: true }).scrollIntoViewIfNeeded();
+		await expect(shadow).toHaveCount(1);
+		await page.getByRole('tab', { name: 'Details' }).click();
+		await expect(shadow).toHaveCount(0);
+	});
+
+	test('the drawer still follows the active tab after the keyboard was open', async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await openStory(page, 'overlays-tabbed-dialog--default');
+		await page.getByRole('button', { name: 'Open record' }).click();
+		const drawer = page.getByRole('dialog');
+		await page.getByRole('textbox', { name: 'Name' }).focus();
+		// The browser of the tests has no on-screen keyboard, which only shrinks the visual viewport
+		const setVisibleHeight = (height: number) =>
+			page.evaluate(async (value) => {
+				Object.defineProperty(window.visualViewport, 'height', { configurable: true, value });
+				window.visualViewport?.dispatchEvent(new Event('resize'));
+				await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+			}, height);
+		const height = () => drawer.evaluate((element) => element.clientHeight);
+		const shortTab = await height();
+		await setVisibleHeight(500);
+		await setVisibleHeight(844);
+		await page.getByRole('tab', { name: 'Payments' }).click();
+		await expect.poll(height).toBeGreaterThan(shortTab * 2);
+	});
 });

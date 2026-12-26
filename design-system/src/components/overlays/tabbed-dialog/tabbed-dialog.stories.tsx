@@ -3,6 +3,7 @@ import { useState, type ComponentProps } from 'react';
 import { fn } from 'storybook/test';
 
 import { Button } from '../../actions/button/button';
+import { Input } from '../../forms/input/input';
 import { MultiSelect } from '../../forms/multi-select/multi-select';
 import { TabbedDialog, type TabbedDialogTab } from './tabbed-dialog';
 
@@ -38,7 +39,7 @@ const longList = (label: string) =>
 	));
 
 const recordTabs: TabbedDialogTab[] = [
-	{ value: 'details', label: 'Details', content: <p className="text-sm">Form for the record goes here.</p> },
+	{ value: 'details', label: 'Details', content: <Input aria-label="Name" defaultValue="Aminata Kamara" /> },
 	{ value: 'payments', label: 'Payments', content: longList('Payment') },
 	{ value: 'surveys', label: 'Surveys', content: longList('Survey') },
 ];
