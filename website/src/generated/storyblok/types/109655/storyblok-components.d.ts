@@ -1357,6 +1357,7 @@ export interface TestimonialCarousel {
   heading?: string;
   testimonials: Testimonial[];
   autoplay?: boolean;
+  hideScrollFade?: boolean;
   disableMarginTop?: boolean;
   disableMarginBottom?: boolean;
   marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
