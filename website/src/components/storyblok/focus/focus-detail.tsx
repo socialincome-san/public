@@ -2,7 +2,7 @@ import type { AnySearchParams } from '@/app/page-props';
 import { Breadcrumb } from '@/components/breadcrumb/breadcrumb';
 import { buildBreadcrumbLinks } from '@/components/breadcrumb/build-breadcrumb-links';
 import { Community } from '@/components/community/community';
-import { getSdgPath, toSdgGoals } from '@/components/sdg/sdg.utils';
+import { toSdgGoals } from '@/components/sdg/sdg.utils';
 import { StoryblokMarkdown } from '@/components/storyblok-markdown';
 import { ProgramsOverviewSection } from '@/components/storyblok/program/programs-overview-section';
 import type { Study } from '@/generated/storyblok/types/109655/storyblok-components';
@@ -93,7 +93,8 @@ export const FocusDetail = async ({ focus, lang, currency, searchParams, communi
 									values={focus.content.sdgs}
 									label={t('focuses-page.sdgs')}
 									layout="row"
-									getHref={(goal) => getSdgPath(lang, currency, goal)}
+									lang={lang}
+									currency={currency}
 								/>
 							) : undefined
 						}
