@@ -66,7 +66,9 @@ Before this can be reliable, provide a test-only app bootstrap that:
    issues custom tokens for the Auth emulator.
 3. Avoids requesting App Check tokens for test API calls.
 4. Supplies isolated recipient fixtures and local cache state.
-5. Cannot silently fall back to the staging or production API.
+5. Substitutes a deterministic Remote Config implementation so startup does not
+   block on a live fetch (20-second timeout) or activate forced-update settings.
+6. Cannot silently fall back to the staging or production API.
 
 Keep these settings out of the production entry points. Prefer injecting the
 test API/auth dependencies at the app composition boundary over adding
@@ -77,11 +79,13 @@ dashboard appears after successful sign-in, log out from the account screen,
 and assert that the unauthenticated welcome/login screen appears. Add negative
 OTP and API-failure cases after the successful flow is stable.
 
-Run a device test with:
+Android defines `stage` and `prod` flavors without a default, so pass
+`--flavor stage` (or a dedicated test flavor if added later) configured with
+isolated Firebase settings:
 
 ```sh
 cd recipients_app
-fvm flutter test integration_test/auth_flow_test.dart -d <android-emulator-id>
+fvm flutter test integration_test/auth_flow_test.dart --flavor stage -d <android-emulator-id>
 ```
 
 ## CI rollout
