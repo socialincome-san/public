@@ -268,63 +268,70 @@ const DynamicForm = <TSchema extends FormSchema>({
 
 	return (
 		<Form {...form}>
-			<form data-testid="dynamic-form" onSubmit={form.handleSubmit(beforeSubmit, onValidationErrors)} className="space-y-8">
-				{getOptions().map((option) => {
-					return getType(option, zodSchema) === 'ZodObject' ? (
-						<Accordion
-							key={option}
-							type="multiple"
-							value={openAccordions.includes(`accordion-${option}`) ? [`accordion-${option}`] : []}
-							onValueChange={(value: string[]) =>
-								setOpenAccordions((prev) =>
-									value.includes(`accordion-${option}`)
-										? Array.from(new Set([...prev, `accordion-${option}`]))
-										: prev.filter((item) => item !== `accordion-${option}`),
-								)
-							}
-						>
-							<AccordionItem value={`accordion-${option}`} variant="boxed">
-								<AccordionTrigger data-testid={`form-accordion-trigger-${option}`}>
-									{formSchema.fields[option].label}
-								</AccordionTrigger>
-								<AccordionContent forceMount>
-									<div className="flex flex-col gap-6 px-5 pt-5 pb-1">
-										{getOptions(option).map((nestedOption) => (
-											<GenericFormField
-												option={nestedOption}
-												zodSchema={zodSchema}
-												form={form}
-												formSchema={formSchema}
-												isLoading={isLoading}
-												parentOption={option}
-												readOnly={mode === 'readonly'}
-												key={nestedOption}
-											/>
-										))}
-									</div>
-								</AccordionContent>
-							</AccordionItem>
-						</Accordion>
-					) : (
-						<GenericFormField
-							option={option}
-							zodSchema={zodSchema}
-							form={form}
-							formSchema={formSchema}
-							isLoading={isLoading}
-							readOnly={mode === 'readonly'}
-							key={option}
-						/>
-					);
-				})}
-				<FormActions mode={mode} isLoading={isLoading} onCancel={onCancel} onDelete={onDelete} extraAction={extraAction} />
-			</form>
-			{/* TODO: add proper loading state */}
-			{isLoading && (
-				<div className="bg-card absolute top-0 right-0 flex h-full w-full items-center justify-center opacity-80">
-					<Loader2 className="h-6 w-6 animate-spin" aria-label="Loading" />
-				</div>
-			)}
+			<div className="relative">
+				<form
+					data-testid="dynamic-form"
+					onSubmit={form.handleSubmit(beforeSubmit, onValidationErrors)}
+					className="space-y-8"
+				>
+					{getOptions().map((option) => {
+						return getType(option, zodSchema) === 'ZodObject' ? (
+							<Accordion
+								key={option}
+								type="multiple"
+								value={openAccordions.includes(`accordion-${option}`) ? [`accordion-${option}`] : []}
+								onValueChange={(value: string[]) =>
+									setOpenAccordions((prev) =>
+										value.includes(`accordion-${option}`)
+											? Array.from(new Set([...prev, `accordion-${option}`]))
+											: prev.filter((item) => item !== `accordion-${option}`),
+									)
+								}
+							>
+								<AccordionItem value={`accordion-${option}`} variant="boxed">
+									<AccordionTrigger data-testid={`form-accordion-trigger-${option}`}>
+										{formSchema.fields[option].label}
+									</AccordionTrigger>
+									<AccordionContent forceMount>
+										<div className="flex flex-col gap-6 px-5 pt-5 pb-1">
+											{getOptions(option).map((nestedOption) => (
+												<GenericFormField
+													option={nestedOption}
+													zodSchema={zodSchema}
+													form={form}
+													formSchema={formSchema}
+													isLoading={isLoading}
+													parentOption={option}
+													readOnly={mode === 'readonly'}
+													key={nestedOption}
+												/>
+											))}
+										</div>
+									</AccordionContent>
+								</AccordionItem>
+							</Accordion>
+						) : (
+							<GenericFormField
+								option={option}
+								zodSchema={zodSchema}
+								form={form}
+								formSchema={formSchema}
+								isLoading={isLoading}
+								readOnly={mode === 'readonly'}
+								key={option}
+							/>
+						);
+					})}
+					<FormActions mode={mode} isLoading={isLoading} onCancel={onCancel} onDelete={onDelete} extraAction={extraAction} />
+				</form>
+				{/* TODO: add proper loading state */}
+				{isLoading && (
+					<div className="bg-card absolute inset-0 flex justify-center opacity-80">
+						{/* Sticky, so it stays in view while a long form scrolls */}
+						<Loader2 className="sticky top-1/2 h-6 w-6 animate-spin" aria-label="Loading" />
+					</div>
+				)}
+			</div>
 		</Form>
 	);
 };

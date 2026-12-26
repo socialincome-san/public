@@ -118,13 +118,13 @@ const surfaceVariants = cva('', {
 	},
 });
 
-// Header, body and footer use --dialog-px to bleed to the edges
+// Header, body and footer use --dialog-px to bleed to the edges, and a body at the end --dialog-pb
 const paddingVariants = cva('', {
 	variants: {
 		padding: {
-			default: 'gap-4 px-(--dialog-px) py-6 [--dialog-px:--spacing(6)]',
-			vertical: 'gap-4 py-6 [--dialog-px:0px]',
-			none: 'gap-0 p-0 [--dialog-px:0px]',
+			default: 'gap-4 px-(--dialog-px) pt-6 pb-(--dialog-pb) [--dialog-pb:--spacing(6)] [--dialog-px:--spacing(6)]',
+			vertical: 'gap-4 pt-6 pb-(--dialog-pb) [--dialog-pb:--spacing(6)] [--dialog-px:0px]',
+			none: 'gap-0 p-0 [--dialog-pb:0px] [--dialog-px:0px]',
 		},
 	},
 });
@@ -185,7 +185,8 @@ const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.C
 			setIsScrolled(false);
 		}
 		const trackScroll = (event: React.UIEvent<HTMLDivElement>) => {
-			if (event.target instanceof HTMLElement) {
+			// Not from elements that only scroll sideways, such as a tab list: their scrollTop is always 0
+			if (event.target instanceof HTMLElement && event.target.scrollHeight > event.target.clientHeight) {
 				setIsScrolled(event.target.scrollTop > 0);
 			}
 		};
@@ -327,10 +328,12 @@ DialogHeader.displayName = 'DialogHeader';
 const DialogBody = (props: WithoutClassName<React.HTMLAttributes<HTMLDivElement>>) => (
 	// Focusable, so keyboard users can scroll long text without links or fields.
 	// The negative margin takes back the gap to the header, so scrolled content disappears under the header's
-	// shadow, not at an invisible edge below it; the padding keeps the content where it was
+	// shadow, not at an invisible edge below it; the padding keeps the content where it was. Without a footer the
+	// same goes for the bottom edge, which would otherwise cut through buttons above an empty strip.
+	// Relative, so visually hidden text inside scrolls along instead of stretching the dialog around it
 	<div
 		tabIndex={0}
-		className="focus-visible:ring-ring -mx-(--dialog-px) -mt-4 flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pt-4 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+		className="focus-visible:ring-ring relative -mx-(--dialog-px) -mt-4 flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pt-4 last:-mb-(--dialog-pb) last:pb-(--dialog-pb) focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
 		{...props}
 	/>
 );

@@ -3,6 +3,7 @@ import { useState, type ComponentProps } from 'react';
 import { fn } from 'storybook/test';
 
 import { Button } from '../../actions/button/button';
+import { MultiSelect } from '../../forms/multi-select/multi-select';
 import { TabbedDialog, type TabbedDialogTab } from './tabbed-dialog';
 
 const meta = {
@@ -13,7 +14,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Dialog for one record with related data in tabs, for example a person with their details and their payments. The header and tabs stay visible while the active tab scrolls. A tab mounts when it is first opened, so its data loads only when needed, and then stays mounted, so unsaved input survives a tab switch.',
+					'Dialog for one record with related data in tabs, for example a person with their details and their payments. The height follows the active tab, up to most of the screen; from there the tab scrolls while the header and tabs stay visible. A tab mounts when it is first opened, so its data loads only when needed, and then stays mounted, so unsaved input survives a tab switch.',
 			},
 		},
 	},
@@ -65,5 +66,42 @@ export const WithDescription: Story = {
 
 export const OpenOnSecondTab: Story = {
 	args: { tabs: recordTabs, defaultTab: 'payments' },
+	render: (args) => <TabbedDialogExample {...args} />,
+};
+
+const programs = ['Sierra Leone Unconditional', 'Financial Skills for Women', 'Cacao Farmers'];
+
+const formTabs: TabbedDialogTab[] = [
+	{
+		value: 'details',
+		label: 'Details',
+		content: (
+			<div className="flex flex-col gap-8">
+				{['Users', 'Owned programs', 'Operated programs', 'Focuses', 'Countries'].map((label) => (
+					<div key={label} className="flex flex-col gap-2">
+						<p className="text-sm font-medium">{label}</p>
+						<MultiSelect
+							options={programs.map((program) => ({ label: program, value: program }))}
+							placeholder={label}
+							onValueChange={fn()}
+						/>
+					</div>
+				))}
+				<div className="flex justify-end">
+					<Button>Save</Button>
+				</div>
+			</div>
+		),
+	},
+	...['Members', 'Owned programs', 'Operated programs', 'Expenses', 'Audit log'].map((label) => ({
+		value: label,
+		label,
+		content: longList(label),
+	})),
+];
+
+// Many tabs scroll sideways on small screens, and a form with fields scrolls only inside the body
+export const ManyTabsWithForm: Story = {
+	args: { title: 'Edit organization', tabs: formTabs },
 	render: (args) => <TabbedDialogExample {...args} />,
 };
