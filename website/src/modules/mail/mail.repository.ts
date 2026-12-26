@@ -48,7 +48,7 @@ export const findPaginatedSentEmails = async (query: SentEmailTableQuery, type?:
 		type: type ?? query.sentEmailType,
 		status: Object.values(SentEmailStatus).find((status) => status === query.sentEmailStatus),
 		language: query.sentEmailLanguage,
-		errorMessage: buildErrorFilter(query.sentEmailError),
+		AND: buildErrorFilter(query.sentEmailError),
 		...buildSentWithinFilter(query.sentWithinDays),
 	};
 
@@ -400,7 +400,7 @@ export const updateSentEmailStatusIfIn = async (
 		data,
 	});
 
-// Unsent emails carry their planned time as sentAt: it can lie ahead, or have passed before the next run sends them.
+// Scheduled and skipped emails carry their planned time as sentAt, also once it has passed.
 const buildSentWithinFilter = (days?: string): Prisma.SentEmailWhereInput | undefined => {
 	const option = sentWithinDaysOptions.find(({ value }) => value === days);
 	if (!option) {
@@ -408,15 +408,19 @@ const buildSentWithinFilter = (days?: string): Prisma.SentEmailWhereInput | unde
 	}
 	const now = new Date();
 
-	return { sentAt: { gte: subDays(now, Number(option.value)), lte: now }, NOT: { status: 'scheduled' } };
+	return {
+		sentAt: { gte: subDays(now, Number(option.value)), lte: now },
+		NOT: { status: { in: ['scheduled', 'skipped'] } },
+	};
 };
 
-const buildErrorFilter = (value?: string): Prisma.StringNullableFilter | null | undefined => {
+const buildErrorFilter = (value?: string): Prisma.SentEmailWhereInput | undefined => {
 	switch (value) {
 		case 'with':
-			return { not: null };
+			// Also leaves out null, which SQL never counts as different from ''
+			return { errorMessage: { not: '' } };
 		case 'without':
-			return null;
+			return { OR: [{ errorMessage: null }, { errorMessage: '' }] };
 		default:
 			return undefined;
 	}

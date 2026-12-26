@@ -338,7 +338,7 @@ describe('mail repository', () => {
 		expect(mockCount).toHaveBeenCalledWith({ where: {} });
 	});
 
-	test('combines the filters and leaves scheduled emails, also overdue ones, out of the date range', async () => {
+	test('combines the filters and leaves emails that never went out out of the date range', async () => {
 		await findPaginatedSentEmails({
 			page: 1,
 			pageSize: 10,
@@ -355,18 +355,18 @@ describe('mail repository', () => {
 				status: 'bounced',
 				language: 'de',
 				sentAt: { gte: subDays(now, 7), lte: now },
-				NOT: { status: 'scheduled' },
+				NOT: { status: { in: ['scheduled', 'skipped'] } },
 			},
 		});
 	});
 
 	test.each([
-		['with', { not: null }],
-		['without', null],
-	])('filters emails %s an error', async (sentEmailError, errorMessage) => {
+		['with', { errorMessage: { not: '' } }],
+		['without', { OR: [{ errorMessage: null }, { errorMessage: '' }] }],
+	])('filters emails %s an error', async (sentEmailError, errorFilter) => {
 		await findPaginatedSentEmails({ page: 1, pageSize: 10, search: '', sentEmailError });
 
-		expect(mockCount).toHaveBeenCalledWith({ where: { errorMessage } });
+		expect(mockCount).toHaveBeenCalledWith({ where: { AND: errorFilter } });
 	});
 
 	test('ignores unknown filter values and keeps the type of the page', async () => {

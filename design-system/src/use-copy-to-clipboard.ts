@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 export const useCopyToClipboard = (timeout: number) => {
 	const [result, setResult] = useState<'copied' | 'failed' | null>(null);
+	const resetTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
 	const showResult = (next: 'copied' | 'failed') => {
 		setResult(next);
-		setTimeout(() => setResult(null), timeout);
+		clearTimeout(resetTimer.current);
+		resetTimer.current = setTimeout(() => setResult(null), timeout);
 	};
 
 	const copy = (text: string) => {
