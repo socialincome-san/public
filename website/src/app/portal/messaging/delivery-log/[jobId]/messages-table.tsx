@@ -115,12 +115,18 @@ export const MessagesTable = ({ jobId, messages, twilioAccountSid }: MessagesTab
 				</p>
 				<div className="flex gap-2">
 					{messages.page > 1 && (
-						<Link href={`/portal/messaging/delivery-log/${jobId}?msgPage=${messages.page - 1}`} className="hover:underline">
+						<Link
+							href={`/portal/messaging/delivery-log/${jobId}?msgPage=${messages.page - 1}&pageSize=${messages.pageSize}`}
+							className="hover:underline"
+						>
 							Prev
 						</Link>
 					)}
 					{messages.page < totalPages && (
-						<Link href={`/portal/messaging/delivery-log/${jobId}?msgPage=${messages.page + 1}`} className="hover:underline">
+						<Link
+							href={`/portal/messaging/delivery-log/${jobId}?msgPage=${messages.page + 1}&pageSize=${messages.pageSize}`}
+							className="hover:underline"
+						>
 							Next
 						</Link>
 					)}

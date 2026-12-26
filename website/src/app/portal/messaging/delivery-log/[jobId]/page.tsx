@@ -2,6 +2,7 @@ import type { AnySearchParams } from '@/app/page-props';
 import { MessagesTable } from '@/app/portal/messaging/delivery-log/[jobId]/messages-table';
 import { SummaryCard } from '@/app/portal/messaging/delivery-log/[jobId]/summary-card';
 import { SyncStatusButton } from '@/app/portal/messaging/delivery-log/[jobId]/sync-status-button';
+import { tableQueryFromSearchParams } from '@/components/data-table/query-state';
 import { getMessagingJobDetailAction } from '@/modules/messaging/messaging.actions';
 import { getTwilioTemplate } from '@/modules/messaging/messaging.service';
 import { requireAdmin } from '@/server/session';
@@ -29,13 +30,14 @@ const MessagingJobDetailDataLoader = async ({ params, searchParams }: MessagingJ
 
 	const { jobId } = await params;
 	const resolvedSearchParams = await searchParams;
-	const rawPage = Array.isArray(resolvedSearchParams.msgPage)
-		? resolvedSearchParams.msgPage[0]
-		: resolvedSearchParams.msgPage;
-	const msgPage = Math.max(1, Number.parseInt(rawPage ?? '1', 10) || 1);
-
-	const pageSize = Math.max(MIN_MESSAGES_PAGE_SIZE, user.tablePageSize);
-	const result = await getMessagingJobDetailAction(jobId, { page: msgPage, pageSize });
+	const query = tableQueryFromSearchParams(
+		{ page: resolvedSearchParams.msgPage, pageSize: resolvedSearchParams.pageSize },
+		user.tablePageSize,
+	);
+	// The pagination links carry the minimum too, although it is not one of the sizes to choose from
+	const isMinPageSizeLink = resolvedSearchParams.pageSize === String(MIN_MESSAGES_PAGE_SIZE);
+	const pageSize = isMinPageSizeLink ? MIN_MESSAGES_PAGE_SIZE : Math.max(MIN_MESSAGES_PAGE_SIZE, query.pageSize);
+	const result = await getMessagingJobDetailAction(jobId, { page: query.page, pageSize });
 
 	if (!result.success) {
 		return <p className="text-destructive text-sm">{result.error}</p>;

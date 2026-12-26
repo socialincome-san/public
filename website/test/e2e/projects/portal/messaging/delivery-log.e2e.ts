@@ -67,3 +67,45 @@ test('messaging delivery log: marks a job that stopped reporting as interrupted'
 		status: 'interrupted',
 	});
 });
+
+test('messaging delivery log: page links show the same rows with another preference', async ({ page }) => {
+	const { id } = await createJob('Paged job', 'completed', new Date());
+	await prisma.messagingJob.createMany({
+		data: Array.from({ length: 11 }, (_, index) => ({
+			templateSid: 'HX00000000000000000000000000000000',
+			templateFriendlyName: `Older job ${index}`,
+			channelRequested: 'whatsapp' as const,
+			recipientType: 'recipients',
+			assignments: {},
+			totalSelected: 0,
+			status: 'completed' as const,
+			createdById: 'user-si-power',
+			startedAt: new Date(Date.now() - (index + 1) * 60_000),
+		})),
+	});
+	await prisma.messageLog.createMany({
+		data: Array.from({ length: 29 }, () => ({
+			jobId: id,
+			contactId: 'ct-contributor-core-high',
+			channelRequested: 'whatsapp' as const,
+			renderedBody: 'Hello',
+		})),
+	});
+
+	await page.goto('/portal/messaging/delivery-log');
+	await page.getByRole('link', { name: 'Next' }).click();
+	await expect(page.getByText('Page 2 of 2 (12 jobs)')).toBeVisible();
+	const jobsUrl = page.url();
+
+	await page.goto(`/portal/messaging/delivery-log/${id}`);
+	await page.getByRole('link', { name: 'Next' }).click();
+	await expect(page.getByText('Page 2 of 2 (30 messages)')).toBeVisible();
+	const messagesUrl = page.url();
+
+	await prisma.user.update({ where: { id: 'user-si-power' }, data: { tablePageSize: 50 } });
+
+	await page.goto(jobsUrl);
+	await expect(page.getByText('Page 2 of 2 (12 jobs)')).toBeVisible();
+	await page.goto(messagesUrl);
+	await expect(page.getByText('Page 2 of 2 (30 messages)')).toBeVisible();
+});

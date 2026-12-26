@@ -83,12 +83,12 @@ export const MessagingJobsTable = ({ rows, error, page, pageSize, totalCount }: 
 				</p>
 				<div className="flex gap-2">
 					{prevPage >= 1 && (
-						<Link href={`/portal/messaging/delivery-log?page=${prevPage}`} className="hover:underline">
+						<Link href={`/portal/messaging/delivery-log?page=${prevPage}&pageSize=${pageSize}`} className="hover:underline">
 							Prev
 						</Link>
 					)}
 					{page < totalPages && (
-						<Link href={`/portal/messaging/delivery-log?page=${page + 1}`} className="hover:underline">
+						<Link href={`/portal/messaging/delivery-log?page=${page + 1}&pageSize=${pageSize}`} className="hover:underline">
 							Next
 						</Link>
 					)}
