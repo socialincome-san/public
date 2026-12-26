@@ -9,6 +9,9 @@ export type AuditTableQuery = {
 	contactPhone?: string;
 	firstName?: string;
 	lastName?: string;
+	changedBy?: string;
+	/** Lists updates that changed at least one of these snapshot paths. */
+	changedPaths?: string[];
 };
 
 export type AuditTableViewRow = {

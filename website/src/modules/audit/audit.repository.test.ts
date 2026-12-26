@@ -2,7 +2,7 @@ const mockFindMany = jest.fn();
 const mockCount = jest.fn();
 
 jest.mock('@/lib/database/prisma', () => ({
-	prisma: { auditEvent: { findMany: mockFindMany, count: mockCount } },
+	prisma: { auditEvent: { findMany: mockFindMany, count: mockCount, fields: { entityType: 'entityType-field' } } },
 }));
 
 import { findAuditEventPage } from './audit.repository';
@@ -28,6 +28,7 @@ describe('findAuditEventPage', () => {
 			where: {
 				entityType: 'recipient',
 				action: { not: 'baseline' },
+				AND: [],
 				OR: [
 					{ entityId: { contains: 'ada', mode: 'insensitive' } },
 					{ actorName: { contains: 'ada', mode: 'insensitive' } },
@@ -41,7 +42,9 @@ describe('findAuditEventPage', () => {
 		await findAuditEventPage({ search: '', skip: 0, take: 10 });
 
 		expect(mockFindMany).toHaveBeenCalledTimes(1);
-		expect(mockCount).toHaveBeenCalledWith({ where: { entityType: undefined, action: { not: 'baseline' }, OR: undefined } });
+		expect(mockCount).toHaveBeenCalledWith({
+			where: { entityType: undefined, action: { not: 'baseline' }, AND: [], OR: undefined },
+		});
 	});
 
 	test('finds every event of recipients whose snapshot matches the recipient filters', async () => {
@@ -74,8 +77,30 @@ describe('findAuditEventPage', () => {
 			where: {
 				entityType: undefined,
 				action: { not: 'baseline' },
-				AND: { OR: [{ entityType: 'recipient', entityId: 'recipient-1' }] },
+				AND: [{ OR: [{ entityType: 'recipient', entityId: 'recipient-1' }] }],
 				OR: undefined,
+			},
+		});
+	});
+
+	test('filters by changed fields and by the name shown as actor', async () => {
+		await findAuditEventPage({ search: '', changedPaths: ['contact.lastName'], changedBy: 'max', skip: 0, take: 10 });
+
+		const contains = { contains: 'max', mode: 'insensitive' };
+		const isEntityItself = { actorType: { equals: 'entityType-field' } };
+		expect(mockCount).toHaveBeenCalledWith({
+			where: {
+				action: { not: 'baseline' },
+				changedPaths: { hasSome: ['contact.lastName'] },
+				AND: [
+					{
+						OR: [
+							{ actorName: contains },
+							{ actorName: null, entityName: contains, ...isEntityItself },
+							{ actorName: null, actorType: contains, NOT: isEntityItself },
+						],
+					},
+				],
 			},
 		});
 	});

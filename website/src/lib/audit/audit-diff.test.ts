@@ -1,4 +1,4 @@
-import { diffSnapshots } from './audit-diff';
+import { diffSnapshots, getChangedPaths } from './audit-diff';
 
 const snapshot = {
 	successorName: null,
@@ -39,5 +39,19 @@ describe('diffSnapshots', () => {
 			{ path: 'termsAccepted', old: null, new: false },
 		]);
 		expect(diffSnapshots({ successorName: 'Grace' }, null)).toEqual([{ path: 'successorName', old: 'Grace', new: null }]);
+	});
+});
+
+describe('getChangedPaths', () => {
+	test('lists changed fields with their parents once', () => {
+		const next = { ...snapshot, contact: { ...snapshot.contact, lastName: 'Koroma', phone: null } };
+
+		expect(getChangedPaths(snapshot, next)).toEqual([
+			'contact',
+			'contact.lastName',
+			'contact.phone',
+			'contact.phone.number',
+			'contact.phone.hasWhatsApp',
+		]);
 	});
 });

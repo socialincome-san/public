@@ -77,6 +77,8 @@ describe('getAuditTableView', () => {
 			contactPhone: '+2321',
 			firstName: 'Ada',
 			lastName: 'King',
+			changedBy: 'Max',
+			changedPaths: ['contact.lastName'],
 		});
 
 		expect(mockFindAuditEventPage).toHaveBeenCalledWith({
@@ -86,6 +88,8 @@ describe('getAuditTableView', () => {
 			contactPhone: '+2321',
 			firstName: 'Ada',
 			lastName: 'King',
+			changedBy: 'Max',
+			changedPaths: ['contact.lastName'],
 			skip: 10,
 			take: 10,
 		});
