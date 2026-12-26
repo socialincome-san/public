@@ -5,6 +5,7 @@ import {
 	AccordionItem,
 	AccordionTrigger,
 } from '@socialincome/design-system/data-display/accordion/accordion';
+import { LoadingOverlay } from '@socialincome/design-system/feedback/loading-overlay/loading-overlay';
 import { Combobox } from '@socialincome/design-system/forms/combo-box/combo-box';
 import { DatePicker } from '@socialincome/design-system/forms/date-picker/date-picker';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@socialincome/design-system/forms/form/form';
@@ -19,7 +20,6 @@ import {
 	SelectValue,
 } from '@socialincome/design-system/forms/select/select';
 import { Switch } from '@socialincome/design-system/forms/switch/switch';
-import { Loader2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useForm, UseFormReturn } from 'react-hook-form';
 import z, { type ZodObject } from 'zod';
@@ -268,7 +268,7 @@ const DynamicForm = <TSchema extends FormSchema>({
 
 	return (
 		<Form {...form}>
-			<div className="relative">
+			<LoadingOverlay isLoading={isLoading} label="Loading">
 				<form
 					data-testid="dynamic-form"
 					onSubmit={form.handleSubmit(beforeSubmit, onValidationErrors)}
@@ -324,14 +324,7 @@ const DynamicForm = <TSchema extends FormSchema>({
 					})}
 					<FormActions mode={mode} isLoading={isLoading} onCancel={onCancel} onDelete={onDelete} extraAction={extraAction} />
 				</form>
-				{/* TODO: add proper loading state */}
-				{isLoading && (
-					<div className="bg-card absolute inset-0 flex justify-center opacity-80">
-						{/* Sticky, so it stays in view while a long form scrolls */}
-						<Loader2 className="sticky top-1/2 h-6 w-6 animate-spin" aria-label="Loading" />
-					</div>
-				)}
-			</div>
+			</LoadingOverlay>
 		</Form>
 	);
 };

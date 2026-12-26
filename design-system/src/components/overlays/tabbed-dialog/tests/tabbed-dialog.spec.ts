@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { expectNoA11yViolations, openStory, storyTestsFor } from '../../../../../test/helpers/playwright';
+import {
+	expectNoA11yViolations,
+	expectStoryScreenshot,
+	openStory,
+	storyTestsFor,
+} from '../../../../../test/helpers/playwright';
 
 test.describe('Overlays/Tabbed Dialog', () => {
 	storyTestsFor('/tabbed-dialog.stories.tsx');
@@ -11,6 +16,8 @@ test.describe('Overlays/Tabbed Dialog', () => {
 		await page.getByRole('button', { name: 'Open record' }).click();
 		const overflow = await page.getByRole('dialog').evaluate((dialog) => dialog.scrollHeight - dialog.clientHeight);
 		expect(overflow).toBe(0);
+		await page.getByRole('button', { name: 'Save' }).scrollIntoViewIfNeeded();
+		await expectStoryScreenshot(page, 'overlays-tabbed-dialog--many-tabs-with-form-scrolled.png');
 	});
 
 	test('the height follows the active tab', async ({ page }) => {
@@ -48,6 +55,7 @@ test.describe('Overlays/Tabbed Dialog', () => {
 		await expectNoA11yViolations(page);
 		await after.click();
 		await expect(before).toBeVisible();
+		await expectStoryScreenshot(page, 'overlays-tabbed-dialog--many-tabs-with-form-small-screen.png');
 		await page.getByRole('tab', { name: 'Audit log' }).click();
 		await expect(after).toBeHidden();
 	});
