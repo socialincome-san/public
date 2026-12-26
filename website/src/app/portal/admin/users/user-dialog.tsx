@@ -13,7 +13,19 @@ type Props = {
 	userId?: string;
 };
 
-export const UserDialog = ({ open, onOpenChange, userId }: Props) => {
+export const UserDialog = ({ open, onOpenChange, userId }: Props) => (
+	<RecordDialog
+		open={open}
+		onOpenChange={onOpenChange}
+		title={userId ? 'Edit user' : 'Add user'}
+		tabs={userId ? [auditLogTab('user', userId)] : []}
+	>
+		<UserDialogForm key={userId ?? 'new'} userId={userId} onClose={() => onOpenChange(false)} />
+	</RecordDialog>
+);
+
+// Holds the error inside the dialog content, which unmounts on close, so a late error of one user never shows for the next
+const UserDialogForm = ({ userId, onClose }: { userId?: string; onClose: () => void }) => {
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
 	const handleError = (error: unknown) => {
@@ -21,18 +33,8 @@ export const UserDialog = ({ open, onOpenChange, userId }: Props) => {
 		console.error('User Form Error', { error });
 	};
 
-	const handleOpenChange = (nextOpen: boolean) => {
-		setErrorMessage(null);
-		onOpenChange(nextOpen);
-	};
-
 	return (
-		<RecordDialog
-			open={open}
-			onOpenChange={handleOpenChange}
-			title={userId ? 'Edit user' : 'Add user'}
-			tabs={userId ? [auditLogTab('user', userId)] : []}
-		>
+		<>
 			{errorMessage && (
 				<Alert variant="destructive">
 					<AlertTitle>Error</AlertTitle>
@@ -40,12 +42,7 @@ export const UserDialog = ({ open, onOpenChange, userId }: Props) => {
 				</Alert>
 			)}
 
-			<UsersForm
-				userId={userId}
-				onSuccess={() => handleOpenChange(false)}
-				onCancel={() => handleOpenChange(false)}
-				onError={handleError}
-			/>
-		</RecordDialog>
+			<UsersForm userId={userId} onSuccess={onClose} onCancel={onClose} onError={handleError} />
+		</>
 	);
 };

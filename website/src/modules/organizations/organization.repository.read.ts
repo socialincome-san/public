@@ -263,9 +263,9 @@ const buildOrganizationMemberOrderBy = (
 		case 'email':
 			return [{ user: { contact: { email: direction } } }];
 		case 'country':
-			return [{ user: { contact: { address: { country: direction } } } }];
+			return [{ user: { contact: { address: { country: direction } } } }, { user: { id: 'asc' } }];
 		case 'role':
-			return [{ user: { role: direction } }];
+			return [{ user: { role: direction } }, { user: { id: 'asc' } }];
 		default:
 			return [{ user: { contact: { firstName: 'asc' } } }];
 	}
