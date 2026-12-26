@@ -200,7 +200,11 @@ const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.C
 				<span className="sr-only">{closeLabel}</span>
 			</DialogPrimitive.Close>
 		);
-		const closeButton = showClose && !hasToolbar && <div className={closeButtonPositionClassName}>{close}</div>;
+		const closeButton = showClose && !hasToolbar && (
+			<div data-slot="dialog-close" className={closeButtonPositionClassName}>
+				{close}
+			</div>
+		);
 		const toolbarRow = hasToolbar && (
 			// Once content scrolls beneath: a strip of the surface as bottom padding, then a soft shadow, without moving the content
 			<div
@@ -333,7 +337,7 @@ const DialogBody = (props: WithoutClassName<React.HTMLAttributes<HTMLDivElement>
 	// Relative, so visually hidden text inside scrolls along instead of stretching the dialog around it
 	<div
 		tabIndex={0}
-		className="focus-visible:ring-ring relative -mx-(--dialog-px) -mt-4 flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pt-4 last:-mb-(--dialog-pb) last:pb-(--dialog-pb) focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+		className="focus-visible:ring-ring relative -mx-(--dialog-px) -mt-4 flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pt-4 last:-mb-(--dialog-pb) last:pb-(--dialog-pb) focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset has-[+[data-slot=dialog-close]]:-mb-(--dialog-pb) has-[+[data-slot=dialog-close]]:pb-(--dialog-pb)"
 		{...props}
 	/>
 );

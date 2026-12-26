@@ -51,4 +51,14 @@ test.describe('Overlays/Tabbed Dialog', () => {
 		await page.getByRole('tab', { name: 'Audit log' }).click();
 		await expect(after).toBeHidden();
 	});
+
+	test('the selected tab stays in view when the screen gets narrower', async ({ page }) => {
+		await openStory(page, 'overlays-tabbed-dialog--many-tabs-with-form');
+		await page.getByRole('button', { name: 'Open record' }).click();
+		const lastTab = page.getByRole('tab', { name: 'Audit log' });
+		await lastTab.click();
+		await page.setViewportSize({ width: 390, height: 844 });
+		await expect(page.getByTestId('tabs-scroll-before')).toBeVisible();
+		await expect(lastTab).toBeInViewport({ ratio: 1 });
+	});
 });

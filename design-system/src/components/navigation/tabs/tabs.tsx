@@ -60,12 +60,15 @@ const useHiddenTabs = (listRef: React.RefObject<HTMLDivElement | null>) => {
 				revealTab(list, tab);
 			}
 		};
-		const activeTab = list.querySelector('[role="tab"][data-state="active"]');
-		if (activeTab instanceof HTMLElement) {
-			revealTab(list, activeTab, 'instant');
-		}
+		// Also runs once on observe, so a list that opens on a later tab starts there
+		const observer = new ResizeObserver(() => {
+			const activeTab = list.querySelector('[role="tab"][data-state="active"]');
+			if (activeTab instanceof HTMLElement) {
+				revealTab(list, activeTab, 'instant');
+			}
+			update();
+		});
 		// The tabs too: a font that loads late changes their width, not that of the list
-		const observer = new ResizeObserver(update);
 		[list, ...list.children].forEach((element) => observer.observe(element));
 		list.addEventListener('scroll', update, { passive: true });
 		// Safari does not focus a clicked button
