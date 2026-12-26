@@ -3,13 +3,20 @@ import { Breadcrumb } from '@/components/breadcrumb/breadcrumb';
 import { buildBreadcrumbLinks } from '@/components/breadcrumb/build-breadcrumb-links';
 import { Community } from '@/components/community/community';
 import { pickCommunityPage } from '@/components/community/pick-community-page';
+import { extractPageFaqStructuredDataItems } from '@/components/content-blocks/faq-selection.utils';
 import PageContentType from '@/components/content-types/page';
+import { JsonLd } from '@/components/structured-data/json-ld';
 import { Page } from '@/generated/storyblok/types/109655/storyblok-components';
 import { toWebsiteCurrency, toWebsiteLanguage, type WebsiteLanguage } from '@/lib/i18n/utils';
-import { getCircleSlugFromStoryblokSlug, isFolderOverviewStoryblokSlug } from '@/lib/storyblok/storyblok-paths';
+import {
+	getCircleSlugFromStoryblokSlug,
+	isFaqPageStoryblokSlug,
+	isFolderOverviewStoryblokSlug,
+} from '@/lib/storyblok/storyblok-paths';
 import { getPageStoryMetadata } from '@/lib/storyblok/storyblok-richtext';
 import { getStoryblokMetadataImage, getTranslatedStoryName } from '@/lib/storyblok/storyblok-utils';
 import { getWebsitePageMetadata } from '@/lib/utils/metadata';
+import { getFaqPageStructuredData } from '@/lib/utils/structured-data';
 import { getCommunityPanelData } from '@/modules/community/community.cache';
 import { getStoryWithFallback } from '@/modules/storyblok-content/storyblok-content.cache';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
@@ -87,9 +94,14 @@ export const ContentPage = async ({
 				index === folderCrumbIndex ? { ...link, label: folderBreadcrumb.label } : link,
 			)
 		: builtBreadcrumbLinks;
+	const faqStorySlug = story.default_full_slug?.trim() ? story.default_full_slug : story.full_slug;
+	const faqStructuredDataItems = isFaqPageStoryblokSlug(faqStorySlug)
+		? extractPageFaqStructuredDataItems(story.content.content)
+		: [];
 
 	return (
 		<>
+			{faqStructuredDataItems.length > 0 && <JsonLd data={getFaqPageStructuredData(faqStructuredDataItems)} />}
 			<PageContentType
 				blok={story.content}
 				lang={toWebsiteLanguage(lang)}
