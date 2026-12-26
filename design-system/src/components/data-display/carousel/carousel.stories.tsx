@@ -58,6 +58,7 @@ export const Featured: Story = {
 					</CarouselItem>
 				))}
 			</CarouselContent>
+			<CarouselScrollNextButton aria-label="Next slide" />
 		</Carousel>
 	),
 };
