@@ -54,6 +54,8 @@ test('admin sent emails: filtering by status and sorting by a column header work
 test('admin sent emails: errors can be searched, filtered, read in a dialog and copied', async ({ page, context }) => {
 	await page.goto('/portal/admin/sent-mails?page=1&pageSize=10&search=tried%20to%20reach');
 	const error = page.getByRole('button', { name: '550 5.1.1 The email account' });
+	await expect(error).toBeVisible();
+	await expect(page.getByText('Monthly summary - August 2026')).not.toBeVisible();
 	await error.click();
 	const dialog = page.getByRole('dialog', { name: 'Error' });
 	await expect(dialog.getByText('550 5.1.1 The email account')).toBeVisible();
