@@ -4,8 +4,11 @@ import { TabNavigation } from '@/components/tab-navigation';
 import { ProgramPermission } from '@/generated/prisma/enums';
 import { getProgramWallet } from '@/modules/programs/program.service';
 import { requireSession } from '@/server/session';
+import { Button } from '@socialincome/design-system/actions/button/button';
+import { FallbackPage } from '@socialincome/design-system/feedback/fallback-page/fallback-page';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
 import { getTranslations } from 'next-intl/server';
+import Link from 'next/link';
 import { ReactNode } from 'react';
 import { ProgramSettingsDialog } from './components/program-settings-dialog';
 
@@ -21,7 +24,21 @@ export default async function ProgramLayout({ children, params }: ProgramLayoutP
 	const result = await getProgramWallet(user.id, programId);
 
 	if (!result.success) {
-		return <div className="p-4">Error loading the program</div>;
+		// A program is only reachable through the active organization, so this is mostly someone working in the wrong one
+		return (
+			<FallbackPage
+				eyebrow="No access"
+				title="This program belongs to another organization"
+				description="You can only manage programs of the organization you are currently working in. Switch your active organization to the one that runs this program, then open it again."
+			>
+				<Button asChild>
+					<Link href="/portal/profile/account">Switch organization</Link>
+				</Button>
+				<Button asChild variant="outline">
+					<Link href="/portal">Back to the portal</Link>
+				</Button>
+			</FallbackPage>
+		);
 	}
 
 	const { programName, country } = result.data;

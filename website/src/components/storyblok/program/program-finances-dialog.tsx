@@ -83,6 +83,7 @@ export const ProgramFinancesDialog = ({
 
 	return (
 		<ProgramDetailDialog
+			dialogId="finances"
 			title={dialogTitle}
 			triggerLabel={viewBreakdownLabel}
 			closeAriaLabel={t('program-detail-page.close')}
