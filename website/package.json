@@ -146,7 +146,7 @@
 		"prettier": "3.10.2",
 		"prettier-plugin-organize-imports": "4.3.0",
 		"prettier-plugin-tailwindcss": "0.8.1",
-		"prisma": "7.10.1",
+		"prisma": "8.0.1",
 		"storyblok": "4.31.1",
 		"ts-jest": "29.4.15",
 		"tsx": "4.23.15",
