@@ -34,7 +34,7 @@ export const MessagingJobsTable = ({ rows, error, page, pageSize, totalCount }: 
 	const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 	// When `page` is past the end (e.g. a stale/hand-edited URL), send "Prev" to the last real page
 	// instead of decrementing one step at a time through empty pages.
-	const prevPage = Math.min(page, totalPages) - 1;
+	const prevPage = page > totalPages ? totalPages : page - 1;
 
 	return (
 		<div className="space-y-3">

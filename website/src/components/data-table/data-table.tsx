@@ -276,7 +276,9 @@ export default function DataTable<Row extends RowData>({
 									page: activeQuery.page,
 									pageSize: activeQuery.pageSize,
 									totalRows: activeQuery.totalRows,
-									onPageChange: (page) => onQueryChange({ page }),
+									// A page number only means something with its page size: without it, a link opened with another
+									// preference could point past the last page
+									onPageChange: (page) => onQueryChange({ page, pageSize: activeQuery.pageSize }),
 									onPageSizeChange: (pageSize) => onQueryChange({ page: 1, pageSize }),
 								}
 							: undefined

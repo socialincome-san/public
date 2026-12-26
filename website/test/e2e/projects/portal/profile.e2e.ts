@@ -46,9 +46,10 @@ test('portal profile: rows per page preference applies to tables', async ({ page
 		await page.goto('/portal/admin/exchange-rates');
 		await expect(page.getByTestId('data-table-pagination-range')).toContainText('1-50 of');
 
-		// Paging must keep the preference, although the URL has no page size
+		// The page number goes into the URL together with its page size, so the link shows the same rows to everyone
 		await page.getByTestId('data-table-pagination-next').click();
 		await expect(page.getByTestId('data-table-pagination-range')).toContainText('51-100 of');
+		await expect(page).toHaveURL(/[?&]pageSize=50(&|$)/);
 
 		// A choice in the table still wins
 		await page.goto('/portal/admin/exchange-rates?pageSize=10');
