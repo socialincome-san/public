@@ -1,14 +1,20 @@
 import { useState } from 'react';
 
 export const useCopyToClipboard = (timeout: number) => {
-	const [copied, setCopied] = useState(false);
+	const [result, setResult] = useState<'copied' | 'failed' | null>(null);
 
-	const copy = (text: string) => {
-		void navigator.clipboard.writeText(text).then(() => {
-			setCopied(true);
-			setTimeout(() => setCopied(false), timeout);
-		});
+	const showResult = (next: 'copied' | 'failed') => {
+		setResult(next);
+		setTimeout(() => setResult(null), timeout);
 	};
 
-	return { copied, copy };
+	const copy = (text: string) => {
+		navigator.clipboard.writeText(text).then(
+			() => showResult('copied'),
+			// The browser rejects when clipboard access is denied
+			() => showResult('failed'),
+		);
+	};
+
+	return { copied: result === 'copied', failed: result === 'failed', copy };
 };

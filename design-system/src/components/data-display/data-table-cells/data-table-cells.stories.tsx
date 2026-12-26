@@ -36,6 +36,13 @@ export const Obfuscated: Story = {
 	},
 };
 
+export const Truncated: Story = {
+	args: {
+		value: '550 5.1.1 The email account that you tried to reach does not exist',
+		truncated: true,
+	},
+};
+
 const cells = [
 	{ name: 'Text', cell: <DataTableTextCell value="Aminata Kamara" /> },
 	{ name: 'Text (empty)', cell: <DataTableTextCell /> },

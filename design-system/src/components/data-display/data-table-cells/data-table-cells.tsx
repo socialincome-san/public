@@ -12,8 +12,10 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { type MouseEvent, type ReactNode } from 'react';
+import { cn } from '../../../cn';
 import { useCopyToClipboard } from '../../../use-copy-to-clipboard';
 import { Button } from '../../actions/button/button';
+import { CopyButton } from '../../actions/copy-button/copy-button';
 import { Progress } from '../../feedback/progress/progress';
 import { LongHairIcon, ShortHairIcon } from '../../icons/custom-icons/custom-icons';
 import { Badge } from '../badge/badge';
@@ -22,10 +24,19 @@ type DataTableTextCellProps = {
 	value?: string | null;
 	/** Blurs the value, for data the viewer may not read */
 	obfuscated?: boolean;
+	/** Cuts long values to one line; the full value shows on hover, so also offer it elsewhere, e.g. in a dialog */
+	truncated?: boolean;
 };
 
-export const DataTableTextCell = ({ value, obfuscated = false }: DataTableTextCellProps) => (
-	<span className={obfuscated ? 'inline-block px-1 blur-[6px] saturate-150 select-none' : 'inline-block'}>
+export const DataTableTextCell = ({ value, obfuscated = false, truncated = false }: DataTableTextCellProps) => (
+	<span
+		className={cn(
+			'inline-block',
+			obfuscated && 'px-1 blur-[6px] saturate-150 select-none',
+			truncated && 'max-w-[220px] truncate align-bottom',
+		)}
+		title={truncated && !obfuscated && value ? value : undefined}
+	>
 		{value?.length ? value : '—'}
 	</span>
 );
@@ -131,32 +142,16 @@ type DataTableIdCellProps = {
 };
 
 export const DataTableIdCell = ({ id }: DataTableIdCellProps) => {
-	const { copied, copy } = useCopyToClipboard(1200);
-
 	if (!id) {
 		return <span>—</span>;
 	}
-
-	const onCopy = (event: MouseEvent<HTMLButtonElement>) => {
-		event.preventDefault();
-		event.stopPropagation();
-		copy(id);
-	};
 
 	return (
 		<div className="flex items-center gap-2">
 			<span className="max-w-[220px] truncate font-mono text-xs" title={id}>
 				{id}
 			</span>
-			<Button
-				type="button"
-				variant="ghost"
-				size="icon-sm"
-				onClick={onCopy}
-				aria-label={copied ? 'ID copied' : 'Copy ID to clipboard'}
-			>
-				{copied ? <Check className="text-confirm h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-			</Button>
+			<CopyButton value={id} label="Copy ID to clipboard" copiedLabel="ID copied" failedLabel="Could not copy ID" />
 		</div>
 	);
 };
