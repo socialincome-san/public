@@ -4,6 +4,7 @@ import type { SentEmailTableViewRow } from '@/modules/mail/mail.types';
 import { Button } from '@socialincome/design-system/actions/button/button';
 import { DataTableTextCell } from '@socialincome/design-system/data-display/data-table-cells/data-table-cells';
 import { EmailPreview } from '@socialincome/design-system/data-display/email-preview/email-preview';
+import { Alert, AlertDescription } from '@socialincome/design-system/feedback/alert/alert';
 import {
 	Dialog,
 	DialogBody,
@@ -11,6 +12,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@socialincome/design-system/overlays/dialog/dialog';
+import { TriangleAlert } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 export const SentEmailSubjectCell = ({ email }: { email: SentEmailTableViewRow }) => {
@@ -51,13 +53,21 @@ export const SentEmailSubjectCell = ({ email }: { email: SentEmailTableViewRow }
 							<DialogTitle>{subject}</DialogTitle>
 						</DialogHeader>
 						<DialogBody>
-							<EmailPreview
-								headers={[
-									{ label: 'From', value: email.fromEmail },
-									{ label: 'To', value: email.toEmail },
-								]}
-								body={email.body}
-							/>
+							<div className="flex flex-col gap-4">
+								{email.errorMessage && (
+									<Alert variant="destructive">
+										<TriangleAlert aria-hidden />
+										<AlertDescription>{email.errorMessage}</AlertDescription>
+									</Alert>
+								)}
+								<EmailPreview
+									headers={[
+										{ label: 'From', value: email.fromEmail },
+										{ label: 'To', value: email.toEmail },
+									]}
+									body={email.body}
+								/>
+							</div>
 						</DialogBody>
 					</DialogContent>
 				</Dialog>

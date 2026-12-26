@@ -21,15 +21,21 @@ test('admin sent emails: sorting by sent date works', async ({ page }) => {
 	await expect(page.getByText('Welcome email')).toBeVisible();
 });
 
-test('admin sent emails: the subject opens the body in a dialog', async ({ page }) => {
+test('admin sent emails: the subject opens the body and its error in a dialog', async ({ page }) => {
 	await page.goto('/portal/admin/sent-mails');
 	await expect(page.getByText('Welcome to Social Income')).not.toBeVisible();
 	const subject = page.getByRole('button', { name: 'Welcome email' });
 	await subject.click();
-	await expect(page.getByRole('dialog', { name: 'Welcome email' }).getByText('Welcome to Social Income')).toBeVisible();
+	const dialog = page.getByRole('dialog', { name: 'Welcome email' });
+	await expect(dialog.getByText('Welcome to Social Income')).toBeVisible();
+	await expect(dialog.getByRole('alert')).toHaveText('550 5.1.1 The email account that you tried to reach does not exist');
 	await expectNoA11yViolations(page);
 	await page.keyboard.press('Escape');
 	await expect(subject).toBeFocused();
+
+	await page.getByRole('button', { name: 'Monthly summary - August 2026' }).click();
+	await expect(page.getByRole('dialog', { name: 'Monthly summary - August 2026' })).toBeVisible();
+	await expect(page.getByRole('dialog').getByRole('alert')).toHaveCount(0);
 });
 
 test('admin sent emails: filtering by status and sorting by a column header works', async ({ page }) => {
