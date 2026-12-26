@@ -5,6 +5,7 @@ import "dart:async";
 import "dart:developer";
 import "dart:io";
 
+import "package:app/data/models/language_code.dart";
 import "package:app/data/repositories/crash_reporting_repository.dart";
 import "package:firebase_core/firebase_core.dart";
 import "package:firebase_messaging/firebase_messaging.dart";
@@ -40,6 +41,7 @@ class MessagingRepository {
   final FlutterLocalNotificationsPlugin localNotifications;
   final CrashReportingRepository? crashReportingRepository;
   int _nextNotificationId = DateTime.now().millisecondsSinceEpoch & 0x7fffffff;
+  Future<void> _notificationTopicUpdateQueue = Future<void>.value();
 
   MessagingRepository({
     required this.messaging,
@@ -55,7 +57,6 @@ class MessagingRepository {
     // Shows the system permission prompt on iOS and on Android 13+. Local notifications
     // reuse this permission, which is why DarwinInitializationSettings below does not request it.
     await messaging.requestPermission();
-
     final initialMessage = await messaging.getInitialMessage();
     if (initialMessage != null) {
       _handleInitialMessage(initialMessage);
@@ -107,6 +108,32 @@ class MessagingRepository {
       final token = await getToken();
       log("PUSHNOTIFICATION: Current FCM token: $token");
     }
+  }
+
+  Future<void> updateNotificationTopics(LanguageCode language) {
+    final completer = Completer<void>();
+    _notificationTopicUpdateQueue = _notificationTopicUpdateQueue.then((_) async {
+      try {
+        await _updateNotificationTopics(language);
+        completer.complete();
+      } on Object catch (error, stackTrace) {
+        completer.completeError(error, stackTrace);
+      }
+    });
+
+    return completer.future;
+  }
+
+  Future<void> _updateNotificationTopics(LanguageCode language) async {
+    final languageSuffix = language == LanguageCode.kri ? "kri" : "en";
+    final otherLanguageSuffix = languageSuffix == "en" ? "kri" : "en";
+
+    await Future.wait([
+      Future.sync(() => messaging.subscribeToTopic("payments_$languageSuffix")),
+      Future.sync(() => messaging.subscribeToTopic("news_$languageSuffix")),
+      Future.sync(() => messaging.unsubscribeFromTopic("payments_$otherLanguageSuffix")),
+      Future.sync(() => messaging.unsubscribeFromTopic("news_$otherLanguageSuffix")),
+    ]);
   }
 
   /// Shows a push that arrived while the app is open as a local notification.
@@ -195,10 +222,14 @@ class MessagingRepository {
       } on FirebaseException catch (e) {
         if (e.code != "apns-token-not-set") rethrow;
         if (attempt == maxRetries - 1) {
-          log("PUSHNOTIFICATION: Failed to get FCM token after $maxRetries retries: ${e.code}");
+          log(
+            "PUSHNOTIFICATION: Failed to get FCM token after $maxRetries retries: ${e.code}",
+          );
           break;
         }
-        log("PUSHNOTIFICATION: APNS token not yet set, retrying (${attempt + 1}/$maxRetries)");
+        log(
+          "PUSHNOTIFICATION: APNS token not yet set, retrying (${attempt + 1}/$maxRetries)",
+        );
       }
     }
     return null;
@@ -209,8 +240,12 @@ class MessagingRepository {
   static void logRemoteMessage(RemoteMessage message) {
     if (message.notification != null) {
       log("RemoteMessage message.notification: ${message.notification}");
-      log('RemoteMessage message.notification?.title: ${message.notification?.title ?? ''}');
-      log('RemoteMessage message.notification?.body: ${message.notification?.body ?? ''}');
+      log(
+        'RemoteMessage message.notification?.title: ${message.notification?.title ?? ''}',
+      );
+      log(
+        'RemoteMessage message.notification?.body: ${message.notification?.body ?? ''}',
+      );
     }
     log("RemoteMessage message.messageType: ${message.messageType}");
     log("RemoteMessage message.messageId: ${message.messageId}");
