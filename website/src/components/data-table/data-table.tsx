@@ -13,7 +13,6 @@ import { DataTableHeader } from '@socialincome/design-system/data-display/data-t
 import {
 	DataTableEmptyState,
 	DataTableErrorState,
-	DataTableNoResults,
 } from '@socialincome/design-system/data-display/data-table-states/data-table-states';
 import {
 	DataTableToolbar,
@@ -127,7 +126,6 @@ export default function DataTable<Row extends RowData>({
 	);
 	const displayedData = data;
 	const isDatasetEmpty = activeQuery ? activeQuery.totalRows === 0 : data.length === 0;
-	const isEmpty = displayedData.length === 0;
 	const resolvedSearchKeys = searchKeys?.flatMap((key) => (typeof key === 'string' && key.length > 0 ? [key] : [])) ?? [];
 	const showControls = !error;
 
@@ -250,8 +248,6 @@ export default function DataTable<Row extends RowData>({
 				<AppLoadingSkeleton message="Loading..." />
 			) : isDatasetEmpty ? (
 				<DataTableEmptyState message={emptyMessage} />
-			) : isEmpty ? (
-				<DataTableNoResults message={emptyMessage} />
 			) : (
 				<BaseTable
 					data={displayedData}

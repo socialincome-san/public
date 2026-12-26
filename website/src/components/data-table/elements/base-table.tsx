@@ -92,10 +92,12 @@ export const BaseTable = <TData extends RowData>({
 	const pageIndex = isServerPagination ? activeServerPagination.page - 1 : table.getState().pagination.pageIndex;
 	const totalRows = isServerPagination ? activeServerPagination.totalRows : data.length;
 
-	const startRow = totalRows === 0 ? 0 : pageIndex * pageSize + 1;
-	const endRow = Math.min((pageIndex + 1) * pageSize, totalRows);
+	const pageCount = Math.ceil(totalRows / pageSize);
+	const isPastLastPage = pageIndex >= pageCount;
+	const startRow = isPastLastPage ? 0 : pageIndex * pageSize + 1;
+	const endRow = isPastLastPage ? 0 : Math.min((pageIndex + 1) * pageSize, totalRows);
 	const canPreviousPage = isServerPagination ? activeServerPagination.page > 1 : table.getCanPreviousPage();
-	const canNextPage = isServerPagination ? endRow < totalRows : table.getCanNextPage();
+	const canNextPage = isServerPagination ? activeServerPagination.page < pageCount : table.getCanNextPage();
 
 	const handlePageSizeChange = (nextPageSize: number) => {
 		if (isServerPagination) {
@@ -108,7 +110,7 @@ export const BaseTable = <TData extends RowData>({
 
 	const goToPreviousPage = () => {
 		if (isServerPagination) {
-			activeServerPagination.onPageChange(activeServerPagination.page - 1);
+			activeServerPagination.onPageChange(isPastLastPage ? pageCount : activeServerPagination.page - 1);
 
 			return;
 		}
