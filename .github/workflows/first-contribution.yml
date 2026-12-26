@@ -22,6 +22,7 @@ jobs:
           REPO: ${{ github.repository }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
           PR: ${{ github.event.pull_request.number }}
+          MERGED_AT: ${{ github.event.pull_request.merged_at }}
           MESSAGE: |
             Your first code contribution is merged, thank you!
 
@@ -34,8 +35,13 @@ jobs:
 
             Donating is optional, of course.
         run: |
+          # Count only pull requests merged before this one, so a later one that
+          # merges before this job runs does not suppress the comment.
           earlier=$(gh pr list --repo "$REPO" --state merged --author "$AUTHOR" \
-            --json number --jq "map(select(.number != $PR)) | length")
+            --json number,mergedAt --jq 'map(select(
+              .number != (env.PR | tonumber) and
+              (.mergedAt < env.MERGED_AT or (.mergedAt == env.MERGED_AT and .number < (env.PR | tonumber)))
+            )) | length')
           if [ "$earlier" -eq 0 ]; then
             gh pr comment "$PR" --repo "$REPO" --body "$MESSAGE"
           fi
