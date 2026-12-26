@@ -3,9 +3,9 @@ ALTER TABLE "audit_event" ADD COLUMN "changed_paths" TEXT[] NOT NULL DEFAULT ARR
 
 -- Fills existing updates by comparing each snapshot with the entity's
 -- previous one, like the application does for new events: every changed
--- field as a dot path, plus its parents. The append-only trigger is disabled
--- for this one backfill only, inside the transaction so a failed backfill
--- cannot leave it disabled.
+-- field as a dot path, plus its parents. Empty objects count as fields. The
+-- append-only trigger is disabled for this one backfill only, inside the
+-- transaction so a failed backfill cannot leave it disabled.
 BEGIN;
 
 ALTER TABLE "audit_event" DISABLE TRIGGER "audit_event_append_only";
@@ -33,7 +33,7 @@ WITH RECURSIVE "ordered" AS (
 "leaves" AS (
     SELECT "id", "is_new", "path", "value"
     FROM "nodes"
-    WHERE CARDINALITY("path") > 0 AND jsonb_typeof("value") NOT IN ('object', 'null')
+    WHERE CARDINALITY("path") > 0 AND (jsonb_typeof("value") NOT IN ('object', 'null') OR "value" = '{}'::JSONB)
 ),
 "changes" AS (
     SELECT COALESCE("old"."id", "new"."id") AS "id", COALESCE("old"."path", "new"."path") AS "path"

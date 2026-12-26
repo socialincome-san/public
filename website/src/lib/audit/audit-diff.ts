@@ -6,8 +6,8 @@ export const diffSnapshots = (before: JsonValue, after: JsonValue): AuditChange[
 	const next = flatten(after);
 
 	return [...new Set([...previous.keys(), ...next.keys()])].flatMap((path) => {
-		const old = previous.get(path) ?? null;
-		const value = next.get(path) ?? null;
+		const old = getLeaf(previous, next, path);
+		const value = getLeaf(next, previous, path);
 
 		return JSON.stringify(old) === JSON.stringify(value) ? [] : [{ path, old, new: value }];
 	});
@@ -24,8 +24,19 @@ export const getChangedPaths = (before: JsonValue, after: JsonValue): string[] =
 	),
 ];
 
+/** An empty object that gained or lost fields is described by those fields, so it is no change of its own. */
+const getLeaf = (leaves: Map<string, JsonValue>, others: Map<string, JsonValue>, path: string): JsonValue => {
+	const value = leaves.get(path) ?? null;
+	const hasOtherFields = () => [...others].some(([key, other]) => other !== null && key.startsWith(`${path}.`));
+
+	return isObject(value) && hasOtherFields() ? null : value;
+};
+
+const isObject = (value: JsonValue) => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+/** Leaves are scalars, arrays and empty objects. */
 const flatten = (value: JsonValue, path = '', leaves = new Map<string, JsonValue>()): Map<string, JsonValue> => {
-	if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+	if (value !== null && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length > 0) {
 		Object.entries(value).forEach(([key, child]) => flatten(child ?? null, path ? `${path}.${key}` : key, leaves));
 	} else if (path) {
 		leaves.set(path, value);
