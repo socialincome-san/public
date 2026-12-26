@@ -16,6 +16,7 @@ import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 import { CountryMap } from './country-map';
 import { CountryPayoutsTotal } from './country-payouts-total';
+import { getCountryProgramStatusBreakdown } from './country-program-status-breakdown';
 import { CountryPrograms } from './country-programs';
 import { CountryStatistics } from './country-statistics';
 import { CountryStatisticsSkeleton } from './country-statistics-skeleton';
@@ -48,6 +49,7 @@ export const CountryDetail = async ({ country, lang, currency, pageStats, commun
 	]);
 	const statusBreakdown = buildRecipientStatusBreakdown(statusBreakdownResult, t);
 	const recipientsTotal = statusBreakdown.recipientsCount ?? pageStats?.recipientsCount;
+	const { programsCount, breakdown: programsBreakdown } = await getCountryProgramStatusBreakdown(isoCode, lang, t);
 
 	return (
 		<>
@@ -59,14 +61,12 @@ export const CountryDetail = async ({ country, lang, currency, pageStats, commun
 				titleIconAlt={isoCode === '-' ? undefined : `${isoCode} flag`}
 				// A count that failed to load is left out: a zero would read as a country without programs or people
 				stats={[
-					...(pageStats
+					...(programsCount !== undefined
 						? [
 								{
-									value: pageStats.activeProgramsCount,
-									label:
-										pageStats.activeProgramsCount === 1
-											? t('countries-page.active-program-singular')
-											: t('countries-page.active-program-plural'),
+									value: programsCount,
+									label: programsCount === 1 ? t('countries-page.program-singular') : t('countries-page.program-plural'),
+									breakdown: programsBreakdown,
 								},
 							]
 						: []),
