@@ -49,7 +49,7 @@ jobs:
           }
           EOF
           done
-      - run: flutter analyze
+      - run: make FVM= check-lint
 
   format-check:
     name: "💅 Recipients App Format Check"
@@ -62,8 +62,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/workflows/actions/setup-flutter
       - run: flutter pub get
-      # drift writes *.g.dart at 80 columns and, unlike dart_mappable, without a "dart format off" header
-      - run: find lib test -name '*.dart' ! -name '*.g.dart' -print0 | xargs -0 dart format --output=none --set-exit-if-changed
+      - run: make FVM= check-format
 
   test:
     name: "🧪 Recipients App Tests"
