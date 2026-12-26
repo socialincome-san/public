@@ -47,3 +47,17 @@ export const Cards: Story = {
 		</Carousel>
 	),
 };
+
+export const Featured: Story = {
+	render: () => (
+		<Carousel opts={{ align: 'center', loop: true }}>
+			<CarouselContent scrollFade="both">
+				{['One', 'Two', 'Three'].map((label) => (
+					<CarouselItem key={label} size="featured">
+						<div className="bg-muted grid h-64 place-items-center rounded-xl">{label}</div>
+					</CarouselItem>
+				))}
+			</CarouselContent>
+		</Carousel>
+	),
+};
