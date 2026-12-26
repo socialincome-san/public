@@ -57,3 +57,19 @@ test('access organizations: donation certificates of other organizations do not 
 	expect((await member.page.request.get(url, { maxRedirects: 0 })).status()).toBe(404);
 	await member.close();
 });
+
+test('access organizations: a member without the admin role cannot open the user dialog', async ({ browser }) => {
+	const email = 'smh2@portal.test';
+	const { id } = await prisma.user.findFirstOrThrow({ where: { contact: { email } }, select: { id: true } });
+	const { page, close } = await pageAs(browser, 'member');
+
+	await page.goto('/portal/profile/organization');
+	await page.getByRole('cell', { name: email, exact: true }).click();
+	await expect(page).not.toHaveURL(/userId=/);
+
+	await page.goto(`/portal/profile/organization?userId=${id}`);
+	await expect(page.getByRole('cell', { name: email, exact: true })).toBeVisible();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+
+	await close();
+});

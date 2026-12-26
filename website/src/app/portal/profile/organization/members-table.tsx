@@ -1,7 +1,10 @@
 'use client';
 
+import { UserDialog } from '@/app/portal/admin/users/user-dialog';
 import { ConfiguredDataTableClient } from '@/components/data-table/clients/configured-data-table-client';
+import { makeOrganizationMemberColumns } from '@/components/data-table/columns/organization-members';
 import { organizationMembersTableConfig } from '@/components/data-table/configs/organization-members-table.config';
+import { useRecordDialog } from '@/components/data-table/hooks/use-record-dialog';
 import type { TableQueryState } from '@/components/data-table/query-state';
 import { handleResult } from '@/lib/result-client';
 import { retrieveErrorMessage } from '@/lib/utils/error-message';
@@ -22,6 +25,7 @@ type MembersTableProps = {
 	rows: OrganizationMemberTableViewRow[];
 	error: string | null;
 	organizationName: string;
+	canEditUsers: boolean;
 	query?: TableQueryState & { totalRows: number };
 };
 
@@ -31,7 +35,8 @@ const renameOrganizationSchema = z.object({
 
 type RenameOrganizationFormValues = z.infer<typeof renameOrganizationSchema>;
 
-export default function MembersTable({ rows, error, organizationName, query }: MembersTableProps) {
+export default function MembersTable({ rows, error, organizationName, canEditUsers, query }: MembersTableProps) {
+	const { recordId: userId, open: isUserDialogOpen, openRecord, onOpenChange } = useRecordDialog('userId');
 	const [isRenameDialogOpen, setIsRenameDialogOpen] = useState(false);
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
 	const [isPending, startTransition] = useTransition();
@@ -73,13 +78,20 @@ export default function MembersTable({ rows, error, organizationName, query }: M
 	return (
 		<>
 			<ConfiguredDataTableClient
-				config={{ ...organizationMembersTableConfig, title: `Members of ${organizationName}` }}
+				config={{
+					...organizationMembersTableConfig,
+					title: `Members of ${organizationName}`,
+					makeColumns: () => makeOrganizationMemberColumns(canEditUsers),
+				}}
 				titleInfoTooltip="Shows members of your active organization."
 				rows={rows}
 				error={error}
 				query={query}
 				actionMenuItems={actionMenuItems}
+				onRowClick={canEditUsers ? (row) => openRecord(row.id) : undefined}
 			/>
+
+			{canEditUsers && <UserDialog open={isUserDialogOpen} onOpenChange={onOpenChange} userId={userId} />}
 
 			<Dialog open={isRenameDialogOpen} onOpenChange={setIsRenameDialogOpen}>
 				<DialogContent>
