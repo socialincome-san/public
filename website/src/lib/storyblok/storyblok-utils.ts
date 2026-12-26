@@ -8,7 +8,11 @@ import { getArticleStructuredData } from '@/lib/utils/structured-data';
 import type { ISbStoryData } from '@storyblok/js';
 import { DateTime } from 'luxon';
 import type { ResolvedArticle } from './storyblok-article';
-import { focusToObjectPosition, normalizeStoryblokFocusForImageService } from './storyblok-image-focus';
+import {
+	focusToObjectPosition,
+	normalizeStoryblokFocusForImageService,
+	type StoryblokFocusRegion,
+} from './storyblok-image-focus';
 import {
 	getWebsitePathTailFromStoryblokSlug,
 	getWebsitePublicPath,
@@ -221,6 +225,12 @@ export const formatStoryblokUrl = (url: string, width: number, height: number, f
 
 	return `${url}?_crop=${encodeURIComponent(crop)}&_ratio=${ratio}`;
 };
+
+/** Crops to a fixed part of the image; the image loader keeps the part's own aspect ratio. */
+export const formatStoryblokRegionUrl = (
+	url: string,
+	region: Pick<StoryblokFocusRegion, 'left' | 'top' | 'right' | 'bottom'>,
+) => `${url}?_region=${encodeURIComponent(`${region.left}x${region.top}:${region.right}x${region.bottom}`)}`;
 
 export const getStoryblokImageObjectPosition = (
 	image?: { filename?: string | null; focus?: string | null } | null,
