@@ -338,7 +338,7 @@ describe('mail repository', () => {
 		expect(mockCount).toHaveBeenCalledWith({ where: {} });
 	});
 
-	test('combines the filters and leaves scheduled emails out of the date range', async () => {
+	test('combines the filters and leaves scheduled emails, also overdue ones, out of the date range', async () => {
 		await findPaginatedSentEmails({
 			page: 1,
 			pageSize: 10,
@@ -355,6 +355,7 @@ describe('mail repository', () => {
 				status: 'bounced',
 				language: 'de',
 				sentAt: { gte: subDays(now, 7), lte: now },
+				NOT: { status: 'scheduled' },
 			},
 		});
 	});

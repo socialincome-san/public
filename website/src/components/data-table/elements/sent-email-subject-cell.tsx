@@ -11,10 +11,11 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@socialincome/design-system/overlays/dialog/dialog';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 export const SentEmailSubjectCell = ({ email }: { email: SentEmailTableViewRow }) => {
 	const [open, setOpen] = useState(false);
+	const buttonRef = useRef<HTMLButtonElement>(null);
 
 	// Scheduled emails are rendered when they are sent, so they have no content yet
 	if (!email.body) {
@@ -25,13 +26,27 @@ export const SentEmailSubjectCell = ({ email }: { email: SentEmailTableViewRow }
 
 	return (
 		<>
-			<Button type="button" variant="link" size="inline" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+			<Button
+				ref={buttonRef}
+				type="button"
+				variant="link"
+				size="inline"
+				aria-haspopup="dialog"
+				onClick={() => setOpen(true)}
+			>
 				{subject}
 			</Button>
 			{/* Mounted only while open: a page holds up to 1000 rows */}
 			{open && (
 				<Dialog open onOpenChange={setOpen}>
-					<DialogContent size="md" aria-describedby={undefined}>
+					<DialogContent
+						size="md"
+						aria-describedby={undefined}
+						onCloseAutoFocus={(event) => {
+							event.preventDefault();
+							buttonRef.current?.focus();
+						}}
+					>
 						<DialogHeader>
 							<DialogTitle>{subject}</DialogTitle>
 						</DialogHeader>

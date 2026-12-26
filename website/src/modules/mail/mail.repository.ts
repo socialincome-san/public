@@ -49,7 +49,7 @@ export const findPaginatedSentEmails = async (query: SentEmailTableQuery, type?:
 		status: Object.values(SentEmailStatus).find((status) => status === query.sentEmailStatus),
 		language: query.sentEmailLanguage,
 		errorMessage: buildErrorFilter(query.sentEmailError),
-		sentAt: buildSentWithinFilter(query.sentWithinDays),
+		...buildSentWithinFilter(query.sentWithinDays),
 	};
 
 	const [sentEmails, totalCount] = await Promise.all([
@@ -400,15 +400,15 @@ export const updateSentEmailStatusIfIn = async (
 		data,
 	});
 
-// Scheduled emails carry their planned time as sentAt, so the range also ends now.
-const buildSentWithinFilter = (days?: string): Prisma.DateTimeFilter | undefined => {
+// Unsent emails carry their planned time as sentAt: it can lie ahead, or have passed before the next run sends them.
+const buildSentWithinFilter = (days?: string): Prisma.SentEmailWhereInput | undefined => {
 	const option = sentWithinDaysOptions.find(({ value }) => value === days);
 	if (!option) {
 		return undefined;
 	}
 	const now = new Date();
 
-	return { gte: subDays(now, Number(option.value)), lte: now };
+	return { sentAt: { gte: subDays(now, Number(option.value)), lte: now }, NOT: { status: 'scheduled' } };
 };
 
 const buildErrorFilter = (value?: string): Prisma.StringNullableFilter | null | undefined => {

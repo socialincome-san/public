@@ -1,3 +1,4 @@
+import { expectNoA11yViolations } from '../../../a11y';
 import { expect, test } from '../../../test';
 import { expectToHaveScreenshot } from '../../../utils';
 
@@ -23,8 +24,12 @@ test('admin sent emails: sorting by sent date works', async ({ page }) => {
 test('admin sent emails: the subject opens the body in a dialog', async ({ page }) => {
 	await page.goto('/portal/admin/sent-mails');
 	await expect(page.getByText('Welcome to Social Income')).not.toBeVisible();
-	await page.getByRole('button', { name: 'Welcome email' }).click();
+	const subject = page.getByRole('button', { name: 'Welcome email' });
+	await subject.click();
 	await expect(page.getByRole('dialog', { name: 'Welcome email' }).getByText('Welcome to Social Income')).toBeVisible();
+	await expectNoA11yViolations(page);
+	await page.keyboard.press('Escape');
+	await expect(subject).toBeFocused();
 });
 
 test('admin sent emails: filtering by status and sorting by a column header works', async ({ page }) => {
@@ -42,15 +47,19 @@ test('admin sent emails: filtering by status and sorting by a column header work
 
 test('admin sent emails: errors can be searched, filtered, read in a dialog and copied', async ({ page, context }) => {
 	await page.goto('/portal/admin/sent-mails?page=1&pageSize=10&search=tried%20to%20reach');
-	await page.getByRole('button', { name: '550 5.1.1 The email account' }).click();
+	const error = page.getByRole('button', { name: '550 5.1.1 The email account' });
+	await error.click();
 	const dialog = page.getByRole('dialog', { name: 'Error' });
 	await expect(dialog.getByText('550 5.1.1 The email account')).toBeVisible();
+	await expectNoA11yViolations(page);
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 	await dialog.getByRole('button', { name: 'Copy error' }).click();
 	await expect(dialog.getByRole('button', { name: 'Error copied' })).toBeVisible();
 	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
 		'550 5.1.1 The email account that you tried to reach does not exist',
 	);
+	await page.keyboard.press('Escape');
+	await expect(error).toBeFocused();
 
 	await page.goto('/portal/admin/sent-mails');
 	await page.getByTestId('data-table-filters-button').click();
