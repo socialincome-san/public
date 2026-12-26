@@ -71,7 +71,7 @@ test('renders editable gallery images in their supplied order with user prompts 
 	expect(markup).toContain(`${blobHost}/previews/scene.webp`);
 	expect(markup.indexOf('/previews/bicycle.webp')).toBeLessThan(markup.indexOf('/previews/scene.webp'));
 	expect(markup).not.toContain('/_next/image');
-	expect(markup).toContain('$0.06');
+	expect(markup).toContain('USD\u00a00.06');
 	expect(markup).toContain('dateTime="2026-11-02T12:00:00Z"');
 	expect(markup).toContain('13:00');
 	expect(markup).toContain('Cost unknown');
