@@ -74,11 +74,11 @@ const MIN_FOCUS_REGION_SHARE = 0.5;
 const getFocusRegionAxis = (point: number, size: number, anchor: number) => {
 	const clampedPoint = Math.max(0, Math.min(size, point));
 	const fitting = Math.min(clampedPoint / anchor, (size - clampedPoint) / (1 - anchor), size);
-	const length = Math.max(fitting, size * MIN_FOCUS_REGION_SHARE);
-	const start = Math.round(Math.max(0, Math.min(size - length, clampedPoint - length * anchor)));
-	const end = Math.round(start + length);
+	// Whole pixels first, so the region the image service crops is the one the position is worked out from.
+	const length = Math.max(1, Math.min(size, Math.round(Math.max(fitting, size * MIN_FOCUS_REGION_SHARE))));
+	const start = Math.max(0, Math.min(size - length, Math.round(clampedPoint - length * anchor)));
 
-	return { start, end, position: ((clampedPoint - start) / (end - start)) * 100 };
+	return { start, end: start + length, position: ((clampedPoint - start) / length) * 100 };
 };
 
 /**

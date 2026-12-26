@@ -23,6 +23,16 @@ describe('getStoryblokFocusRegion', () => {
 		});
 	});
 
+	it('keeps the rounded region inside the image', () => {
+		expect(getStoryblokFocusRegion('1334x1334:1335x1335', 1335, 1335, anchor)).toEqual({
+			left: 667,
+			top: 667,
+			right: 1335,
+			bottom: 1335,
+			objectPosition: '99.85% 99.85%',
+		});
+	});
+
 	it('returns nothing without a usable focus point or image size', () => {
 		expect(getStoryblokFocusRegion(null, 2000, 1334, anchor)).toBeNull();
 		expect(getStoryblokFocusRegion('1015x820:1016x821', 0, 0, anchor)).toBeNull();
