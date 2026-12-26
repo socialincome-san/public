@@ -13,6 +13,7 @@ make watch            # build_runner in watch mode, for active development
 make translations     # fvm flutter gen-l10n (regenerate app_localizations.dart from lib/l10n/arb/app_en.arb)
 make run-tests        # fvm flutter test (all tests incl. the platform golden tests)
 make update-tests     # fvm flutter test --update-goldens (platform goldens; CI goldens come from GitHub, see Testing)
+make check-all        # check formatting and lints like CI does (changes no files)
 make clean-build      # clean + get + generate + translations, use after pulling changes or switching branches
 make flavor-stage     # regenerate Firebase config for the stage flavor via flutterfire CLI
 make flavor-prod      # regenerate Firebase config for the prod flavor via flutterfire CLI

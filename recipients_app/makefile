@@ -1,4 +1,4 @@
-.PHONY: generate watch test clean get translations fontsize-smallest fontsize-regular fontsize-largest flavor-stage flavor-prod
+.PHONY: generate watch test check-all check-format check-lint clean get translations fontsize-smallest fontsize-regular fontsize-largest flavor-stage flavor-prod
 
 generate:
 	fvm dart run build_runner build
@@ -11,6 +11,19 @@ run-tests:
 
 update-tests:
 	fvm flutter test --update-goldens
+
+# CI (.github/workflows/recipients-app.yml) runs check-format and check-lint without FVM.
+# ?= means "use fvm unless a value was already set".
+FVM ?= fvm
+
+check-all: check-format check-lint
+
+# drift writes *.g.dart at 80 columns and, unlike dart_mappable, without a "dart format off" header
+check-format:
+	find lib test -name '*.dart' ! -name '*.g.dart' -print0 | xargs -0 $(FVM) dart format --output=none --set-exit-if-changed
+
+check-lint:
+	$(FVM) flutter analyze
 
 clean:
 	fvm flutter clean
