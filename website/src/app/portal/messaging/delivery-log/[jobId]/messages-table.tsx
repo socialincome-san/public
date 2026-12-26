@@ -44,6 +44,8 @@ const formatDate = (d: Date) =>
 
 export const MessagesTable = ({ jobId, messages, twilioAccountSid }: MessagesTableProps) => {
 	const totalPages = Math.max(1, Math.ceil(messages.totalCount / messages.pageSize));
+	// When the page is past the end (e.g. a saved URL after the page size grew), send "Prev" to the last real page
+	const prevPage = Math.min(messages.page - 1, totalPages);
 
 	if (messages.totalCount === 0) {
 		return <p className="text-muted-foreground text-sm">No messages for this job.</p>;
@@ -116,7 +118,7 @@ export const MessagesTable = ({ jobId, messages, twilioAccountSid }: MessagesTab
 				<div className="flex gap-2">
 					{messages.page > 1 && (
 						<Link
-							href={`/portal/messaging/delivery-log/${jobId}?msgPage=${messages.page - 1}&pageSize=${messages.pageSize}`}
+							href={`/portal/messaging/delivery-log/${jobId}?msgPage=${prevPage}&pageSize=${messages.pageSize}`}
 							className="hover:underline"
 						>
 							Prev
