@@ -1,3 +1,4 @@
+import { defaultLanguage } from '@/lib/i18n/utils';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { assignFlagColors } from '@/lib/utils/country-flag-color';
 import { getCountryFlagColors } from '@/lib/utils/country-flag-colors';
@@ -8,9 +9,9 @@ import {
 	getSucceededContributionTotal,
 } from '@/modules/contributions/contribution.service';
 import { getPublicCountryStatsByIsoCodes } from '@/modules/countries/country.service';
-import { countPublicLocalPartners } from '@/modules/local-partners/local-partner.service';
 import { getPaidOrConfirmedPayoutTotal } from '@/modules/payouts/payout.service';
 import { getLatestReserves } from '@/modules/reserves/reserve.service';
+import { getLocalPartners } from '@/modules/storyblok-content/storyblok-content.service';
 import { startOfMonth, subMonths } from 'date-fns';
 import { DateTime } from 'luxon';
 import {
@@ -277,7 +278,7 @@ const buildTransparencyCountriesData = (
 // Live numbers of the selection funnel; a number that fails to load stays null, the others still show
 export const getSelectionFunnelStats = async (): Promise<Result<SelectionFunnelStats>> => {
 	const [localPartnersResult, poolResults, countriesResult] = await Promise.all([
-		countPublicLocalPartners(),
+		getLocalPartners(defaultLanguage),
 		// The pool of the same countries as the recipients and programs, counted like the pool of a program
 		Promise.all(
 			SELECTION_FUNNEL_COUNTRIES.map((countryCode) =>
@@ -293,7 +294,7 @@ export const getSelectionFunnelStats = async (): Promise<Result<SelectionFunnelS
 		countriesResult.success ? countries.reduce((total, stats) => total + pick(stats), 0) : null;
 
 	return resultOk({
-		partnerCount: localPartnersResult.success ? localPartnersResult.data : null,
+		partnerCount: localPartnersResult.success ? localPartnersResult.data.length : null,
 		poolCount: poolResults.reduce<number | null>(
 			(total, result) => (total !== null && result.success ? total + result.data.count : null),
 			0,
