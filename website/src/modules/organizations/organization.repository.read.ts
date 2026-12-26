@@ -73,6 +73,7 @@ export const findPaginatedOrganizationMembers = async (organizationId: string, q
 								firstName: true,
 								lastName: true,
 								email: true,
+								address: { select: { country: true } },
 							},
 						},
 					},
@@ -252,18 +253,24 @@ const buildOrganizationMemberOrderBy = (
 	query: OrganizationMemberTableQuery,
 ): Prisma.OrganizationAccessOrderByWithRelationInput[] => {
 	const direction: Prisma.SortOrder = query.sortDirection === 'asc' ? 'asc' : 'desc';
-	const sortBy = toSortKey(query.sortBy, ['id', 'member', 'email', 'role'] as const);
+	const sortBy = toSortKey(query.sortBy, ['id', 'member', 'email', 'country', 'role'] as const);
 
 	switch (sortBy) {
 		case 'id':
 			return [{ user: { id: direction } }];
 		case 'member':
-			return [{ user: { contact: { firstName: direction } } }, { user: { contact: { lastName: direction } } }];
+			return [
+				{ user: { contact: { firstName: direction } } },
+				{ user: { contact: { lastName: direction } } },
+				{ user: { id: 'asc' } },
+			];
 		case 'email':
-			return [{ user: { contact: { email: direction } } }];
+			return [{ user: { contact: { email: direction } } }, { user: { id: 'asc' } }];
+		case 'country':
+			return [{ user: { contact: { address: { country: direction } } } }, { user: { id: 'asc' } }];
 		case 'role':
-			return [{ user: { role: direction } }];
+			return [{ user: { role: direction } }, { user: { id: 'asc' } }];
 		default:
-			return [{ user: { contact: { firstName: 'asc' } } }];
+			return [{ user: { contact: { firstName: 'asc' } } }, { user: { id: 'asc' } }];
 	}
 };

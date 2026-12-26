@@ -5,7 +5,8 @@ export type OrganizationMemberTableViewRow = {
 	firstName: string;
 	lastName: string;
 	email: string;
-	role: UserRole | null;
+	country: CountryCode | null;
+	role: UserRole;
 };
 
 export type OrganizationMemberTableQuery = {

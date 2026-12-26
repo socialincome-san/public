@@ -21,6 +21,7 @@ export const createUserAction = async (input: unknown): Promise<Result<UserPaylo
 	const result = await createUser(sessionResult.data, parsedInput.data);
 	if (result.success) {
 		revalidatePath('/portal/admin/users');
+		revalidatePath('/portal/profile/organization');
 	}
 
 	return result;
@@ -40,6 +41,7 @@ export const updateUserAction = async (input: unknown): Promise<Result<UserPaylo
 	const result = await updateUser(sessionResult.data, parsedInput.data);
 	if (result.success) {
 		revalidatePath('/portal/admin/users');
+		revalidatePath('/portal/profile/organization');
 	}
 
 	return result;
@@ -59,6 +61,7 @@ export const deleteUserAction = async (userId: unknown): Promise<Result<void>> =
 	const result = await deleteUser(sessionResult.data, parsedUserId.data);
 	if (result.success) {
 		revalidatePath('/portal/admin/users');
+		revalidatePath('/portal/profile/organization');
 	}
 
 	return result;

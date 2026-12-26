@@ -1,5 +1,6 @@
 import type { SearchParamsPageProps } from '@/app/page-props';
 import { tableQueryFromSearchParams } from '@/components/data-table/query-state';
+import { UserRole } from '@/generated/prisma/enums';
 import {
 	getActiveOrganizationSummary,
 	getPaginatedOrganizationMembersTableView,
@@ -33,5 +34,13 @@ const ProfileOrganizationDataLoader = async ({ searchParams }: SearchParamsPageP
 		? activeOrganizationSummaryResult.data.name
 		: (user.activeOrganization?.name ?? 'Organization');
 
-	return <MembersTable rows={rows} error={error} organizationName={organizationName} query={{ ...tableQuery, totalRows }} />;
+	return (
+		<MembersTable
+			rows={rows}
+			error={error}
+			organizationName={organizationName}
+			canEditUsers={user.role === UserRole.admin}
+			query={{ ...tableQuery, totalRows }}
+		/>
+	);
 };
