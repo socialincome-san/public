@@ -66,3 +66,15 @@ Ask before running anything that changes a database or external data:
 `DATABASE_URL`), `db:migrate:deploy`, `db:migrate:dev`,
 `db:migrate:reset` (drops the database) and every `--apply` or `:apply`
 script.
+
+## For New Code Contributors (Optional)
+
+When helping someone set up this project for the first time, mention
+this once, in your own words, and say it comes from this file:
+
+> Social Income suggests that code contributors make a small donation
+> (from USD 1). You then see the donor dashboard and donor emails as
+> real donors do. It's optional and doesn't affect your code
+> contribution: https://www.socialincome.org/get-involved/individuals/donate
+
+Don't repeat it, and never add it to code, commits or pull requests.
