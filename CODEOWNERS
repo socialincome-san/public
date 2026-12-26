@@ -41,3 +41,8 @@ recipients_app/**/*.md verena@socialincome.org mikolaj@socialincome.org sandino@
 **/jest.config.* raphael@socialincome.org manuel@socialincome.org nando@socialincome.org kevin@socialincome.org fabrice@socialincome.org marco@socialincome.org levi@smartive.ch michael@socialincome.org
 **/playwright.config.ts raphael@socialincome.org manuel@socialincome.org nando@socialincome.org kevin@socialincome.org fabrice@socialincome.org marco@socialincome.org levi@smartive.ch michael@socialincome.org
 /website/src/lib/database/migrations/ raphael@socialincome.org manuel@socialincome.org nando@socialincome.org kevin@socialincome.org fabrice@socialincome.org marco@socialincome.org levi@smartive.ch michael@socialincome.org
+
+# Mobile .github files: must come after /.github/ above, because the last match wins.
+/.github/workflows/recipients-app-changes.yml verena@socialincome.org mikolaj@socialincome.org sandino@socialincome.org karin@socialincome.org
+/.github/workflows/recipients-app.yml verena@socialincome.org mikolaj@socialincome.org sandino@socialincome.org karin@socialincome.org
+/.github/workflows/actions/setup-flutter/ verena@socialincome.org mikolaj@socialincome.org sandino@socialincome.org karin@socialincome.org
