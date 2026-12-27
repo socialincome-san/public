@@ -15,7 +15,7 @@ const meta = {
 		},
 	},
 	args: {
-		title: 'Start your own fundraiser campaign',
+		title: 'Start your own fundraising campaign',
 		description:
 			'A birthday, a marathon, a wedding — any occasion can fund a Social Income. Pick a program, set a goal, share your page.',
 		action: <Button variant="secondary">Start your campaign</Button>,
