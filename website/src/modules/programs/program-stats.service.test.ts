@@ -157,13 +157,26 @@ describe('program stats service', () => {
 			expect(result.success && result.data.totalFunding).toBeCloseTo(250);
 		});
 
-		it('fails when the program currency has no exchange rate, as costs would mix currencies', async () => {
+		it('keeps the funding figures and leaves out the budget when the program currency has no exchange rate', async () => {
 			// The stats and the summary must share one read: a second one could succeed and hide the mixed budget
 			mockGetLatestRates.mockClear();
 			mockGetLatestRates.mockResolvedValueOnce(resultOk({ [Currency.CHF]: 1, [Currency.USD]: 1.25 }));
 
-			await expect(getProgramFinanceSummary('user-1', 'program-1')).resolves.toMatchObject({ success: false });
+			const result = await getProgramFinanceSummary('user-1', 'program-1');
+
+			expect(result).toMatchObject({ success: true, data: { totalFunding: 125, paidOutSoFar: 250, lowCreditMonths: 0 } });
+			expect(result.success && result.data.totalProgramCosts).toBeUndefined();
+			expect(result.success && result.data.paidOutPercent).toBeUndefined();
 			expect(mockGetLatestRates).toHaveBeenCalledTimes(1);
+		});
+
+		it('reports 0 months when the credits are positive but below one payout', async () => {
+			// CHF 3 of credits, one interval costs CHF 5
+			mockFindProgramDashboardSource.mockResolvedValue(dashboardSource(203));
+
+			await expect(getProgramFinanceSummary('user-1', 'program-1')).resolves.toMatchObject({
+				data: { availableCredits: 3.75, lowCreditMonths: 0 },
+			});
 		});
 
 		it('warns in months, whatever the payout interval', async () => {

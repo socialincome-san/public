@@ -171,13 +171,14 @@ export type ProgramFinanceSummary = {
 	paidFromReserves: number;
 	totalFunding: number;
 	availableCredits: number;
-	// Full months the credits still cover; undefined when no warning is needed
+	// Full months the credits still cover, 0 when they do not cover the next payout; undefined when no warning is needed
 	lowCreditMonths?: number;
 	paidOutSoFar: number;
-	paidOutPercent: number;
 	paidOutCurrentYear: number;
 	currentYear: number;
-	totalProgramCosts: number;
+	// Both undefined when the program currency has no exchange rate
+	paidOutPercent?: number;
+	totalProgramCosts?: number;
 };
 
 export type ProgramDashboardStats = {

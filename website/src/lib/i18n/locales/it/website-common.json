@@ -681,7 +681,8 @@
 			"reserves": "Pagato dalle riserve di SI",
 			"available-credits": "Crediti disponibili",
 			"credits-low": "{count, plural, one {Crediti rimasti solo per # mese} other {Crediti rimasti solo per # mesi}}",
-			"credits-empty": "Nessun credito per il prossimo pagamento"
+			"credits-empty": "Nessun credito per il prossimo pagamento",
+			"credits-short": "I crediti non coprono il prossimo pagamento"
 		},
 		"costs": {
 			"title": "Costi del programma",

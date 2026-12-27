@@ -681,7 +681,8 @@
 			"reserves": "Aus SI-Reserven bezahlt",
 			"available-credits": "Verfügbares Guthaben",
 			"credits-low": "{count, plural, one {Guthaben reicht nur noch für # Monat} other {Guthaben reicht nur noch für # Monate}}",
-			"credits-empty": "Kein Guthaben für die nächste Auszahlung"
+			"credits-empty": "Kein Guthaben für die nächste Auszahlung",
+			"credits-short": "Guthaben reicht nicht für die nächste Auszahlung"
 		},
 		"costs": {
 			"title": "Programmkosten",

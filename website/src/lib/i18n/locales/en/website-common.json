@@ -681,7 +681,8 @@
 			"reserves": "Paid out of SI reserves",
 			"available-credits": "Available credits",
 			"credits-low": "{count, plural, one {Only credits left for # month} other {Only credits left for # months}}",
-			"credits-empty": "No credits left for the next payout"
+			"credits-empty": "No credits left for the next payout",
+			"credits-short": "Credits do not cover the next payout"
 		},
 		"costs": {
 			"title": "Program Costs",

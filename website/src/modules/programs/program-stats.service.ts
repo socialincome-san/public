@@ -215,9 +215,7 @@ export const getProgramFinanceSummary = async (
 
 		const { program, rates, stats } = dashboardResult.data;
 		// Without this rate the stats count the remaining costs in the payout currency, which cannot be shown as a budget
-		if (convertAmount(1, stats.payoutCurrency, Currency.CHF, rates) === undefined) {
-			return resultFail('Exchange rate for the program currency is missing');
-		}
+		const hasBudget = convertAmount(1, stats.payoutCurrency, Currency.CHF, rates) !== undefined;
 		const currentYear = now().getFullYear();
 		const source = {
 			coveredByReserves: program.coveredByReserves,
@@ -250,12 +248,13 @@ export const getProgramFinanceSummary = async (
 			paidFromReserves: paidFromReservesChf * rate,
 			totalFunding: (contributedChf + paidFromReservesChf) * rate,
 			availableCredits: availableCreditsChf * rate,
-			lowCreditMonths: getLowCreditMonths(stats, source.coveredByReserves, availableCreditsChf),
+			lowCreditMonths: getLowCreditMonths(stats, source.coveredByReserves, availableCreditsChf, hasBudget),
 			paidOutSoFar: stats.paidOutSoFarChf * rate,
-			paidOutPercent: stats.totalProgramCostsChf > 0 ? (stats.paidOutSoFarChf / stats.totalProgramCostsChf) * 100 : 0,
+			paidOutPercent:
+				hasBudget && stats.totalProgramCostsChf > 0 ? (stats.paidOutSoFarChf / stats.totalProgramCostsChf) * 100 : undefined,
 			paidOutCurrentYear: source.paidOutInPeriodChf * rate,
 			currentYear,
-			totalProgramCosts: stats.totalProgramCostsChf * rate,
+			totalProgramCosts: hasBudget ? stats.totalProgramCostsChf * rate : undefined,
 		});
 	} catch (error) {
 		console.error('Could not load program finance summary', { programId, error });
@@ -283,6 +282,7 @@ const getLowCreditMonths = (
 	stats: ProgramDashboardStats,
 	coveredByReserves: boolean,
 	availableCreditsChf: number,
+	hasBudget: boolean,
 ): number | undefined => {
 	if (coveredByReserves || stats.remainingPayoutsCount === 0) {
 		return undefined;
@@ -291,7 +291,7 @@ const getLowCreditMonths = (
 		return 0;
 	}
 	// Recipients who have not started yet cost nothing so far
-	if (stats.costPerIntervalChf <= 0) {
+	if (!hasBudget || stats.costPerIntervalChf <= 0) {
 		return undefined;
 	}
 	const monthsPerInterval = isPayoutInterval(stats.payoutInterval) ? MONTHS_PER_INTERVAL[stats.payoutInterval] : 1;
