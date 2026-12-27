@@ -318,7 +318,21 @@ describe('getSelectionFunnelStats', () => {
 
 		await expect(getSelectionFunnelStats('en')).resolves.toEqual({
 			success: true,
-			data: { partnerCount: 12, poolCount: null, recipientCount: 0, programCount: 0 },
+			data: { partnerCount: 12, poolCount: null, recipientCount: null, programCount: null },
+		});
+	});
+
+	it('preserves zero totals when matching country stats rows exist', async () => {
+		mockGetLocalPartners.mockResolvedValue({ success: true, data: Array.from({ length: 12 }, () => ({})) });
+		poolByCountry({ SL: 25, LR: 10, GH: 5 });
+		mockGetPublicCountryStatsByIsoCodes.mockResolvedValue({
+			success: true,
+			data: { SL: { programsCount: 0, recipientsCount: 0 } },
+		});
+
+		await expect(getSelectionFunnelStats('en')).resolves.toEqual({
+			success: true,
+			data: { partnerCount: 12, poolCount: 40, recipientCount: 0, programCount: 0 },
 		});
 	});
 });

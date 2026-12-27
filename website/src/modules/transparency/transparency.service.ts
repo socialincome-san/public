@@ -290,7 +290,7 @@ export const getSelectionFunnelStats = async (language: string): Promise<Result<
 		? SELECTION_FUNNEL_COUNTRIES.map((code) => countriesResult.data[code]).filter((stats) => stats !== undefined)
 		: [];
 	const sumCountries = (pick: (stats: (typeof countries)[number]) => number) =>
-		countriesResult.success ? countries.reduce((total, stats) => total + pick(stats), 0) : null;
+		countriesResult.success && countries.length > 0 ? countries.reduce((total, stats) => total + pick(stats), 0) : null;
 
 	return resultOk({
 		partnerCount: localPartnersResult.success ? localPartnersResult.data.length : null,
