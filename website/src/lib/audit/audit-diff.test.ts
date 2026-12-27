@@ -45,6 +45,24 @@ describe('diffSnapshots', () => {
 		expect(diffSnapshots({ data: { q: 'yes' } }, { data: {} })).toEqual([{ path: 'data.q', old: 'yes', new: null }]);
 	});
 
+	test('keeps a key with a dot apart from a nested field', () => {
+		expect(diffSnapshots({ data: { 'q.x': 1 } }, { data: { q: { x: 1 } } })).toEqual([
+			{ path: 'data.q.x', old: 1, new: null },
+			{ path: 'data.q.x', old: null, new: 1 },
+		]);
+		expect(diffSnapshots({ data: { 'q.x': {} } }, { data: { 'q.x': {}, q: { x: 1 } } })).toEqual([
+			{ path: 'data.q.x', old: null, new: 1 },
+		]);
+	});
+
+	test('stays fast with thousands of empty objects', () => {
+		const answers = Object.fromEntries(Array.from({ length: 50_000 }, (_value, index) => [`q${index}`, {}]));
+
+		expect(diffSnapshots({ data: answers }, { data: { ...answers, q0: 'yes' } })).toEqual([
+			{ path: 'data.q0', old: {}, new: 'yes' },
+		]);
+	});
+
 	test('lists every set field on create and delete', () => {
 		expect(diffSnapshots(null, { successorName: 'Grace', termsAccepted: false })).toEqual([
 			{ path: 'successorName', old: null, new: 'Grace' },
@@ -57,6 +75,10 @@ describe('diffSnapshots', () => {
 describe('getChangedPaths', () => {
 	test('includes the parent of an added empty object', () => {
 		expect(getChangedPaths({ data: {} }, { data: { q: {} } })).toEqual(['data', 'data.q']);
+	});
+
+	test('finds a nested field that replaced a key with a dot', () => {
+		expect(getChangedPaths({ data: { 'q.x': 1 } }, { data: { q: { x: 1 } } })).toEqual(['data', 'data.q.x', 'data.q']);
 	});
 
 	test('lists changed fields with their parents once', () => {
