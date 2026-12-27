@@ -12,7 +12,8 @@ type StatProgressProps = {
 	title: string;
 	start: StatProgressEnd;
 	end: StatProgressEnd;
-	percent: number;
+	// Leave out when it is not known: neither the bar nor a percentage is shown
+	percent?: number;
 	// Where the percentage is shown: under the bar, or beside the start value
 	percentPosition?: 'below' | 'start';
 };
@@ -29,7 +30,8 @@ const EndLabel = ({ label, info }: StatProgressEnd) => (
 );
 
 export const StatProgress = ({ title, start, end, percent, percentPosition = 'below' }: StatProgressProps) => {
-	const safePercent = Number.isFinite(percent) ? Math.max(0, percent) : 0;
+	const safePercent = percent !== undefined && Number.isFinite(percent) ? Math.max(0, percent) : 0;
+	const hasPercent = percent !== undefined;
 	const percentText = `${safePercent.toFixed(1)}%`;
 
 	return (
@@ -44,19 +46,21 @@ export const StatProgress = ({ title, start, end, percent, percentPosition = 'be
 			<div className="flex justify-between text-xl font-bold">
 				<span className="flex items-baseline gap-2">
 					{start.value}
-					{percentPosition === 'start' ? (
+					{hasPercent && percentPosition === 'start' ? (
 						<span className="text-muted-foreground text-sm font-normal">{percentText}</span>
 					) : null}
 				</span>
 				<span>{end.value}</span>
 			</div>
 
-			<div className="space-y-1">
-				<Progress value={Math.min(100, safePercent)} />
-				{percentPosition === 'below' ? (
-					<div className="text-muted-foreground flex justify-end text-xs">{percentText}</div>
-				) : null}
-			</div>
+			{hasPercent ? (
+				<div className="space-y-1">
+					<Progress value={Math.min(100, safePercent)} />
+					{percentPosition === 'below' ? (
+						<div className="text-muted-foreground flex justify-end text-xs">{percentText}</div>
+					) : null}
+				</div>
+			) : null}
 		</div>
 	);
 };

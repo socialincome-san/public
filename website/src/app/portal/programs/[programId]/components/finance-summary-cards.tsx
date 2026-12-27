@@ -64,7 +64,7 @@ export const FinanceSummaryCards = async ({ summary }: { summary: ProgramFinance
 					title={t('costs.title')}
 					start={{ label: t('costs.paid-out'), value: money(summary.paidOutSoFar) }}
 					end={{ label: t('costs.total-budget'), value: totalProgramCosts === undefined ? '–' : money(totalProgramCosts) }}
-					percent={summary.paidOutPercent ?? 0}
+					percent={summary.paidOutPercent}
 					percentPosition="start"
 				/>
 				<StatList>
