@@ -214,6 +214,8 @@ const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.C
 		useDrawerHeightAfterKeyboard(drawerContentRef);
 		// Captured from any scrolling element inside, as content such as a wizard may scroll in its own container
 		const [isScrolled, setIsScrolled] = React.useState(false);
+		// The element whose scrolling set the shadow, so that it can always clear it again
+		const scrolledElementRef = React.useRef<HTMLElement | null>(null);
 		// The content stays mounted while it animates out, so reopening would otherwise start with the shadow
 		if (!open && isScrolled) {
 			setIsScrolled(false);
@@ -224,9 +226,10 @@ const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.C
 			}
 			const { scrollTop, scrollHeight, clientHeight, scrollWidth, clientWidth } = event.target;
 			// Not from elements that only scroll sideways, such as a tab list: their scrollTop is always 0. A body whose
-			// content got shorter does count: it no longer overflows at all, and this event is what clears the shadow
+			// content got shorter does count, even if it is still too wide: this event is what clears the shadow
 			const scrollsOnlySideways = scrollWidth > clientWidth && scrollHeight <= clientHeight;
-			if (!scrollsOnlySideways) {
+			if (!scrollsOnlySideways || event.target === scrolledElementRef.current) {
+				scrolledElementRef.current = scrollTop > 0 ? event.target : null;
 				setIsScrolled(scrollTop > 0);
 			}
 		};
