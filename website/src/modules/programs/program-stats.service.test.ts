@@ -144,6 +144,20 @@ describe('program stats service', () => {
 			expect(result.success && result.data.totalFunding).toBeCloseTo(250);
 		});
 
+		it('never shows more top-ups than funding when a payment arrives between the two reads', async () => {
+			mockFindProgramDashboardSource.mockResolvedValue(dashboardSource(10));
+
+			await expect(getProgramFinanceSummary('user-1', 'program-1')).resolves.toMatchObject({
+				data: { viaCampaigns: 0, viaTopUps: 12.5, totalFunding: 12.5 },
+			});
+		});
+
+		it('fails when the program currency has no exchange rate, as costs would mix currencies', async () => {
+			mockGetLatestRates.mockResolvedValue(resultOk({ [Currency.CHF]: 1, [Currency.USD]: 1.25 }));
+
+			await expect(getProgramFinanceSummary('user-1', 'program-1')).resolves.toMatchObject({ success: false });
+		});
+
 		it('warns in months, whatever the payout interval', async () => {
 			// CHF 15 of credits pay three intervals
 			mockFindProgramDashboardSource.mockResolvedValue(dashboardSource(215));

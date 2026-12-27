@@ -680,6 +680,8 @@ export const upsertFromStripeEvent = async (
 	audit: AuditContext,
 	contributionData: StripeContributionCreateData,
 	paymentEventData: PaymentEventCreateData,
+	// For a charge whose campaign could only be guessed: an existing contribution keeps the campaign it has.
+	options: { keepStoredCampaign?: boolean } = {},
 ): Promise<Result<ContributionRecord>> => {
 	try {
 		const existing = await contributionRepository.findPaymentEventByTransactionId(paymentEventData.transactionId);
@@ -687,10 +689,15 @@ export const upsertFromStripeEvent = async (
 			? await contributionWriteRepository.updateContributionFromStripe(
 					audit,
 					existing.contribution.id,
-					contributionData,
+					options.keepStoredCampaign ? { ...contributionData, campaignId: undefined } : contributionData,
 					keepStoredCheckoutSessionId(paymentEventData, existing.metadata),
+					existing.metadata,
 				)
 			: await contributionWriteRepository.createContributionFromStripe(audit, contributionData, paymentEventData);
+		if (!contribution) {
+			// A parallel webhook changed this charge after our lookup. The caller retries, which reads it again.
+			return resultFail('Stripe payment event changed meanwhile', 409);
+		}
 
 		return resultOk(toContributionRecord(contribution));
 	} catch (error) {

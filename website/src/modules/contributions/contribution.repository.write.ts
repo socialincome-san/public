@@ -1,4 +1,4 @@
-import type { Prisma } from '@/generated/prisma/client';
+import { Prisma } from '@/generated/prisma/client';
 import type { ContributionSourceType, ContributionStatus, Currency } from '@/generated/prisma/enums';
 import type { AuditContext } from '@/lib/audit/audit-types';
 import { auditedWrite, defineAuditedEntity } from '@/lib/audit/audited-write';
@@ -54,18 +54,31 @@ export const createContributionFromStripe = async (
 		}),
 	);
 
+// Null when the payment event's metadata is no longer what the caller read, so a parallel webhook's write is not lost.
 export const updateContributionFromStripe = async (
 	audit: AuditContext,
 	contributionId: string,
-	contributionData: StripeContributionCreateData,
+	contributionData: Omit<StripeContributionCreateData, 'campaignId'> & { campaignId?: string },
 	paymentEventData: PaymentEventCreateData,
+	storedMetadata: Prisma.JsonValue,
 ) =>
-	auditedWrite({ entity: contributionEntity, context: audit, action: 'update', entityId: contributionId }, (transaction) =>
-		transaction.contribution.update({
-			where: { id: contributionId },
-			data: { ...contributionData, paymentEvent: { update: toPaymentEventData(paymentEventData) } },
-			select: contributionRecordSelect,
-		}),
+	auditedWrite(
+		{ entity: contributionEntity, context: audit, action: 'update', entityId: contributionId },
+		async (transaction) => {
+			const { count } = await transaction.paymentEvent.updateMany({
+				where: { contributionId, metadata: { equals: storedMetadata ?? Prisma.AnyNull } },
+				data: toPaymentEventData(paymentEventData),
+			});
+			if (count === 0) {
+				return null;
+			}
+
+			return transaction.contribution.update({
+				where: { id: contributionId },
+				data: contributionData,
+				select: contributionRecordSelect,
+			});
+		},
 	);
 
 export const createContributionFromBankTransfer = async (

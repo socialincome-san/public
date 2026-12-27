@@ -530,6 +530,7 @@ describe('upsertFromStripeEvent checkout session id', () => {
 			'contribution-1',
 			contributionData,
 			paymentEvent({ ...chargeMetadata, checkoutSessionId: 'cs_stored' }),
+			{ chargeId: 'ch_1', checkoutSessionId: 'cs_stored' },
 		);
 	});
 
@@ -543,6 +544,7 @@ describe('upsertFromStripeEvent checkout session id', () => {
 			'contribution-1',
 			contributionData,
 			paymentEvent({ ...chargeMetadata, checkoutSessionId: 'cs_stored', source: 'portal' }),
+			{ chargeId: 'ch_1', checkoutSessionId: 'cs_stored', source: 'portal' },
 		);
 	});
 
@@ -552,7 +554,36 @@ describe('upsertFromStripeEvent checkout session id', () => {
 
 		expectSuccess(await upsertFromStripeEvent(audit, contributionData, withNewId));
 
-		expect(mockUpdateContributionFromStripe).toHaveBeenCalledWith(audit, 'contribution-1', contributionData, withNewId);
+		expect(mockUpdateContributionFromStripe).toHaveBeenCalledWith(audit, 'contribution-1', contributionData, withNewId, {
+			chargeId: 'ch_1',
+			checkoutSessionId: 'cs_stored',
+		});
+	});
+
+	it('asks for a retry when a parallel webhook changed the charge meanwhile', async () => {
+		storePaymentEvent({ chargeId: 'ch_1' });
+		mockUpdateContributionFromStripe.mockResolvedValue(null);
+
+		expect(await upsertFromStripeEvent(audit, contributionData, paymentEvent(chargeMetadata))).toMatchObject({
+			success: false,
+			status: 409,
+		});
+	});
+
+	it('keeps the stored campaign when the campaign of the charge is only a guess', async () => {
+		storePaymentEvent({ chargeId: 'ch_1' });
+
+		expectSuccess(
+			await upsertFromStripeEvent(audit, contributionData, paymentEvent(chargeMetadata), { keepStoredCampaign: true }),
+		);
+
+		expect(mockUpdateContributionFromStripe).toHaveBeenCalledWith(
+			audit,
+			'contribution-1',
+			{ ...contributionData, campaignId: undefined },
+			paymentEvent(chargeMetadata),
+			{ chargeId: 'ch_1' },
+		);
 	});
 
 	it('adds no id when none is stored', async () => {
@@ -565,6 +596,7 @@ describe('upsertFromStripeEvent checkout session id', () => {
 			'contribution-1',
 			contributionData,
 			paymentEvent(chargeMetadata),
+			null,
 		]);
 	});
 });

@@ -184,6 +184,31 @@ describe('checkout session ID on Stripe payment events', () => {
 		});
 	});
 
+	test('marks a renewal of a subscription that started in the portal', async () => {
+		mockRetrieveStripeSubscriptionForCharge.mockResolvedValue({
+			success: true,
+			data: { id: 'sub_1', status: 'active', metadata: { source: 'portal' } },
+		});
+		mockResolveStripeCheckoutSessionIdForCharge.mockResolvedValue({ success: true, data: null });
+
+		expect(await handleChargeSucceeded(renewalCharge)).toEqual(written);
+		expect(getStoredMetadata()).toMatchObject({ source: 'portal' });
+	});
+
+	test('keeps the stored campaign only when the campaign is the fallback', async () => {
+		mockResolveStripeCheckoutSessionIdForCharge.mockResolvedValue({ success: true, data: null });
+
+		await handleChargeSucceeded(oneTimeCharge);
+		expect(mockUpsertFromStripeEvent.mock.calls[0][3]).toEqual({ keepStoredCampaign: true });
+
+		mockListStripeCheckoutSessionsByPaymentIntent.mockResolvedValue({
+			success: true,
+			data: [{ id: 'cs_one_time', status: 'complete', metadata: { campaignId: 'campaign_2' } }],
+		});
+		await handleChargeSucceeded(oneTimeCharge);
+		expect(mockUpsertFromStripeEvent.mock.calls[1][3]).toEqual({ keepStoredCampaign: false });
+	});
+
 	test('stores the session that created the subscription on a renewal charge', async () => {
 		mockRetrieveStripeSubscriptionForCharge.mockResolvedValue({
 			success: true,

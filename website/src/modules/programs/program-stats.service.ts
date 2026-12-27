@@ -215,7 +215,13 @@ export const getProgramFinanceSummary = async (
 		}
 
 		const stats = statsResult.data;
+		// Without this rate the stats count the remaining costs in the payout currency, which cannot be shown as a budget
+		if (convertAmount(1, stats.payoutCurrency, Currency.CHF, rates) === undefined) {
+			return resultFail('Exchange rate for the program currency is missing');
+		}
 		const contributedChf = stats.contributedToProgramSoFarChf;
+		// The total and the top-ups are read separately, so a payment in between must not push the parts past the total
+		const topUpsChf = Math.min(source.topUpsChf, contributedChf);
 		// Reserves pay exactly what contributions do not cover, so nothing is left over and nothing is missing
 		const paidFromReservesChf = source.coveredByReserves ? Math.max(0, stats.paidOutSoFarChf - contributedChf) : 0;
 		const availableCreditsChf = source.coveredByReserves
@@ -227,8 +233,8 @@ export const getProgramFinanceSummary = async (
 		return resultOk({
 			currency: usdPerChf === undefined ? Currency.CHF : Currency.USD,
 			coveredByReserves: source.coveredByReserves,
-			viaCampaigns: (contributedChf - source.topUpsChf) * rate,
-			viaTopUps: source.topUpsChf * rate,
+			viaCampaigns: (contributedChf - topUpsChf) * rate,
+			viaTopUps: topUpsChf * rate,
 			paidFromReserves: paidFromReservesChf * rate,
 			totalFunding: (contributedChf + paidFromReservesChf) * rate,
 			availableCredits: availableCreditsChf * rate,

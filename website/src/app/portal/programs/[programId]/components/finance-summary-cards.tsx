@@ -12,7 +12,7 @@ export const FinanceSummaryCards = async ({ summary }: { summary: ProgramFinance
 	const t = await getTranslations('website-common.program-stats');
 	// Intl writes negative amounts as "USD-2", and amounts just below zero as "-0"
 	const money = (amount: number) =>
-		formatStatMoney(Math.round(amount) === 0 ? 0 : amount, summary.currency).replace(/^([A-Z]{3})-/, '$1 -');
+		formatStatMoney(Math.abs(amount) < 0.5 ? 0 : amount, summary.currency).replace(/^([A-Z]{3})-/, '$1 -');
 	const { lowCreditMonths } = summary;
 
 	return (
