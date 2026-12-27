@@ -34,8 +34,27 @@ const expressCheckoutOptions: Omit<StripeCheckoutExpressCheckoutElementOptions, 
 // Stripe's button always fills the width of its slot. In the form it is as wide and as tall as the gradient button.
 const sizes = {
 	bar: { slotClass: 'h-10 w-full sm:w-44', options: { ...expressCheckoutOptions, buttonHeight: 40 } },
-	form: { slotClass: 'h-11 w-full', options: { ...expressCheckoutOptions, buttonHeight: 44 } },
+	// `flow-root`: Stripe's element has a negative margin for its focus ring, which would otherwise pull the slot up.
+	form: { slotClass: 'flow-root h-11 w-full', options: { ...expressCheckoutOptions, buttonHeight: 44 } },
 } satisfies Record<string, { slotClass: string; options: StripeCheckoutExpressCheckoutElementOptions }>;
+
+const stripeInstances = new Map<string, Promise<Stripe | null>>();
+
+// One Stripe.js instance per page: each one adds its own hidden iframes, and the form needs a session per amount.
+const getStripe = (publishableKey: string) => {
+	const loaded = stripeInstances.get(publishableKey);
+	if (loaded) {
+		return loaded;
+	}
+
+	// With test keys (previews), Stripe.js otherwise floats its developer assistant over the page.
+	const stripe = loadStripe(publishableKey, { developerTools: { assistant: { enabled: false } } });
+	stripeInstances.set(publishableKey, stripe);
+	// A failed download is tried again with the next session.
+	stripe.catch(() => stripeInstances.delete(publishableKey));
+
+	return stripe;
+};
 
 /** What is known about Apple Pay and Google Pay for one donation. */
 export type WalletStatus =
@@ -103,8 +122,7 @@ export const WalletButton = ({
 			setSession({
 				clientSecret: result.data.clientSecret,
 				sessionId: result.data.sessionId,
-				// With test keys (previews), Stripe.js otherwise floats its developer assistant over the page.
-				stripe: loadStripe(result.data.publishableKey, { developerTools: { assistant: { enabled: false } } }),
+				stripe: getStripe(result.data.publishableKey),
 			});
 		});
 
