@@ -84,6 +84,23 @@ export const getInitialDonationContext = (
 	payback: undefined,
 });
 
+/**
+ * What the Apple Pay or Google Pay button of the donation form charges: the form's amount, always monthly. It skips
+ * the wizard's step for covering transaction costs, so these stay off.
+ */
+export const getFormWalletDonation = (
+	currency: WebsiteCurrency,
+	amount: Pick<DonationAmountContext, 'monthlyIncome' | 'selectedAmount' | 'customAmount'>,
+	campaignId?: string,
+): DonationAmountContext => ({
+	...getInitialDonationContext(currency),
+	...amount,
+	campaignId,
+	cadence: 'monthly',
+	paymentMethod: 'online',
+	coverTransactionCosts: false,
+});
+
 export const getOnePercentAmount = (monthlyIncome: number | null): number =>
 	monthlyIncome === null || monthlyIncome < 1 ? 0 : Math.round(monthlyIncome / 100);
 

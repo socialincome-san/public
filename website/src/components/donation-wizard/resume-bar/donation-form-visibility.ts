@@ -45,6 +45,14 @@ export const observeDonationForm = (element: HTMLElement | null) => {
 	};
 };
 
+/** Whether this one form is on screen. A copy hidden by CSS, like the hero's other breakpoint, never is. */
+export const useIsDonationFormInView = (element: Element | null) =>
+	useSyncExternalStore(
+		subscribe,
+		() => element !== null && visibleForms.has(element),
+		() => false,
+	);
+
 export const useDonationFormInView = () =>
 	useSyncExternalStore(
 		subscribe,

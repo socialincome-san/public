@@ -221,7 +221,8 @@ export const createEmbeddedCheckoutSession = async (
 			returnUrl: returnUrlResult.data,
 			stripeCustomerId: input.stripeCustomerId,
 			campaignId,
-			source: input.uiMode === 'elements' ? 'donation-bar' : 'donation-wizard',
+			// Only the wallet buttons use `elements`: the donation form names itself, the other one is the donation bar.
+			source: input.uiMode === 'elements' ? (input.source ?? 'donation-bar') : 'donation-wizard',
 			coverTransactionCosts,
 			uiMode: input.uiMode ?? 'embedded_page',
 		});

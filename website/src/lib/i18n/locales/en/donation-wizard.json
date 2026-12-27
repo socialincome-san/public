@@ -21,6 +21,7 @@
 		"switch-to-one-time-with-amount": "Donate {amount} once",
 		"switch-to-monthly": "Donate monthly",
 		"switch-to-monthly-with-amount": "Donate {amount} monthly",
+		"wallet-monthly-caption": "{amount} every month",
 		"custom-amount-placeholder": "Amount",
 		"custom-amount-label": "Custom amount",
 		"whole-amount-only": "Whole amounts only",

@@ -22,6 +22,7 @@ export const stripeEmbeddedCheckoutActionSchema = z.object({
 	currency: z.string().optional(),
 	returnPath: z.string().optional(),
 	uiMode: z.enum(['embedded_page', 'elements']).optional(),
+	source: z.literal('donation-form-wallet').optional(),
 });
 
 export const portalProgramDonationCheckoutSchema = z.object({

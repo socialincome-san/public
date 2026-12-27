@@ -21,6 +21,7 @@
 		"switch-to-one-time-with-amount": "Dona {amount} una sola volta",
 		"switch-to-monthly": "Dona ogni mese",
 		"switch-to-monthly-with-amount": "Dona {amount} al mese",
+		"wallet-monthly-caption": "{amount} ogni mese",
 		"custom-amount-placeholder": "Importo",
 		"custom-amount-label": "Importo personalizzato",
 		"whole-amount-only": "Solo importi interi",

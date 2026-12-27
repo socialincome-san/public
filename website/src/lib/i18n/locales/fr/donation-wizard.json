@@ -21,6 +21,7 @@
 		"switch-to-one-time-with-amount": "Donner {amount} une seule fois",
 		"switch-to-monthly": "Donner chaque mois",
 		"switch-to-monthly-with-amount": "Donner {amount} par mois",
+		"wallet-monthly-caption": "{amount} chaque mois",
 		"custom-amount-placeholder": "Montant",
 		"custom-amount-label": "Montant libre",
 		"whole-amount-only": "Montant entier requis",

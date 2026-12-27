@@ -9,11 +9,11 @@ import { Pencil } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDonationModal } from '../hooks/use-donation-modal';
+import { WalletButton, type WalletStatus } from '../shared/wallet-button';
 import { getDonationDisplayAmount } from '../utils/donation-amount';
 import { getDonationBarEventProperties } from '../wizard/donation-analytics';
 import { useDonationFormInView } from './donation-form-visibility';
 import { toWalletDonation, useResumableDonation } from './resumable-donation';
-import { WalletButton } from './wallet-button';
 
 // Counts one impression per donation, not one per scroll past a form or reopened wizard.
 let lastShownDonation: string | null = null;
@@ -47,7 +47,7 @@ export const DonationResumeBar = () => {
 	const visible = donation !== null && !isOpen && !isFormInView && isWalletChecked;
 
 	const handleWalletChange = useCallback(
-		(available: boolean) => {
+		({ available }: WalletStatus) => {
 			if (donationKey) {
 				setWallet({ donationKey, available });
 			}
@@ -106,6 +106,7 @@ export const DonationResumeBar = () => {
 					key={donationKey}
 					donation={walletDonation}
 					currency={currency}
+					size="bar"
 					hasWallet={hasWallet}
 					onWalletChange={handleWalletChange}
 					fallback={

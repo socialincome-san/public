@@ -80,7 +80,23 @@ export const getDonationCompletedEvent = (donation: PaidCheckoutDonation, expres
 	},
 });
 
-/** Properties of the donation bar events, shaped like the funnel events so they can be compared. */
+export type WalletPaymentMethod = 'apple_pay' | 'google_pay';
+
+/**
+ * The wallet Stripe's button offers, named like `payment_method`, or `null` without one. The button shows Apple Pay
+ * first, so a device with both counts as Apple Pay.
+ */
+export const getWalletPaymentMethod = (
+	wallets: { applePay?: boolean; googlePay?: boolean } | undefined,
+): WalletPaymentMethod | null => {
+	if (wallets?.applePay) {
+		return 'apple_pay';
+	}
+
+	return wallets?.googlePay ? 'google_pay' : null;
+};
+
+/** Properties of the donation bar and donation form events, shaped like the funnel events so they can be compared. */
 export const getDonationBarEventProperties = (
 	value: number,
 	currency: string,
