@@ -1,5 +1,5 @@
 import type { Prisma } from '@/generated/prisma/client';
-import { ContributionStatus, PayoutStatus, SurveyStatus } from '@/generated/prisma/enums';
+import { ContributionStatus, PaymentEventType, PayoutStatus, SurveyStatus } from '@/generated/prisma/enums';
 import { prisma } from '@/lib/database/prisma';
 import { toSortKey } from '@/lib/utils/to-sort-key';
 import type { ProgramTableQuery } from './program.types';
@@ -311,6 +311,37 @@ export const findProgramDashboardSource = async (programId: string) =>
 			},
 		},
 	});
+
+// Top-ups are the card payments made in the portal ("Pay directly"); the Stripe webhook stores where a checkout started.
+export const findProgramFinanceSummarySource = async (programId: string, paidOutFrom: Date, paidOutBefore: Date) => {
+	const [program, topUps, paidOut] = await Promise.all([
+		prisma.program.findUnique({ where: { id: programId }, select: { coveredByReserves: true } }),
+		prisma.contribution.aggregate({
+			where: {
+				campaign: { programId },
+				status: ContributionStatus.succeeded,
+				paymentEvent: { type: PaymentEventType.stripe, metadata: { path: ['source'], equals: 'portal' } },
+			},
+			_sum: { amountChf: true },
+		}),
+		prisma.payout.aggregate({
+			where: {
+				recipient: { programId },
+				status: { in: [PayoutStatus.paid, PayoutStatus.confirmed] },
+				paymentAt: { gte: paidOutFrom, lt: paidOutBefore },
+			},
+			_sum: { amountChf: true },
+		}),
+	]);
+
+	return program
+		? {
+				coveredByReserves: program.coveredByReserves,
+				topUpsChf: Number(topUps._sum.amountChf ?? 0),
+				paidOutInPeriodChf: Number(paidOut._sum.amountChf ?? 0),
+			}
+		: null;
+};
 
 export const findProgramByName = async (name: string) =>
 	prisma.program.findUnique({ where: { name }, select: { id: true } });

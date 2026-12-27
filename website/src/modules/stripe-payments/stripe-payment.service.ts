@@ -840,6 +840,7 @@ const processChargeEvent = async (charge: StripeApiCharge): Promise<Result<Strip
 			campaignId,
 			currency: chargeCurrency,
 			checkoutSessionId: checkoutSessionResult.success ? checkoutSessionResult.data : null,
+			source: checkoutMetadata?.source,
 		};
 		const writeData = toStripeChargeWriteData(fullCharge, writeContext);
 		let contributionResult = await upsertFromStripeEvent(
@@ -1346,11 +1347,13 @@ type StripeChargeWriteContext = {
 	campaignId: string;
 	currency: StripeContributionCreateData['currency'];
 	checkoutSessionId: string | null;
+	// Where the checkout started, e.g. 'portal'
+	source: string | undefined;
 };
 
 const toStripeChargeWriteData = (
 	charge: StripeApiCharge,
-	{ contributorId, campaignId, currency, checkoutSessionId }: StripeChargeWriteContext,
+	{ contributorId, campaignId, currency, checkoutSessionId, source }: StripeChargeWriteContext,
 ): { contributionData: StripeContributionCreateData; paymentEventData: PaymentEventCreateData } => ({
 	contributionData: {
 		contributorId,
@@ -1371,6 +1374,7 @@ const toStripeChargeWriteData = (
 			paymentIntentId: charge.payment_intent,
 			balanceTransactionId: getStripeBalanceTransaction(charge.balance_transaction)?.id,
 			...(checkoutSessionId ? { checkoutSessionId } : {}),
+			...(source ? { source } : {}),
 		},
 	},
 });

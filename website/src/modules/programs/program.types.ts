@@ -162,6 +162,24 @@ export type ProgramFinancesDisplayAmounts = {
 	availableCredits: number;
 };
 
+// The amounts of the portal's finance cards, in USD at the latest rate, or in CHF when no rate is known
+export type ProgramFinanceSummary = {
+	currency: Currency;
+	coveredByReserves: boolean;
+	viaCampaigns: number;
+	viaTopUps: number;
+	paidFromReserves: number;
+	totalFunding: number;
+	availableCredits: number;
+	// Full months the credits still cover; undefined when no warning is needed
+	lowCreditMonths?: number;
+	paidOutSoFar: number;
+	paidOutPercent: number;
+	paidOutCurrentYear: number;
+	currentYear: number;
+	totalProgramCosts: number;
+};
+
 export type ProgramDashboardStats = {
 	contributedToProgramSoFarChf: number;
 	contributedViaStripeChf: number;

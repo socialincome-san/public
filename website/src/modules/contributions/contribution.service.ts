@@ -754,25 +754,27 @@ export const getContributionCampaignIdByTransactionId = async (
 	}
 };
 
-// The update replaces the stored metadata, so a later charge event whose session lookup failed would erase the ID.
+// The update replaces the stored metadata, so a later charge event whose session lookup failed would erase what
+// only the checkout session tells: its ID and where the checkout started.
+const CHECKOUT_METADATA_KEYS = ['checkoutSessionId', 'source'] as const;
+
 const keepStoredCheckoutSessionId = (
 	paymentEventData: PaymentEventCreateData,
 	storedMetadata: unknown,
 ): PaymentEventCreateData => {
-	if (
-		paymentEventData.metadata?.checkoutSessionId ||
-		typeof storedMetadata !== 'object' ||
-		storedMetadata === null ||
-		!('checkoutSessionId' in storedMetadata) ||
-		typeof storedMetadata.checkoutSessionId !== 'string'
-	) {
+	if (typeof storedMetadata !== 'object' || storedMetadata === null) {
 		return paymentEventData;
 	}
+	const stored: Record<string, unknown> = { ...storedMetadata };
+	const kept = Object.fromEntries(
+		CHECKOUT_METADATA_KEYS.filter((key) => !paymentEventData.metadata?.[key] && typeof stored[key] === 'string').map(
+			(key) => [key, stored[key]],
+		),
+	);
 
-	return {
-		...paymentEventData,
-		metadata: { ...paymentEventData.metadata, checkoutSessionId: storedMetadata.checkoutSessionId },
-	};
+	return Object.keys(kept).length === 0
+		? paymentEventData
+		: { ...paymentEventData, metadata: { ...paymentEventData.metadata, ...kept } };
 };
 
 const validateCreateInput = (input: CreateContributionInput): Result<CreateContributionInput> => {

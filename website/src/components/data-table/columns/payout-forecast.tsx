@@ -74,7 +74,7 @@ export const makePayoutForecastColumns = (
 				<SortableHeader ctx={ctx}>{columnLabel(translator, 'column-amount-usd', 'Amount (USD)')}</SortableHeader>
 			),
 			accessorFn: (row) => row.amountUsd,
-			cell: (ctx) => <CurrencyCell ctx={ctx} currency="USD" />,
+			cell: (ctx) => <CurrencyCell ctx={ctx} currency="USD" currencyDisplay="code" />,
 		});
 	}
 

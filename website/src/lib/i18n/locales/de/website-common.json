@@ -674,6 +674,22 @@
 			"remaining": "Verbleibende Auszahlungen",
 			"remaining-info": "Verbleibende Auszahlungen ist die Zahl der Auszahlungen, die für aktive und künftige Empfänger:\u200binnen bis zum Abschluss noch erwartet werden."
 		},
+		"income": {
+			"title": "Programmfinanzierung",
+			"campaigns": "Aus Kampagnen",
+			"top-ups": "Aufladungen",
+			"reserves": "Aus SI-Reserven bezahlt",
+			"available-credits": "Verfügbares Guthaben",
+			"credits-low": "{count, plural, one {Guthaben reicht nur noch für # Monat} other {Guthaben reicht nur noch für # Monate}}",
+			"credits-empty": "Kein Guthaben für die nächste Auszahlung"
+		},
+		"costs": {
+			"title": "Programmkosten",
+			"paid-out": "Bisher ausbezahlt",
+			"total-budget": "Gesamtbudget",
+			"remaining": "Verbleibende Kosten",
+			"paid-out-year": "Ausbezahlt {year}"
+		},
 		"credits": {
 			"title": "Verfügbares Guthaben",
 			"intervals-value": "{count, plural, one {{value} Intervall} other {{value} Intervalle}}",

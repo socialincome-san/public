@@ -674,6 +674,22 @@
 			"remaining": "Remaining Payouts",
 			"remaining-info": "Remaining payouts is the total number of payouts still expected for active and future recipients until completion."
 		},
+		"income": {
+			"title": "Program Funding",
+			"campaigns": "From campaigns",
+			"top-ups": "Top-ups",
+			"reserves": "Paid out of SI reserves",
+			"available-credits": "Available credits",
+			"credits-low": "{count, plural, one {Only credits left for # month} other {Only credits left for # months}}",
+			"credits-empty": "No credits left for the next payout"
+		},
+		"costs": {
+			"title": "Program Costs",
+			"paid-out": "Paid out so far",
+			"total-budget": "Total budget",
+			"remaining": "Remaining costs",
+			"paid-out-year": "Paid out {year}"
+		},
 		"credits": {
 			"title": "Available Credits",
 			"intervals-value": "{count, plural, one {{value} interval} other {{value} intervals}}",

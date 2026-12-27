@@ -533,6 +533,19 @@ describe('upsertFromStripeEvent checkout session id', () => {
 		);
 	});
 
+	it('keeps where the checkout started when a later charge event does not say', async () => {
+		storePaymentEvent({ chargeId: 'ch_1', checkoutSessionId: 'cs_stored', source: 'portal' });
+
+		expectSuccess(await upsertFromStripeEvent(audit, contributionData, paymentEvent(chargeMetadata)));
+
+		expect(mockUpdateContributionFromStripe).toHaveBeenCalledWith(
+			audit,
+			'contribution-1',
+			contributionData,
+			paymentEvent({ ...chargeMetadata, checkoutSessionId: 'cs_stored', source: 'portal' }),
+		);
+	});
+
 	it('writes the id of the new charge event over the stored one', async () => {
 		storePaymentEvent({ chargeId: 'ch_1', checkoutSessionId: 'cs_stored' });
 		const withNewId = paymentEvent({ ...chargeMetadata, checkoutSessionId: 'cs_new' });

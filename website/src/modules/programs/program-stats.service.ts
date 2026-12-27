@@ -3,7 +3,9 @@ import type { WebsiteCurrency } from '@/lib/i18n/utils';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { now } from '@/lib/utils/now';
 import { getLatestRates } from '@/modules/exchange-rates/exchange-rate.service';
+import { getAccessiblePrograms } from '@/modules/program-access/program-access.service';
 import { recipientStatusService } from '@/modules/recipients/recipient.service';
+import { hasProgramAccess } from './program.permissions';
 import * as programRepository from './program.repository.read';
 import type { ProgramBudgetCalculationInput, ProgramFinancesStatsInput } from './program.schemas';
 import type {
@@ -11,6 +13,7 @@ import type {
 	ProgramDashboardSource,
 	ProgramDashboardStats,
 	ProgramFinancesDisplayAmounts,
+	ProgramFinanceSummary,
 } from './program.types';
 
 type ExchangeRates = Partial<Record<Currency, number>>;
@@ -177,6 +180,95 @@ export const getProgramDashboardStats = async (programId: string): Promise<Resul
 		return resultFail('Could not load program dashboard stats');
 	}
 };
+
+const LOW_CREDIT_MONTHS = 3;
+const MONTHS_PER_INTERVAL: Record<PayoutInterval, number> = { monthly: 1, quarterly: 3, yearly: 12 };
+
+export const getProgramFinanceSummary = async (
+	userId: string,
+	programId: string,
+): Promise<Result<ProgramFinanceSummary>> => {
+	try {
+		const accessResult = await getAccessiblePrograms(userId);
+		if (!accessResult.success) {
+			return resultFail(accessResult.error);
+		}
+		if (!hasProgramAccess(accessResult.data, programId)) {
+			return resultFail('Access denied for this program');
+		}
+
+		const currentYear = now().getFullYear();
+		const [statsResult, source, rates] = await Promise.all([
+			getProgramDashboardStats(programId),
+			programRepository.findProgramFinanceSummarySource(
+				programId,
+				new Date(currentYear, 0, 1),
+				new Date(currentYear + 1, 0, 1),
+			),
+			getLatestRatesOrUndefined(),
+		]);
+		if (!statsResult.success) {
+			return resultFail(statsResult.error);
+		}
+		if (!source) {
+			return resultFail('Program not found');
+		}
+
+		const stats = statsResult.data;
+		const contributedChf = stats.contributedToProgramSoFarChf;
+		// Reserves pay exactly what contributions do not cover, so nothing is left over and nothing is missing
+		const paidFromReservesChf = source.coveredByReserves ? Math.max(0, stats.paidOutSoFarChf - contributedChf) : 0;
+		const availableCreditsChf = source.coveredByReserves
+			? Math.max(0, contributedChf - stats.paidOutSoFarChf)
+			: contributedChf - stats.paidOutSoFarChf;
+		const usdPerChf = convertAmount(1, Currency.CHF, Currency.USD, rates);
+		const rate = usdPerChf ?? 1;
+
+		return resultOk({
+			currency: usdPerChf === undefined ? Currency.CHF : Currency.USD,
+			coveredByReserves: source.coveredByReserves,
+			viaCampaigns: (contributedChf - source.topUpsChf) * rate,
+			viaTopUps: source.topUpsChf * rate,
+			paidFromReserves: paidFromReservesChf * rate,
+			totalFunding: (contributedChf + paidFromReservesChf) * rate,
+			availableCredits: availableCreditsChf * rate,
+			lowCreditMonths: getLowCreditMonths(stats, source.coveredByReserves, availableCreditsChf),
+			paidOutSoFar: stats.paidOutSoFarChf * rate,
+			paidOutPercent: stats.totalProgramCostsChf > 0 ? (stats.paidOutSoFarChf / stats.totalProgramCostsChf) * 100 : 0,
+			paidOutCurrentYear: source.paidOutInPeriodChf * rate,
+			currentYear,
+			totalProgramCosts: stats.totalProgramCostsChf * rate,
+		});
+	} catch (error) {
+		console.error('Could not load program finance summary', { programId, error });
+
+		return resultFail('Could not load program finance summary');
+	}
+};
+
+const getLowCreditMonths = (
+	stats: ProgramDashboardStats,
+	coveredByReserves: boolean,
+	availableCreditsChf: number,
+): number | undefined => {
+	if (coveredByReserves || stats.remainingPayoutsCount === 0) {
+		return undefined;
+	}
+	if (availableCreditsChf <= 0) {
+		return 0;
+	}
+	// Recipients who have not started yet cost nothing so far
+	if (stats.costPerIntervalChf <= 0) {
+		return undefined;
+	}
+	const monthsPerInterval = isPayoutInterval(stats.payoutInterval) ? MONTHS_PER_INTERVAL[stats.payoutInterval] : 1;
+	const months = Math.floor(availableCreditsChf / stats.costPerIntervalChf) * monthsPerInterval;
+
+	return months >= stats.remainingIntervalsCount * monthsPerInterval || months > LOW_CREDIT_MONTHS ? undefined : months;
+};
+
+const isPayoutInterval = (value: string): value is PayoutInterval =>
+	Object.values(PayoutInterval).some((interval) => interval === value);
 
 const getLatestRatesOrUndefined = async (): Promise<ExchangeRates | undefined> => {
 	const ratesResult = await getLatestRates();
