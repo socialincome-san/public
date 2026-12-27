@@ -512,7 +512,7 @@ describe('upsertFromStripeEvent checkout session id', () => {
 		mockFindPaymentEventByTransactionId.mockResolvedValue({
 			id: 'event-1',
 			metadata,
-			contribution: { id: 'contribution-1' },
+			contribution: { id: 'contribution-1', status: ContributionStatus.pending },
 		});
 
 	beforeEach(() => {
@@ -530,7 +530,7 @@ describe('upsertFromStripeEvent checkout session id', () => {
 			'contribution-1',
 			contributionData,
 			paymentEvent({ ...chargeMetadata, checkoutSessionId: 'cs_stored' }),
-			{ chargeId: 'ch_1', checkoutSessionId: 'cs_stored' },
+			{ status: ContributionStatus.pending, metadata: { chargeId: 'ch_1', checkoutSessionId: 'cs_stored' } },
 		);
 	});
 
@@ -544,7 +544,10 @@ describe('upsertFromStripeEvent checkout session id', () => {
 			'contribution-1',
 			contributionData,
 			paymentEvent({ ...chargeMetadata, checkoutSessionId: 'cs_stored', source: 'portal' }),
-			{ chargeId: 'ch_1', checkoutSessionId: 'cs_stored', source: 'portal' },
+			{
+				status: ContributionStatus.pending,
+				metadata: { chargeId: 'ch_1', checkoutSessionId: 'cs_stored', source: 'portal' },
+			},
 		);
 	});
 
@@ -555,8 +558,8 @@ describe('upsertFromStripeEvent checkout session id', () => {
 		expectSuccess(await upsertFromStripeEvent(audit, contributionData, withNewId));
 
 		expect(mockUpdateContributionFromStripe).toHaveBeenCalledWith(audit, 'contribution-1', contributionData, withNewId, {
-			chargeId: 'ch_1',
-			checkoutSessionId: 'cs_stored',
+			status: ContributionStatus.pending,
+			metadata: { chargeId: 'ch_1', checkoutSessionId: 'cs_stored' },
 		});
 	});
 
@@ -582,7 +585,7 @@ describe('upsertFromStripeEvent checkout session id', () => {
 			'contribution-1',
 			{ ...contributionData, campaignId: undefined },
 			paymentEvent(chargeMetadata),
-			{ chargeId: 'ch_1' },
+			{ status: ContributionStatus.pending, metadata: { chargeId: 'ch_1' } },
 		);
 	});
 
@@ -596,7 +599,7 @@ describe('upsertFromStripeEvent checkout session id', () => {
 			'contribution-1',
 			contributionData,
 			paymentEvent(chargeMetadata),
-			null,
+			{ status: ContributionStatus.pending, metadata: null },
 		]);
 	});
 });

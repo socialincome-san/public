@@ -54,19 +54,23 @@ export const createContributionFromStripe = async (
 		}),
 	);
 
-// Null when the payment event's metadata is no longer what the caller read, so a parallel webhook's write is not lost.
+// Null when the charge is no longer as the caller read it, so a parallel webhook's newer write is not lost.
 export const updateContributionFromStripe = async (
 	audit: AuditContext,
 	contributionId: string,
 	contributionData: Omit<StripeContributionCreateData, 'campaignId'> & { campaignId?: string },
 	paymentEventData: PaymentEventCreateData,
-	storedMetadata: Prisma.JsonValue,
+	stored: { status: ContributionStatus; metadata: Prisma.JsonValue },
 ) =>
 	auditedWrite(
 		{ entity: contributionEntity, context: audit, action: 'update', entityId: contributionId },
 		async (transaction) => {
 			const { count } = await transaction.paymentEvent.updateMany({
-				where: { contributionId, metadata: { equals: storedMetadata ?? Prisma.AnyNull } },
+				where: {
+					contributionId,
+					contribution: { status: stored.status },
+					metadata: { equals: stored.metadata ?? Prisma.AnyNull },
+				},
 				data: toPaymentEventData(paymentEventData),
 			});
 			if (count === 0) {

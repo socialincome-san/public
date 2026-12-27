@@ -1,9 +1,9 @@
-import { Currency, PayoutInterval, PayoutStatus } from '@/generated/prisma/enums';
+import { Currency, PaymentEventType, PayoutInterval, PayoutStatus } from '@/generated/prisma/enums';
 import { resultOk } from '@/lib/result';
+import { now } from '@/lib/utils/now';
 
 const mockGetLatestRates = jest.fn();
 const mockFindProgramDashboardSource = jest.fn();
-const mockFindProgramFinanceSummarySource = jest.fn();
 const mockGetAccessiblePrograms = jest.fn();
 const mockGetExpectedIntervals = jest.fn();
 const mockCountPaidOrConfirmedPayouts = jest.fn();
@@ -22,7 +22,6 @@ jest.mock('@/modules/recipients/recipient.service', () => ({
 }));
 jest.mock('./program.repository.read', () => ({
 	findProgramDashboardSource: mockFindProgramDashboardSource,
-	findProgramFinanceSummarySource: mockFindProgramFinanceSummarySource,
 }));
 jest.mock('@/modules/program-access/program-access.service', () => ({
 	getAccessiblePrograms: mockGetAccessiblePrograms,
@@ -76,9 +75,15 @@ describe('program stats service', () => {
 	});
 
 	describe('getProgramFinanceSummary', () => {
-		// One recipient with CHF 200 paid out; an interval costs SLE 100, which is CHF 5
-		const dashboardSource = (contributedChf: number, payoutInterval: PayoutInterval = PayoutInterval.monthly) => ({
-			coveredByReserves: false,
+		const lastYear = new Date(now().getFullYear() - 1, 5, 1);
+		// One recipient with CHF 200 paid out, half of it this year; an interval costs SLE 100, which is CHF 5
+		// CHF 30 of the contributions, where there are that many, were paid by card in the portal
+		const dashboardSource = (
+			contributedChf: number,
+			payoutInterval: PayoutInterval = PayoutInterval.monthly,
+			coveredByReserves = false,
+		) => ({
+			coveredByReserves,
 			programDurationInMonths: 12,
 			payoutPerInterval: 100,
 			payoutInterval,
@@ -91,14 +96,24 @@ describe('program stats service', () => {
 					interruptedAt: null,
 					surveys: [],
 					payouts: [
-						{ paymentAt: new Date(), amount: 2000, amountChf: 100, status: PayoutStatus.confirmed },
-						{ paymentAt: new Date(), amount: 2000, amountChf: 100, status: PayoutStatus.paid },
+						{ paymentAt: lastYear, amount: 2000, amountChf: 100, status: PayoutStatus.confirmed },
+						{ paymentAt: now(), amount: 2000, amountChf: 100, status: PayoutStatus.paid },
 					],
 				},
 			],
-			campaigns: [{ contributions: [{ amountChf: contributedChf, contributorId: 'donor', paymentEvent: null }] }],
+			campaigns: [
+				{
+					contributions: [
+						{ amountChf: contributedChf - Math.min(30, contributedChf), contributorId: 'donor', paymentEvent: null },
+						{
+							amountChf: Math.min(30, contributedChf),
+							contributorId: 'owner',
+							paymentEvent: { type: PaymentEventType.stripe, metadata: { source: 'portal' } },
+						},
+					],
+				},
+			],
 		});
-		const summarySource = (coveredByReserves: boolean) => ({ coveredByReserves, topUpsChf: 30, paidOutInPeriodChf: 100 });
 
 		beforeEach(() => {
 			mockGetAccessiblePrograms.mockResolvedValue(resultOk([{ programId: 'program-1' }]));
@@ -107,14 +122,13 @@ describe('program stats service', () => {
 			mockGetRecipientLifecycleStatus.mockReturnValue(resultOk('active'));
 			mockGetLatestRates.mockResolvedValue(resultOk({ [Currency.CHF]: 1, [Currency.SLE]: 20, [Currency.USD]: 1.25 }));
 			mockFindProgramDashboardSource.mockResolvedValue(dashboardSource(100));
-			mockFindProgramFinanceSummarySource.mockResolvedValue(summarySource(false));
 		});
 
 		it('refuses a program the user has no access to', async () => {
 			mockGetAccessiblePrograms.mockResolvedValue(resultOk([{ programId: 'another-program' }]));
 
 			await expect(getProgramFinanceSummary('user-1', 'program-1')).resolves.toMatchObject({ success: false });
-			expect(mockFindProgramFinanceSummarySource).not.toHaveBeenCalled();
+			expect(mockFindProgramDashboardSource).not.toHaveBeenCalled();
 		});
 
 		it('splits the funding into campaigns and top-ups, in USD', async () => {
@@ -135,21 +149,12 @@ describe('program stats service', () => {
 		});
 
 		it('fills the gap to the costs from reserves, without a warning', async () => {
-			mockFindProgramDashboardSource.mockResolvedValue(dashboardSource(0.1));
-			mockFindProgramFinanceSummarySource.mockResolvedValue(summarySource(true));
+			mockFindProgramDashboardSource.mockResolvedValue(dashboardSource(0.1, PayoutInterval.monthly, true));
 
 			const result = await getProgramFinanceSummary('user-1', 'program-1');
 
 			expect(result).toMatchObject({ success: true, data: { availableCredits: 0, lowCreditMonths: undefined } });
 			expect(result.success && result.data.totalFunding).toBeCloseTo(250);
-		});
-
-		it('never shows more top-ups than funding when a payment arrives between the two reads', async () => {
-			mockFindProgramDashboardSource.mockResolvedValue(dashboardSource(10));
-
-			await expect(getProgramFinanceSummary('user-1', 'program-1')).resolves.toMatchObject({
-				data: { viaCampaigns: 0, viaTopUps: 12.5, totalFunding: 12.5 },
-			});
 		});
 
 		it('fails when the program currency has no exchange rate, as costs would mix currencies', async () => {

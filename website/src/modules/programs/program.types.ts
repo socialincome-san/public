@@ -243,7 +243,7 @@ export type ProgramDashboardSource = {
 		contributions: {
 			amountChf: unknown;
 			contributorId: string;
-			paymentEvent: { type: PaymentEventType } | null;
+			paymentEvent: { type: PaymentEventType; metadata: unknown } | null;
 		}[];
 	}[];
 };

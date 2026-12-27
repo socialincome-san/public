@@ -1,4 +1,4 @@
-import { Currency, PayoutInterval, PayoutStatus, SurveyStatus } from '@/generated/prisma/enums';
+import { Currency, PaymentEventType, PayoutInterval, PayoutStatus, SurveyStatus } from '@/generated/prisma/enums';
 import type { WebsiteCurrency } from '@/lib/i18n/utils';
 import { resultFail, resultOk, type Result } from '@/lib/result';
 import { now } from '@/lib/utils/now';
@@ -111,6 +111,15 @@ const toDisplayAmounts = (
 };
 
 export const getProgramDashboardStats = async (programId: string): Promise<Result<ProgramDashboardStats>> => {
+	const result = await loadProgramDashboard(programId);
+
+	return result.success ? resultOk(result.data.stats) : resultFail(result.error);
+};
+
+// The finance summary works from the same rows and rates as the stats, so its figures cannot disagree with them.
+const loadProgramDashboard = async (
+	programId: string,
+): Promise<Result<{ program: ProgramDashboardSource; rates: ExchangeRates | undefined; stats: ProgramDashboardStats }>> => {
 	try {
 		const program = await programRepository.findProgramDashboardSource(programId);
 		if (!program) {
@@ -147,7 +156,7 @@ export const getProgramDashboardStats = async (programId: string): Promise<Resul
 		const availableCreditsChf = contributions.contributedToProgramSoFarChf - payouts.paidOutSoFarChf;
 		const surveys = computeSurveys(program);
 
-		return resultOk({
+		const stats = {
 			...contributions,
 			totalProgramCostsChf,
 			...payouts,
@@ -173,7 +182,9 @@ export const getProgramDashboardStats = async (programId: string): Promise<Resul
 			...cohorts,
 			programDurationInMonths: program.programDurationInMonths,
 			recipientsCount: program.recipients.length,
-		});
+		};
+
+		return resultOk({ program, rates, stats });
 	} catch (error) {
 		console.error('Could not load program dashboard stats', { programId, error });
 
@@ -197,31 +208,32 @@ export const getProgramFinanceSummary = async (
 			return resultFail('Access denied for this program');
 		}
 
-		const currentYear = now().getFullYear();
-		const [statsResult, source, rates] = await Promise.all([
-			getProgramDashboardStats(programId),
-			programRepository.findProgramFinanceSummarySource(
-				programId,
-				new Date(currentYear, 0, 1),
-				new Date(currentYear + 1, 0, 1),
-			),
-			getLatestRatesOrUndefined(),
-		]);
-		if (!statsResult.success) {
-			return resultFail(statsResult.error);
-		}
-		if (!source) {
-			return resultFail('Program not found');
+		const dashboardResult = await loadProgramDashboard(programId);
+		if (!dashboardResult.success) {
+			return resultFail(dashboardResult.error);
 		}
 
-		const stats = statsResult.data;
+		const { program, rates, stats } = dashboardResult.data;
 		// Without this rate the stats count the remaining costs in the payout currency, which cannot be shown as a budget
 		if (convertAmount(1, stats.payoutCurrency, Currency.CHF, rates) === undefined) {
 			return resultFail('Exchange rate for the program currency is missing');
 		}
+		const currentYear = now().getFullYear();
+		const source = {
+			coveredByReserves: program.coveredByReserves,
+			topUpsChf: sumChf(program.campaigns.flatMap((campaign) => campaign.contributions).filter(isPortalTopUp)),
+			paidOutInPeriodChf: sumChf(
+				program.recipients
+					.flatMap((recipient) => recipient.payouts)
+					.filter(
+						(payout) =>
+							(payout.status === PayoutStatus.paid || payout.status === PayoutStatus.confirmed) &&
+							payout.paymentAt.getFullYear() === currentYear,
+					),
+			),
+		};
 		const contributedChf = stats.contributedToProgramSoFarChf;
-		// The total and the top-ups are read separately, so a payment in between must not push the parts past the total
-		const topUpsChf = Math.min(source.topUpsChf, contributedChf);
+		const { topUpsChf } = source;
 		// Reserves pay exactly what contributions do not cover, so nothing is left over and nothing is missing
 		const paidFromReservesChf = source.coveredByReserves ? Math.max(0, stats.paidOutSoFarChf - contributedChf) : 0;
 		const availableCreditsChf = source.coveredByReserves
@@ -250,6 +262,21 @@ export const getProgramFinanceSummary = async (
 
 		return resultFail('Could not load program finance summary');
 	}
+};
+
+const sumChf = (rows: { amountChf: unknown }[]): number => rows.reduce((sum, row) => sum + Number(row.amountChf ?? 0), 0);
+
+// Top-ups are the card payments made in the portal ("Pay directly"); the Stripe webhook stores where a checkout started.
+const isPortalTopUp = ({ paymentEvent }: ProgramDashboardSource['campaigns'][number]['contributions'][number]): boolean => {
+	const metadata = paymentEvent?.metadata;
+
+	return (
+		paymentEvent?.type === PaymentEventType.stripe &&
+		typeof metadata === 'object' &&
+		metadata !== null &&
+		'source' in metadata &&
+		metadata.source === 'portal'
+	);
 };
 
 const getLowCreditMonths = (

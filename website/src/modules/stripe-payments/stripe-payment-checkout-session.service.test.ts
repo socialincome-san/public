@@ -7,7 +7,7 @@ import {
 	retrieveStripeCustomer,
 	retrieveStripeSubscriptionForCharge,
 } from '@/integrations/stripe/stripe.integration';
-import { getFallbackCampaign } from '@/modules/campaigns/campaign.service';
+import { getCampaignById, getFallbackCampaign } from '@/modules/campaigns/campaign.service';
 import { upsertFromStripeEvent } from '@/modules/contributions/contribution.service';
 import {
 	findContributorByStripeCustomerOrEmail,
@@ -95,6 +95,7 @@ const mockResolveStripeCheckoutSessionIdForCharge: jest.Mock = jest.mocked(resol
 const mockGetOrCreateContributorWithFirebaseAuth: jest.Mock = jest.mocked(getOrCreateContributorWithFirebaseAuth);
 const mockFindContributorByStripeCustomerOrEmail: jest.Mock = jest.mocked(findContributorByStripeCustomerOrEmail);
 const mockGetFallbackCampaign: jest.Mock = jest.mocked(getFallbackCampaign);
+const mockGetCampaignById: jest.Mock = jest.mocked(getCampaignById);
 const mockSyncStripeSubscription: jest.Mock = jest.mocked(syncStripeSubscription);
 const mockUpsertFromStripeEvent = jest.mocked(upsertFromStripeEvent);
 const mockEnrollFirstTimeDonor = jest.mocked(enrollFirstTimeDonor);
@@ -187,12 +188,25 @@ describe('checkout session ID on Stripe payment events', () => {
 	test('marks a renewal of a subscription that started in the portal', async () => {
 		mockRetrieveStripeSubscriptionForCharge.mockResolvedValue({
 			success: true,
-			data: { id: 'sub_1', status: 'active', metadata: { source: 'portal' } },
+			data: { id: 'sub_1', status: 'active', metadata: { source: 'portal', campaignId: 'campaign_2' } },
 		});
 		mockResolveStripeCheckoutSessionIdForCharge.mockResolvedValue({ success: true, data: null });
+		mockGetCampaignById.mockResolvedValue({ success: true, data: { id: 'campaign_2' } });
 
 		expect(await handleChargeSucceeded(renewalCharge)).toEqual(written);
 		expect(getStoredMetadata()).toMatchObject({ source: 'portal' });
+	});
+
+	test('does not mark a renewal whose campaign cannot be found, as it falls to another program', async () => {
+		mockRetrieveStripeSubscriptionForCharge.mockResolvedValue({
+			success: true,
+			data: { id: 'sub_1', status: 'active', metadata: { source: 'portal', campaignId: 'campaign_2' } },
+		});
+		mockResolveStripeCheckoutSessionIdForCharge.mockResolvedValue({ success: true, data: null });
+		mockGetCampaignById.mockResolvedValue({ success: false, error: 'Campaign not found' });
+
+		expect(await handleChargeSucceeded(renewalCharge)).toEqual(written);
+		expect(getStoredMetadata()).not.toHaveProperty('source');
 	});
 
 	test('keeps the stored campaign only when the campaign is the fallback', async () => {

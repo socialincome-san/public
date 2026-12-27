@@ -774,6 +774,7 @@ const processChargeEvent = async (charge: StripeApiCharge): Promise<Result<Strip
 		let campaignId = checkoutMetadata?.campaignId;
 		// The fallback is a guess; a charge that is already stored keeps the campaign it has.
 		let keepStoredCampaign = !campaignId;
+		let source = checkoutMetadata?.source;
 		if (!campaignId) {
 			const fallbackCampaignResult = await getFallbackCampaign();
 			if (!fallbackCampaignResult.success) {
@@ -795,6 +796,8 @@ const processChargeEvent = async (charge: StripeApiCharge): Promise<Result<Strip
 			if (metadataCampaignId) {
 				campaignId = metadataCampaignId;
 				keepStoredCampaign = false;
+				// Taken only together with the campaign, so a payment is never a top-up of a program it was not made for
+				source ??= stripeSubscription.metadata?.source;
 			}
 
 			const subscriptionResult = await syncMappedStripeSubscription(stripeWebhookAudit, {
@@ -843,7 +846,7 @@ const processChargeEvent = async (charge: StripeApiCharge): Promise<Result<Strip
 			campaignId,
 			currency: chargeCurrency,
 			checkoutSessionId: checkoutSessionResult.success ? checkoutSessionResult.data : null,
-			source: checkoutMetadata?.source ?? stripeSubscription?.metadata?.source,
+			source,
 		};
 		const writeData = toStripeChargeWriteData(fullCharge, writeContext);
 		let contributionResult = await upsertFromStripeEvent(

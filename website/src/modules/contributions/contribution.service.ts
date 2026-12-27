@@ -691,7 +691,7 @@ export const upsertFromStripeEvent = async (
 					existing.contribution.id,
 					options.keepStoredCampaign ? { ...contributionData, campaignId: undefined } : contributionData,
 					keepStoredCheckoutSessionId(paymentEventData, existing.metadata),
-					existing.metadata,
+					{ status: existing.contribution.status, metadata: existing.metadata },
 				)
 			: await contributionWriteRepository.createContributionFromStripe(audit, contributionData, paymentEventData);
 		if (!contribution) {
