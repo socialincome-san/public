@@ -158,9 +158,12 @@ describe('program stats service', () => {
 		});
 
 		it('fails when the program currency has no exchange rate, as costs would mix currencies', async () => {
-			mockGetLatestRates.mockResolvedValue(resultOk({ [Currency.CHF]: 1, [Currency.USD]: 1.25 }));
+			// The stats and the summary must share one read: a second one could succeed and hide the mixed budget
+			mockGetLatestRates.mockClear();
+			mockGetLatestRates.mockResolvedValueOnce(resultOk({ [Currency.CHF]: 1, [Currency.USD]: 1.25 }));
 
 			await expect(getProgramFinanceSummary('user-1', 'program-1')).resolves.toMatchObject({ success: false });
+			expect(mockGetLatestRates).toHaveBeenCalledTimes(1);
 		});
 
 		it('warns in months, whatever the payout interval', async () => {

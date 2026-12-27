@@ -685,6 +685,14 @@ export const upsertFromStripeEvent = async (
 ): Promise<Result<ContributionRecord>> => {
 	try {
 		const existing = await contributionRepository.findPaymentEventByTransactionId(paymentEventData.transactionId);
+		// A charge never goes back to pending, so this snapshot was fetched before a parallel webhook stored the outcome.
+		if (
+			existing?.contribution &&
+			existing.contribution.status !== ContributionStatus.pending &&
+			contributionData.status === ContributionStatus.pending
+		) {
+			return resultFail('Stripe charge snapshot is outdated', 409);
+		}
 		const contribution = existing?.contribution
 			? await contributionWriteRepository.updateContributionFromStripe(
 					audit,

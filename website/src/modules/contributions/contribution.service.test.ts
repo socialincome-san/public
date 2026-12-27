@@ -563,6 +563,23 @@ describe('upsertFromStripeEvent checkout session id', () => {
 		});
 	});
 
+	it('asks for a retry instead of writing a pending snapshot over a stored outcome', async () => {
+		mockFindPaymentEventByTransactionId.mockResolvedValue({
+			id: 'event-1',
+			metadata: { chargeId: 'ch_1' },
+			contribution: { id: 'contribution-1', status: ContributionStatus.failed },
+		});
+
+		expect(
+			await upsertFromStripeEvent(
+				audit,
+				{ ...contributionData, status: ContributionStatus.pending },
+				paymentEvent(chargeMetadata),
+			),
+		).toMatchObject({ success: false, status: 409 });
+		expect(mockUpdateContributionFromStripe).not.toHaveBeenCalled();
+	});
+
 	it('asks for a retry when a parallel webhook changed the charge meanwhile', async () => {
 		storePaymentEvent({ chargeId: 'ch_1' });
 		mockUpdateContributionFromStripe.mockResolvedValue(null);
