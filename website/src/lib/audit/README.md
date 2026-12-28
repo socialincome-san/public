@@ -3,7 +3,8 @@
 Every write to an audited entity stores an audit event in `audit_event`:
 who wrote it, from where, the entity's name and a snapshot of the entity
 afterwards. What changed is computed when reading, by comparing
-consecutive snapshots.
+consecutive snapshots; `changedPaths` only stores which fields an update
+changed, to filter by them.
 
 Audited models (`auditedModels` in `eslint.config.mjs`): recipient
 (candidates are recipients too), payout, contributor, contribution,
@@ -60,16 +61,16 @@ context such as `{ operation: 'csv-import', importId }`.
 ## Reading
 
 `/portal/admin/audit-log` lists every audit event to admins, newest
-first, paginated in the database and filtered by entity type or a search
-on entity name, entity id and actor name. A name search lists every
-event of a matching entity. Each row is diffed against the entity's
-previous snapshot (`diffSnapshots`, paths like
-`paymentInformation.phone.number`) and shows the entity's latest name.
-Deleted entities stay listed. Entities that existed before auditing have
-a `baseline` event with their state at that time; baselines are not
-listed, they only give the first change its diff. Type labels and field
-labels come from `auditEntityTypes` in
-`src/components/audit/audit-summary.ts`.
+first, paginated in the database and filtered by entity type, changed
+field, who made the change, recipient details or a search on entity
+name, entity id and actor name. A name search lists every event of a
+matching entity. Each row is diffed against the entity's previous
+snapshot (`diffSnapshots`, paths like `paymentInformation.phone.number`)
+and shows the entity's latest name. Deleted entities stay listed.
+Entities that existed before auditing have a `baseline` event with their
+state at that time; baselines are not listed, they only give the first
+change its diff. Type labels and field labels come from
+`auditEntityTypes` in `src/components/audit/audit-summary.ts`.
 
 The edit dialog of an entity has an "Audit log" tab (`auditLogTab`) with
 the events of that entity. Whoever may open the entity may read them:

@@ -66,6 +66,18 @@ test('admin audit log: creating, editing and deleting a recipient is audited', a
 	await expect(updateRow.getByText('si_power_user')).toBeVisible();
 	await expect(updateRow.getByText('Portal')).toBeVisible();
 
+	await page.getByTestId('data-table-filters-button').click();
+	await page.getByTestId('data-table-filter-changedField-trigger').click();
+	await page.getByRole('option', { name: 'Last name', exact: true }).click();
+	await expect(page).toHaveURL(/changedField=Last\+name/);
+	await expect(rows).toHaveCount(1);
+	await expect(updateRow).toBeVisible();
+	await page.getByTestId('data-table-filter-changedBy-input').fill('si_power');
+	await expect(page).toHaveURL(/changedBy=si_power/);
+	await expect(rows).toHaveCount(1);
+	await page.getByTestId('data-table-filter-changedBy-input').fill('nobody');
+	await expect(rows).toHaveCount(0);
+
 	await openRecipient(page, firstName);
 	await form.delete();
 

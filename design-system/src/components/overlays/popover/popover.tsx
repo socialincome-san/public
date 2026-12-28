@@ -11,7 +11,7 @@ const popoverContentVariants = cva(
 	{
 		variants: {
 			variant: {
-				default: 'w-72 p-4',
+				default: 'max-h-(--radix-popover-content-available-height) w-72 overflow-y-auto p-4',
 				picker: 'pointer-events-auto w-auto min-w-(--radix-popover-trigger-width) overflow-hidden p-0',
 			},
 		},

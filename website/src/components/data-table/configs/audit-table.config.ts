@@ -1,4 +1,4 @@
-import { auditEntityTypeOptions } from '@/components/audit/audit-summary';
+import { auditEntityTypeOptions, getAuditFieldOptions, getAuditFieldPaths } from '@/components/audit/audit-summary';
 import { makeAuditColumns } from '@/components/data-table/columns/audit';
 import type { TableQueryState } from '@/components/data-table/query-state';
 import type { AuditTableViewRow } from '@/modules/audit/audit.types';
@@ -29,6 +29,24 @@ export const getAuditTableFilters = (query?: TableQueryState): TableFilterConfig
 					placeholder: 'All types',
 					value: query.entityType,
 					options: auditEntityTypeOptions,
+				},
+				{
+					id: 'changedField',
+					queryKey: 'changedField',
+					label: 'Change',
+					placeholder: 'All changes',
+					// A field of another type does not filter, so it does not show as selected either.
+					value: getAuditFieldPaths(query.changedField, query.entityType) ? query.changedField : undefined,
+					options: getAuditFieldOptions(query.entityType),
+				},
+				{
+					id: 'changedBy',
+					queryKey: 'changedBy',
+					label: 'Changed by',
+					placeholder: 'Search changed by',
+					type: 'text',
+					value: query.changedBy,
+					options: [],
 				},
 				{
 					id: 'paymentPhone',

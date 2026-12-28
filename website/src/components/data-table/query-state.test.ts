@@ -8,12 +8,16 @@ describe('recipient audit filter query state', () => {
 				contactPhone: '+232100',
 				firstName: 'Ada',
 				lastName: 'King',
+				changedField: 'Payment phone',
+				changedBy: 'Max',
 			}),
 		).toMatchObject({
 			paymentPhone: '+232200',
 			contactPhone: '+232100',
 			firstName: 'Ada',
 			lastName: 'King',
+			changedField: 'Payment phone',
+			changedBy: 'Max',
 		});
 	});
 

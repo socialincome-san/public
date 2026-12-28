@@ -39,6 +39,8 @@ export const getAuditTableView = async (userId: string, query: AuditTableQuery):
 			contactPhone: query.contactPhone,
 			firstName: query.firstName,
 			lastName: query.lastName,
+			changedBy: query.changedBy,
+			changedPaths: query.changedPaths,
 			skip: (query.page - 1) * query.pageSize,
 			take: query.pageSize,
 		});

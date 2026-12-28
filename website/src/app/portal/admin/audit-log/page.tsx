@@ -1,4 +1,5 @@
 import type { SearchParamsPageProps } from '@/app/page-props';
+import { getAuditFieldPaths } from '@/components/audit/audit-summary';
 import { tableQueryFromSearchParams } from '@/components/data-table/query-state';
 import { getAuditTableView } from '@/modules/audit/audit.service';
 import { requireAdmin } from '@/server/session';
@@ -17,7 +18,10 @@ export default function AuditPage({ searchParams }: SearchParamsPageProps) {
 const AuditDataLoader = async ({ searchParams }: SearchParamsPageProps) => {
 	const user = await requireAdmin();
 	const tableQuery = tableQueryFromSearchParams(await searchParams);
-	const result = await getAuditTableView(user.id, tableQuery);
+	const result = await getAuditTableView(user.id, {
+		...tableQuery,
+		changedPaths: getAuditFieldPaths(tableQuery.changedField, tableQuery.entityType),
+	});
 	const view = result.success ? result.data : { tableRows: [], totalCount: 0 };
 
 	return (

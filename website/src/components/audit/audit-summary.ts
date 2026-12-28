@@ -281,6 +281,24 @@ const auditEntityTypes: Record<string, AuditEntityType> = {
 
 export const auditEntityTypeOptions = Object.entries(auditEntityTypes).map(([value, { label }]) => ({ value, label }));
 
+const getFieldEntries = (entityType?: string): [path: string, label: string][] =>
+	Object.entries(auditEntityTypes)
+		.filter(([type]) => !entityType || type === entityType)
+		.flatMap(([, { fieldLabels }]) => Object.entries(fieldLabels));
+
+/** One option per field label, as the same field can have another path in another entity type. */
+export const getAuditFieldOptions = (entityType?: string) =>
+	[...new Set(getFieldEntries(entityType).map(([, label]) => label))]
+		.sort((left, right) => left.localeCompare(right))
+		.map((label) => ({ value: label, label }));
+
+/** Snapshot paths behind a field option; undefined if the entity type has no such field. */
+export const getAuditFieldPaths = (fieldLabel?: string, entityType?: string): string[] | undefined => {
+	const paths = getFieldEntries(entityType).flatMap(([path, label]) => (label === fieldLabel ? [path] : []));
+
+	return paths.length > 0 ? [...new Set(paths)] : undefined;
+};
+
 export const getAuditEntityTypeLabel = ({ entityType }: AuditTableViewRow): string =>
 	auditEntityTypes[entityType]?.label ?? entityType;
 

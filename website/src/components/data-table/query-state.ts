@@ -37,6 +37,8 @@ export type TableQueryState = {
 	contactPhone?: string;
 	firstName?: string;
 	lastName?: string;
+	changedField?: string;
+	changedBy?: string;
 };
 
 type QueryValue = string | string[] | number | null | undefined;
@@ -70,6 +72,8 @@ type TableQueryInput = {
 	contactPhone?: QueryValue;
 	firstName?: QueryValue;
 	lastName?: QueryValue;
+	changedField?: QueryValue;
+	changedBy?: QueryValue;
 };
 
 const takeFirst = (value: QueryValue): string | undefined => {
@@ -143,6 +147,8 @@ const normalizeTableQuery = (input: TableQueryInput): TableQueryState => {
 	const contactPhone = normalizeToken(input.contactPhone, MAX_SEARCH_LENGTH);
 	const firstName = normalizeToken(input.firstName, MAX_SEARCH_LENGTH);
 	const lastName = normalizeToken(input.lastName, MAX_SEARCH_LENGTH);
+	const changedField = normalizeToken(input.changedField, MAX_SEARCH_LENGTH);
+	const changedBy = normalizeToken(input.changedBy, MAX_SEARCH_LENGTH);
 
 	return {
 		page,
@@ -173,6 +179,8 @@ const normalizeTableQuery = (input: TableQueryInput): TableQueryState => {
 		contactPhone: contactPhone || undefined,
 		firstName: firstName || undefined,
 		lastName: lastName || undefined,
+		changedField: changedField || undefined,
+		changedBy: changedBy || undefined,
 	};
 };
 
@@ -206,6 +214,8 @@ export const tableQueryFromSearchParams = (searchParams: Record<string, string |
 		contactPhone: searchParams.contactPhone,
 		firstName: searchParams.firstName,
 		lastName: searchParams.lastName,
+		changedField: searchParams.changedField,
+		changedBy: searchParams.changedBy,
 	});
 };
 
@@ -250,6 +260,8 @@ export const applyTableQueryPatch = (
 		contactPhone: hasPatchKey('contactPhone') ? patch.contactPhone : currentSearchParams.get('contactPhone'),
 		firstName: hasPatchKey('firstName') ? patch.firstName : currentSearchParams.get('firstName'),
 		lastName: hasPatchKey('lastName') ? patch.lastName : currentSearchParams.get('lastName'),
+		changedField: hasPatchKey('changedField') ? patch.changedField : currentSearchParams.get('changedField'),
+		changedBy: hasPatchKey('changedBy') ? patch.changedBy : currentSearchParams.get('changedBy'),
 	});
 
 	const nextParams = new URLSearchParams(currentSearchParams.toString());
@@ -382,6 +394,16 @@ export const applyTableQueryPatch = (
 		nextParams.set('lastName', nextQuery.lastName);
 	} else {
 		nextParams.delete('lastName');
+	}
+	if (nextQuery.changedField) {
+		nextParams.set('changedField', nextQuery.changedField);
+	} else {
+		nextParams.delete('changedField');
+	}
+	if (nextQuery.changedBy) {
+		nextParams.set('changedBy', nextQuery.changedBy);
+	} else {
+		nextParams.delete('changedBy');
 	}
 
 	return nextParams;

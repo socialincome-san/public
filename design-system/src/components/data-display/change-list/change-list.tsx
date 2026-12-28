@@ -20,8 +20,9 @@ type ChangeListProps = {
 /** Field changes shown like a diff: the old value struck through in red, the new value in green. */
 export const ChangeList = ({ items, ariaLabel, previousLabel = 'Before', nextLabel = 'After', ref }: ChangeListProps) => (
 	<dl ref={ref} aria-label={ariaLabel} className="flex min-w-64 flex-col gap-2 text-sm">
-		{items.map((item) => (
-			<div key={item.label} className="flex flex-col gap-1">
+		{items.map((item, index) => (
+			// Labels can repeat, and the rows hold no state, so the position is the key.
+			<div key={index} className="flex flex-col gap-1">
 				<dt className="text-muted-foreground text-xs font-medium">{item.label}</dt>
 				<dd className="flex flex-wrap items-center gap-1.5">
 					{item.previous !== null && (
