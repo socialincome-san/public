@@ -248,9 +248,13 @@ const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.C
 							<div aria-hidden className="absolute -top-5 left-1/2 h-1 w-16 -translate-x-1/2 rounded-full bg-white/90" />
 						)}
 						{toolbarRow}
-						{/* The drawer itself blocks touch scrolling for its swipe gesture, so the content scrolls in here */}
+						{/* The drawer itself blocks touch scrolling for its swipe gesture, so the content scrolls in here.
+						    Rounded like the drawer, so content that bleeds to the edges, e.g. a photo, keeps its corners */}
 						<div
-							className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain', paddingVariants({ padding }))}
+							className={cn(
+								'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain rounded-t-3xl',
+								paddingVariants({ padding }),
+							)}
 						>
 							<DialogScrolledContext value={isScrolled}>{children}</DialogScrolledContext>
 						</div>
