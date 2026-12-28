@@ -114,6 +114,7 @@ export type LocalPartnerProgramSummary = {
 	title: string;
 	storyblokSlug: string;
 	recipientsCount: number;
+	isConcluded: boolean;
 	isFundraising: boolean;
 };
 

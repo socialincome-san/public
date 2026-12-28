@@ -101,6 +101,7 @@ export const getPublicProgramFilterDataByPortalSlugs = async (
 					program.slug,
 					{
 						programId: program.id,
+						isConcluded: program.isConcluded,
 						countryIsoCode: program.country.isoCode,
 						focuses: program.targetFocuses.map(({ focus }) => focus),
 						localPartnerSlugs: program.recipients.map(({ localPartner }) => localPartner.slug),

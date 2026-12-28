@@ -1,6 +1,7 @@
 import type { WebsiteLanguage } from '@/lib/i18n/utils';
 import type { Result } from '@/lib/result';
 import { cacheResult } from '@/lib/result-cache';
+import { PROGRAM_CACHE_TAG } from '@/modules/programs/program.cache';
 import { cacheTag } from 'next/cache';
 import * as publicService from './local-partner-public.service';
 import * as service from './local-partner.service';
@@ -30,7 +31,7 @@ export const getLocalPartnerOverviewStats = async (
 	portalSlugs: string[],
 ): Promise<Result<PublicLocalPartnerOverviewStatsMap>> => {
 	'use cache';
-	cacheTag(LOCAL_PARTNER_CACHE_TAG);
+	cacheTag(LOCAL_PARTNER_CACHE_TAG, PROGRAM_CACHE_TAG);
 
 	return cacheResult(publicService.getLocalPartnerOverviewStats(portalSlugs));
 };
@@ -40,7 +41,7 @@ export const getLocalPartnerProgramSummaries = async (
 	localPartnerPortalSlug: string,
 ): Promise<Result<LocalPartnerPrograms>> => {
 	'use cache';
-	cacheTag(LOCAL_PARTNER_CACHE_TAG);
+	cacheTag(LOCAL_PARTNER_CACHE_TAG, PROGRAM_CACHE_TAG);
 
 	return cacheResult(publicService.getLocalPartnerProgramSummaries(lang, localPartnerPortalSlug));
 };

@@ -84,11 +84,13 @@ export const getLocalPartnerProgramSummaries = async (
 	);
 	const countedStories = selectedStories
 		.map((story) => {
-			const programId = filterDataByPortalSlug[getProgramPortalSlug(story.content)]?.programId;
+			const filterData = filterDataByPortalSlug[getProgramPortalSlug(story.content)];
+			const programId = filterData?.programId;
 
 			return {
 				story,
 				programId,
+				isConcluded: filterData?.isConcluded ?? false,
 				recipientsCount: (programId !== undefined ? recipientsCountByProgramId[programId] : undefined) ?? 0,
 			};
 		})
@@ -102,7 +104,9 @@ export const getLocalPartnerProgramSummaries = async (
 				title: getProgramTitle(entry.story.content),
 				storyblokSlug: getProgramStoryblokSlug(entry.story),
 				recipientsCount: entry.recipientsCount,
-				isFundraising: campaignResult?.success ? campaignResult.data.endDate.getTime() > Date.now() : false,
+				isConcluded: entry.isConcluded,
+				isFundraising:
+					!entry.isConcluded && campaignResult?.success ? campaignResult.data.endDate.getTime() > Date.now() : false,
 			};
 		}),
 	);

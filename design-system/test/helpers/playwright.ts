@@ -149,6 +149,9 @@ export const storyTestsFor = (fileName: string): void => {
 			await expectStoryScreenshot(page, `${story.id}.png`);
 			// Markup only shown below a breakpoint (`lg:hidden`) is not rendered at the desktop size, so axe skips it there.
 			await page.setViewportSize(smallScreen);
+			// The page hears of its new size with the next frame. An open Radix Select closes then; checked before that
+			// frame, axe would not wait for the fade and catch the list half gone.
+			await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 			await expectNoA11yViolations(page);
 		});
 	}

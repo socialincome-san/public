@@ -60,6 +60,7 @@ export const findPublicProgramFilterDataBySlugs = async (slugs: string[]) =>
 		select: {
 			id: true,
 			slug: true,
+			isConcluded: true,
 			country: { select: { isoCode: true } },
 			targetFocuses: {
 				select: {
