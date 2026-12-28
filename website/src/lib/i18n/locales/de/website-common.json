@@ -25,7 +25,7 @@
 	},
 	"menu": {
 		"open": "Menü öffnen",
-		"close": "Menü schließen",
+		"close": "Menü schliessen",
 		"title": "Menü",
 		"back": "Zurück"
 	},
@@ -342,7 +342,7 @@
 		"payout-interval-monthly": "monatlich",
 		"payout-interval-quarterly": "vierteljährlich",
 		"payout-interval-yearly": "jährlich",
-		"close": "Schließen",
+		"close": "Schliessen",
 		"loading": "Wird geladen...",
 		"table-information": "Tabelleninformationen",
 		"no-results": "Keine Ergebnisse.",
@@ -585,7 +585,7 @@
 	},
 	"announcement": {
 		"label": "Mitteilung",
-		"dismiss": "Mitteilung schließen"
+		"dismiss": "Mitteilung schliessen"
 	},
 	"video-carousel": {
 		"show-video": "Video {index} anzeigen"
@@ -625,7 +625,7 @@
 		"recipients": "Empfänger:innen"
 	},
 	"photo-gallery": {
-		"close": "Schließen",
+		"close": "Schliessen",
 		"previous": "Vorheriges Foto",
 		"next": "Nächstes Foto",
 		"open": "Foto {index} von {total} öffnen: {alt}",
