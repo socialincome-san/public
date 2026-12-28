@@ -1036,11 +1036,19 @@ const recipientReviewSourceSelect = {
 	localPartner: { select: { name: true } },
 	payouts: {
 		orderBy: [{ paymentAt: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
-		select: { id: true, paymentAt: true, createdAt: true, status: true },
+		select: { id: true, paymentAt: true, createdAt: true, countsSince: true, status: true },
 	},
 	reviewNotes: {
 		orderBy: { createdAt: 'desc' },
-		select: { id: true, action: true, text: true, authorName: true, caseId: true, createdAt: true },
+		select: {
+			id: true,
+			action: true,
+			text: true,
+			authorName: true,
+			caseId: true,
+			reviewedPayoutCount: true,
+			createdAt: true,
+		},
 	},
 } satisfies Prisma.RecipientSelect;
 

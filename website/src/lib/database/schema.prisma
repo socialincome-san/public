@@ -801,18 +801,20 @@ enum RecipientReviewAction {
 
 /// Append-only notes on why a recipient was flagged for review, taken off the list or looked at.
 model RecipientReviewNote {
-  id           String                @id @default(cuid()) @map("id")
-  recipientId  String                @map("recipient_id")
-  recipient    Recipient             @relation(fields: [recipientId], references: [id], onDelete: Cascade)
-  action       RecipientReviewAction @map("action")
-  text         String                @map("text")
-  authorUserId String?               @map("author_user_id")
-  author       User?                 @relation(fields: [authorUserId], references: [id], onDelete: SetNull)
+  id                  String                @id @default(cuid()) @map("id")
+  recipientId         String                @map("recipient_id")
+  recipient           Recipient             @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  action              RecipientReviewAction @map("action")
+  text                String                @map("text")
+  authorUserId        String?               @map("author_user_id")
+  author              User?                 @relation(fields: [authorUserId], references: [id], onDelete: SetNull)
   /// Display name at the time of writing, kept when the user is deleted.
-  authorName   String                @map("author_name")
+  authorName          String                @map("author_name")
   /// The flag the note belongs to: the id of the flag note, or `automatic-<ms>-<payout id>` for one the automatic check raised.
   /// An unflag names the automatic flag if there was one, also when a flag note opened the case. Null for the flag note itself.
-  caseId       String?               @map("case_id")
+  caseId              String?               @map("case_id")
+  /// For an unflag: how many payouts had reached the recipient when it was written, as payouts can change afterwards.
+  reviewedPayoutCount Int?                  @map("reviewed_payout_count")
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
@@ -832,6 +834,9 @@ model Payout {
   comments          String?      @map("comments")
   recipientId       String       @map("recipient_id")
   recipient         Recipient    @relation(fields: [recipientId], references: [id])
+  /// When a later change made the payout count for its recipient: a failed one corrected, or one moved from another recipient.
+  /// Null if it counts since it was created.
+  countsSince       DateTime?    @map("counts_since") @db.Timestamptz(3)
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime? @updatedAt @map("updated_at") @db.Timestamptz(3)

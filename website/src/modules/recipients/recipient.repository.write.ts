@@ -521,6 +521,7 @@ export const createRecipientReviewNote = async (audit: AuditContext, input: Reci
 					authorUserId: input.authorUserId,
 					authorName: input.authorName,
 					caseId: input.caseId ?? null,
+					reviewedPayoutCount: input.reviewedPayoutCount,
 				},
 				select: { id: true },
 			});
@@ -530,6 +531,7 @@ export const createRecipientReviewNote = async (audit: AuditContext, input: Reci
 type RecipientReviewNoteCreateInput = RecipientReviewNoteInput & {
 	programId: string | null;
 	flagChangeCount: number;
+	reviewedPayoutCount?: number;
 	authorUserId: string;
 	authorName: string;
 };
