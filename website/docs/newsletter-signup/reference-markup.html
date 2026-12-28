@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<title>Newsletter A, Brief</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/social-income/tokens.css">
+<link rel="stylesheet" href="ds/social-income/components/bundle.css">
+<script src="ds/social-income/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.nl-person img{transition:transform .25s ease}
+.nl-person:hover img{transform:scale(1.06)}
+.nl-person:hover .nl-go{text-decoration:underline;text-underline-offset:4px}
+.nl-link{background:none;border:0;padding:0;min-height:44px;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+@media (prefers-reduced-motion:reduce){.nl-person img{transition:none}}
+</style>
+</helmet>
+<div class="bg-website-gradient" style="position: relative; min-height: 840px; box-sizing: border-box; padding: clamp(16px, 4vw, 64px); display: flex; flex-direction: column; justify-content: center; font-family: var(--font-sans); color: hsl(var(--foreground))">
+
+<section aria-label="Newsletter" style="width: 100%; max-width: 1152px; margin: 0 auto; background: hsl(var(--card)); border-radius: 40px; overflow: hidden; box-shadow: 0 4px 28px 0 rgb(0 30 101 / 0.07)">
+<div style="padding: clamp(28px, 5vw, 64px); display: flex; flex-direction: column; gap: 40px">
+<div style="display: flex; flex-direction: column; gap: 12px; max-width: 760px">
+<h2 style="margin: 0; font-size: clamp(30px, 3.5vw, 44px); line-height: 1.1; font-weight: 500; letter-spacing: -0.03em; text-wrap: balance">Einmal im Monat Post von Aurélie</h2>
+<p style="margin: 0; font-size: 20px; line-height: 1.45; color: hsl(var(--muted-foreground)); text-wrap: pretty">Ich erzähle dir, was bei Social Income gerade läuft, und lege ein paar Fundstücke aus dem Internet dazu.</p>
+</div>
+<form onSubmit="{{ submit }}" noValidate="{{ yes }}" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<div style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<label for="a-name" style="font-size: 14px; font-weight: 500">Vorname</label>
+<x-import component-from-global-scope="SocialIncomeDS.Input" id="a-name" autocomplete="given-name" value="{{ name }}" on-change="{{ onName }}"></x-import>
+</div>
+<div style="flex: 1.5 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<label for="a-mail" style="font-size: 14px; font-weight: 500">E-Mail</label>
+<x-import component-from-global-scope="SocialIncomeDS.Input" id="a-mail" type="email" autocomplete="email" value="{{ mail }}" on-change="{{ onMail }}" aria-invalid="{{ bad }}" aria-describedby="a-err"></x-import>
+<sc-if value="{{ bad }}" hint-placeholder-val="{{ false }}"><p id="a-err" role="alert" style="margin: 0; padding-left: 16px; font-size: 14px; color: hsl(var(--destructive))">Da fehlt noch etwas. So sieht es richtig aus: name@beispiel.ch</p></sc-if>
+</div>
+<div style="padding-top: 28px"><x-import component-from-global-scope="SocialIncomeDS.Button" type="submit">Anmelden</x-import></div>
+</form>
+</div>
+<footer style="background: hsl(var(--backstage)); padding: 20px clamp(28px, 5vw, 64px); display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; justify-content: space-between">
+<a class="nl-person" href="https://socialincome.org/person/aurelie-schmiedlin" style="display: flex; align-items: center; gap: 16px; color: inherit; text-decoration: none">
+<span style="width: 64px; height: 64px; flex: none; border-radius: 50%; overflow: hidden; border: 3px solid #fff; box-sizing: border-box"><img src="/_blob/b687c1b9d25183319d7bb636b348cf9e" alt="Aurélie Schmiedlin" style="display: block; width: 100%; height: 100%; object-fit: cover"></span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 17px; font-weight: 500">Aurélie Schmiedlin schreibt dir aus Genf</span><span class="nl-go" style="font-size: 15px">Lern sie kennen →</span></span>
+</a>
+<p style="margin: 0; font-size: 15px">Immer am 1. des Monats. Abmelden geht jederzeit.</p>
+</footer>
+</section>
+
+<sc-if value="{{ open }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 10; background: hsl(var(--foreground) / 0.72); display: flex; padding: 16px; overflow-y: auto">
+<section role="dialog" aria-modal="true" aria-labelledby="a-title" tabIndex="-1" ref="{{ dlg }}" onKeyDown="{{ onKey }}" style="position: relative; margin: auto; width: 100%; max-width: 560px; box-sizing: border-box; background: hsl(var(--card)); border-radius: 32px; padding: clamp(24px, 5vw, 40px); display: flex; flex-direction: column; gap: 24px; outline: none; box-shadow: 0 24px 80px 0 rgb(0 30 101 / 0.24)">
+<button type="button" onClick="{{ close }}" aria-label="Schliessen" style="position: absolute; top: 16px; right: 16px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: hsl(var(--muted)); color: inherit; cursor: pointer; display: grid; place-items: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"></path></svg></button>
+
+<sc-if value="{{ isList }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 24px">
+<a class="nl-person" href="https://socialincome.org/person/aurelie-schmiedlin" aria-label="Profil von Aurélie Schmiedlin" style="width: 88px; height: 88px; border-radius: 50%; overflow: hidden; display: block"><img src="/_blob/b687c1b9d25183319d7bb636b348cf9e" alt="Aurélie Schmiedlin" style="display: block; width: 100%; height: 100%; object-fit: cover"></a>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<h2 id="a-title" style="margin: 0; font-size: 34px; line-height: 1.1; font-weight: 500; letter-spacing: -0.025em; overflow-wrap: anywhere">{{ greet }}</h2>
+<p style="margin: 0; font-size: 18px; line-height: 1.5">Ich schreibe dir immer am 1. des Monats (falls ich nicht zu spät bin).</p>
+<p style="margin: 0; font-size: 18px; line-height: 1.5; font-weight: 500">Aurélie</p>
+</div>
+<div style="background: hsl(var(--muted)); border-radius: 20px; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px">
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; color: hsl(var(--muted-foreground))">Deine Angaben</span><span style="font-size: 17px; font-weight: 500; overflow-wrap: anywhere">{{ who }}</span><span style="font-size: 17px; overflow-wrap: anywhere">{{ mailShown }}</span></div>
+<button type="button" class="nl-link" onClick="{{ edit }}" style="font-size: 15px">Ändern</button>
+</div>
+<sc-if value="{{ introOn }}" hint-placeholder-val="{{ true }}">
+<div style="border-top: 1px solid hsl(var(--border)); padding-top: 20px; display: flex; flex-direction: column; gap: 4px">
+<p style="margin: 0; font-size: 16px; line-height: 1.5">Zum Start schicke ich dir 4 E-Mails, die Social Income vorstellen.</p>
+<button type="button" class="nl-link" onClick="{{ ask }}" style="font-size: 16px; text-align: left; align-self: flex-start">Kenne ich schon, bitte nicht senden</button>
+</div>
+</sc-if>
+<sc-if value="{{ introOff }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border-top: 1px solid hsl(var(--border)); padding-top: 20px; display: flex; flex-direction: column; gap: 4px">
+<p style="margin: 0; font-size: 16px; line-height: 1.5"><strong style="font-weight: 500">Erledigt, keine Intro-Mails.</strong> Der Newsletter kommt trotzdem, das nächste Mal am 1. {{ month }}.</p>
+<button type="button" class="nl-link" onClick="{{ undo }}" style="font-size: 16px; text-align: left; align-self: flex-start">Doch senden</button>
+</div>
+</sc-if>
+<x-import component-from-global-scope="SocialIncomeDS.Button" full-width="{{ yes }}" on-click="{{ close }}">Alles klar</x-import>
+</div>
+</sc-if>
+
+<sc-if value="{{ isOut }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 12px; padding-right: 48px">
+<h2 id="a-title" style="margin: 0; font-size: 34px; line-height: 1.1; font-weight: 500; letter-spacing: -0.025em">Nur die Intro-Serie abbestellen</h2>
+<p style="margin: 0; font-size: 18px; line-height: 1.5">Den monatlichen Newsletter bekommst du weiterhin.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 18px 20px; border-radius: 20px; background: hsl(var(--backstage))"><span style="display: flex; flex-direction: column; gap: 2px"><strong style="font-size: 17px; font-weight: 500">Newsletter</strong><span style="font-size: 15px">Jeden Monat am 1.</span></span><span style="display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 500"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5l3.5 3.5 7.5-8"></path></svg>Bleibt</span></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 17px 19px; border-radius: 20px; border: 1px dashed hsl(var(--ring)); color: hsl(var(--muted-foreground))"><span style="display: flex; flex-direction: column; gap: 2px"><strong style="font-size: 17px; font-weight: 500; text-decoration: line-through">Intro-Serie</strong><span style="font-size: 15px">4 E-Mails über Social Income</span></span><span style="display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 500"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"></path></svg>Fällt weg</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="SocialIncomeDS.Button" full-width="{{ yes }}" on-click="{{ confirm }}">Intro-Serie abbestellen</x-import>
+<x-import component-from-global-scope="SocialIncomeDS.Button" variant="ghost" full-width="{{ yes }}" on-click="{{ back }}">Zurück</x-import>
+</div>
+</div>
+</sc-if>
+</section>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"stage":{"editor":"enum","options":["block","list","out"],"default":"block"},"$preview":{"width":1280,"height":840}}'>
+class Component extends DCLogic {
+state = { step: null, name: null, mail: null, bad: false, intro: true };
+dlg = (el) => { this.el = el; };
+renderVals() {
+const stage = this.props.stage ?? 'block';
+const step = this.state.step ?? stage;
+const demo = stage !== 'block';
+const name = this.state.name ?? (demo ? 'Sandino' : '');
+const mail = this.state.mail ?? (demo ? 'sandino@example.org' : '');
+const n = name.trim();
+const months = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const go = (o) => () => this.setState(o);
+const close = go({ step: 'block', name: '', mail: '', intro: true });
+return {
+yes: true, name, mail, bad: this.state.bad, dlg: this.dlg,
+open: step !== 'block', isList: step === 'list', isOut: step === 'out',
+introOn: this.state.intro, introOff: !this.state.intro,
+greet: n ? n + ', du bist auf der Liste.' : 'Du bist auf der Liste.',
+who: n || 'Ohne Vorname', mailShown: mail.trim(),
+month: months[(new Date().getMonth() + 1) % 12],
+onName: (e) => this.setState({ name: e.target.value }),
+onMail: (e) => this.setState({ mail: e.target.value, bad: false }),
+submit: (e) => { e.preventDefault(); if (/^\S+@\S+\.\S+$/.test(mail.trim())) { this.setState({ step: 'list', bad: false }); setTimeout(() => this.el && this.el.focus({ preventScroll: true }), 80); } else this.setState({ bad: true }); },
+edit: go({ step: 'block' }), ask: go({ step: 'out' }), back: go({ step: 'list' }),
+confirm: go({ step: 'list', intro: false }), undo: go({ intro: true }), close,
+onKey: (e) => { if (e.key === 'Escape') close(); }
+};
+}
+}
+</script>
+</body>
+</html>
