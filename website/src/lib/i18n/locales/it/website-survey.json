@@ -152,9 +152,9 @@
 			},
 			"followUp": {
 				"prefix": "Domanda di follow-up per",
-				"individuals": "persone",
-				"whoSaid": "che hanno risposto",
-				"selectedMoreThanOneCategory": "che hanno selezionato più di una categoria"
+				"individuals": "risposte",
+				"whoSaid": "che indicano",
+				"selectedMoreThanOneCategory": "con più di una categoria selezionata"
 			},
 			"recipientsFilter": {
 				"gender": {

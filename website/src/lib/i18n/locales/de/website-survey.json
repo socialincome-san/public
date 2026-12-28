@@ -151,10 +151,10 @@
 				"fallback": "Andere"
 			},
 			"followUp": {
-				"prefix": "Folgefrage für",
-				"individuals": "Personen",
-				"whoSaid": "die geantwortet haben",
-				"selectedMoreThanOneCategory": "die mehr als eine Kategorie ausgewählt haben"
+				"prefix": "Folgefrage zu",
+				"individuals": "Antworten",
+				"whoSaid": "mit der Angabe",
+				"selectedMoreThanOneCategory": "mit mehr als einer ausgewählten Kategorie"
 			},
 			"recipientsFilter": {
 				"gender": {
