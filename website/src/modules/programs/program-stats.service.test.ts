@@ -192,6 +192,21 @@ describe('program stats service', () => {
 			});
 		});
 
+		it('does not warn when the credits cover all remaining costs, though recipients end at different times', async () => {
+			// Two and four payouts left at CHF 5 each: CHF 30 of credits pay all of them, but only three full intervals
+			const source = dashboardSource(230);
+			mockGetExpectedIntervals.mockReturnValue(resultOk(4));
+			mockCountPaidOrConfirmedPayouts.mockImplementation((payouts: unknown[]) => resultOk(payouts.length));
+			mockFindProgramDashboardSource.mockResolvedValue({
+				...source,
+				recipients: [source.recipients[0], { ...source.recipients[0], id: 'recipient-2', payouts: [] }],
+			});
+
+			await expect(getProgramFinanceSummary('user-1', 'program-1')).resolves.toMatchObject({
+				data: { availableCredits: 37.5, lowCreditMonths: undefined },
+			});
+		});
+
 		it('warns when nothing is funded and the recipients have not started yet', async () => {
 			mockGetRecipientLifecycleStatus.mockReturnValue(resultOk('future'));
 			mockCountPaidOrConfirmedPayouts.mockReturnValue(resultOk(0));

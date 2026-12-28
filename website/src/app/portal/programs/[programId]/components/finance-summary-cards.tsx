@@ -16,7 +16,7 @@ export const FinanceSummaryCards = async ({ summary }: { summary: ProgramFinance
 	const { lowCreditMonths, totalProgramCosts } = summary;
 	const lowCreditText =
 		lowCreditMonths === 0
-			? t(summary.availableCredits >= 0.5 ? 'income.credits-short' : 'income.credits-empty')
+			? t(summary.availableCredits > 0 ? 'income.credits-short' : 'income.credits-empty')
 			: t('income.credits-low', { count: lowCreditMonths ?? 0 });
 
 	return (

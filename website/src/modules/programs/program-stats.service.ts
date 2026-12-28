@@ -294,6 +294,10 @@ const getLowCreditMonths = (
 	if (!hasBudget || stats.costPerIntervalChf <= 0) {
 		return undefined;
 	}
+	// Recipients end at different times, so the cost per interval falls; credits for everything left need no warning
+	if (availableCreditsChf >= stats.totalProgramCostsChf - stats.paidOutSoFarChf) {
+		return undefined;
+	}
 	const monthsPerInterval = isPayoutInterval(stats.payoutInterval) ? MONTHS_PER_INTERVAL[stats.payoutInterval] : 1;
 	const months = Math.floor(availableCreditsChf / stats.costPerIntervalChf) * monthsPerInterval;
 
