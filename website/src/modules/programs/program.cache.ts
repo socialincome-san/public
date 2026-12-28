@@ -17,6 +17,8 @@ import {
 	type PublicProgramTargetFocus,
 } from './program.types';
 
+export { PROGRAM_CACHE_TAG };
+
 export const getPublicProgramFilterDataByPortalSlugs = async (
 	portalSlugs: string[],
 ): Promise<Result<PublicProgramFilterDataMap>> => {

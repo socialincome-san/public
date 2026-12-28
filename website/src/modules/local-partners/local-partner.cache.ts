@@ -1,7 +1,7 @@
 import type { WebsiteLanguage } from '@/lib/i18n/utils';
 import type { Result } from '@/lib/result';
 import { cacheResult } from '@/lib/result-cache';
-import { PROGRAM_CACHE_TAG } from '@/modules/programs/program.types';
+import { PROGRAM_CACHE_TAG } from '@/modules/programs/program.cache';
 import { cacheTag } from 'next/cache';
 import * as publicService from './local-partner-public.service';
 import * as service from './local-partner.service';
