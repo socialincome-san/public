@@ -62,7 +62,12 @@ const payoutsOn = (count: number, createdAt = new Date('2026-01-01T00:00:00.000Z
 		status: PayoutStatus.paid,
 	}));
 
-const makeSource = (overrides: Partial<RecipientReviewSource> = {}): RecipientReviewSource => ({
+type ReviewNote = RecipientReviewSource['reviewNotes'][number];
+type SourceOverrides = Partial<Omit<RecipientReviewSource, 'reviewNotes'>> & {
+	reviewNotes?: (Omit<ReviewNote, 'reviewedPayoutCount'> & Partial<ReviewNote>)[];
+};
+
+const makeSource = ({ reviewNotes = [], ...overrides }: SourceOverrides = {}): RecipientReviewSource => ({
 	id: 'recipient-1',
 	programId: 'program-1',
 	localPartnerId: 'partner-1',
@@ -71,7 +76,7 @@ const makeSource = (overrides: Partial<RecipientReviewSource> = {}): RecipientRe
 	program: { id: 'program-1', name: 'Program 1', programDurationInMonths: 36, payoutInterval: PayoutInterval.monthly },
 	localPartner: { name: 'Partner 1' },
 	payouts: payoutsOn(36),
-	reviewNotes: [],
+	reviewNotes: reviewNotes.map((note) => ({ reviewedPayoutCount: null, ...note })),
 	...overrides,
 });
 
@@ -192,6 +197,48 @@ describe('getRecipientReview', () => {
 				expectedPayoutCount: 36,
 				since: changedPayout.paymentAt,
 			},
+		]);
+	});
+
+	test('keeps the reviewed count of a resolved flag when a payout is marked failed and paid again after it', async () => {
+		const extraPayout = {
+			id: 'extra-payout',
+			paymentAt: new Date('2026-01-15T00:00:00.000Z'),
+			createdAt: new Date('2026-01-16T00:00:00.000Z'),
+			countsSince: null,
+			status: PayoutStatus.paid,
+		};
+		mockFindRecipientReviewSource.mockResolvedValue(makeSource({ payouts: [...payoutsOn(36), extraPayout] }));
+		const text = 'Checked with the partner, all fine.';
+		await addRecipientReviewNote(userSession, { recipientId: 'recipient-1', action: 'unflag', text });
+		const caseId = `automatic-${extraPayout.createdAt.getTime()}-extra-payout`;
+		expect(mockCreateRecipientReviewNote).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.objectContaining({ caseId, reviewedPayoutCount: 37 }),
+		);
+
+		mockFindRecipientReviewSource.mockResolvedValue(
+			makeSource({
+				payouts: [...payoutsOn(36), { ...extraPayout, countsSince: new Date('2026-03-01T00:00:00.000Z') }],
+				reviewNotes: [
+					{
+						id: 'unflag-1',
+						action: 'unflag',
+						text,
+						authorName: 'Aminata Kamara',
+						createdAt: new Date('2026-02-01T00:00:00.000Z'),
+						caseId,
+						reviewedPayoutCount: 37,
+					},
+				],
+			}),
+		);
+
+		const review = expectSuccess(await getRecipientReview(userSession, 'recipient-1'));
+
+		expect(review.history).toMatchObject([
+			{ type: 'case', reviewCase: { status: 'open', reasons: [{ payoutCount: 37 }] } },
+			{ type: 'case', reviewCase: { status: 'resolved', reasons: [{ payoutCount: 37 }] } },
 		]);
 	});
 
@@ -613,6 +660,7 @@ describe('addRecipientReviewNote', () => {
 			action: 'unflag',
 			text,
 			caseId: 'flag-1',
+			reviewedPayoutCount: 36,
 			...author,
 		});
 		expect(unknown).toMatchObject({ success: false, error: 'The flag this note is about was not found.' });

@@ -1040,7 +1040,15 @@ const recipientReviewSourceSelect = {
 	},
 	reviewNotes: {
 		orderBy: { createdAt: 'desc' },
-		select: { id: true, action: true, text: true, authorName: true, caseId: true, createdAt: true },
+		select: {
+			id: true,
+			action: true,
+			text: true,
+			authorName: true,
+			caseId: true,
+			reviewedPayoutCount: true,
+			createdAt: true,
+		},
 	},
 } satisfies Prisma.RecipientSelect;
 

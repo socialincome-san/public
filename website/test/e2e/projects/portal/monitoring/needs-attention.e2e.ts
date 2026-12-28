@@ -202,6 +202,11 @@ test('monitoring needs attention: a payout corrected or moved after an unflag li
 	await expect(row).toContainText(`More payouts than expected (${expected + 1}/${expected})`);
 	await row.click();
 	await writeNote(page, 'Unflag', 'The corrected payout is refunded by the partner.');
+	await expect
+		.poll(() =>
+			prisma.recipientReviewNote.count({ where: { recipientId: recipient.id, reviewedPayoutCount: expected + 1 } }),
+		)
+		.toBe(1);
 	await page.keyboard.press('Escape');
 	await expect(row).toHaveCount(0);
 

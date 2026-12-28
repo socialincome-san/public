@@ -74,6 +74,7 @@ export const addRecipientReviewNote = async (
 			programId: source.programId,
 			flagChangeCount: source.reviewNotes.filter(({ action }) => action !== 'note').length,
 			caseId: getStoredCaseId(note, openCase),
+			reviewedPayoutCount: note.action === 'unflag' ? getReachedPayouts(source).length : undefined,
 			authorUserId: session.id,
 			authorName: audit.actor.name ?? session.email ?? 'Unknown user',
 		});
@@ -387,7 +388,8 @@ const getCaseReasons = (source: RecipientReviewSource, reviewCase: ReviewCase): 
 		automaticStart && expectedPayoutCount !== null
 			? {
 					type: 'too-many-payouts',
-					payoutCount: payouts.length,
+					// Payouts can be changed after the unflag, but a resolved case keeps the count that was reviewed
+					payoutCount: reviewCase.resolution?.reviewedPayoutCount ?? payouts.length,
 					expectedPayoutCount,
 					since: addedBy?.paymentAt ?? new Date(automaticStart.startedAt),
 				}
