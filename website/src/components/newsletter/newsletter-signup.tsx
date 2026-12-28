@@ -14,10 +14,13 @@ import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import * as z from 'zod';
 
-const formSchema = z.object({
-	firstname: z.string(),
-	email: z.string().email(),
-});
+const createFormSchema = (invalidEmailMessage: string) =>
+	z.object({
+		firstname: z.string(),
+		email: z.string().email(invalidEmailMessage),
+	});
+
+type FormValues = z.infer<ReturnType<typeof createFormSchema>>;
 
 const NEWSLETTER_IMAGE_SIZE = 60;
 
@@ -32,12 +35,12 @@ type Props = {
 
 export const NewsletterSignup = ({ lang, title, senderName, imageSrc, imageAlt = '', campaignId }: Props) => {
 	const t = useTranslations('website-newsletter');
-	const form = useForm<z.infer<typeof formSchema>>({
-		resolver: zodResolver(formSchema),
+	const form = useForm<FormValues>({
+		resolver: zodResolver(createFormSchema(t('popup.email-invalid'))),
 		defaultValues: { firstname: '', email: '' },
 	});
 
-	const onSubmit = async (values: z.infer<typeof formSchema>) => {
+	const onSubmit = async (values: FormValues) => {
 		const trimmedFirstName = values.firstname.trim();
 		const subscription = {
 			email: values.email,
@@ -72,9 +75,10 @@ export const NewsletterSignup = ({ lang, title, senderName, imageSrc, imageAlt =
 				<div className="flex min-w-0 flex-col gap-8">
 					<Form {...form}>
 						<form
+							noValidate
 							data-clarity-mask="true"
 							onSubmit={form.handleSubmit(onSubmit)}
-							className="flex min-w-0 flex-col items-stretch gap-4 sm:flex-row sm:items-end"
+							className="flex min-w-0 flex-col items-stretch gap-4 sm:flex-row sm:items-start"
 						>
 							<FormField
 								control={form.control}
@@ -106,9 +110,12 @@ export const NewsletterSignup = ({ lang, title, senderName, imageSrc, imageAlt =
 									</div>
 								)}
 							/>
-							<Button type="submit" size="md">
-								{t('popup.button-subscribe')}
-							</Button>
+							{/* Label line (14px) + field gap (8px): keeps the button level with the inputs when a field shows an error */}
+							<div className="flex flex-col sm:mt-5.5">
+								<Button type="submit" size="md">
+									{t('popup.button-subscribe')}
+								</Button>
+							</div>
 						</form>
 					</Form>
 

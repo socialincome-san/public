@@ -10,6 +10,7 @@
 		"toast-success": "Grazie per iscriverti alla nostra newsletter!",
 		"toast-failure": "Qualcosa è andato storto. Prova di nuovo o contattaci a hello@socialincome.org",
 		"email-placeholder": "La tua email",
+		"email-invalid": "Inserisci un indirizzo email valido.",
 		"button-subscribe": "Iscriviti ora",
 		"first-name": "Nome",
 		"email": "E-Mail",
