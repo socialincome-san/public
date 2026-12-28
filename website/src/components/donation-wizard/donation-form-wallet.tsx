@@ -2,7 +2,7 @@
 
 import { trackEvent } from '@/lib/analytics/analytics';
 import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { useDonationModal } from './hooks/use-donation-modal';
 import { WalletButton, type WalletStatus } from './shared/wallet-button';
 import { getDonationDisplayAmount, type DonationAmountContext } from './utils/donation-amount';
@@ -13,6 +13,23 @@ const AMOUNT_DEBOUNCE_MS = 600;
 
 // Counts one impression per page, not one per form on it or per changed amount.
 let shownOnPath: string | null = null;
+
+// Crawlers and link previews render pages without ever touching them, and each would cost a checkout session.
+let hasVisitorInteracted = false;
+
+const subscribeToFirstInteraction = (listener: () => void) => {
+	const controller = new AbortController();
+	const onInteraction = () => {
+		hasVisitorInteracted = true;
+		controller.abort();
+		listener();
+	};
+	for (const type of ['pointerdown', 'pointermove', 'keydown', 'scroll']) {
+		window.addEventListener(type, onInteraction, { capture: true, passive: true, signal: controller.signal });
+	}
+
+	return () => controller.abort();
+};
 
 const getEventProperties = (donation: DonationAmountContext, paymentMethod: string) =>
 	getDonationBarEventProperties(getDonationDisplayAmount(donation), donation.currency, donation.cadence, paymentMethod);
@@ -42,9 +59,14 @@ export const DonationFormWallet = ({ donation, active, onBeforeOpen }: Props) =>
 	// Compared as text: the form builds a new object on every change, also when the donation is the same again.
 	const donationKey = donation ? JSON.stringify(donation) : null;
 	const settledKey = settled?.key ?? null;
+	const hasInteracted = useSyncExternalStore(
+		subscribeToFirstInteraction,
+		() => hasVisitorInteracted,
+		() => false,
+	);
 
 	useEffect(() => {
-		if (!active || deviceHasWallet === false) {
+		if (!active || !hasInteracted || deviceHasWallet === false) {
 			return;
 		}
 
@@ -62,7 +84,7 @@ export const DonationFormWallet = ({ donation, active, onBeforeOpen }: Props) =>
 		);
 
 		return () => window.clearTimeout(timeout);
-	}, [active, donation, donationKey, deviceHasWallet]);
+	}, [active, hasInteracted, donation, donationKey, deviceHasWallet]);
 
 	const handleWalletChange = useCallback(
 		(status: WalletStatus) => {
