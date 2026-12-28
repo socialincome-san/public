@@ -58,7 +58,10 @@ export const FaqSelectionContent = ({ heading, items, cta }: Props) => {
 							</RadixAccordion.Trigger>
 						</RadixAccordion.Header>
 						{item.answer && (
-							<RadixAccordion.Content className="data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down text-primary overflow-hidden md:text-lg">
+							<RadixAccordion.Content
+								forceMount
+								className="data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down text-primary overflow-hidden data-[state=closed]:hidden md:text-lg"
+							>
 								<div className="pb-6 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
 									<RichTextRenderer richTextDocument={item.answer} />
 								</div>

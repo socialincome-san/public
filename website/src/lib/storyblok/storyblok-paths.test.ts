@@ -29,6 +29,7 @@ import {
 	getWebsiteRelativePathFromStoryblokSlug,
 	isAllowedStoryblokPreviewSlug,
 	isContentPageStoryblokSlug,
+	isFaqPageStoryblokSlug,
 	isFolderOverviewStoryblokSlug,
 	normalizeStoryblokSlug,
 } from './storyblok-paths';
@@ -112,6 +113,15 @@ describe('storyblok-paths', () => {
 
 	it('uses globals/faqs for faq stories', () => {
 		expect(STORYBLOK_FAQ_FOLDER).toBe('globals/faqs');
+	});
+
+	it('recognizes the FAQ page across language prefixes without matching FAQ subpages or other pages', () => {
+		expect(isFaqPageStoryblokSlug('pages/faq')).toBe(true);
+		expect(isFaqPageStoryblokSlug('de/pages/faq')).toBe(true);
+		expect(isFaqPageStoryblokSlug('pages/faq/faq')).toBe(true);
+		expect(isFaqPageStoryblokSlug('pages/faq/donations')).toBe(false);
+		expect(isFaqPageStoryblokSlug('pages/about')).toBe(false);
+		expect(isFaqPageStoryblokSlug('globals/faqs/how-it-works')).toBe(false);
 	});
 
 	it('uses globals/campaign-globals for campaign globals', () => {

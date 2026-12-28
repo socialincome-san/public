@@ -95,6 +95,14 @@ export const getCircleStoryPath = (circleSlug: string) => `${STORYBLOK_CIRCLES_F
 
 export const STORYBLOK_FAQ_FOLDER = `${STORYBLOK_GLOBALS_FOLDER}/faqs`;
 
+const STORYBLOK_FAQ_PAGE_PATH = getPageStoryPath('faq');
+
+export const isFaqPageStoryblokSlug = (storyblokSlug: string) => {
+	const slug = normalizeStoryblokSlug(storyblokSlug);
+
+	return slug === STORYBLOK_FAQ_PAGE_PATH || slug === getFolderOverviewStoryPath(STORYBLOK_FAQ_PAGE_PATH);
+};
+
 // Openings are kept with the globals, but each one has a page below the openings overview (pages/volunteering/openings)
 export const STORYBLOK_VOLUNTEER_OPPORTUNITIES_FOLDER = `${STORYBLOK_GLOBALS_FOLDER}/volunteer-opportunities`;
 

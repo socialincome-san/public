@@ -45,3 +45,21 @@ export const getArticleStructuredData = (article: {
 	author: article.authors.map((author) => ({ '@type': 'Person', ...author })),
 	publisher: organization,
 });
+
+export type FaqStructuredDataItem = {
+	question: string;
+	answer: string;
+};
+
+export const getFaqPageStructuredData = (items: FaqStructuredDataItem[]) => ({
+	'@context': 'https://schema.org',
+	'@type': 'FAQPage',
+	mainEntity: items.map((item) => ({
+		'@type': 'Question',
+		name: item.question,
+		acceptedAnswer: {
+			'@type': 'Answer',
+			text: item.answer,
+		},
+	})),
+});
