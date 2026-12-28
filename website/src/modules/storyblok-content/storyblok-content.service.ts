@@ -53,6 +53,7 @@ import {
 } from '@/lib/storyblok/storyblok-paths';
 import {
 	COUNTRY_RELATIONS,
+	EVENT_RELATIONS,
 	FOCUS_RELATIONS,
 	LOCAL_PARTNER_RELATIONS,
 	PERSON_RELATIONS,
@@ -63,7 +64,7 @@ import { humanizeIdentifier } from '@/lib/utils/string-utils';
 import type { ISbStoriesParams, ISbStoryData } from '@storyblok/js';
 import { draftMode } from 'next/headers';
 import { cache } from 'react';
-import type { ResolvedArticle, StoryblokPublishedLink, StoryTitleData } from './storyblok-content.types';
+import type { EventContent, ResolvedArticle, StoryblokPublishedLink, StoryTitleData } from './storyblok-content.types';
 
 const CONTENT_TYPE = {
 	article: 'article',
@@ -71,6 +72,7 @@ const CONTENT_TYPE = {
 	campaign: 'Campaign',
 	country: 'Country',
 	document: 'document',
+	event: 'event',
 	focus: 'Focus',
 	gallery: 'gallery',
 	localPartner: 'Local Partner',
@@ -212,6 +214,31 @@ export const getGalleriesByUuids = async (
 		by_uuids_ordered: uuids.join(','),
 	});
 };
+
+export const getEventsByUuids = async (
+	language: string,
+	eventUuids: string[],
+): Promise<Result<ISbStoryData<EventContent>[]>> => {
+	const uuids = uniqueTrimmed(eventUuids);
+	if (uuids.length === 0) {
+		return resultOk([]);
+	}
+
+	return fetchStoryblokStories<ISbStoryData<EventContent>>({
+		...(await getStoryParams(language)),
+		per_page: uuids.length,
+		content_type: CONTENT_TYPE.event,
+		by_uuids_ordered: uuids.join(','),
+		resolve_relations: EVENT_RELATIONS,
+	});
+};
+
+export const getEvents = async (language: string): Promise<Result<ISbStoryData<EventContent>[]>> =>
+	fetchStoryblokStories<ISbStoryData<EventContent>>({
+		...(await getStoryParams(language)),
+		content_type: CONTENT_TYPE.event,
+		resolve_relations: EVENT_RELATIONS,
+	});
 
 export const getPersonsByCountryOffice = async (
 	language: string,

@@ -16,6 +16,11 @@ import {
 	ContributionCard,
 	ContributionCardPerson,
 } from '@socialincome/design-system/data-display/contribution-card/contribution-card';
+import {
+	EventCard,
+	type EventCardEvent,
+	type EventCardLabels,
+} from '@socialincome/design-system/data-display/event-card/event-card';
 import { Separator } from '@socialincome/design-system/data-display/separator/separator';
 import { SectionHeading } from '@socialincome/design-system/layout/section-heading/section-heading';
 import type { ISbStoryData } from '@storyblok/js';
@@ -46,6 +51,8 @@ type Props = Pick<
 	lang: string;
 	currency: WebsiteCurrency;
 	todayMs: number;
+	// The past events the person is listed on
+	pastEvents?: { events: EventCardEvent[]; labels: EventCardLabels };
 };
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -77,6 +84,7 @@ export const PersonProfile = ({
 	workStyleLabels,
 	universityVolunteerCounts,
 	todayMs,
+	pastEvents,
 }: Props) => {
 	const t = useTranslations('website-journal');
 	const shortName = getPersonFirstName(person);
@@ -223,9 +231,24 @@ export const PersonProfile = ({
 					</>
 				)}
 
-				{otherPersons.length > 0 && (
+				{pastEvents && (
 					<>
 						{(hasIntro || hasContributions || hasArticles) && <Separator />}
+						<Section title={t('person.events', { name: shortName })}>
+							<ul className="flex max-w-2xl flex-col gap-4">
+								{pastEvents.events.map((event) => (
+									<li key={event.id}>
+										<EventCard event={event} format="small" labels={pastEvents.labels} />
+									</li>
+								))}
+							</ul>
+						</Section>
+					</>
+				)}
+
+				{otherPersons.length > 0 && (
+					<>
+						{(hasIntro || hasContributions || hasArticles || pastEvents) && <Separator />}
 						<Section title={t('person.more-people')}>
 							<PersonCarousel persons={otherPersons} personLink={{ lang, currency }} size="small" roleLabels={roleLabels} />
 						</Section>

@@ -11,6 +11,8 @@ import { DonationCalculatorBlock } from '@/components/content-blocks/donation-ca
 import { DonationGlobeBlock } from '@/components/content-blocks/donation-globe-block';
 import { DonationsTotalBlockServer } from '@/components/content-blocks/donations-total-server';
 import { DownloadsBlock } from '@/components/content-blocks/downloads';
+import { EventBlock, type EventBlok } from '@/components/content-blocks/event';
+import { EventListBlock, type EventListBlok } from '@/components/content-blocks/event-list';
 import { ExplainerVideoHeaderBlock } from '@/components/content-blocks/explainer-video-header';
 import { FaqSelectionBlock } from '@/components/content-blocks/faq-selection';
 import { GalleryBlock } from '@/components/content-blocks/gallery';
@@ -75,6 +77,8 @@ export type PageBlock =
 	| Page['content'][number]
 	| CountryEligibilityBlok
 	| CountryReadinessBlok
+	| EventBlok
+	| EventListBlok
 	| JournalArticleListBlok
 	| JournalArticleTypeFilterBlok;
 type NestedPageBlock = TwoColumn['leftColumn'][number];
@@ -128,6 +132,10 @@ const renderPageBlock = (
 			return <DonationsTotalBlockServer blok={block} lang={lang} currency={currency} />;
 		case 'downloads':
 			return <DownloadsBlock blok={block} lang={lang} currency={currency} searchParams={searchParams} />;
+		case 'eventBlock':
+			return <EventBlock blok={block} lang={lang} currency={currency} />;
+		case 'eventList':
+			return <EventListBlock blok={block} lang={lang} currency={currency} />;
 		case 'explainerVideoHeader':
 			return <ExplainerVideoHeaderBlock blok={block} lang={lang} currency={currency} />;
 		case 'faqSelection':

@@ -138,7 +138,7 @@ const PosterCard = ({ event, onOpen, triggerRef }: FormatProps) => {
 			{event.image ? (
 				<>
 					<Image
-						src={event.image.src}
+						src={event.image.portraitSrc ?? event.image.src}
 						alt=""
 						fill
 						sizes="(min-width: 64rem) 360px, (min-width: 40rem) 50vw, 100vw"
@@ -187,7 +187,9 @@ const SmallCard = ({ event, onOpen, triggerRef }: FormatProps) => (
 		)}
 	>
 		<span className={cn('relative block size-22 overflow-hidden rounded-2xl', eventFallbackClassName(event.id))}>
-			{event.image ? <Image src={event.image.src} alt="" fill sizes="88px" className="object-cover" /> : null}
+			{event.image ? (
+				<Image src={event.image.squareSrc ?? event.image.src} alt="" fill sizes="88px" className="object-cover" />
+			) : null}
 		</span>
 		<span className="flex min-w-0 flex-col gap-1">
 			<span className="flex items-center gap-1.5 text-sm leading-tight font-medium text-[hsl(var(--gradient-button-from))]">
@@ -229,7 +231,9 @@ const RowCard = ({ event, onOpen, triggerRef }: FormatProps) => {
 						eventFallbackClassName(event.id),
 					)}
 				>
-					{event.image ? <Image src={event.image.src} alt="" fill sizes="104px" className="object-cover" /> : null}
+					{event.image ? (
+						<Image src={event.image.squareSrc ?? event.image.src} alt="" fill sizes="104px" className="object-cover" />
+					) : null}
 				</span>
 				<span className="flex min-w-0 flex-col gap-1">
 					<span className="text-xl leading-tight font-medium text-balance">{event.title}</span>

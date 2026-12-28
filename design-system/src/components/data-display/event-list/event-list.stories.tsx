@@ -41,10 +41,3 @@ export const Wide: Story = {
 export const WithoutHeading: Story = {
 	args: { heading: undefined, events: [pastEvent] },
 };
-
-export const Empty: Story = {
-	args: { events: [] },
-	parameters: {
-		docs: { description: { story: 'Without events nothing shows, so a page never has a heading above an empty space.' } },
-	},
-};

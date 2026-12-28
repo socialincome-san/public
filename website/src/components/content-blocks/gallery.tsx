@@ -1,8 +1,7 @@
 import { blockMargins } from '@/components/content-blocks/block-margins';
+import { toGalleryPhotos } from '@/components/content-blocks/gallery.utils';
 import type { GalleryBlock as GalleryBlok } from '@/generated/storyblok/types/109655/storyblok-components';
-import type { StoryblokAsset } from '@/generated/storyblok/types/storyblok';
 import type { WebsiteLanguage } from '@/lib/i18n/utils';
-import { formatStoryblokUrl, getDimensionsFromStoryblokImageUrl } from '@/lib/storyblok/storyblok-utils';
 import { getGalleriesByUuidsAction } from '@/modules/storyblok-content/storyblok-content.actions';
 import { MAX_GALLERY_PHOTOS } from '@socialincome/design-system/data-display/photo-gallery/gallery-layout';
 import { PhotoGallery } from '@socialincome/design-system/data-display/photo-gallery/photo-gallery';
@@ -21,12 +20,6 @@ type Props = {
 const CARD_WIDTH = 300;
 const CARD_HEIGHT = 206;
 
-const IMAGE_FILE = /\.(avif|gif|jpe?g|png|svg|webp)$/i;
-
-// The field also takes other files, which would show as broken photos
-const isImage = (asset: StoryblokAsset): asset is StoryblokAsset & { filename: string } =>
-	Boolean(asset.filename && IMAGE_FILE.test(asset.filename));
-
 // Pages resolve the relation; a block inside rich text only carries the uuid of its gallery
 const loadGallery = async (gallery: GalleryBlok['gallery'], lang: WebsiteLanguage) => {
 	if (typeof gallery !== 'string') {
@@ -39,26 +32,16 @@ const loadGallery = async (gallery: GalleryBlok['gallery'], lang: WebsiteLanguag
 
 export const GalleryBlock = async ({ blok, lang, placement = 'page' }: Props) => {
 	const [gallery, t] = await Promise.all([loadGallery(blok.gallery, lang), getTranslations('website-common')]);
-	const assets = (gallery?.content.photos ?? []).filter(isImage).slice(0, MAX_GALLERY_PHOTOS);
-	if (!gallery || assets.length === 0) {
+	const photos = toGalleryPhotos(
+		gallery?.content.photos ?? [],
+		{ width: CARD_WIDTH, height: CARD_HEIGHT },
+		t,
+		MAX_GALLERY_PHOTOS,
+	);
+	if (!gallery || photos.length === 0) {
 		return null;
 	}
 
-	const photos = assets.map((asset, index) => {
-		const position = { index: index + 1, total: assets.length };
-		const { width, height } = getDimensionsFromStoryblokImageUrl(asset.filename);
-		const alt = asset.alt?.trim();
-
-		return {
-			id: `${asset.id}-${index}`,
-			src: formatStoryblokUrl(asset.filename, CARD_WIDTH, CARD_HEIGHT, asset.focus),
-			detailSrc: asset.filename,
-			aspectRatio: width && height ? width / height : undefined,
-			...(alt
-				? { alt, openLabel: t('photo-gallery.open', { ...position, alt }) }
-				: { alt: t('photo-gallery.photo', position), openLabel: t('photo-gallery.open-without-alt', position) }),
-		};
-	});
 	const photoGallery = (
 		<PhotoGallery
 			seed={String(gallery.id)}

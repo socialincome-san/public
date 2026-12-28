@@ -1,6 +1,7 @@
 import type { DefaultLayoutPropsWithSlug } from '@/app/[lang]/[currency]';
 import { getPageMetadata } from '@/app/[lang]/[currency]/page-metadata';
 import { getPublishedSlugParams } from '@/app/[lang]/[currency]/published-slug-params';
+import { loadPersonPastEvents } from '@/components/content-blocks/event-cards';
 import { PersonProfile } from '@/components/storyblok/journal/person-profile';
 import { toWebsiteCurrency, toWebsiteLanguage } from '@/lib/i18n/utils';
 import { getBioSegments } from '@/lib/storyblok/person-bio';
@@ -42,5 +43,7 @@ export default async function Page(props: { params: Promise<{ slug: string; lang
 		notFound();
 	}
 
-	return <PersonProfile {...pageResult.data} lang={lang} currency={currency} todayMs={todayMs} />;
+	const pastEvents = await loadPersonPastEvents(pageResult.data.person.uuid, toWebsiteLanguage(lang), currency);
+
+	return <PersonProfile {...pageResult.data} lang={lang} currency={currency} todayMs={todayMs} pastEvents={pastEvents} />;
 }

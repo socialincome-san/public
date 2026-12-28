@@ -1,3 +1,4 @@
+import { loadPersonPastEvents } from '@/components/content-blocks/event-cards';
 import { PersonProfile } from '@/components/storyblok/journal/person-profile';
 import { StoryblokPreviewStory } from '@/components/storyblok/storyblok-preview-story';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
@@ -47,7 +48,11 @@ export const StoryblokPreviewPersonPage = async ({
 				return notFound();
 			}
 
-			return <PersonProfile {...pageResult.data} lang={lang} currency={currency} todayMs={todayMs} />;
+			const pastEvents = await loadPersonPastEvents(pageResult.data.person.uuid, lang, currency);
+
+			return (
+				<PersonProfile {...pageResult.data} lang={lang} currency={currency} todayMs={todayMs} pastEvents={pastEvents} />
+			);
 		},
 	});
 };

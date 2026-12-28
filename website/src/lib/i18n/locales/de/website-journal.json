@@ -49,6 +49,7 @@
 		"universities": "Studium",
 		"university-volunteers": "{count, plural, one {# Freiwillige:r} other {# Freiwillige}}",
 		"articles": "Artikel von {name}",
+		"events": "{name} war dabei",
 		"opens-in-new-tab": "(öffnet in neuem Tab)",
 		"volunteering-since": "Freiwillig seit",
 		"contributions-title": "Beiträge",

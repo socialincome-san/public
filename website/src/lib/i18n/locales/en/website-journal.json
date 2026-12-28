@@ -49,6 +49,7 @@
 		"universities": "Education",
 		"university-volunteers": "{count, plural, one {# volunteer} other {# volunteers}}",
 		"articles": "Articles by {name}",
+		"events": "{name} was there",
 		"opens-in-new-tab": "(opens in a new tab)",
 		"volunteering-since": "Volunteering since",
 		"contributions-title": "Contributions",

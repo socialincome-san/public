@@ -29,7 +29,8 @@ export type EventCardEvent = {
 	title: string;
 	/** Upcoming events offer the sign-up and the calendar file; past ones show who was there. */
 	upcoming: boolean;
-	image?: { src: string; alt: string };
+	/** `portraitSrc` (4:5) is for the poster, `squareSrc` for the small card and the list row. Both fall back to `src`. */
+	image?: { src: string; alt: string; portraitSrc?: string; squareSrc?: string };
 	/** The large number of the date: "12", or "5–10" for several days. */
 	day: string;
 	/** Below the day on the date tile and in the list row, e.g. "Dec 2026". */
