@@ -104,6 +104,7 @@ type PublicProgramFilterFocus = {
 
 type PublicProgramFilterData = {
 	programId: string;
+	isConcluded: boolean;
 	countryIsoCode: CountryCode;
 	focuses: PublicProgramFilterFocus[];
 	localPartnerSlugs: string[];

@@ -3,7 +3,7 @@ import { donationHeroCardSizeClass } from '@/components/donation-wizard/utils/do
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import { getWebsiteBasePath } from '@/lib/i18n/utils';
 import { LOCAL_PARTNER_PROGRAM_ROWS } from '@/lib/storyblok/local-partner-programs.utils';
-import type { LocalPartnerPrograms } from '@/modules/local-partners/local-partner.types';
+import type { LocalPartnerPrograms, LocalPartnerProgramSummary } from '@/modules/local-partners/local-partner.types';
 import { RowLink } from '@socialincome/design-system/actions/row-link/row-link';
 import { cn } from '@socialincome/design-system/cn';
 import { StatusCard } from '@socialincome/design-system/data-display/status-card/status-card';
@@ -44,6 +44,13 @@ export const LocalPartnerProgramsCard = async ({ partnerName, partnerPrograms, l
 				partner: partnerName,
 			})
 		: t('local-partners-page.programs-build-own-with-candidates', { count: candidates.count });
+	const getStatusLabel = ({ isConcluded, isFundraising }: LocalPartnerProgramSummary) => {
+		if (isConcluded) {
+			return t('status-filter.concluded');
+		}
+
+		return isFundraising ? t('local-partners-page.programs-fundraising') : undefined;
+	};
 	const allProgramsHref = `${getWebsiteBasePath(lang, currency)}/programs`;
 
 	return (
@@ -107,7 +114,7 @@ export const LocalPartnerProgramsCard = async ({ partnerName, partnerPrograms, l
 									: 'local-partners-page.recipient-plural-with-count',
 								{ count: program.recipientsCount },
 							)}
-							fundraisingLabel={t('local-partners-page.programs-fundraising')}
+							statusLabel={getStatusLabel(program)}
 						/>
 					))}
 

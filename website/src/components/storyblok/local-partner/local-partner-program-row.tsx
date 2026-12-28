@@ -19,10 +19,11 @@ type Props = {
 	href: string;
 	/** Count and noun in one line, e.g. "9 recipients". */
 	recipientsLabel: string;
-	fundraisingLabel: string;
+	/** Only set for programs that are concluded or fundraising. */
+	statusLabel?: string;
 };
 
-export const LocalPartnerProgramRow = ({ program, href, recipientsLabel, fundraisingLabel }: Props) => (
+export const LocalPartnerProgramRow = ({ program, href, recipientsLabel, statusLabel }: Props) => (
 	<li className="min-h-0">
 		<NextLink href={href} className={rowClass} data-testid={`local-partner-program-${program.storyblokSlug}`}>
 			<span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -30,7 +31,7 @@ export const LocalPartnerProgramRow = ({ program, href, recipientsLabel, fundrai
 					{program.title}
 				</span>
 				<span className="text-primary-foreground/80 truncate text-xs leading-4">
-					{[recipientsLabel, program.isFundraising ? fundraisingLabel : null].filter(Boolean).join(' · ')}
+					{[recipientsLabel, statusLabel].filter(Boolean).join(' · ')}
 				</span>
 			</span>
 			<ChevronRight className="text-primary-foreground size-5 shrink-0" strokeWidth={2.5} aria-hidden />

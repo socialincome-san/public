@@ -42,6 +42,7 @@ const filterData = (programId: string, focusSlugs: string[]) => ({
 	programId,
 	countryIsoCode: 'SL' as const,
 	focuses: focusSlugs.map((slug) => ({ id: `${slug}-id`, slug })),
+	isConcluded: false,
 	localPartnerSlugs: [],
 });
 

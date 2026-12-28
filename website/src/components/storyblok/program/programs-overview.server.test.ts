@@ -58,18 +58,21 @@ const programs = [
 const filterDataByPortalSlug = {
 	'kenya-health': {
 		programId: 'program-kenya-health',
+		isConcluded: false,
 		countryIsoCode: 'KE',
 		focuses: [{ id: 'focus-health', slug: 'health' }],
 		localPartnerSlugs: [],
 	},
 	'sierra-leone-health': {
 		programId: 'program-sierra-leone-health',
+		isConcluded: false,
 		countryIsoCode: 'SL',
 		focuses: [{ id: 'focus-health', slug: 'health' }],
 		localPartnerSlugs: [],
 	},
 	'switzerland-education': {
 		programId: 'program-switzerland-education',
+		isConcluded: false,
 		countryIsoCode: 'CH',
 		focuses: [{ id: 'focus-education', slug: 'education' }],
 		localPartnerSlugs: [],

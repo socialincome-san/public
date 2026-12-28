@@ -31,17 +31,25 @@ const programs = [kenya, sierraLeone, ethiopia];
 const filterData: PublicProgramFilterDataMap = {
 	'kenya-health': {
 		programId: '1',
+		isConcluded: false,
 		countryIsoCode: 'KE',
 		focuses: [{ id: 'f1', slug: 'health' }],
 		localPartnerSlugs: ['partner-a'],
 	},
 	'sl-education': {
 		programId: '2',
+		isConcluded: false,
 		countryIsoCode: 'SL',
 		focuses: [{ id: 'f2', slug: 'education' }],
 		localPartnerSlugs: ['partner-a', 'partner-b'],
 	},
-	'et-health': { programId: '3', countryIsoCode: 'ET', focuses: [{ id: 'f1', slug: 'health' }], localPartnerSlugs: [] },
+	'et-health': {
+		programId: '3',
+		isConcluded: false,
+		countryIsoCode: 'ET',
+		focuses: [{ id: 'f1', slug: 'health' }],
+		localPartnerSlugs: [],
+	},
 };
 
 const createStats = (recipientsCount: number): PublicProgramStats => ({
