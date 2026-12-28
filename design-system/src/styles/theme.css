@@ -246,4 +246,27 @@
 			rotate: 360deg;
 		}
 	}
+	/* The intro of SocialIncomeLogo, timed like the brand's logo animation: plain "Social Income" holds for 1.4s, then
+	   the words move apart by --logo-shift, the l tips over into the first slash and the second slash fades in. A
+	   slash starts turned by --logo-tilt. */
+	--animate-logo-spread: logoSpread 417ms cubic-bezier(0.333, 0, 0.667, 1) 1433ms backwards;
+	--animate-logo-first-slash: logoTilt 600ms cubic-bezier(0.478, 0.002, 0.968, 0.694) 1400ms backwards;
+	--animate-logo-second-slash:
+		fadeIn 500ms linear 1400ms backwards, logoTilt 250ms cubic-bezier(0.333, 0, 0.667, 1) 1850ms backwards;
+	@keyframes logoSpread {
+		from {
+			transform: translateX(var(--logo-shift));
+		}
+		to {
+			transform: translateX(0);
+		}
+	}
+	@keyframes logoTilt {
+		from {
+			transform: rotate(var(--logo-tilt));
+		}
+		to {
+			transform: rotate(0deg);
+		}
+	}
 }
