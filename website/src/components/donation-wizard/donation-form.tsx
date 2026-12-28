@@ -62,7 +62,9 @@ export const DonationForm = ({ campaignId, onBeforeOpen }: Props) => {
 						openWizardWithFormAmount(campaignId ? { ...context, campaignId } : context);
 					}
 				}}
-				walletSlot={<DonationFormWallet donation={walletDonation} active={wasInView} onBeforeOpen={onBeforeOpen} />}
+				walletSlot={
+					<DonationFormWallet donation={walletDonation} active={wasInView} visible={isInView} onBeforeOpen={onBeforeOpen} />
+				}
 			/>
 		</div>
 	);

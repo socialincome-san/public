@@ -59,8 +59,9 @@ const getStripe = (publishableKey: string) => {
 /** What is known about Apple Pay and Google Pay for one donation. */
 export type WalletStatus =
 	| { available: true; paymentMethod: WalletPaymentMethod }
-	// `unsupported`: Stripe found no wallet on this device. `failed`: the checkout session or a payment failed.
-	| { available: false; reason: 'unsupported' | 'failed' };
+	// `unsupported`: Stripe found no wallet on this device. `failed`: no checkout session could be created.
+	// `retrying`: a payment failed and a new session is on its way.
+	| { available: false; reason: 'unsupported' | 'failed' | 'retrying' };
 
 type Session = {
 	clientSecret: string;
@@ -151,7 +152,7 @@ export const WalletButton = ({
 						onFailed={() => {
 							// A failed session, e.g. an expired one, cannot be retried, so a new one is created.
 							setSession(null);
-							onWalletChange({ available: false, reason: 'failed' });
+							onWalletChange({ available: false, reason: 'retrying' });
 						}}
 					/>
 				</CheckoutElementsProvider>

@@ -39,6 +39,8 @@ type Props = {
 	donation: DonationAmountContext | null;
 	// Off until the form has been on screen, so visitors who never see it cause no checkout session
 	active: boolean;
+	// On screen right now, so an impression is only counted for a button the visitor can see
+	visible: boolean;
 	onBeforeOpen?: () => void;
 };
 
@@ -46,7 +48,7 @@ type Props = {
  * Apple Pay or Google Pay for the monthly amount of a donation form. Renders nothing until Stripe reports a wallet,
  * and never on devices without one.
  */
-export const DonationFormWallet = ({ donation, active, onBeforeOpen }: Props) => {
+export const DonationFormWallet = ({ donation, active, visible, onBeforeOpen }: Props) => {
 	const t = useTranslations('donation-wizard');
 	const { openWizardAfterPayment } = useDonationModal();
 	// The donation the checkout session is for. It trails `donation` while the donor changes the amount.
@@ -106,18 +108,19 @@ export const DonationFormWallet = ({ donation, active, onBeforeOpen }: Props) =>
 	const paymentMethod = settled !== null && settled.key === donationKey && status?.available ? status.paymentMethod : null;
 
 	useEffect(() => {
-		if (settled && paymentMethod && shownOnPath !== window.location.pathname) {
+		if (visible && settled && paymentMethod && shownOnPath !== window.location.pathname) {
 			shownOnPath = window.location.pathname;
 			trackEvent('donation_form_wallet_shown', getEventProperties(settled.donation, paymentMethod));
 		}
-	}, [settled, paymentMethod]);
+	}, [visible, settled, paymentMethod]);
 
 	if (!settled || deviceHasWallet === false) {
 		return null;
 	}
 
 	// Once the device is known to have a wallet, its place stays while a new session loads, so the card keeps its height.
-	const keepsPlace = deviceHasWallet === true && donation !== null && status?.available !== false;
+	const keepsPlace =
+		deviceHasWallet === true && donation !== null && (status === null || status.available || status.reason === 'retrying');
 
 	return (
 		<div className={keepsPlace ? 'mt-3' : 'h-0 overflow-hidden'}>
