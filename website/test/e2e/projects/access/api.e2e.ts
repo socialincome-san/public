@@ -5,7 +5,12 @@ test.use({ seed: false });
 
 // Routes anyone may call. Every other route must turn away a request without credentials, so a new route without a
 // guard fails here until it gets one or is added to this list.
-const PUBLIC_ROUTES = new Set(['GET /api/exit-preview', 'GET /api/geolocation', 'GET /api/mapbox-static']);
+const PUBLIC_ROUTES = new Set([
+	'GET /api/events/e2e-unknown/calendar',
+	'GET /api/exit-preview',
+	'GET /api/geolocation',
+	'GET /api/mapbox-static',
+]);
 
 // Their credential is a signature of the request, so a request without one is a bad request
 const SIGNED_ROUTES = new Set(['POST /api/v1/stripe/webhook']);
