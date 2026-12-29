@@ -29,7 +29,7 @@ import type { ISbStoryData } from '@storyblok/js';
 import { getTranslations } from 'next-intl/server';
 import NextLink from 'next/link';
 
-const getPortalSlugs = (programs: ProgramStory[]) => [
+export const getPortalSlugs = (programs: ProgramStory[]) => [
 	...new Set(programs.map((program) => getProgramPortalSlug(program.content)).filter(Boolean)),
 ];
 
