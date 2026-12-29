@@ -65,7 +65,20 @@
 			"poverty-level": "Armutsquote",
 			"life-expectancy": "Lebenserwartung",
 			"years": "Jahre",
-			"vs": "vs"
+			"no-data": "Keine Daten",
+			"add-country": "Land hinzufügen",
+			"remove-country-aria": "{country} entfernen",
+			"search-placeholder": "190+ Länder durchsuchen",
+			"empty-search": "Kein Land gefunden.",
+			"group-where-we-work": "Wo wir arbeiten",
+			"group-where-donors-live": "Wo Spender:innen leben",
+			"group-all-countries": "Alle Länder",
+			"max-countries-hint": "3 von 3 Ländern. Entferne eines, um ein anderes hinzuzufügen.",
+			"mobile-tap-hint": "Tippe auf ein Land, um den Vergleich zu ändern.",
+			"mobile-picker-title": "{country} vergleichen mit",
+			"mobile-change-country-aria": "Vergleichsland ändern ({country})",
+			"close-picker-aria": "Schliessen",
+			"error-loading": "Statistiken konnten nicht geladen werden."
 		}
 	},
 	"local-partners-page": {

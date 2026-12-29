@@ -1,9 +1,11 @@
 import type { CountryCode } from '@/generated/prisma/enums';
-import { resultOk, type Result } from '@/lib/result';
+import { resultFail, resultOk, type Result } from '@/lib/result';
 
 const WORLD_BANK_BASE_URL = 'https://api.worldbank.org/v2/country';
 const WORLD_BANK_RECENT_VALUE_COUNT = 10;
 const WORLD_BANK_REVALIDATE_SECONDS = 60 * 60 * 24;
+// The API regularly leaves requests hanging instead of failing them
+const WORLD_BANK_TIMEOUT_MS = 10_000;
 
 export const fetchWorldBankIndicator = async (
 	countryCode: CountryCode,
@@ -15,18 +17,23 @@ export const fetchWorldBankIndicator = async (
 			mrv: WORLD_BANK_RECENT_VALUE_COUNT.toString(),
 			per_page: WORLD_BANK_RECENT_VALUE_COUNT.toString(),
 		});
-		const response = await fetch(`${WORLD_BANK_BASE_URL}/${countryCode}/indicator/${indicator}?${query.toString()}`, {
-			next: { revalidate: WORLD_BANK_REVALIDATE_SECONDS },
-		});
+		const response = await fetch(
+			`${WORLD_BANK_BASE_URL}/${encodeURIComponent(countryCode)}/indicator/${encodeURIComponent(indicator)}?${query.toString()}`,
+			{ next: { revalidate: WORLD_BANK_REVALIDATE_SECONDS }, signal: AbortSignal.timeout(WORLD_BANK_TIMEOUT_MS) },
+		);
 		if (!response.ok) {
-			return resultOk(null);
+			console.error('World Bank indicator request failed', { countryCode, indicator, status: response.status });
+
+			return resultFail('Could not load World Bank indicator.');
 		}
 
 		const payload: unknown = await response.json();
 
 		return resultOk(extractLatestWorldBankValue(payload));
-	} catch {
-		return resultOk(null);
+	} catch (error) {
+		console.error('Could not load World Bank indicator', { countryCode, indicator, error });
+
+		return resultFail('Could not load World Bank indicator.');
 	}
 };
 
