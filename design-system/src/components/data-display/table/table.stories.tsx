@@ -85,6 +85,34 @@ export const StickyHeader: Story = {
 	),
 };
 
+export const Wide: Story = {
+	render: () => (
+		// Narrower than the table, so it scrolls sideways and keyboard users can tab to it
+		<div className="max-w-sm">
+			<Table label="Payouts by month">
+				<TableHeader>
+					<TableRow>
+						<TableHead>Country</TableHead>
+						{['January', 'February', 'March', 'April', 'May', 'June'].map((month) => (
+							<TableHead key={month}>{month}</TableHead>
+						))}
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					{['Ghana', 'Sierra Leone'].map((country, row) => (
+						<TableRow key={country}>
+							<TableCell>{country}</TableCell>
+							{Array.from({ length: 6 }, (_, month) => (
+								<TableCell key={month}>{(row + 1) * 100 + month * 12}</TableCell>
+							))}
+						</TableRow>
+					))}
+				</TableBody>
+			</Table>
+		</div>
+	),
+};
+
 export const Framed: Story = {
 	render: () => (
 		<TableFrame label="Payouts" maxHeight="sm">

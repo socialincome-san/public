@@ -28,6 +28,8 @@ type DataTableProps = {
 	/** Reserves the height of a full page so paging does not shift the layout */
 	stableHeight?: boolean;
 	pagination?: ReactNode;
+	/** Names the table's scrollable region, which keyboard users tab to when the table is wider than the page */
+	label?: string;
 };
 
 export const DataTable = ({
@@ -37,10 +39,11 @@ export const DataTable = ({
 	emptyMessage,
 	stableHeight = true,
 	pagination,
+	label,
 }: DataTableProps) => (
 	<div className={cn('flex flex-col', stableHeight && dataTableStableMinHeight)} data-testid="data-table-base">
 		<div className="overflow-hidden rounded-none">
-			<Table size="lg">
+			<Table size="lg" label={label}>
 				<TableHeader>
 					{headerRows.map((headerRow) => (
 						<TableRow key={headerRow.id}>

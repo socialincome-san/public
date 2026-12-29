@@ -2,6 +2,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { type ComponentProps, type ReactNode } from 'react';
 import { cn } from '../../../cn';
 import { type WithoutClassName } from '../../../without-class-name';
+import { TableScrollArea } from './table-scroll-area';
 
 type TableProps = WithoutClassName<ComponentProps<'table'>> & {
 	/** Read by the cells through the group/table data attribute */
@@ -13,6 +14,8 @@ type TableProps = WithoutClassName<ComponentProps<'table'>> & {
 	surface?: 'none' | 'card';
 	/** Note or source shown below the table */
 	caption?: ReactNode;
+	/** Names the scrollable region that keyboard users tab to when the table is wider or taller than its container */
+	label?: string;
 };
 
 const Table = ({
@@ -21,28 +24,30 @@ const Table = ({
 	layout = 'auto',
 	surface = 'none',
 	caption,
+	label,
 	...props
 }: TableProps) => {
-	const table = (
+	const tableElement = (
+		<table
+			data-size={size}
+			data-surface={surface}
+			className={cn(
+				'group/table w-full caption-bottom border-separate border-spacing-0 text-sm',
+				layout === 'fixed' && 'table-fixed',
+			)}
+			{...props}
+		/>
+	);
+	const table = stickyHeader ? (
 		// A sticky header sticks to its nearest scroll container, so the wrapper must not be one: with overflow-x set,
 		// overflow-y can no longer stay visible or clip. The TableFrame or the page scrolls instead.
-		<div
-			className={cn(
-				'relative w-full',
-				!stickyHeader && 'overflow-auto',
-				surface === 'card' && 'bg-card shadow-card rounded-xl border',
-			)}
-		>
-			<table
-				data-size={size}
-				data-surface={surface}
-				className={cn(
-					'group/table w-full caption-bottom border-separate border-spacing-0 text-sm',
-					layout === 'fixed' && 'table-fixed',
-				)}
-				{...props}
-			/>
+		<div className={cn('relative w-full', surface === 'card' && 'bg-card shadow-card rounded-xl border')}>
+			{tableElement}
 		</div>
+	) : (
+		<TableScrollArea label={label} surface={surface}>
+			{tableElement}
+		</TableScrollArea>
 	);
 
 	if (!caption) {

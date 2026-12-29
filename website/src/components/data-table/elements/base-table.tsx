@@ -30,6 +30,8 @@ type BaseTableProps<TData extends RowData> = {
 	};
 	compact?: boolean;
 	emptyMessage?: string;
+	/** Names the table's scrollable region for keyboard and screen reader users */
+	label?: string;
 };
 
 export const BaseTable = <TData extends RowData>({
@@ -45,6 +47,7 @@ export const BaseTable = <TData extends RowData>({
 	serverSorting,
 	compact = false,
 	emptyMessage = 'No results.',
+	label,
 }: BaseTableProps<TData>) => {
 	const [sorting, setSorting] = useState<SortingState>(initialSorting);
 	const [internalColumnVisibility, setInternalColumnVisibility] = useState<VisibilityState>({});
@@ -142,6 +145,7 @@ export const BaseTable = <TData extends RowData>({
 			columnCount={columns.length}
 			emptyMessage={emptyMessage}
 			stableHeight={!compact}
+			label={label}
 			pagination={
 				compact ? null : (
 					<DataTablePagination
