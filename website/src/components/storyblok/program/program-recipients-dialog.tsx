@@ -76,6 +76,7 @@ export const ProgramRecipientsDialog = ({
 
 	return (
 		<ProgramDetailDialog
+			dialogId="recipients"
 			title={dialogTitle}
 			triggerLabel={viewDemographicsLabel}
 			closeAriaLabel={t('program-detail-page.close')}

@@ -4,8 +4,11 @@ import { TabNavigation } from '@/components/tab-navigation';
 import { ProgramPermission } from '@/generated/prisma/enums';
 import { getProgramWallet } from '@/modules/programs/program.service';
 import { requireSession } from '@/server/session';
+import { Button } from '@socialincome/design-system/actions/button/button';
+import { FallbackPage } from '@socialincome/design-system/feedback/fallback-page/fallback-page';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
 import { getTranslations } from 'next-intl/server';
+import Link from 'next/link';
 import { ReactNode } from 'react';
 import { ProgramSettingsDialog } from './components/program-settings-dialog';
 
@@ -21,7 +24,22 @@ export default async function ProgramLayout({ children, params }: ProgramLayoutP
 	const result = await getProgramWallet(user.id, programId);
 
 	if (!result.success) {
-		return <div className="p-4">Error loading the program</div>;
+		// Mostly someone working in the wrong organization, as a program is only reachable through the active one.
+		// The service does not tell that apart from a failed lookup, so the wording stays open
+		return (
+			<FallbackPage
+				eyebrow="Program unavailable"
+				title="This program could not be loaded"
+				description="It may belong to a different organization than the one you are currently working in. If so, switch your active organization to the one that runs this program and open it again. Otherwise, please try again in a moment."
+			>
+				<Button asChild>
+					<Link href="/portal/profile/account">Switch organization</Link>
+				</Button>
+				<Button asChild variant="outline">
+					<Link href="/portal">Back to the portal</Link>
+				</Button>
+			</FallbackPage>
+		);
 	}
 
 	const { programName, country } = result.data;
