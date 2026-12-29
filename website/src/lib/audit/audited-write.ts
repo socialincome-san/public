@@ -18,6 +18,8 @@ type AuditedWriteOptions<Snapshot extends Prisma.InputJsonObject> = {
 	entity: AuditedEntity<Snapshot>;
 	context: AuditContext;
 	isolationLevel?: Prisma.TransactionIsolationLevel;
+	/** Milliseconds, for batches that need more than Prisma's default of 5 seconds. */
+	timeout?: number;
 } & ({ action: 'create' | 'update' } | { action: 'update' | 'delete'; entityId: string | string[] });
 
 /**
@@ -30,50 +32,53 @@ export const auditedWrite = async <T, Snapshot extends Prisma.InputJsonObject>(
 	options: AuditedWriteOptions<Snapshot>,
 	write: (transaction: Prisma.TransactionClient) => Promise<T>,
 ): Promise<T> =>
-	prisma.$transaction(async (transaction) => {
-		// A deleted entity has no state afterwards, so its name is read before the write.
-		const namesBeforeDelete = new Map<string, string | null>();
-		if (options.action === 'delete') {
-			for (const entityId of [options.entityId].flat()) {
-				const snapshot = await options.entity.findSnapshot(transaction, entityId);
-				if (snapshot) {
-					namesBeforeDelete.set(entityId, options.entity.getName(snapshot));
+	prisma.$transaction(
+		async (transaction) => {
+			// A deleted entity has no state afterwards, so its name is read before the write.
+			const namesBeforeDelete = new Map<string, string | null>();
+			if (options.action === 'delete') {
+				for (const entityId of [options.entityId].flat()) {
+					const snapshot = await options.entity.findSnapshot(transaction, entityId);
+					if (snapshot) {
+						namesBeforeDelete.set(entityId, options.entity.getName(snapshot));
+					}
 				}
 			}
-		}
 
-		const result = await write(transaction);
-		if (result === null) {
-			// A guarded write uses null to signal that it did not persist a row.
-			return result;
-		}
-		const entityIds = new Set('entityId' in options ? [options.entityId].flat() : getReturnedIds(result));
-		const events: Prisma.AuditEventCreateManyInput[] = [];
-		for (const entityId of entityIds) {
-			const snapshot = options.action === 'delete' ? null : await options.entity.findSnapshot(transaction, entityId);
-			if (options.action === 'update' && !(await hasChanged(transaction, options.entity.type, entityId, snapshot))) {
-				continue;
+			const result = await write(transaction);
+			if (result === null) {
+				// A guarded write uses null to signal that it did not persist a row.
+				return result;
+			}
+			const entityIds = new Set('entityId' in options ? [options.entityId].flat() : getReturnedIds(result));
+			const events: Prisma.AuditEventCreateManyInput[] = [];
+			for (const entityId of entityIds) {
+				const snapshot = options.action === 'delete' ? null : await options.entity.findSnapshot(transaction, entityId);
+				if (options.action === 'update' && !(await hasChanged(transaction, options.entity.type, entityId, snapshot))) {
+					continue;
+				}
+
+				events.push({
+					entityType: options.entity.type,
+					entityId,
+					action: options.action,
+					actorType: options.context.actor.type,
+					actorId: options.context.actor.id,
+					entityName: (snapshot ? options.entity.getName(snapshot) : namesBeforeDelete.get(entityId)) ?? null,
+					actorName: options.context.actor.name,
+					source: options.context.source,
+					snapshot: snapshot ?? undefined,
+					metadata: options.context.metadata,
+				});
+			}
+			if (events.length > 0) {
+				await transaction.auditEvent.createMany({ data: events });
 			}
 
-			events.push({
-				entityType: options.entity.type,
-				entityId,
-				action: options.action,
-				actorType: options.context.actor.type,
-				actorId: options.context.actor.id,
-				entityName: (snapshot ? options.entity.getName(snapshot) : namesBeforeDelete.get(entityId)) ?? null,
-				actorName: options.context.actor.name,
-				source: options.context.source,
-				snapshot: snapshot ?? undefined,
-				metadata: options.context.metadata,
-			});
-		}
-		if (events.length > 0) {
-			await transaction.auditEvent.createMany({ data: events });
-		}
-
-		return result;
-	});
+			return result;
+		},
+		{ isolationLevel: options.isolationLevel, timeout: options.timeout },
+	);
 
 const hasChanged = async (
 	transaction: Prisma.TransactionClient,

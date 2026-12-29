@@ -13,6 +13,7 @@ import type { DataTableTranslator } from '@/components/data-table/table-config.t
 import type { ColumnDef } from '@/components/data-table/tanstack-table';
 import type { PublicRecipientTableViewRow, RecipientTableViewRow } from '@/modules/recipients/recipient.types';
 import { DataTableRowChevronCell } from '@socialincome/design-system/data-display/data-table-cells/data-table-cells';
+import { formatGenderLabel } from '../clients/recipients-bulk-edit.utils';
 
 const buildRecipientLeadColumns = <TRow extends PublicRecipientTableViewRow>(
 	translator?: ColumnLabelTranslator,
@@ -156,6 +157,23 @@ export const makeRecipientColumns = (
 		const startDateIndex = columns.findIndex((column) => 'accessorKey' in column && column.accessorKey === 'startDate');
 		columns.splice(startDateIndex, 0, buildRecipientProgramColumn());
 	}
+
+	const ageIndex = columns.findIndex((column) => 'accessorKey' in column && column.accessorKey === 'dateOfBirth');
+	const genderColumn: ColumnDef<RecipientTableViewRow> = {
+		accessorKey: 'gender',
+		header: (ctx) => (
+			<SortableHeader ctx={ctx} sortable>
+				Gender
+			</SortableHeader>
+		),
+		cell: ({ row }) =>
+			row.original.gender ? (
+				<span>{formatGenderLabel(row.original.gender)}</span>
+			) : (
+				<span className="text-muted-foreground">Not set</span>
+			),
+	};
+	columns.splice(ageIndex >= 0 ? ageIndex + 1 : columns.length, 0, genderColumn);
 
 	if (!readOnly) {
 		columns.push({

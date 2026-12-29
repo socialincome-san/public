@@ -30,6 +30,7 @@ type BaseTableProps<TData extends RowData> = {
 	};
 	compact?: boolean;
 	emptyMessage?: string;
+	isRowSelected?: (row: TData) => boolean;
 };
 
 export const BaseTable = <TData extends RowData>({
@@ -45,6 +46,7 @@ export const BaseTable = <TData extends RowData>({
 	serverSorting,
 	compact = false,
 	emptyMessage = 'No results.',
+	isRowSelected,
 }: BaseTableProps<TData>) => {
 	const [sorting, setSorting] = useState<SortingState>(initialSorting);
 	const [internalColumnVisibility, setInternalColumnVisibility] = useState<VisibilityState>({});
@@ -134,6 +136,7 @@ export const BaseTable = <TData extends RowData>({
 			rows={table.getRowModel().rows.map((row) => ({
 				id: row.id,
 				onClick: onRowClick ? () => onRowClick(row.original) : undefined,
+				selected: isRowSelected ? isRowSelected(row.original) : undefined,
 				cells: row.getVisibleCells().map((cell) => ({
 					id: cell.id,
 					content: flexRender(cell.column.columnDef.cell, cell.getContext()),

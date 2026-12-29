@@ -1,13 +1,15 @@
 type StoredEvent = { entityId: string; snapshot?: unknown };
 const mockCommitted: { rows: Map<string, string>; events: StoredEvent[] } = { rows: new Map(), events: [] };
 const mockFailEventInsert = { value: false };
+const mockTransactionOptions = jest.fn();
 const mockTransactionRows = new WeakMap<object, Map<string, string>>();
 
 // Buffers writes and events per transaction and applies them only on
 // commit, like a database transaction.
 jest.mock('@/lib/database/prisma', () => ({
 	prisma: {
-		$transaction: async (work: (transaction: unknown) => Promise<unknown>) => {
+		$transaction: async (work: (transaction: unknown) => Promise<unknown>, options: unknown) => {
+			mockTransactionOptions(options);
 			const rows = new Map(mockCommitted.rows);
 			const events: StoredEvent[] = [];
 			const transaction = {
@@ -115,6 +117,15 @@ describe('auditedWrite', () => {
 			{ entityId: 'b', snapshot: { name: 'Bob' } },
 			{ entityId: 'c', snapshot: { name: 'Cleo' } },
 		]);
+	});
+
+	test('passes the isolation level and timeout to the transaction', async () => {
+		await auditedWrite(
+			{ entity, context: portal, action: 'update', entityId: 'a', isolationLevel: 'Serializable', timeout: 60_000 },
+			() => Promise.resolve({ id: 'a' }),
+		);
+
+		expect(mockTransactionOptions).toHaveBeenLastCalledWith({ isolationLevel: 'Serializable', timeout: 60_000 });
 	});
 
 	test('stores an event per changed entity when one write updates several', async () => {

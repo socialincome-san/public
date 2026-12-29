@@ -42,6 +42,10 @@ import {
 	recipientIdSchema,
 	recipientSelfUpdateSchema,
 	recipientUpdateSchema,
+	type BulkRecipientGenderUpdate,
+	type BulkRecipientStartDateUpdate,
+	type BulkUpdateRecipientGenderInput,
+	type BulkUpdateRecipientStartDateInput,
 	type CreateRecipientInput,
 	type UpdateRecipientInput,
 	type UpdateRecipientSelfInput,
@@ -71,6 +75,9 @@ import {
 	SurveyRecipientOption,
 	UnassignedRecipientCountry,
 	UpcomingOnboardingTableViewRow,
+	type BulkRecipientStartDateWrite,
+	type BulkRecipientUpdateResult,
+	type BulkRecipientWrite,
 	type PayoutProcessRecipient,
 } from './recipient.types';
 
@@ -233,6 +240,156 @@ export const createRecipient = async (
 
 		return resultFail('Could not create recipient. Please try again later.');
 	}
+};
+
+export const bulkUpdateRecipientStartDates = async (
+	session: Session,
+	input: BulkUpdateRecipientStartDateInput,
+): Promise<Result<BulkRecipientUpdateResult<BulkRecipientStartDateUpdate>>> => {
+	try {
+		const recipientsResult = await getRecipientsForBulkUpdate(
+			session,
+			input.updates.map(({ recipientId }) => recipientId),
+		);
+		if (!recipientsResult.success) {
+			return resultFail(recipientsResult.error);
+		}
+
+		const nowDate = now();
+		const writes: BulkRecipientStartDateWrite[] = [];
+		let skippedCount = 0;
+		for (const { recipientId, startDate, replaces } of input.updates) {
+			const recipient = recipientsResult.data.get(recipientId);
+			if (!recipient) {
+				return resultFail('One or more recipients were not found.');
+			}
+			if (replaces !== undefined) {
+				if (recipient.startDate?.getTime() !== replaces?.getTime()) {
+					return resultFail(BULK_UNDO_CONFLICT);
+				}
+			} else if (!isFutureRecipient(recipient, nowDate)) {
+				skippedCount += 1;
+				continue;
+			}
+			if (recipient.startDate?.getTime() !== startDate?.getTime()) {
+				writes.push({
+					recipientId,
+					programId: recipient.programId,
+					suspendedAt: recipient.suspendedAt,
+					interruptedAt: recipient.interruptedAt,
+					from: recipient.startDate,
+					to: startDate,
+				});
+			}
+		}
+		if (writes.length === 0) {
+			return resultFail(skippedCount > 0 ? 'Only future recipients can get a new start date.' : BULK_NO_CHANGES);
+		}
+
+		await recipientWriteRepository.updateRecipientStartDatesBulk(getSessionAuditContext(session), writes);
+
+		return resultOk({
+			updatedCount: writes.length,
+			skippedCount,
+			undoUpdates: writes.map(({ recipientId, from, to }) => ({ recipientId, startDate: from, replaces: to })),
+		});
+	} catch (error) {
+		console.error('Could not bulk update recipient start dates', { error });
+
+		return resultFail('Could not update recipients. Please try again later.');
+	}
+};
+
+export const bulkUpdateRecipientGenders = async (
+	session: Session,
+	input: BulkUpdateRecipientGenderInput,
+): Promise<Result<BulkRecipientUpdateResult<BulkRecipientGenderUpdate>>> => {
+	try {
+		const recipientsResult = await getRecipientsForBulkUpdate(
+			session,
+			input.updates.map(({ recipientId }) => recipientId),
+		);
+		if (!recipientsResult.success) {
+			return resultFail(recipientsResult.error);
+		}
+
+		const writes: BulkRecipientWrite<Gender | null>[] = [];
+		for (const { recipientId, gender, replaces } of input.updates) {
+			const recipient = recipientsResult.data.get(recipientId);
+			if (!recipient) {
+				return resultFail('One or more recipients were not found.');
+			}
+			if (replaces !== undefined && recipient.contact.gender !== replaces) {
+				return resultFail(BULK_UNDO_CONFLICT);
+			}
+			if (recipient.contact.gender !== gender) {
+				writes.push({ recipientId, programId: recipient.programId, from: recipient.contact.gender, to: gender });
+			}
+		}
+		if (writes.length === 0) {
+			return resultFail(BULK_NO_CHANGES);
+		}
+
+		await recipientWriteRepository.updateRecipientGendersBulk(getSessionAuditContext(session), writes);
+
+		return resultOk({
+			updatedCount: writes.length,
+			skippedCount: 0,
+			undoUpdates: writes.map(({ recipientId, from, to }) => ({ recipientId, gender: from, replaces: to })),
+		});
+	} catch (error) {
+		console.error('Could not bulk update recipient genders', { error });
+
+		return resultFail('Could not update recipients. Please try again later.');
+	}
+};
+
+const BULK_UNDO_CONFLICT = 'Could not undo, because some recipients were changed in the meantime.';
+const BULK_NO_CHANGES = 'The selected recipients already have this value.';
+
+type BulkUpdateRecipient = Awaited<ReturnType<typeof recipientRepository.findRecipientsForBulkUpdate>>[number];
+
+const getRecipientsForBulkUpdate = async (
+	session: Session,
+	recipientIds: string[],
+): Promise<Result<Map<string, BulkUpdateRecipient>>> => {
+	if (session.type !== 'user') {
+		return resultFail('Permission denied');
+	}
+
+	const accessResult = await getActorAccessiblePrograms(session);
+	if (!accessResult.success) {
+		return resultFail(accessResult.error);
+	}
+
+	const recipients = await recipientRepository.findRecipientsForBulkUpdate(recipientIds);
+	const hasOperatorAccessToAll = recipients.every(
+		({ programId }) => getProgramPermission(accessResult.data, programId) === ProgramPermission.operator,
+	);
+	if (!hasOperatorAccessToAll) {
+		return resultFail('Permission denied');
+	}
+
+	return resultOk(new Map(recipients.map((recipient) => [recipient.id, recipient])));
+};
+
+const isFutureRecipient = (recipient: BulkUpdateRecipient, nowDate: Date): boolean => {
+	if (!recipient.program) {
+		return true;
+	}
+
+	const paidCountResult = countPaidOrConfirmedPayouts(recipient.payouts);
+	const statusResult = getRecipientLifecycleStatus({
+		startDate: recipient.startDate,
+		suspendedAt: recipient.suspendedAt,
+		interruptedAt: recipient.interruptedAt,
+		paidOrConfirmedCount: paidCountResult.success ? paidCountResult.data : 0,
+		programDurationInMonths: recipient.program.programDurationInMonths,
+		payoutInterval: recipient.program.payoutInterval,
+		nowDate,
+	});
+
+	return statusResult.success && statusResult.data === 'future';
 };
 
 export const updateRecipient = async (
@@ -1379,6 +1536,10 @@ const getPaginatedTableViewForPrograms = async (
 		localPartnerId: localPartnerOption?.id,
 		query,
 		canSearchPrivateFields: permission === ProgramPermission.operator,
+		// Gender is masked in programs without operator access, and the row order would reveal it.
+		canSortByGender: programs
+			.filter(({ programId }) => !selectedProgramId || programId === selectedProgramId)
+			.every(({ programId }) => hasOperatorAccess(programs, programId)),
 		paginate: !shouldProcessRows,
 	});
 
@@ -1432,6 +1593,7 @@ const mapRecipientTableRows = (
 				permission === ProgramPermission.operator ? (recipient.paymentInformation?.code ?? null) : OBFUSCATED_SENTINEL,
 			dateOfBirth:
 				permission === ProgramPermission.operator ? (recipient.contact?.dateOfBirth ?? null) : OBFUSCATED_SENTINEL,
+			gender: permission === ProgramPermission.operator ? (recipient.contact?.gender ?? null) : null,
 			startDate: recipient.startDate,
 			localPartnerName: showLocalPartnerName ? (recipient.localPartner?.name ?? null) : null,
 			suspendedAt: recipient.suspendedAt,

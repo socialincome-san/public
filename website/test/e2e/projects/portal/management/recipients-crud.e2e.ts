@@ -105,7 +105,7 @@ const addRecipient = async (page: Page, form: Form, values: Record<string, strin
 
 const openRecipient = async (page: Page, firstName: string) => {
 	await page.goto(`/portal/management/recipients?page=1&pageSize=10&search=${encodeURIComponent(firstName)}`);
-	await page.getByRole('cell', { name: firstName }).click();
+	await page.getByRole('cell').filter({ hasText: firstName }).click();
 };
 
 const uploadCsv = async (page: Page, file: string) => {

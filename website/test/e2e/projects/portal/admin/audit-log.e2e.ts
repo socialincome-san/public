@@ -12,7 +12,7 @@ const findAuditEvents = (recipientId: string) =>
 
 const openRecipient = async (page: Page, firstName: string) => {
 	await page.goto(`/portal/management/recipients?page=1&pageSize=10&search=${encodeURIComponent(firstName)}`);
-	await page.getByRole('cell', { name: firstName }).click();
+	await page.getByRole('cell').filter({ hasText: firstName }).click();
 };
 
 test('admin audit log: creating, editing and deleting a recipient is audited', async ({ page, form }) => {
