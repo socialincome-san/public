@@ -22,3 +22,7 @@ export const JsonValue: Story = {};
 export const PlainText: Story = {
 	args: { value: 'phone,amount\n+23276000000,700', filename: 'payouts.csv' },
 };
+
+export const WithSummary: Story = {
+	args: { value: 'phone,amount\n+23276000000,700', filename: 'payouts.csv', summary: '1 row' },
+};
