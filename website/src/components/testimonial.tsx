@@ -7,8 +7,8 @@ type Props = {
 };
 
 export const Testimonial = ({ entry }: Props) => (
-	<div className="bg-card overflow-hidden rounded-xl p-3">
-		<div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_281px]">
+	<div className="bg-card h-full overflow-hidden rounded-xl p-3">
+		<div className="grid h-full grid-cols-1 md:grid-cols-[minmax(0,1fr)_281px]">
 			<div className="flex flex-col justify-between gap-8 p-8 md:p-10">
 				<span className="text-primary self-start">
 					<QuoteIcon />
@@ -25,7 +25,7 @@ export const Testimonial = ({ entry }: Props) => (
 					</p>
 				</div>
 			</div>
-			<div className="relative hidden h-[433px] w-[281px] overflow-hidden rounded-lg md:block">
+			<div className="relative hidden min-h-[433px] w-[281px] overflow-hidden rounded-lg md:block">
 				{entry.image?.filename && (
 					<NextImage src={entry.image.filename} alt={entry.image.alt ?? ''} fill sizes="281px" className="object-cover" />
 				)}

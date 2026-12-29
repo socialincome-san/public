@@ -151,7 +151,7 @@ export const TestimonialCarouselBlock = ({ blok }: Props) => {
 				}}
 				plugins={autoplayEnabled ? [autoplayPlugin] : []}
 			>
-				<CarouselContent>
+				<CarouselContent scrollFade={blok.hideScrollFade ? false : 'both'}>
 					{entries.map((entry, index) => (
 						<CarouselItem key={entry._uid ?? `${entry.name}-${index}`} size="featured">
 							<Testimonial entry={entry} />

@@ -160,11 +160,13 @@ const slideGapClasses: Record<'horizontal' | 'vertical', Record<CarouselGap, str
 };
 
 type CarouselContentProps = WithoutClassName<React.HTMLAttributes<HTMLDivElement>> & {
-	scrollFade?: boolean;
+	// true fades the end edge. 'both' is for centered carousels: it also fades the start edge, and only from md up,
+	// where neighbouring slides peek in. Each edge fades only while it can be scrolled to.
+	scrollFade?: boolean | 'both';
 };
 
 const CarouselContent = React.forwardRef<HTMLDivElement, CarouselContentProps>(({ scrollFade = false, ...props }, ref) => {
-	const { carouselRef, orientation = 'horizontal', gap = 'default', canScrollNext } = useCarousel();
+	const { carouselRef, orientation = 'horizontal', gap = 'default', canScrollPrev, canScrollNext } = useCarousel();
 
 	return (
 		<div
@@ -172,6 +174,8 @@ const CarouselContent = React.forwardRef<HTMLDivElement, CarouselContentProps>((
 			className={cn(
 				'-my-3 overflow-hidden py-3',
 				scrollFade && orientation === 'horizontal' && canScrollNext && 'scroll-fade-e',
+				scrollFade === 'both' && orientation === 'horizontal' && canScrollPrev && 'scroll-fade-s',
+				scrollFade === 'both' && 'scroll-fade-from-md',
 			)}
 		>
 			<div
