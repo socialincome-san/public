@@ -18,6 +18,10 @@ export type EventContent = {
 	place?: string;
 	// The short form for the small card: "Bern"
 	city?: string;
+	// An ISO code from the `countries` datasource
+	country?: number | string;
+	attendance?: '' | 'in-person' | 'online' | 'hybrid';
+	// From before `attendance`, and read while that is empty: hybrid with a place, online without one
 	online?: boolean;
 	image?: StoryblokAsset;
 	people?: (ISbStoryData<Person> | string)[];
@@ -28,6 +32,8 @@ export type EventContent = {
 	journalArticle?: ISbStoryData<Article> | string;
 	hangout?: boolean;
 	winners?: (ISbStoryData<Person> | string)[];
+	// Not shown on the event: counted on the person's page
+	organizers?: (ISbStoryData<Person> | string)[];
 	openToEveryone?: boolean;
 	// Number fields arrive as text; empty means no price, 0 means free
 	price?: string | number;

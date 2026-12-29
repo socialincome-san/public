@@ -10,7 +10,7 @@ type EventDateFields = {
 
 export type EventTiming = {
 	start: DateTime;
-	/** The start of the last day the event shows. A party that ends at midnight belongs to the day it started on. */
+	/** The start of the last day the event shows. A night that ends by 6 am belongs to the day it started on. */
 	lastDay: DateTime;
 	/** The clock time an event with times ends at. */
 	end?: DateTime;
@@ -27,6 +27,9 @@ const toValidDate = (date: string | null | undefined) => {
 
 const isMidnight = (time: DateTime) => time.hour === 0 && time.minute === 0;
 
+// A date picked without a time is stored as midnight where the editor sits: in the space, or on UTC (West Africa)
+const isDateOnly = (time: DateTime) => isMidnight(time) || isMidnight(time.toUTC());
+
 /**
  * When an event takes place, in the time zone of the space. An event is over after its end, or at the end of its
  * last day if it has no end time. Dates without a time count as whole days, also when "all day" is not ticked.
@@ -39,18 +42,24 @@ export const getEventTiming = ({ start: startField, end: endField, allDay }: Eve
 	}
 	const fieldEnd = toValidDate(endField);
 	const end = fieldEnd && fieldEnd > start ? fieldEnd : undefined;
-	if (allDay || (isMidnight(start) && (!end || isMidnight(end)))) {
+	if (allDay || (isDateOnly(start) && (!end || isDateOnly(end)))) {
 		const lastDay = (end ?? start).startOf('day');
 
 		return { start: start.startOf('day'), lastDay, isTimed: false, pastFromMs: lastDay.plus({ days: 1 }).toMillis() };
 	}
+	const firstDay = start.startOf('day');
 	if (!end) {
-		const lastDay = start.startOf('day');
-
-		return { start, lastDay, isTimed: true, pastFromMs: lastDay.plus({ days: 1 }).toMillis() };
+		return { start, lastDay: firstDay, isTimed: true, pastFromMs: firstDay.plus({ days: 1 }).toMillis() };
 	}
+	// A night that runs into the small hours belongs to the day it started on
+	if (end <= firstDay.plus({ days: 1, hours: 6 }) && end < start.plus({ days: 1 })) {
+		return { start, lastDay: firstDay, end, isTimed: true, pastFromMs: end.toMillis() };
+	}
+	// Days later, an end without a time names the last day, which counts in full
+	const lastMoment = isDateOnly(end) ? end.startOf('day').plus({ days: 1 }) : end;
+	const lastDay = lastMoment.minus({ milliseconds: 1 }).startOf('day');
 
-	return { start, lastDay: end.minus({ milliseconds: 1 }).startOf('day'), end, isTimed: true, pastFromMs: end.toMillis() };
+	return { start, lastDay, end: lastMoment, isTimed: true, pastFromMs: lastMoment.toMillis() };
 };
 
 export const isEventPast = (timing: EventTiming, nowMs: number) => nowMs >= timing.pastFromMs;

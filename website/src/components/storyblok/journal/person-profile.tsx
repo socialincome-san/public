@@ -51,8 +51,10 @@ type Props = Pick<
 	lang: string;
 	currency: WebsiteCurrency;
 	todayMs: number;
-	// The past events the person is listed on
+	// The past events the person is listed on or organized
 	pastEvents?: { events: EventCardEvent[]; labels: EventCardLabels };
+	// The past events the person organized. The link opens the details of the event's card among `pastEvents`.
+	organizedEvents?: { id: string; title: string; date: string; href?: string }[];
 };
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -85,6 +87,7 @@ export const PersonProfile = ({
 	universityVolunteerCounts,
 	todayMs,
 	pastEvents,
+	organizedEvents = [],
 }: Props) => {
 	const t = useTranslations('website-journal');
 	const shortName = getPersonFirstName(person);
@@ -105,7 +108,11 @@ export const PersonProfile = ({
 		counterLabel: t('person.contributions-counter', { shown: '{shown}', total: '{total}' }),
 	};
 	const hasContributions =
-		contributions.length > 0 || assessments.length > 0 || documents.length > 0 || codeContributions.items.length > 0;
+		contributions.length > 0 ||
+		assessments.length > 0 ||
+		documents.length > 0 ||
+		codeContributions.items.length > 0 ||
+		organizedEvents.length > 0;
 	const hasArticles = articles.length > 0;
 
 	return (
@@ -198,6 +205,17 @@ export const PersonProfile = ({
 										}))}
 										totalCount={codeContributions.total}
 										externalLinkLabel={t('person.opens-in-new-tab')}
+										{...contributionCardLabels}
+									/>
+								)}
+								{organizedEvents.length > 0 && (
+									<ContributionCard
+										summary={t.rich('person.contributions-events', {
+											count: organizedEvents.length,
+											person: contributionPerson,
+											b: bold,
+										})}
+										items={organizedEvents.map(({ date, ...event }) => ({ ...event, badges: [date] }))}
 										{...contributionCardLabels}
 									/>
 								)}

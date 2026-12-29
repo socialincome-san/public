@@ -17,7 +17,8 @@ type ContributionCardItem = {
 	// Identifies the item when two share a title and link
 	id?: string;
 	title: string;
-	href: string;
+	// Without it the title is plain text
+	href?: string;
 	// Opens in a new tab
 	external?: boolean;
 	// Small round image before the title, e.g. a flag
@@ -46,7 +47,10 @@ type ContributionCardPersonProps = {
 	imageSrc?: string | null;
 };
 
-const focusWhenAttached = (element: HTMLAnchorElement | null) => element?.focus();
+const focusWhenAttached = (element: HTMLElement | null) => element?.focus();
+
+const titleClassName =
+	'text-foreground focus-visible:ring-ring min-w-0 rounded-sm text-base font-medium wrap-anywhere focus-visible:ring-2 focus-visible:outline-hidden sm:text-lg';
 
 const initialsOf = (name: string) =>
 	name
@@ -123,23 +127,31 @@ export const ContributionCard = ({
 									{item.icon}
 								</span>
 							) : null}
-							<NextLink
-								ref={index === focusIndex ? focusWhenAttached : undefined}
-								href={item.href}
-								{...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-								className="group text-foreground focus-visible:ring-ring min-w-0 rounded-sm text-base font-medium wrap-anywhere hover:underline focus-visible:ring-2 focus-visible:outline-hidden sm:text-lg"
-							>
-								{item.title}
-								{/* The word joiner ties the arrow to the last word, so it never wraps onto a line of its own */}
-								<span className="whitespace-nowrap">
-									{'\u2060'}
-									<ArrowUpRight
-										className="text-muted-foreground ml-1 inline size-4 align-middle transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
-										aria-hidden
-									/>
+							{item.href ? (
+								<NextLink
+									ref={index === focusIndex ? focusWhenAttached : undefined}
+									href={item.href}
+									// A link that only changes the query, e.g. to open a dialog, leaves the page where it is
+									{...(item.href.startsWith('?') ? { scroll: false } : {})}
+									{...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+									className={cn('group hover:underline', titleClassName)}
+								>
+									{item.title}
+									{/* The word joiner ties the arrow to the last word, so it never wraps onto a line of its own */}
+									<span className="whitespace-nowrap">
+										{'\u2060'}
+										<ArrowUpRight
+											className="text-muted-foreground ml-1 inline size-4 align-middle transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
+											aria-hidden
+										/>
+									</span>
+									{item.external && externalLinkLabel ? <span className="sr-only"> {externalLinkLabel}</span> : null}
+								</NextLink>
+							) : (
+								<span {...(index === focusIndex ? { ref: focusWhenAttached, tabIndex: -1 } : {})} className={titleClassName}>
+									{item.title}
 								</span>
-								{item.external && externalLinkLabel ? <span className="sr-only"> {externalLinkLabel}</span> : null}
-							</NextLink>
+							)}
 						</span>
 						{item.badges && item.badges.length > 0 ? (
 							<span className="flex max-w-[45%] flex-none flex-col items-end gap-1">

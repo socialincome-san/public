@@ -178,4 +178,11 @@ describe('ContributionCard', () => {
 		expect(internal.target).toBe('');
 		expect(internal.textContent).not.toContain('(opens in a new tab)');
 	});
+
+	it('shows an item without a link as plain text', () => {
+		renderCard(0, { items: [{ id: 'quiz', title: 'Spooky Quiz', badges: ['30 October 2026'] }] });
+
+		expect(rows()[0].textContent).toBe('Spooky Quiz30 October 2026');
+		expect(container.querySelector('a')).toBeNull();
+	});
 });

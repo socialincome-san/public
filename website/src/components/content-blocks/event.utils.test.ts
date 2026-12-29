@@ -13,6 +13,8 @@ jest.mock('@/components/content-blocks/lottie', () => ({
 
 const createCommonTranslator = async (locale: 'en' | 'de' | 'fr' | 'it') =>
 	createTranslator({ locale, messages: await loadMessages(locale), namespace: 'website-common', timeZone: TIME_ZONE });
+const createCountriesTranslator = async (locale: 'en' | 'de') =>
+	createTranslator({ locale, messages: await loadMessages(locale), namespace: 'countries', timeZone: TIME_ZONE });
 
 const person = (uuid: string, firstName: string, lastName: string) =>
 	createStoryFixture<Person>({
@@ -48,14 +50,15 @@ const richText = (text: string) => ({
 
 describe('toEventCardEvent', () => {
 	let t: Awaited<ReturnType<typeof createCommonTranslator>>;
+	let tCountries: Awaited<ReturnType<typeof createCountriesTranslator>>;
 	const card = (content: Partial<EventContent>, nowMs = AFTER, translator = t, lang: 'en' | 'de' = 'en') => {
 		const [timed] = withEventTiming([event(content)]);
 
-		return toEventCardEvent(timed, { t: translator, lang, currency: 'CHF', nowMs });
+		return toEventCardEvent(timed, { t: translator, tCountries, lang, currency: 'CHF', nowMs });
 	};
 
 	beforeAll(async () => {
-		t = await createCommonTranslator('en');
+		[t, tCountries] = await Promise.all([createCommonTranslator('en'), createCountriesTranslator('en')]);
 	});
 
 	it('shows a bare event with its date only', () => {
@@ -71,6 +74,7 @@ describe('toEventCardEvent', () => {
 			summary: '9 May 2026',
 			time: undefined,
 			entry: undefined,
+			tags: [],
 			note: undefined,
 			kind: 'Event',
 			openLabel: 'Event: Writathon, 9 May 2026, show details',
@@ -128,7 +132,8 @@ describe('toEventCardEvent', () => {
 			day: '9–10',
 			place: 'Progr, Bern',
 			summary: '9–10 May 2026, Bern',
-			note: '4 people, 2 photos',
+			tags: [],
+			note: '4 people',
 			peopleTitle: '4 people took part',
 			showAllPeopleLabel: 'Show all 4 people',
 			photosTitle: '2 photos',
@@ -169,21 +174,80 @@ describe('toEventCardEvent', () => {
 		expect(result.peopleTitle).toBe('1 person took part');
 		expect(result.photos).toEqual([]);
 		expect(result.articleHref).toBeUndefined();
-		expect(result.note).toBe('Hangout');
-		expect(result.facts.map(({ label }) => label)).toEqual(['When', 'Hangout']);
+		expect(result.tags).toEqual([{ label: 'Hangout', hint: 'An informal meetup run by our team members' }]);
+		expect(result.facts.map(({ label }) => label)).toEqual(['When']);
 	});
 
-	it('names the winner of a past hangout', () => {
+	it('names the winner of a past hangout in the details, not on the card', () => {
 		const result = card({ hangout: true, winners: [marc], people: [marc], city: 'Zurich', online: true });
 
-		expect(result.note).toBe('Hangout, won by Marc Werner');
+		expect(result.tags).toEqual([{ label: 'Hangout', hint: 'An informal meetup run by our team members' }]);
+		expect(result.note).toBe('1 person');
 		expect(result.summary).toBe('9 May 2026, Zurich and online');
 		expect(result.facts).toEqual([
 			{ label: 'When', lines: ['9 May 2026'] },
 			{ label: 'Where', lines: ['Zurich and online'] },
-			{ label: 'Hangout', lines: ['An informal meetup run by our team members'] },
-			{ label: 'Winner', lines: ['Marc Werner'] },
+			{
+				label: 'Winner',
+				lines: [],
+				people: [{ firstName: 'Marc', lastName: 'Werner', imageSrc: undefined, href: '/en/chf/person/marc-werner' }],
+			},
 		]);
+	});
+
+	it('names several winners, without the ones that are not published', () => {
+		const winnersFact = (content: Parameters<typeof card>[0]) =>
+			card(content).facts.find(({ label }) => label.startsWith('Winner'));
+
+		expect(winnersFact({ winners: [marc, lea, 'unpublished-uuid'] })).toMatchObject({
+			label: 'Winners',
+			people: [{ firstName: 'Marc' }, { firstName: 'Lea' }],
+		});
+		expect(winnersFact({ winners: ['unpublished-uuid'] })).toBeUndefined();
+	});
+
+	it('lists the winners first among the people, also one who is not listed there', () => {
+		const names = (...args: Parameters<typeof card>) =>
+			card(...args).people.map(({ firstName, winner }) => (winner ? `${firstName} (winner)` : firstName));
+
+		expect(names({ people: [marc, lea], winners: [lea] })).toEqual(['Lea (winner)', 'Marc']);
+		expect(names({ people: [marc], winners: [lea] })).toEqual(['Lea (winner)', 'Marc']);
+		expect(names({ people: [marc, lea], winners: [lea] }, BEFORE)).toEqual(['Marc', 'Lea']);
+	});
+
+	it('reads the attendance from its field, and from the "Online" tick of an older event', () => {
+		expect(card({}).attendance).toBeUndefined();
+		expect(card({ city: 'Zurich' }).attendance).toBe('In person');
+		expect(card({ online: true })).toMatchObject({ attendance: 'Online', place: 'Online' });
+		expect(card({ city: 'Zurich', online: true })).toMatchObject({ attendance: 'Hybrid', place: 'Zurich and online' });
+		expect(card({ city: 'Zurich', attendance: 'hybrid' })).toMatchObject({
+			attendance: 'Hybrid',
+			place: 'Zurich and online',
+			note: 'In person and online',
+		});
+		expect(card({ attendance: 'online' })).toMatchObject({ attendance: 'Online', place: 'Online' });
+		// The field wins over the tick
+		expect(card({ city: 'Zurich', online: true, attendance: 'in-person' })).toMatchObject({
+			attendance: 'In person',
+			place: 'Zurich',
+		});
+	});
+
+	it('names the country below the place, in the details only', () => {
+		const result = card({ place: 'Kino Houdini, Zurich', city: 'Zurich', country: 'ch' });
+
+		expect(result.facts).toContainEqual({ label: 'Where', lines: ['Kino Houdini, Zurich', 'Switzerland'] });
+		expect(result).toMatchObject({ place: 'Kino Houdini, Zurich', summary: '9 May 2026, Zurich' });
+		expect(card({ country: 'CH' }).facts).toContainEqual({ label: 'Where', lines: ['Switzerland'] });
+		expect(card({ country: 'nowhere' }).facts.map(({ label }) => label)).toEqual(['When']);
+	});
+
+	it('leaves the people out of the note when their faces show next to it', () => {
+		const avatar = { ...assetFixture, filename: 'https://a.storyblok.com/f/109655/800x800/p/marc.jpg' };
+		const marcWithPortrait = createStoryFixture<Person>({ ...marc, content: { ...marc.content, avatar } });
+
+		expect(card({ people: [marcWithPortrait, lea] }).note).toBeUndefined();
+		expect(card({ people: [marc, lea] }).note).toBe('2 people');
 	});
 
 	it('keeps the place of the poster short when the note says it is also online', () => {
@@ -251,13 +315,6 @@ describe('toEventCardEvent', () => {
 		expect(card(content, BEFORE).entry?.replace(/\s/g, ' ')).toBe(entry);
 	});
 
-	it('names several winners', () => {
-		const result = card({ hangout: true, winners: [marc, 'unpublished-uuid', lea] });
-
-		expect(result.note).toBe('Hangout, won by Marc Werner and Lea Strohm');
-		expect(result.facts.at(-1)).toEqual({ label: 'Winners', lines: ['Marc Werner', 'Lea Strohm'] });
-	});
-
 	it('hands the description on as formatted text, and leaves out an emptied one', () => {
 		const { description } = card({ description: richText('An evening by the lake.') });
 
@@ -312,8 +369,8 @@ describe('isPersonAtEvent', () => {
 	it('finds a person among the people and the winners, published or not', () => {
 		expect(isPersonAtEvent(event({ people: [marc, 'lea-uuid'] }), 'marc-uuid')).toBe(true);
 		expect(isPersonAtEvent(event({ people: [marc, 'lea-uuid'] }), 'lea-uuid')).toBe(true);
-		expect(isPersonAtEvent(event({ winners: [marc, lea] }), 'lea-uuid')).toBe(true);
-		expect(isPersonAtEvent(event({ winners: ['lea-uuid'] }), 'lea-uuid')).toBe(true);
+		expect(isPersonAtEvent(event({ winners: [lea] }), 'lea-uuid')).toBe(true);
+		expect(isPersonAtEvent(event({ winners: [marc, 'lea-uuid'] }), 'lea-uuid')).toBe(true);
 		expect(isPersonAtEvent(event({ people: [marc] }), 'lea-uuid')).toBe(false);
 		expect(isPersonAtEvent(event({}), 'lea-uuid')).toBe(false);
 	});

@@ -7,7 +7,7 @@ import { EventCard } from '@socialincome/design-system/data-display/event-card/e
 import { EventList } from '@socialincome/design-system/data-display/event-list/event-list';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { EventBlock, type EventBlok } from './event';
-import { loadPersonPastEvents } from './event-cards';
+import { loadPersonEvents } from './event-cards';
 import { EventListBlock, type EventListBlok } from './event-list';
 
 jest.mock('@/components/content-blocks/lottie', () => ({
@@ -46,14 +46,15 @@ jest.mock('next-intl/server', () => ({
 const event = (uuid: string, start: string, content: Partial<EventContent> = {}) =>
 	createStoryFixture<EventContent>({
 		uuid,
+		slug: uuid,
 		content: { title: uuid, start, component: 'event', _uid: uuid, ...content },
 	});
 
 const stories = [
-	event('march', '2026-03-10 09:00', { people: ['marc-uuid'] }),
+	event('march', '2026-03-10 09:00', { people: ['marc-uuid'], organizers: ['lea-uuid'] }),
 	event('october', '2026-10-10 09:00', { winners: ['marc-uuid'] }),
 	event('january', '2026-01-10 09:00'),
-	event('august', '2026-08-10 09:00', { people: ['marc-uuid'] }),
+	event('august', '2026-08-10 09:00', { people: ['marc-uuid'], organizers: ['lea-uuid'] }),
 	event('may', '2026-05-10 09:00', { people: ['marc-uuid'] }),
 	event('undated', ''),
 ];
@@ -152,17 +153,27 @@ describe('EventBlock', () => {
 	});
 });
 
-describe('loadPersonPastEvents', () => {
+describe('loadPersonEvents', () => {
 	test('lists the past events of a person, newest first', async () => {
-		const pastEvents = await loadPersonPastEvents('marc-uuid', 'en', 'CHF');
+		const { pastEvents, organizedEvents } = await loadPersonEvents('marc-uuid', 'en', 'CHF');
 
 		expect(pastEvents?.events.map(({ id }) => id)).toEqual(['may', 'march']);
 		expect(pastEvents?.labels.signUp).toBe('events.sign-up');
+		expect(organizedEvents).toEqual([]);
+	});
+
+	test('lists the past events a person organized, with a link to their card', async () => {
+		const { pastEvents, organizedEvents } = await loadPersonEvents('lea-uuid', 'en', 'CHF');
+
+		expect(pastEvents?.events.map(({ id }) => id)).toEqual(['march']);
+		expect(organizedEvents).toEqual([{ id: 'march', title: 'march', date: '10 March 2026', href: '?event=march' }]);
 	});
 
 	test('has nothing for someone who was at no past event', async () => {
-		expect(await loadPersonPastEvents('lea-uuid', 'en', 'CHF')).toBeUndefined();
+		const nothing = { pastEvents: undefined, organizedEvents: [] };
+
+		expect(await loadPersonEvents('nora-uuid', 'en', 'CHF')).toEqual(nothing);
 		jest.mocked(getNowMsUntilNext).mockResolvedValue(Date.parse('2020-01-01T00:00:00Z'));
-		expect(await loadPersonPastEvents('marc-uuid', 'en', 'CHF')).toBeUndefined();
+		expect(await loadPersonEvents('marc-uuid', 'en', 'CHF')).toEqual(nothing);
 	});
 });

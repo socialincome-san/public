@@ -113,6 +113,8 @@ const surfaceVariants = cva('', {
 	variants: {
 		surface: {
 			default: 'bg-background border',
+			// For content that bleeds to the edges, e.g. a dark photo, around which the border shows as a light line
+			borderless: 'bg-background border-0',
 			gradient: 'bg-donation-modal-gradient border-0 shadow-lg',
 		},
 	},
@@ -137,7 +139,7 @@ const closeButtonPositionClassName = 'absolute top-4 right-4 z-20 sm:top-6 sm:ri
 
 type DialogContentProps = WithoutClassName<React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>> & {
 	size?: 'sm' | 'md' | 'lg' | 'xl';
-	surface?: 'default' | 'gradient';
+	surface?: 'default' | 'gradient' | 'borderless';
 	padding?: 'default' | 'vertical' | 'none';
 	height?: 'auto' | 'fixed' | 'full';
 	backdrop?: 'default' | 'opaque';

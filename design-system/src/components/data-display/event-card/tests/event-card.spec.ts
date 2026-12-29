@@ -68,7 +68,7 @@ test.describe('Data Display/EventCard', () => {
 		await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 		await openStory(page, 'data-display-eventcard--details-past');
 		const dialog = page.getByRole('dialog', { name: 'Writathon' });
-		await dialog.getByRole('button', { name: 'Copy link' }).click();
+		await dialog.getByRole('button', { name: 'Copy event link' }).click();
 		await expect(dialog.getByRole('button', { name: 'Link copied' })).toBeVisible();
 		const copied = await page.evaluate(() => navigator.clipboard.readText());
 		expect(new URL(copied).searchParams.get('event')).toBe('writathon');

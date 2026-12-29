@@ -70,6 +70,43 @@ describe('getEventTiming', () => {
 		expect(range.lastDay.toISODate()).toBe('2026-05-10');
 	});
 
+	it('keeps a night that runs into the small hours on the day it started', () => {
+		// 5 December 2026, 18:00 to 02:00 in Zurich
+		const timing = timingOf('2026-12-05 17:00', '2026-12-06 01:00');
+
+		expect(timing.lastDay.toISODate()).toBe('2026-12-05');
+		expect(isEventPast(timing, ms('2026-12-06T00:59:00Z'))).toBe(false);
+		expect(isEventPast(timing, ms('2026-12-06T01:00:00Z'))).toBe(true);
+	});
+
+	it('shows two days when the event runs into the next morning or lasts a day', () => {
+		expect(timingOf('2026-12-05 17:00', '2026-12-06 08:00').lastDay.toISODate()).toBe('2026-12-06');
+		// 03:00 to 04:00 the next day
+		expect(timingOf('2026-12-05 02:00', '2026-12-06 03:00').lastDay.toISODate()).toBe('2026-12-06');
+	});
+
+	it('counts an end date without a time as the whole last day of an event that starts at a time', () => {
+		// 5 September 2026 at 16:00 to 10 September, picked without a time
+		const timing = timingOf('2026-09-05 14:00', '2026-09-09 22:00');
+
+		expect(timing.isTimed).toBe(true);
+		expect(timing.lastDay.toISODate()).toBe('2026-09-10');
+		expect(isEventPast(timing, ms('2026-09-10T21:59:00Z'))).toBe(false);
+		expect(isEventPast(timing, ms('2026-09-10T22:00:00Z'))).toBe(true);
+	});
+
+	it('reads dates picked without a time on UTC as whole days', () => {
+		const single = timingOf('2026-05-09 00:00');
+		const range = timingOf('2026-05-09 00:00', '2026-05-10 00:00');
+
+		expect(single.isTimed).toBe(false);
+		expect(single.start.toISODate()).toBe('2026-05-09');
+		expect(range.isTimed).toBe(false);
+		expect(range.lastDay.toISODate()).toBe('2026-05-10');
+		expect(isEventPast(range, ms('2026-05-10T21:59:00Z'))).toBe(false);
+		expect(isEventPast(range, ms('2026-05-10T22:00:00Z'))).toBe(true);
+	});
+
 	it('ignores an end before the start', () => {
 		expect(timingOf('2027-06-12 14:00', '2027-06-11 14:00').end).toBeUndefined();
 	});
@@ -145,6 +182,15 @@ describe('event times', () => {
 			start: '4 pm',
 			end: undefined,
 			endsAtMidnight: true,
+		});
+	});
+
+	it('names both times of a night that ends in the small hours', () => {
+		expect(getEventTimeParts(timingOf('2026-12-05 17:00', '2026-12-06 01:00'), 'en')).toEqual({
+			weekday: 'Saturday',
+			start: '6 pm',
+			end: '2 am',
+			endsAtMidnight: false,
 		});
 	});
 

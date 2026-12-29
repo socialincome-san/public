@@ -4,12 +4,16 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Calendar, Check, Download, FileText, Link as LinkIcon, Plus } from 'lucide-react';
 import Image from 'next/image';
 import NextLink from 'next/link';
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { cn } from '../../../cn';
 import { useCopyToClipboard } from '../../../use-copy-to-clipboard';
 import { Button } from '../../actions/button/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../../overlays/tool-tip/tool-tip';
+import { AvatarStack } from '../avatar-stack/avatar-stack';
+import { Badge } from '../badge/badge';
 import { PersonPill } from '../person-pill/person-pill';
 import { type GalleryPhoto, PhotoGalleryDetail } from '../photo-gallery/photo-gallery-detail';
+import { EVENT_PARAM } from './event-address';
 
 export type EventPerson = {
 	firstName: string;
@@ -17,12 +21,22 @@ export type EventPerson = {
 	imageSrc?: string;
 	/** A profile to link to. People without one, e.g. guests, show as plain pills. */
 	href?: string;
+	/** Comes first among the faces on the cards, with a crown before the name. */
+	winner?: boolean;
+};
+
+/** A small badge next to the faces on the cards and above the title of the details. The hint shows on hover. */
+export type EventTag = {
+	label: string;
+	hint?: string;
 };
 
 /** One row beside the description, e.g. "When" with the date and the time below it. */
 export type EventFact = {
 	label: string;
 	lines: string[];
+	/** Shown with their portraits above the lines, e.g. the winners of a quiz. */
+	people?: EventPerson[];
 };
 
 export type EventCardEvent = {
@@ -36,7 +50,14 @@ export type EventCardEvent = {
 	/** Upcoming events offer the sign-up and the calendar file; past ones show who was there. */
 	upcoming: boolean;
 	/** `portraitSrc` (4:5) is for the poster, `squareSrc` for the small card and the list row. Both fall back to `src`. */
-	image?: { src: string; alt: string; portraitSrc?: string; squareSrc?: string };
+	image?: {
+		src: string;
+		alt: string;
+		portraitSrc?: string;
+		squareSrc?: string;
+		/** The one of `photos` that the image shows, so the wide card does not show it twice. */
+		photoId?: string;
+	};
 	/** The large number of the date: "12", or "5–10" for several days. */
 	day: string;
 	/** Below the day on the date tile and in the list row, e.g. "Dec 2026". */
@@ -53,7 +74,11 @@ export type EventCardEvent = {
 	time?: string;
 	/** For the wide card and the pill of the poster, e.g. "Open to everyone, free". */
 	entry?: string;
-	/** Next to the faces, e.g. "11 people, 10 photos". */
+	/** A badge above the title of the details, e.g. "Hybrid". Not on the cards. */
+	attendance?: string;
+	/** E.g. "Hangout" with what that means as its hint. The photos get their badge from `photosTitle`. */
+	tags: EventTag[];
+	/** A short text after the badges, e.g. "5 planning to come". */
 	note?: string;
 	/** The label of the small card, e.g. "Event" or "Upcoming event". */
 	kind: string;
@@ -75,6 +100,7 @@ export type EventCardEvent = {
 	showFewerPeopleLabel: string;
 	/** Square thumbnails in `src`, the whole photo in `detailSrc`. */
 	photos: GalleryPhoto[];
+	/** Heads the photos in the details and is a badge on the cards, e.g. "24 photos". */
 	photosTitle?: string;
 	showAllPhotosLabel: string;
 	showFewerPhotosLabel: string;
@@ -95,8 +121,6 @@ export type EventCardLabels = {
 	nextPhoto: string;
 };
 
-const EVENT_PARAM = 'event';
-
 /** The address of the current page, with or without the event whose details it opens. */
 export const eventAddress = (slug?: string) => {
 	const url = new URL(window.location.href);
@@ -114,31 +138,49 @@ export const isEventInAddress = (slug: string) => new URLSearchParams(window.loc
 const INITIAL_PEOPLE = 9;
 const INITIAL_PHOTOS = 10;
 
-const fallbackGlows = [
-	'',
-	'[--event-angle:165deg] [--event-glow-x:88%]',
-	'[--event-angle:195deg] [--event-glow-x:12%] [--event-glow-y:6%]',
-	'[--event-angle:180deg] [--event-glow-x:60%]',
-];
-
-/** The surface of an event without a photo. The id picks where the glow sits, so neighbors differ. */
-export const eventFallbackClassName = (id: string) => {
-	const sum = [...id].reduce((total, character) => total + character.charCodeAt(0), 0);
-
-	return cn('bg-event-fallback', fallbackGlows[sum % fallbackGlows.length]);
-};
+/** The surface of an event without a photo. */
+export const eventFallbackClassName = 'bg-foreground';
 
 const sectionHeadingClassName = 'text-xl leading-snug font-medium';
+
+const FactPerson = ({ person }: { person: EventPerson }) => {
+	const name = [person.firstName, person.lastName].filter(Boolean).join(' ');
+
+	return (
+		<span className="mt-1 flex items-center gap-2">
+			<AvatarStack people={[{ name, imageSrc: person.imageSrc }]} size="sm" />
+			{person.href ? (
+				<NextLink
+					href={person.href}
+					className="focus-visible:ring-ring rounded-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+				>
+					{name}
+				</NextLink>
+			) : (
+				name
+			)}
+		</span>
+	);
+};
 
 type Props = {
 	event: EventCardEvent;
 	labels: EventCardLabels;
+	/** Opens scrolled to the photos, with all of them shown. */
+	startAtPhotos?: boolean;
 };
 
 /** The content of the details dialog of an `EventCard`. */
-export const EventDetails = ({ event, labels }: Props) => {
+export const EventDetails = ({ event, labels, startAtPhotos = false }: Props) => {
 	const [showsAllPeople, setShowsAllPeople] = useState(false);
-	const [showsAllPhotos, setShowsAllPhotos] = useState(false);
+	const [showsAllPhotos, setShowsAllPhotos] = useState(startAtPhotos);
+	const photosRef = useRef<HTMLElement>(null);
+
+	useEffect(() => {
+		if (startAtPhotos) {
+			photosRef.current?.scrollIntoView();
+		}
+	}, [startAtPhotos]);
 	// Kept after closing, so the viewer leaves the way it came
 	const [viewer, setViewer] = useState({ open: false, index: 0, sheet: false });
 	const photoButtonsRef = useRef<(HTMLButtonElement | null)[]>([]);
@@ -161,7 +203,7 @@ export const EventDetails = ({ event, labels }: Props) => {
 
 	return (
 		<div className="@container min-h-0 flex-1 [scrollbar-width:none] overflow-y-auto overscroll-contain">
-			<div className={cn('relative', event.image ? 'h-60 sm:h-90' : cn('h-60 sm:h-65', eventFallbackClassName(event.id)))}>
+			<div className={cn('relative', event.image ? 'h-60 sm:h-90' : cn('h-60 sm:h-65', eventFallbackClassName))}>
 				{event.image ? (
 					<>
 						<Image
@@ -174,9 +216,42 @@ export const EventDetails = ({ event, labels }: Props) => {
 						<span className="from-foreground/0 to-foreground/90 absolute inset-0 bg-linear-to-b from-36%" />
 					</>
 				) : null}
-				<DialogPrimitive.Title className="absolute inset-x-6 bottom-5.5 text-4xl leading-[1.05] font-medium tracking-tight text-balance text-white focus:outline-none sm:inset-x-10 sm:bottom-8 sm:text-5xl">
-					{event.title}
-				</DialogPrimitive.Title>
+				<div className="absolute inset-x-6 bottom-5.5 flex flex-col items-start gap-3 sm:inset-x-10 sm:bottom-8">
+					{event.attendance || event.tags.length > 0 ? (
+						<div className="flex flex-wrap gap-2">
+							{event.attendance ? (
+								<Badge variant="ghost" size="lg">
+									{event.attendance}
+								</Badge>
+							) : null}
+							{event.tags.map(({ label, hint }) =>
+								hint ? (
+									<Tooltip key={label}>
+										{/* A button, so a tap and the keyboard reach the hint too */}
+										<TooltipTrigger asChild>
+											<button
+												type="button"
+												className="flex cursor-help rounded-full focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+											>
+												<Badge variant="ghost" size="lg">
+													{label}
+												</Badge>
+											</button>
+										</TooltipTrigger>
+										<TooltipContent>{hint}</TooltipContent>
+									</Tooltip>
+								) : (
+									<Badge key={label} variant="ghost" size="lg">
+										{label}
+									</Badge>
+								),
+							)}
+						</div>
+					) : null}
+					<DialogPrimitive.Title className="text-4xl leading-[1.05] font-medium tracking-tight text-balance text-white focus:outline-none sm:text-5xl">
+						{event.title}
+					</DialogPrimitive.Title>
+				</div>
 			</div>
 			<div className="text-foreground flex flex-col gap-9 px-6 pt-7 pb-8 sm:gap-11 sm:p-10">
 				<div className={cn('grid gap-8', hasLead && '@3xl:grid-cols-[minmax(0,1fr)_270px] @3xl:gap-x-14')}>
@@ -230,6 +305,10 @@ export const EventDetails = ({ event, labels }: Props) => {
 							<div key={fact.label}>
 								<dt className="text-muted-foreground text-sm">{fact.label}</dt>
 								<dd className="mt-0.5 text-base leading-snug">
+									{fact.people?.map((person, index) => (
+										// Two people can share a name; the position keeps their keys apart
+										<FactPerson key={[index, person.firstName, person.lastName].join(' ')} person={person} />
+									))}
 									{fact.lines.map((line) => (
 										<span key={line} className="block">
 											{line}
@@ -246,8 +325,9 @@ export const EventDetails = ({ event, labels }: Props) => {
 					<section className="flex flex-col gap-4">
 						<h3 className={sectionHeadingClassName}>{event.peopleTitle}</h3>
 						<ul className="flex flex-wrap gap-2 @md:grid @md:grid-cols-2 @3xl:grid-cols-3">
-							{visiblePeople.map((person) => (
-								<li key={[person.firstName, person.lastName].join(' ')} className="max-w-full min-w-0">
+							{visiblePeople.map((person, index) => (
+								// Two guests can share a name; the list only grows and shrinks at its end
+								<li key={[index, person.firstName, person.lastName].join(' ')} className="max-w-full min-w-0">
 									<PersonPill
 										firstName={person.firstName}
 										lastName={person.lastName}
@@ -287,7 +367,7 @@ export const EventDetails = ({ event, labels }: Props) => {
 					</section>
 				) : null}
 				{event.photos.length > 0 ? (
-					<section className="flex flex-col gap-4">
+					<section ref={photosRef} className="flex scroll-mt-8 flex-col gap-4">
 						{event.photosTitle ? <h3 className={sectionHeadingClassName}>{event.photosTitle}</h3> : null}
 						<ul className="grid grid-cols-2 gap-2 @xl:grid-cols-5">
 							{visiblePhotos.map((photo, index) => (

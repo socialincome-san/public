@@ -16,10 +16,11 @@ import { storyblokRichtextToPlainText } from '@/lib/storyblok/storyblok-richtext
 import {
 	createWebsiteJournalArticleLink,
 	formatStoryblokUrl,
-	getPersonDisplayName,
+	getOptionCode,
 	isResolvedRelation,
 	resolveStoryblokLink,
 } from '@/lib/storyblok/storyblok-utils';
+import { toCountryCode } from '@/lib/types/country';
 import type { EventContent } from '@/modules/storyblok-content/storyblok-content.types';
 import type { EventCardEvent, EventCardLabels } from '@socialincome/design-system/data-display/event-card/event-card';
 import type { ISbStoryData } from '@storyblok/js';
@@ -27,12 +28,14 @@ import type { useTranslations } from 'next-intl';
 import { createElement, type ReactNode } from 'react';
 
 type CommonTranslator = ReturnType<typeof useTranslations<'website-common'>>;
+type CountriesTranslator = ReturnType<typeof useTranslations<'countries'>>;
 
 export type EventStory = ISbStoryData<EventContent>;
 export type TimedEvent = { story: EventStory; timing: EventTiming };
 
 type Options = {
 	t: CommonTranslator;
+	tCountries: CountriesTranslator;
 	lang: WebsiteLanguage;
 	currency: WebsiteCurrency;
 	nowMs: number;
@@ -52,11 +55,16 @@ export const withEventTiming = (stories: EventStory[]): TimedEvent[] =>
 const isPerson = (person: ISbStoryData<Person> | string | undefined): person is ISbStoryData<Person> =>
 	typeof person !== 'string' && isResolvedRelation(person);
 
+const includesPerson = (people: (ISbStoryData<Person> | string)[] | undefined, personUuid: string) =>
+	(people ?? []).some((person) => (typeof person === 'string' ? person : person.uuid) === personUuid);
+
 /** Whether a person is listed on an event, as a participant or as a winner. */
 export const isPersonAtEvent = ({ content }: EventStory, personUuid: string) =>
-	[...(content.people ?? []), ...(content.winners ?? [])].some(
-		(person) => (typeof person === 'string' ? person : person.uuid) === personUuid,
-	);
+	includesPerson(content.people, personUuid) || includesPerson(content.winners, personUuid);
+
+/** Whether a person organized an event. */
+export const isEventOrganizer = ({ content }: EventStory, personUuid: string) =>
+	includesPerson(content.organizers, personUuid);
 
 const nonEmpty = (text: string | null | undefined) => {
 	const trimmed = text?.trim();
@@ -112,35 +120,36 @@ const getEntry = ({ openToEveryone, price: priceField, currency }: EventContent,
 	return openToEveryone ? t('events.entry-open-price', { price: priceLabel }) : priceLabel;
 };
 
+// Events from before the field only have the "Online" tick: hybrid with a place, online without one
+const getAttendance = ({ attendance, online }: EventContent, hasAddress: boolean) => {
+	if (attendance) {
+		return attendance;
+	}
+	if (online) {
+		return hasAddress ? 'hybrid' : 'online';
+	}
+
+	return hasAddress ? 'in-person' : undefined;
+};
+
 type NoteFacts = {
 	upcoming: boolean;
 	peopleCount: number;
-	photoCount: number;
-	hangout: boolean;
-	winnerNames: string[];
+	hasFaces: boolean;
 	inPersonAndOnline: boolean;
 };
 
-// One short line next to the faces: what makes this event worth a click
-const getNote = (
-	{ upcoming, peopleCount, photoCount, hangout, winnerNames, inPersonAndOnline }: NoteFacts,
-	{ t, lang }: Options,
-) => {
+// One short line next to the faces and the badges: what makes this event worth a click
+const getNote = ({ upcoming, peopleCount, hasFaces, inPersonAndOnline }: NoteFacts, t: CommonTranslator) => {
 	if (upcoming && peopleCount > 0) {
 		return t('events.planning-count', { count: peopleCount });
 	}
-	if (hangout) {
-		return winnerNames.length > 0 && !upcoming
-			? t('events.hangout-won-by', { name: new Intl.ListFormat(lang, { type: 'conjunction' }).format(winnerNames) })
-			: t('events.hangout');
-	}
-	const people = peopleCount > 0 && !upcoming ? t('events.people-count', { count: peopleCount }) : undefined;
-	const photos = photoCount > 0 ? t('events.photos-count', { count: photoCount }) : undefined;
-	if (people && photos) {
-		return t('events.people-and-photos', { people, photos });
+	// The faces next to the note already count the people; without a portrait there are none
+	if (peopleCount > 0 && !upcoming && !hasFaces) {
+		return t('events.people-count', { count: peopleCount });
 	}
 
-	return people ?? photos ?? (inPersonAndOnline ? t('events.in-person-and-online') : undefined);
+	return inPersonAndOnline ? t('events.in-person-and-online') : undefined;
 };
 
 export const getEventCardLabels = (t: CommonTranslator): EventCardLabels => ({
@@ -162,7 +171,7 @@ export const getEventCardLabels = (t: CommonTranslator): EventCardLabels => ({
  * gallery or an article that is not published.
  */
 export const toEventCardEvent = ({ story, timing }: TimedEvent, options: Options): EventCardEvent => {
-	const { t, lang, currency, nowMs } = options;
+	const { t, tCountries, lang, currency, nowMs } = options;
 	const { content } = story;
 	const title = nonEmpty(content.title) ?? story.name;
 	const upcoming = !isEventPast(timing, nowMs);
@@ -171,23 +180,41 @@ export const toEventCardEvent = ({ story, timing }: TimedEvent, options: Options
 	// The place is the whole line ("Progr, Bern"), the city its short form for the small card
 	const city = nonEmpty(content.city);
 	const address = nonEmpty(content.place) ?? city;
+	const attendance = getAttendance(content, address !== undefined);
 	const withOnline = (place: string | undefined) => {
-		if (!content.online) {
-			return place;
+		if (attendance === 'hybrid' && place) {
+			return t('events.place-and-online', { place });
 		}
 
-		return place ? t('events.place-and-online', { place }) : t('events.online');
+		return place ?? (attendance === 'online' || attendance === 'hybrid' ? t('events.online') : undefined);
+	};
+	const attendanceLabels = {
+		'in-person': t('events.attendance-in-person'),
+		online: t('events.online'),
+		hybrid: t('events.attendance-hybrid'),
 	};
 	const place = withOnline(address);
 	const summaryPlace = withOnline(city ?? address);
 
-	const winnerNames = (content.winners ?? []).filter(isPerson).map(getPersonDisplayName);
-	const people = [
-		...(content.people ?? []).filter(isPerson).map((person) => {
-			const { firstName, lastName, image, href } = getPersonPillProps(person, lang, currency);
+	const countryCode = toCountryCode(getOptionCode(content.country));
+	const country = countryCode ? tCountries(countryCode) : undefined;
+	const whereLines = [place, country].filter((line) => line !== undefined);
 
-			return { firstName, lastName, imageSrc: image?.src, href };
-		}),
+	const toEventPerson = (person: ISbStoryData<Person>) => {
+		const { firstName, lastName, image, href } = getPersonPillProps(person, lang, currency);
+
+		return { firstName, lastName, imageSrc: image?.src, href };
+	};
+	const winnerStories = upcoming ? [] : (content.winners ?? []).filter(isPerson);
+	const winnerUuids = new Set(winnerStories.map(({ uuid }) => uuid));
+	const winners = winnerStories.map(toEventPerson);
+	const people = [
+		// A winner took part, listed among the people or not
+		...winners.map((winner) => ({ ...winner, winner: true })),
+		...(content.people ?? [])
+			.filter(isPerson)
+			.filter(({ uuid }) => !winnerUuids.has(uuid))
+			.map(toEventPerson),
 		...getGuests(content.guests),
 	];
 	const photos = isResolvedRelation(content.gallery)
@@ -198,12 +225,10 @@ export const toEventCardEvent = ({ story, timing }: TimedEvent, options: Options
 		{
 			upcoming,
 			peopleCount: people.length,
-			photoCount: photos.length,
-			hangout: Boolean(content.hangout),
-			winnerNames,
-			inPersonAndOnline: Boolean(content.online && address),
+			hasFaces: people.some((person) => 'imageSrc' in person && Boolean(person.imageSrc)),
+			inPersonAndOnline: attendance === 'hybrid' && address !== undefined,
 		},
-		options,
+		t,
 	);
 	const time = upcoming ? getTime(timing, options) : undefined;
 	const entry = upcoming ? getEntry(content, options) : undefined;
@@ -222,6 +247,7 @@ export const toEventCardEvent = ({ story, timing }: TimedEvent, options: Options
 					portraitSrc: formatStoryblokUrl(imageFile, 4, 5, content.image?.focus),
 					squareSrc: formatStoryblokUrl(imageFile, 1, 1, content.image?.focus),
 					alt: nonEmpty(content.image?.alt) ?? '',
+					photoId: photos.find(({ detailSrc }) => detailSrc === imageFile)?.id,
 				}
 			: undefined,
 		day: dates.day,
@@ -233,6 +259,8 @@ export const toEventCardEvent = ({ story, timing }: TimedEvent, options: Options
 		summary: summaryPlace ? t('events.summary', { date: dates.date, place: summaryPlace }) : dates.date,
 		time,
 		entry,
+		attendance: attendance ? attendanceLabels[attendance] : undefined,
+		tags: content.hangout ? [{ label: t('events.hangout'), hint: t('events.hangout-description') }] : [],
 		note,
 		kind,
 		openLabel: t('events.open', { kind, title, date: dates.date }),
@@ -240,11 +268,10 @@ export const toEventCardEvent = ({ story, timing }: TimedEvent, options: Options
 		description: getDescription(content.description),
 		facts: [
 			{ label: t('events.fact-when'), lines: time ? [dates.date, time] : [dates.date] },
-			...(place ? [{ label: t('events.fact-where'), lines: [place] }] : []),
+			...(whereLines.length > 0 ? [{ label: t('events.fact-where'), lines: whereLines }] : []),
 			...(entry ? [{ label: t('events.fact-entry'), lines: [entry] }] : []),
-			...(content.hangout ? [{ label: t('events.fact-hangout'), lines: [t('events.hangout-description')] }] : []),
-			...(winnerNames.length > 0 && !upcoming
-				? [{ label: t('events.fact-winner', { count: winnerNames.length }), lines: winnerNames }]
+			...(winners.length > 0
+				? [{ label: t('events.fact-winner', { count: winners.length }), lines: [], people: winners }]
 				: []),
 		],
 		calendarHref: upcoming ? `/api/events/${story.uuid}/calendar?lang=${lang}` : undefined,

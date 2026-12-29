@@ -34,8 +34,9 @@ describe('EventCard', () => {
 	it('shows at most three faces, and only people with a portrait', () => {
 		const html = renderToString(<EventCard event={pastEvent} format="poster" labels={eventLabels} />);
 
-		// Each face renders its initials as fallback: AS, MW and JF of eleven people
-		expect(html.match(/<span class="[^"]*rounded-full font-medium[^"]*"/g)?.length).toBe(3);
+		// Each face renders its initials as fallback: AS, MW and JF of eleven people, then the circle for the other eight
+		expect(html.match(/<span class="[^"]*rounded-full font-medium[^"]*"/g)?.length).toBe(4);
+		expect(html).toMatch(/\+(<!-- -->)?8</);
 	});
 
 	it.each(['wide', 'poster', 'small', 'row'] as const)('renders a %s card of an event with nothing optional', (format) => {

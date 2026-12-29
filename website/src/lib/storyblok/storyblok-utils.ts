@@ -242,7 +242,8 @@ export const formatStoryblokResizeUrl = (url: string, width: number, height: num
 	return `${url}?_ratio=${ratio}`;
 };
 
-const formatStoryblokUrlDirect = (url: string, width: number, height: number, focus?: string | null) =>
+/** An address the image service answers with the resized file, for a plain `<img>` that `next/image` does not size. */
+export const formatStoryblokUrlDirect = (url: string, width: number, height: number, focus?: string | null) =>
 	`${url}/m/${width}x${height}${focus ? `/filters:focal(${normalizeStoryblokFocusForImageService(focus)})` : '/smart'}`;
 
 export const STORYBLOK_SPACE_TIMEZONE = 'Europe/Zurich';

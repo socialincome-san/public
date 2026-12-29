@@ -2,16 +2,22 @@ import type { Person } from '@/generated/storyblok/types/109655/storyblok-compon
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import {
 	createWebsitePersonLink,
-	getPersonAvatarSrc,
+	formatStoryblokUrlDirect,
 	type PersonCircle,
 	type PersonProject,
 } from '@/lib/storyblok/storyblok-utils';
 import { slugify } from '@/lib/utils/string-utils';
 import type { ISbStoryData } from '@storyblok/js';
 
+// The circle is 44 px wide; three times that for the sharpest phone screens
+const AVATAR_PIXELS = 132;
+
 export const getPersonPillProps = (person: ISbStoryData<Person>, lang: WebsiteLanguage, currency: WebsiteCurrency) => {
-	const avatarSrc = getPersonAvatarSrc(person);
-	const { firstName, lastName, fullName } = person.content;
+	const { firstName, lastName, fullName, avatar } = person.content;
+	// The pill shows a plain `<img>`, which would load the original file from an address without a size
+	const avatarSrc = avatar?.filename
+		? formatStoryblokUrlDirect(avatar.filename, AVATAR_PIXELS, AVATAR_PIXELS, avatar.focus)
+		: undefined;
 
 	return {
 		firstName: firstName || fullName,

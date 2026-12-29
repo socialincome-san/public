@@ -6,7 +6,7 @@ export const eventLabels: EventCardLabels = {
 	addToCalendar: 'Add to calendar',
 	agenda: 'Agenda (PDF)',
 	journalArticle: 'Journal article',
-	copyLink: 'Copy link',
+	copyLink: 'Copy event link',
 	linkCopied: 'Link copied',
 	andYou: 'And you?',
 	close: 'Close',
@@ -49,6 +49,7 @@ const guests = [
 ].map(([firstName, lastName]) => ({ firstName, lastName }));
 
 const noLists = {
+	tags: [],
 	people: [],
 	showAllPeopleLabel: '',
 	showFewerPeopleLabel: '',
@@ -100,7 +101,8 @@ export const pastEvent: EventCardEvent = {
 	monthLong: 'May 2026',
 	place: 'Progr, Bern',
 	summary: '9–10 May 2026, Bern',
-	note: '11 people, 10 photos',
+	attendance: 'In person',
+	tags: [],
 	kind: 'Event',
 	openLabel: 'Event: Writathon, 9–10 May 2026, show details',
 	description:
@@ -133,7 +135,6 @@ export const manyPhotosEvent: EventCardEvent = {
 	monthLong: 'September 2026',
 	place: 'Zollhaus, Zurich and Alpenhof, Appenzell',
 	summary: '5–10 September 2026, Zurich and Appenzell',
-	note: '24 photos',
 	kind: 'Event',
 	openLabel: 'Event: Volunteer Retreat, 5–10 September 2026, show details',
 	description: 'Six days in Zurich and Appenzell with volunteers from all our circles.',
@@ -159,17 +160,17 @@ export const hangoutEvent: EventCardEvent = {
 	monthLong: 'October 2026',
 	place: "Cooper's Pub, Zurich and online",
 	summary: '30 October 2026, Zurich and online',
-	note: 'Hangout, won by Marc Werner',
+	attendance: 'Hybrid',
+	tags: [{ label: 'Hangout', hint: 'An informal meetup run by our team members' }],
 	kind: 'Event',
 	openLabel: 'Event: Spooky Quiz, 30 October 2026, show details',
 	facts: [
 		{ label: 'When', lines: ['30 October 2026'] },
-		{ label: 'Where', lines: ["Cooper's Pub, Zurich and online"] },
-		{ label: 'Hangout', lines: ['An informal meetup run by our team members'] },
-		{ label: 'Winner', lines: ['Marc Werner'] },
+		{ label: 'Where', lines: ["Cooper's Pub, Zurich and online", 'Switzerland'] },
+		{ label: 'Winners', lines: [], people: team.slice(1, 3) },
 	],
-	people: team.slice(1, 2),
-	peopleTitle: '1 person took part',
+	people: [team[0], { ...team[1], winner: true }, { ...team[2], winner: true }],
+	peopleTitle: '3 people took part',
 };
 
 // No photo, no people, no place: every optional part is missing
