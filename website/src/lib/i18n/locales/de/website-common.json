@@ -587,6 +587,9 @@
 		"label": "Mitteilung",
 		"dismiss": "Mitteilung schließen"
 	},
+	"embedded-video": {
+		"player-label": "Videoplayer"
+	},
 	"video-carousel": {
 		"show-video": "Video {index} anzeigen"
 	},

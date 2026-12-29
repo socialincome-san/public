@@ -1,32 +1,45 @@
 import type { EmbeddedVideo } from '@/generated/storyblok/types/109655/storyblok-components';
-import { VimeoVideoMatchAndExtract, YouTubeVideoMatchAndExtract } from '@/lib/utils/url-video-parser';
+import { getMuxPosterUrl, VimeoVideoMatchAndExtract, YouTubeVideoMatchAndExtract } from '@/lib/utils/url-video-parser';
+import MuxVideo from '@mux/mux-video-react';
+import { Embed } from '@socialincome/design-system/data-display/embed/embed';
+import { useTranslations } from 'next-intl';
 
 const videoMatchers = [new YouTubeVideoMatchAndExtract(), new VimeoVideoMatchAndExtract()];
 
-const getMuxPlayerUrl = (muxPlaybackId: string | undefined) =>
-	muxPlaybackId && `https://player.mux.com/${muxPlaybackId}?disable-cookies=true`;
+const POSTER_WIDTH = 1280;
 
-export const EmbeddedVideoPlayer = ({ caption, muxPlaybackId, url, _uid }: EmbeddedVideo) => {
-	const videoUrl = url
-		? videoMatchers.map((matcher) => matcher.parseUrl(url)).find(Boolean)
-		: getMuxPlayerUrl(muxPlaybackId);
+export const EmbeddedVideoPlayer = ({ caption, muxPlaybackId, url }: EmbeddedVideo) => {
+	const t = useTranslations('website-common');
+	const embedUrl = url ? videoMatchers.map((matcher) => matcher.parseUrl(url)).find(Boolean) : undefined;
 
-	if (!videoUrl) {
+	if (embedUrl) {
+		return (
+			<div className="my-8">
+				<Embed src={embedUrl} title={t('embedded-video.player-label')} caption={caption} />
+			</div>
+		);
+	}
+
+	if (url || !muxPlaybackId) {
 		return null;
 	}
 
+	// Not Mux's iframe player: it shows the title from the video's Mux metadata and has no way to hide it
 	return (
-		<figure className="my-8 w-full">
-			<iframe
-				key={`embedded-video-${_uid}`}
-				src={videoUrl}
-				title="Video player"
-				sandbox="allow-scripts allow-same-origin allow-presentation"
-				allow="fullscreen"
-				loading="lazy"
-				className="aspect-video w-full rounded-xl border-0"
-			/>
-			{caption && <figcaption className="text-muted-foreground mt-3 text-sm">{caption}</figcaption>}
-		</figure>
+		<div className="my-8">
+			<Embed caption={caption}>
+				<MuxVideo
+					playbackId={muxPlaybackId}
+					aria-label={t('embedded-video.player-label')}
+					poster={getMuxPosterUrl(muxPlaybackId, POSTER_WIDTH)}
+					disableCookies
+					// Mux would otherwise send playback analytics without the visitor's consent
+					disableTracking
+					controls
+					preload="none"
+					playsInline
+				/>
+			</Embed>
+		</div>
 	);
 };
