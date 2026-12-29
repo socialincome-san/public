@@ -10,6 +10,10 @@ import { EventBlock, type EventBlok } from './event';
 import { loadPersonPastEvents } from './event-cards';
 import { EventListBlock, type EventListBlok } from './event-list';
 
+jest.mock('@/components/content-blocks/lottie', () => ({
+	LottieBlock: () => null,
+}));
+
 jest.mock('@/modules/storyblok-content/storyblok-content.actions', () => ({
 	getEventsAction: jest.fn(),
 	getEventsByUuidsAction: jest.fn(),

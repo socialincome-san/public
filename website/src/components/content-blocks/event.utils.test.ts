@@ -4,7 +4,12 @@ import { TIME_ZONE } from '@/lib/i18n/utils';
 import { assetFixture, createStoryFixture, richTextFixture } from '@/lib/storyblok/story-fixture';
 import type { EventContent } from '@/modules/storyblok-content/storyblok-content.types';
 import { createTranslator } from 'next-intl';
+import { isValidElement } from 'react';
 import { isPersonAtEvent, toEventCardEvent, withEventTiming } from './event.utils';
+
+jest.mock('@/components/content-blocks/lottie', () => ({
+	LottieBlock: () => null,
+}));
 
 const createCommonTranslator = async (locale: 'en' | 'de' | 'fr' | 'it') =>
 	createTranslator({ locale, messages: await loadMessages(locale), namespace: 'website-common', timeZone: TIME_ZONE });
@@ -35,6 +40,11 @@ const event = (content: Partial<EventContent>, uuid = 'event-uuid') =>
 
 const AFTER = Date.parse('2030-01-01T00:00:00Z');
 const BEFORE = Date.parse('2020-01-01T00:00:00Z');
+
+const richText = (text: string) => ({
+	...richTextFixture,
+	content: [{ type: 'paragraph' as const, content: text ? [{ type: 'text' as const, text }] : [] }],
+});
 
 describe('toEventCardEvent', () => {
 	let t: Awaited<ReturnType<typeof createCommonTranslator>>;
@@ -239,6 +249,13 @@ describe('toEventCardEvent', () => {
 		[{ price: '20', currency: 'EUR' as const }, 'EUR 20'],
 	])('writes the entry of %j', (content, entry) => {
 		expect(card(content, BEFORE).entry?.replace(/\s/g, ' ')).toBe(entry);
+	});
+
+	it('hands the description on as formatted text, and leaves out an emptied one', () => {
+		const { description } = card({ description: richText('An evening by the lake.') });
+
+		expect(isValidElement(description)).toBe(true);
+		expect(card({ description: richText('') }).description).toBeUndefined();
 	});
 
 	it('hides the sign-up without a link', () => {

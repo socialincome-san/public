@@ -25,7 +25,19 @@ describe('event calendar route', () => {
 			data: [
 				createStoryFixture<EventContent>({
 					uuid: UUID,
-					content: { title: 'Writathon', start: '2026-05-08 22:00', component: 'event', _uid: 'uid' },
+					content: {
+						title: 'Writathon',
+						description: {
+							type: 'doc',
+							content: [
+								{ type: 'paragraph', content: [{ type: 'text', text: 'Write with us.' }] },
+								{ type: 'paragraph', content: [{ type: 'text', text: 'Bring a laptop.' }] },
+							],
+						},
+						start: '2026-05-08 22:00',
+						component: 'event',
+						_uid: 'uid',
+					},
 				}),
 			],
 		});
@@ -36,7 +48,9 @@ describe('event calendar route', () => {
 		expect(response.status).toBe(200);
 		expect(response.headers.get('Content-Type')).toBe('text/calendar; charset=utf-8');
 		expect(response.headers.get('Content-Disposition')).toBe('attachment; filename="writathon.ics"');
-		expect(await response.text()).toContain('SUMMARY:Writathon');
+		const file = await response.text();
+		expect(file).toContain('SUMMARY:Writathon');
+		expect(file).toContain('DESCRIPTION:Write with us. Bring a laptop.');
 	});
 
 	test('answers 404 for an id that is no UUID, without asking Storyblok', async () => {

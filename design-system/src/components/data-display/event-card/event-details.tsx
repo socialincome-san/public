@@ -4,7 +4,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Calendar, Check, Download, FileText, Link as LinkIcon, Plus } from 'lucide-react';
 import Image from 'next/image';
 import NextLink from 'next/link';
-import { useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { cn } from '../../../cn';
 import { useCopyToClipboard } from '../../../use-copy-to-clipboard';
 import { Button } from '../../actions/button/button';
@@ -61,7 +61,8 @@ export type EventCardEvent = {
 	openLabel: string;
 	/** Without it no sign-up button shows anywhere. */
 	signUpHref?: string;
-	description?: string;
+	/** A sentence, or formatted text: paragraphs, lists and links. */
+	description?: ReactNode;
 	facts: EventFact[];
 	calendarHref?: string;
 	agendaHref?: string;
@@ -181,7 +182,11 @@ export const EventDetails = ({ event, labels }: Props) => {
 				<div className={cn('grid gap-8', hasLead && '@3xl:grid-cols-[minmax(0,1fr)_270px] @3xl:gap-x-14')}>
 					{hasLead ? (
 						<div className="flex flex-col justify-between gap-7">
-							{event.description ? <p className="text-xl leading-normal text-pretty">{event.description}</p> : null}
+							{event.description ? (
+								<div className="text-xl leading-normal text-pretty [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
+									{event.description}
+								</div>
+							) : null}
 							{hasActions || copyLinkButton ? (
 								<div className="flex flex-wrap gap-2">
 									{signUpHref ? (

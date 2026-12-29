@@ -1,5 +1,6 @@
 import { toWebsiteLanguage } from '@/lib/i18n/utils';
 import { buildEventCalendarFile, getEventTiming } from '@/lib/storyblok/storyblok-event';
+import { storyblokRichtextToPlainText } from '@/lib/storyblok/storyblok-richtext';
 import { slugify } from '@/lib/utils/string-utils';
 import { getEventsByUuidsAction } from '@/modules/storyblok-content/storyblok-content.actions';
 import { z } from 'zod';
@@ -34,7 +35,7 @@ export const GET = async (request: Request, { params }: { params: Promise<{ uuid
 		buildEventCalendarFile({
 			uid: story.uuid,
 			title: name,
-			description: text(description),
+			description: description ? text(storyblokRichtextToPlainText(description)) : undefined,
 			location: text(place) ?? text(city),
 			changedAt: story.published_at ?? story.created_at,
 			timing,

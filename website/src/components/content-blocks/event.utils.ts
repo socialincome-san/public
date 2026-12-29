@@ -1,5 +1,6 @@
 import { toGalleryPhotos } from '@/components/content-blocks/gallery.utils';
 import { getPersonPillProps } from '@/components/content-blocks/people-pill.utils';
+import { RichTextRenderer } from '@/components/storyblok/rich-text-renderer';
 import type { Person } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import {
@@ -11,6 +12,7 @@ import {
 	isEventPast,
 	parseEventPrice,
 } from '@/lib/storyblok/storyblok-event';
+import { storyblokRichtextToPlainText } from '@/lib/storyblok/storyblok-richtext';
 import {
 	createWebsiteJournalArticleLink,
 	formatStoryblokUrl,
@@ -22,6 +24,7 @@ import type { EventContent } from '@/modules/storyblok-content/storyblok-content
 import type { EventCardEvent, EventCardLabels } from '@socialincome/design-system/data-display/event-card/event-card';
 import type { ISbStoryData } from '@storyblok/js';
 import type { useTranslations } from 'next-intl';
+import { createElement, type ReactNode } from 'react';
 
 type CommonTranslator = ReturnType<typeof useTranslations<'website-common'>>;
 
@@ -59,6 +62,17 @@ const nonEmpty = (text: string | null | undefined) => {
 	const trimmed = text?.trim();
 
 	return trimmed?.length ? trimmed : undefined;
+};
+
+// An emptied rich text field still holds a paragraph
+const getDescription = (description: EventContent['description']): ReactNode => {
+	if (!description || !storyblokRichtextToPlainText(description)) {
+		return undefined;
+	}
+
+	return typeof description === 'string'
+		? description.trim()
+		: createElement(RichTextRenderer, { richTextDocument: description });
 };
 
 const getGuests = (guests: string | undefined) =>
@@ -221,7 +235,7 @@ export const toEventCardEvent = ({ story, timing }: TimedEvent, options: Options
 		kind,
 		openLabel: t('events.open', { kind, title, date: dates.date }),
 		signUpHref: signUpHref === '#' ? undefined : signUpHref,
-		description: nonEmpty(content.description),
+		description: getDescription(content.description),
 		facts: [
 			{ label: t('events.fact-when'), lines: time ? [dates.date, time] : [dates.date] },
 			...(place ? [{ label: t('events.fact-where'), lines: [place] }] : []),

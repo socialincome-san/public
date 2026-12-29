@@ -1,5 +1,5 @@
 import type { Article, Gallery, Person } from '@/generated/storyblok/types/109655/storyblok-components';
-import type { StoryblokAsset, StoryblokMultilink } from '@/generated/storyblok/types/storyblok';
+import type { StoryblokAsset, StoryblokMultilink, StoryblokRichtext } from '@/generated/storyblok/types/storyblok';
 import type { ISbStoryData } from '@storyblok/js';
 
 export type { ResolvedArticle } from '@/lib/storyblok/storyblok-article';
@@ -8,7 +8,8 @@ export type { ResolvedArticle } from '@/lib/storyblok/storyblok-article';
 // types are regenerated. A relation stays a bare uuid while its story is unpublished.
 export type EventContent = {
 	title: string;
-	description?: string;
+	// A string in stories from before the field became rich text
+	description?: StoryblokRichtext | string;
 	// Without an offset: UTC, as all date fields of the space
 	start: string;
 	end?: string;
