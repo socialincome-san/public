@@ -111,11 +111,11 @@ export const FormActions = ({ mode, isLoading = false, onCancel, onDelete, extra
 				}}
 			>
 				<DialogContent size="sm">
-					<DialogHeader>
+					<DialogHeader divided={false}>
 						<DialogTitle>{confirm?.title}</DialogTitle>
 						<DialogDescription>{confirm?.description}</DialogDescription>
 					</DialogHeader>
-					<DialogFooter>
+					<DialogFooter divided={false}>
 						<Button variant="outline" onClick={closeConfirm}>
 							Cancel
 						</Button>
