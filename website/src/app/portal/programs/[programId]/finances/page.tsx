@@ -29,8 +29,8 @@ export default function ProgramFinancesPage({ params, searchParams }: Props) {
 const FinancesProgramScopedDataLoader = async ({ params, searchParams }: Props) => {
 	const { programId } = await params;
 	const resolvedSearchParams = await searchParams;
-	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams);
 	const user = await requireSession('user');
+	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams, user.tablePageSize);
 	const t = await getTranslations('website-common');
 
 	const [result, statsResult] = await Promise.all([

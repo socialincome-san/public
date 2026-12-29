@@ -18,7 +18,7 @@ export default function ExpensesPage({ searchParams }: SearchParamsPageProps) {
 const ExpensesDataLoader = async ({ searchParams }: SearchParamsPageProps) => {
 	const user = await requireAdmin();
 	const resolvedSearchParams = await searchParams;
-	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams);
+	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams, user.tablePageSize);
 
 	const result = await getPaginatedExpenseTableView(user.id, tableQuery);
 

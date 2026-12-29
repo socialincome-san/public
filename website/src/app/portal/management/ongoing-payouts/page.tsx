@@ -19,7 +19,7 @@ export default function OngoingPayoutsPage({ searchParams }: SearchParamsPagePro
 const OngoingPayoutsDataLoader = async ({ searchParams }: SearchParamsPageProps) => {
 	const user = await requireSession('user');
 	const resolvedSearchParams = await searchParams;
-	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams);
+	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams, user.tablePageSize);
 
 	const result = await getPaginatedOngoingPayoutTableView(user.id, tableQuery);
 

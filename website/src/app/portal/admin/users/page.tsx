@@ -18,7 +18,7 @@ export default function UsersPage({ searchParams }: SearchParamsPageProps) {
 const UsersDataLoader = async ({ searchParams }: SearchParamsPageProps) => {
 	const user = await requireAdmin();
 	const resolvedSearchParams = await searchParams;
-	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams);
+	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams, user.tablePageSize);
 
 	const result = await getPaginatedUserTableView(user.id, tableQuery);
 

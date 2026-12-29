@@ -18,7 +18,7 @@ export default function ContributionsPage({ searchParams }: SearchParamsPageProp
 const ContributionsDataLoader = async ({ searchParams }: SearchParamsPageProps) => {
 	const user = await requireSession('user');
 	const resolvedSearchParams = await searchParams;
-	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams);
+	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams, user.tablePageSize);
 
 	const result = await getPaginatedTableView(user.id, tableQuery);
 

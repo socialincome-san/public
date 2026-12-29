@@ -71,6 +71,7 @@ const sessionOf = (id: string, firstName: string): UserSession => ({
 	organizations: [],
 	programs: [],
 	hasAnyOperatorProgramAccess: false,
+	tablePageSize: 10,
 });
 const admin = sessionOf('admin-1', 'Max');
 

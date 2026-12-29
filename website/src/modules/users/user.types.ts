@@ -62,6 +62,7 @@ export type UserSession = {
 		name: string;
 	}[];
 	hasAnyOperatorProgramAccess: boolean;
+	tablePageSize: number;
 };
 
 export type UserStripeCheckoutContext = {

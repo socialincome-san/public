@@ -119,6 +119,7 @@ export const findUserSessionByFirebaseAuthUserId = async (firebaseAuthUserId: st
 		select: {
 			id: true,
 			role: true,
+			tablePageSize: true,
 			contact: {
 				select: {
 					firstName: true,

@@ -3,16 +3,16 @@
 import { ActionMenu, type ActionMenuItem } from '@/components/data-table/elements/action-menu';
 import { BaseTable } from '@/components/data-table/elements/base-table';
 import { IdCell } from '@/components/data-table/elements/id-cell';
-import { TABLE_PAGE_SIZE_OPTIONS, TableQueryState } from '@/components/data-table/query-state';
+import { TableQueryState } from '@/components/data-table/query-state';
 import { TableFilterConfig, type DataTableTranslator } from '@/components/data-table/table-config.types';
 import type { ColumnDef, VisibilityState } from '@/components/data-table/tanstack-table';
+import { TABLE_PAGE_SIZE_OPTIONS } from '@/lib/table-page-size';
 import { DATA_TABLE_FETCH_PREFIX_REGEX } from '@/lib/utils/regex';
 import { humanizeIdentifier } from '@/lib/utils/string-utils';
 import { DataTableHeader } from '@socialincome/design-system/data-display/data-table-header/data-table-header';
 import {
 	DataTableEmptyState,
 	DataTableErrorState,
-	DataTableNoResults,
 } from '@socialincome/design-system/data-display/data-table-states/data-table-states';
 import {
 	DataTableToolbar,
@@ -126,7 +126,6 @@ export default function DataTable<Row extends RowData>({
 	);
 	const displayedData = data;
 	const isDatasetEmpty = activeQuery ? activeQuery.totalRows === 0 : data.length === 0;
-	const isEmpty = displayedData.length === 0;
 	const resolvedSearchKeys = searchKeys?.flatMap((key) => (typeof key === 'string' && key.length > 0 ? [key] : [])) ?? [];
 	const showControls = !error;
 
@@ -249,8 +248,6 @@ export default function DataTable<Row extends RowData>({
 				<AppLoadingSkeleton message="Loading..." />
 			) : isDatasetEmpty ? (
 				<DataTableEmptyState message={emptyMessage} />
-			) : isEmpty ? (
-				<DataTableNoResults message={emptyMessage} />
 			) : (
 				<BaseTable
 					data={displayedData}
@@ -275,7 +272,9 @@ export default function DataTable<Row extends RowData>({
 									page: activeQuery.page,
 									pageSize: activeQuery.pageSize,
 									totalRows: activeQuery.totalRows,
-									onPageChange: (page) => onQueryChange({ page }),
+									// A page number only means something with its page size: without it, a link opened with another
+									// preference could point past the last page
+									onPageChange: (page) => onQueryChange({ page, pageSize: activeQuery.pageSize }),
 									onPageSizeChange: (pageSize) => onQueryChange({ page: 1, pageSize }),
 								}
 							: undefined

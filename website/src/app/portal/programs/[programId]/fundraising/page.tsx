@@ -31,8 +31,8 @@ export default function ProgramFundraisingPage({ params, searchParams }: Props) 
 const FundraisingProgramScopedDataLoader = async ({ params, searchParams }: Props) => {
 	const { programId } = await params;
 	const resolvedSearchParams = await searchParams;
-	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams);
 	const user = await requireSession('user');
+	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams, user.tablePageSize);
 
 	const [campaignsResult, campaignStoriesResult, programsResult] = await Promise.all([
 		getProgramCampaignTableEntries(user.id, programId),

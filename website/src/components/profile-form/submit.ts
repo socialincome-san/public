@@ -67,6 +67,7 @@ export const submitProfileForm = async (
 		gender: values.gender ?? null,
 		language: values.language,
 		organizationId: values.organizationId,
+		tablePageSize: values.tablePageSize,
 		address: values.address ?? undefined,
 	});
 };

@@ -1,6 +1,7 @@
 'use client';
 
-import { TABLE_PAGE_SIZE_OPTIONS, type TableQueryState } from '@/components/data-table/query-state';
+import type { TableQueryState } from '@/components/data-table/query-state';
+import { useDefaultTablePageSize } from '@/components/data-table/table-page-size-context';
 import { resultFail, type Result } from '@/lib/result';
 import { retrieveErrorMessage } from '@/lib/utils/error-message';
 import { useEffect, useEffectEvent, useState } from 'react';
@@ -20,7 +21,8 @@ type LoadedTable<Row> = {
 
 // Table state for tables that must not touch the URL, e.g. a second table inside a dialog
 export const useLocalTableQuery = <Row>(load: (query: TableQueryState) => Promise<Result<TablePage<Row>>>) => {
-	const [query, setQuery] = useState<TableQueryState>({ page: 1, pageSize: TABLE_PAGE_SIZE_OPTIONS[0], search: '' });
+	const defaultPageSize = useDefaultTablePageSize();
+	const [query, setQuery] = useState<TableQueryState>({ page: 1, pageSize: defaultPageSize, search: '' });
 	const [loaded, setLoaded] = useState<LoadedTable<Row> | null>(null);
 	const runDebounced = useDebouncedRunner();
 	const loadPage = useEffectEvent(load);

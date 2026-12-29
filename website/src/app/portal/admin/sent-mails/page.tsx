@@ -18,7 +18,7 @@ export default function SentMailsPage({ searchParams }: SearchParamsPageProps) {
 const SentMailsDataLoader = async ({ searchParams }: SearchParamsPageProps) => {
 	const user = await requireAdmin();
 	const resolvedSearchParams = await searchParams;
-	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams);
+	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams, user.tablePageSize);
 	const result = await getPaginatedSentEmailTableView(user.id, tableQuery);
 
 	const rows: SentEmailTableViewRow[] = result.success ? result.data.tableRows : [];

@@ -146,6 +146,7 @@ export const getCurrentUserSession = async (firebaseAuthUserId: string): Promise
 			hasAnyOperatorProgramAccess: Boolean(
 				user.activeOrganization?.programAccesses.some((access) => access.permission === ProgramPermission.operator),
 			),
+			tablePageSize: user.tablePageSize,
 		});
 	} catch (error) {
 		console.error('Could not fetch user session', { firebaseAuthUserId, error });

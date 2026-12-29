@@ -21,7 +21,7 @@ export default function CampaignsPage({ searchParams }: SearchParamsPageProps) {
 const CampaignsDataLoader = async ({ searchParams }: SearchParamsPageProps) => {
 	const user = await requireSession('user');
 	const resolvedSearchParams = await searchParams;
-	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams);
+	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams, user.tablePageSize);
 
 	const [campaignsResult, campaignStoriesResult, programsResult] = await Promise.all([
 		getCampaignTableEntries(user.id),

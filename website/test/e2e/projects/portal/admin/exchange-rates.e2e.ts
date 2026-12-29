@@ -92,3 +92,12 @@ test('admin exchange rates: a search without matches keeps the URL and matches s
 	await expect(page.getByText('No exchange rates found')).toBeVisible();
 	await expectToHaveScreenshot(page);
 });
+
+test('admin exchange rates: a page past the end leads back to the last page', async ({ page }) => {
+	await page.goto('/portal/admin/exchange-rates?page=9999&pageSize=1000');
+	await expect(page.getByTestId('data-table-pagination-range')).toContainText('0-0 of 3006');
+	await expect(page.getByTestId('data-table-pagination-next')).toBeDisabled();
+
+	await page.getByTestId('data-table-pagination-previous').click();
+	await expect(page.getByTestId('data-table-pagination-range')).toContainText('3001-3006 of 3006');
+});

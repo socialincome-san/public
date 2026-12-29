@@ -1,3 +1,4 @@
+import { TABLE_PAGE_SIZE_OPTIONS } from '@/lib/table-page-size';
 import { ContributorSession } from '@/modules/contributors/contributor.types';
 import type { LocalPartnerSession } from '@/modules/local-partners/local-partner.types';
 import type { UserSession } from '@/modules/users/user.types';
@@ -42,6 +43,7 @@ export const buildDefaultValues = (session: ContributorSession | LocalPartnerSes
 	return {
 		type: 'user',
 		organizationId: session.activeOrganization?.id ?? '',
+		tablePageSize: TABLE_PAGE_SIZE_OPTIONS.find((size) => size === session.tablePageSize),
 		firstName: session.firstName ?? '',
 		lastName: session.lastName ?? '',
 		email: session.email ?? '',

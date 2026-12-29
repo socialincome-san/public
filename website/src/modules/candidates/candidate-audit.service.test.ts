@@ -58,6 +58,7 @@ const admin: UserSession = {
 	organizations: [],
 	programs: [],
 	hasAnyOperatorProgramAccess: false,
+	tablePageSize: 10,
 };
 
 const partner: LocalPartnerSession = {

@@ -78,6 +78,7 @@ const userSession = (id: string): UserSession => ({
 	organizations: [],
 	programs: [],
 	hasAnyOperatorProgramAccess: false,
+	tablePageSize: 10,
 });
 
 const validInput: CreateRecipientInput = {

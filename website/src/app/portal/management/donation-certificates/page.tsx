@@ -18,7 +18,7 @@ export default function DonationCertificatesPage({ searchParams }: SearchParamsP
 const DonationCertificatesDataLoader = async ({ searchParams }: SearchParamsPageProps) => {
 	const user = await requireSession('user');
 	const resolvedSearchParams = await searchParams;
-	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams);
+	const tableQuery = tableQueryFromSearchParams(resolvedSearchParams, user.tablePageSize);
 
 	const certificatesResult = await getPaginatedDonationCertificates(user.id, tableQuery);
 

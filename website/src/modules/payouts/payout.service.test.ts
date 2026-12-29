@@ -110,6 +110,7 @@ const user: UserSession = {
 	organizations: [],
 	programs: [],
 	hasAnyOperatorProgramAccess: true,
+	tablePageSize: 10,
 };
 
 const portal = { actor: { type: 'user', id: 'user-1', name: 'Max Operator' }, source: 'portal' };

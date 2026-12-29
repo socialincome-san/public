@@ -51,11 +51,9 @@ export const getAuditTableView = async (userId: string, query: AuditTableQuery):
 		const history = await auditRepository.findAuditEventHistory([
 			...new Map(events.map(({ entityType, entityId }) => [`${entityType}:${entityId}`, { entityType, entityId }])).values(),
 		]);
+		const historyByEntity = Map.groupBy(history, ({ entityType, entityId }) => `${entityType}:${entityId}`);
 		const tableRows = events.map((event) =>
-			toTableRow(
-				event,
-				history.filter(({ entityType, entityId }) => entityType === event.entityType && entityId === event.entityId),
-			),
+			toTableRow(event, historyByEntity.get(`${event.entityType}:${event.entityId}`) ?? []),
 		);
 
 		return resultOk({ tableRows, totalCount });

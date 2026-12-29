@@ -107,6 +107,7 @@ const sessionOf = (id: string, role: UserRole): UserSession => ({
 	organizations: [],
 	programs: [],
 	hasAnyOperatorProgramAccess: false,
+	tablePageSize: 10,
 });
 const admin = sessionOf('admin-1', UserRole.admin);
 const portal = { actor: { type: 'user', id: 'admin-1', name: 'Max Admin' }, source: 'portal' };
