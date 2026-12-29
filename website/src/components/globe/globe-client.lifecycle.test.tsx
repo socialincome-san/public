@@ -2,13 +2,16 @@
 
 import { getCountryGeoJson, type CountryGeoJson } from '@/lib/country-geojson';
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion';
+import type { GlobeContribution } from '@/modules/contributions/contribution.types';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { GlobeClient } from './globe-client';
 import { createGlobeRenderer, type GlobeRendererHandle } from './globe-renderer';
+import { useBadgePlayback } from './use-badge-playback';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
+jest.mock('next-intl', () => ({ useTranslations: () => (code: string) => `Translated ${code}` }));
 jest.mock('@/lib/hooks/use-prefers-reduced-motion');
 jest.mock('@/lib/country-geojson');
 jest.mock('./globe-client.module.css', () => ({ globe: 'globe' }));
@@ -55,11 +58,11 @@ const flushAsync = async () => {
 	});
 };
 
-const renderGlobe = (root: Root) => {
+const renderGlobe = (root: Root, contributions: GlobeContribution[] = []) => {
 	act(() => {
 		root.render(
 			<div data-globe-stage data-ready="false">
-				<GlobeClient contributions={[]} locale="en-US" />
+				<GlobeClient contributions={contributions} locale="en-US" />
 			</div>,
 		);
 	});
@@ -112,6 +115,19 @@ describe('GlobeClient lifecycle', () => {
 
 		expect(ResizeObserverMock.instances[0]?.disconnect).toHaveBeenCalledTimes(1);
 		expect(rendererHandle.dispose).toHaveBeenCalledTimes(1);
+	});
+
+	it('translates the country of each badge from its code', async () => {
+		renderGlobe(root, [
+			{ key: 'one', amount: 42, currency: 'CHF', contributedAt: '2026-08-10T14:32:00.000Z', countryCode: 'CH' },
+		]);
+		await flushAsync();
+
+		expect(jest.mocked(useBadgePlayback).mock.calls[0]?.[0].contributions).toEqual([
+			expect.objectContaining({ countryCode: 'CH', countryName: 'Translated CH' }),
+		]);
+
+		act(() => root.unmount());
 	});
 
 	it('keeps the fallback visible when WebGL initialization fails', async () => {

@@ -1,3 +1,5 @@
+import type { CountryCode } from '@/generated/prisma/enums';
+import german from '@/lib/i18n/locales/de/countries.json';
 import { assetFixture, createStoryFixture } from '@/lib/storyblok/story-fixture';
 import type { PublicProgramFilterDataMap, PublicProgramStatsMap } from '@/modules/programs/program.types';
 import type { ProgramStory } from './program.types';
@@ -97,9 +99,12 @@ describe('programs overview server helpers', () => {
 			programMatchesFocusQuery(program, filterDataByPortalSlug, fixedFocusId),
 		);
 		const focusScopedFilterData = getFilterDataForPrograms(focusScopedPrograms, filterDataByPortalSlug);
-		const countryOptions = getCountryFilterOptions(focusScopedFilterData);
+		const countryOptions = getCountryFilterOptions(focusScopedFilterData, (code: CountryCode) => german[code], 'de');
 
-		expect(countryOptions.map((option) => option.value).sort()).toEqual(['KE', 'SL']);
+		expect(countryOptions).toEqual([
+			{ value: 'KE', label: 'Kenia' },
+			{ value: 'SL', label: 'Sierra Leone' },
+		]);
 	});
 
 	it('searches within a focus-scoped program list', () => {

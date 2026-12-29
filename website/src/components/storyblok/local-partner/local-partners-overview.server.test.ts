@@ -1,4 +1,8 @@
 import { getSearchQuery } from '@/components/filters/filter-query';
+import type { CountryCode } from '@/generated/prisma/enums';
+import german from '@/lib/i18n/locales/de/countries.json';
+import english from '@/lib/i18n/locales/en/countries.json';
+import french from '@/lib/i18n/locales/fr/countries.json';
 import { assetFixture, createStoryFixture } from '@/lib/storyblok/story-fixture';
 import type { LocalPartnerStory } from './local-partner.types';
 import {
@@ -7,6 +11,10 @@ import {
 	localPartnerMatchesCountryQuery,
 	localPartnerMatchesSearchQuery,
 } from './local-partners-overview.server';
+
+const tEnglish = (code: CountryCode) => english[code];
+const tGerman = (code: CountryCode) => german[code];
+const tFrench = (code: CountryCode) => french[code];
 
 type CreateLocalPartnerInput = {
 	slug: string;
@@ -55,7 +63,36 @@ describe('local partners overview server helpers', () => {
 	});
 
 	it('derives country options from partner stories', () => {
-		expect(getCountryFilterOptions(localPartners).map((option) => option.value)).toEqual(['GH', 'SL']);
+		expect(getCountryFilterOptions(localPartners, tEnglish, 'en').map((option) => option.value)).toEqual(['GH', 'SL']);
+	});
+
+	it('labels and sorts country options by the translated name', () => {
+		const partners = ['CH', 'AT', 'SL', 'ci'].map((countryIsoCode) =>
+			createLocalPartner({ slug: countryIsoCode, title: countryIsoCode, description: '', countryIsoCode }),
+		);
+
+		expect(getCountryFilterOptions(partners, tGerman, 'de').map((option) => option.label)).toEqual([
+			'Elfenbeinküste',
+			'Österreich',
+			'Schweiz',
+			'Sierra Leone',
+		]);
+	});
+
+	it.each(['Liberia', 'Libéria', 'libéria'])('finds a partner in Liberia with %j in every language', (searchQuery) => {
+		const partner = createLocalPartner({ slug: 'partner', title: 'Partner', description: '', countryIsoCode: 'LR' });
+
+		[tEnglish, tGerman, tFrench].forEach((tCountries) => {
+			expect(localPartnerMatchesSearchQuery(partner, searchQuery, tCountries)).toBe(true);
+		});
+	});
+
+	it('searches both the translated and the English country name', () => {
+		const partner = createLocalPartner({ slug: 'partner', title: 'Partner', description: '', countryIsoCode: 'CH' });
+
+		expect(localPartnerMatchesSearchQuery(partner, 'Schweiz', tGerman)).toBe(true);
+		expect(localPartnerMatchesSearchQuery(partner, 'Switzerland', tGerman)).toBe(true);
+		expect(localPartnerMatchesSearchQuery(partner, 'Suisse', tGerman)).toBe(false);
 	});
 
 	it('filters partners by country', () => {
@@ -67,17 +104,17 @@ describe('local partners overview server helpers', () => {
 	it('searches partner title, slug, description, country name, and ISO code', () => {
 		expect(
 			localPartners
-				.filter((localPartner) => localPartnerMatchesSearchQuery(localPartner, 'sierra leone'))
+				.filter((localPartner) => localPartnerMatchesSearchQuery(localPartner, 'sierra leone', tEnglish))
 				.map((localPartner) => localPartner.slug),
 		).toEqual(['the-ark-foundation']);
 		expect(
 			localPartners
-				.filter((localPartner) => localPartnerMatchesSearchQuery(localPartner, 'GH'))
+				.filter((localPartner) => localPartnerMatchesSearchQuery(localPartner, 'GH', tEnglish))
 				.map((localPartner) => localPartner.slug),
 		).toEqual(['aurora-foundation']);
 		expect(
 			localPartners
-				.filter((localPartner) => localPartnerMatchesSearchQuery(localPartner, 'ark freetown'))
+				.filter((localPartner) => localPartnerMatchesSearchQuery(localPartner, 'ark freetown', tEnglish))
 				.map((localPartner) => localPartner.slug),
 		).toEqual(['the-ark-foundation']);
 	});

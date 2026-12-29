@@ -1,7 +1,8 @@
 import type { AnySearchParams } from '@/app/page-props';
 import { getQueryValue } from '@/components/filters/filter-query';
 import { toSdgGoals } from '@/components/sdg/sdg.utils';
-import { getCountryNameByCode } from '@/lib/types/country';
+import type { CountryTranslator } from '@/lib/i18n/country-name';
+import type { WebsiteLanguage } from '@/lib/i18n/utils';
 import type { PublicFocusStatsBySlugMap } from '@/modules/focuses/focus.types';
 import type { SdgGoal } from '@socialincome/design-system/data-display/sdg-badge/sdg-badge';
 import type { FocusStory } from './focus.types';
@@ -65,7 +66,12 @@ export const sortFocusesByCandidatesCountDesc = (focuses: FocusStory[], statsByS
 		return candidatesCountB - candidatesCountA;
 	});
 
-export const getCountryFilterOptions = (focuses: FocusStory[], statsBySlug: PublicFocusStatsBySlugMap): FilterOption[] => {
+export const getCountryFilterOptions = (
+	focuses: FocusStory[],
+	statsBySlug: PublicFocusStatsBySlugMap,
+	tCountries: CountryTranslator,
+	lang: WebsiteLanguage,
+): FilterOption[] => {
 	const optionsByCountryIsoCode = new Map<string, FilterOption>();
 
 	focuses.forEach((focus) => {
@@ -75,12 +81,12 @@ export const getCountryFilterOptions = (focuses: FocusStory[], statsBySlug: Publ
 		stats?.countryIsoCodes.forEach((countryIsoCode) => {
 			optionsByCountryIsoCode.set(countryIsoCode, {
 				value: countryIsoCode,
-				label: getCountryNameByCode(countryIsoCode),
+				label: tCountries(countryIsoCode),
 			});
 		});
 	});
 
-	return [...optionsByCountryIsoCode.values()].sort((optionA, optionB) => optionA.label.localeCompare(optionB.label));
+	return [...optionsByCountryIsoCode.values()].sort((optionA, optionB) => optionA.label.localeCompare(optionB.label, lang));
 };
 
 type SdgLabels = {

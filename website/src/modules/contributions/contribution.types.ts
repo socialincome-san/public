@@ -28,7 +28,6 @@ export type GlobeContribution = {
 	currency: string;
 	contributedAt: string;
 	countryCode: string;
-	countryName: string;
 };
 
 export type ContributionTableViewRow = {

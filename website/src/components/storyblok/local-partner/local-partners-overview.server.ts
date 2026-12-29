@@ -1,7 +1,10 @@
 import type { AnySearchParams } from '@/app/page-props';
 import { getQueryValue } from '@/components/filters/filter-query';
 import type { FilterStatus } from '@/components/filters/status-filter';
+import { translateCountryName, type CountryTranslator } from '@/lib/i18n/country-name';
+import type { WebsiteLanguage } from '@/lib/i18n/utils';
 import { getCountryNameFromIsoCode } from '@/lib/types/country';
+import { normalizeSearchText } from '@/lib/utils/string-utils';
 import type { PublicLocalPartnerOverviewStatsMap } from '@/modules/local-partners/local-partner.types';
 import type { LocalPartnerStory } from './local-partner.types';
 import {
@@ -22,23 +25,27 @@ export const getCountryQuery = (searchParams?: AnySearchParams) => {
 	return getQueryValue(searchParams, COUNTRY_QUERY_KEY).toUpperCase();
 };
 
-const normalizeSearchValue = (value: string) => value.toLowerCase();
-
 const getNormalizedIsoCode = (localPartner: LocalPartnerStory) =>
 	getLocalPartnerIsoCode(localPartner.content)?.toUpperCase();
 
-export const localPartnerMatchesSearchQuery = (localPartner: LocalPartnerStory, searchQuery: string) => {
+// Matches the translated and the English country name, so "Schweiz" and "Switzerland" both work on the German page
+export const localPartnerMatchesSearchQuery = (
+	localPartner: LocalPartnerStory,
+	searchQuery: string,
+	tCountries: CountryTranslator,
+) => {
 	const countryIsoCode = getLocalPartnerIsoCode(localPartner.content) ?? '';
 	const keywords = [
 		getLocalPartnerTitle(localPartner.content),
 		getLocalPartnerSlug(localPartner),
 		getLocalPartnerDescription(localPartner.content),
 		countryIsoCode,
+		translateCountryName(tCountries, countryIsoCode),
 		getCountryNameFromIsoCode(countryIsoCode),
 	]
-		.map((value) => normalizeSearchValue(value))
+		.map(normalizeSearchText)
 		.join(' ');
-	const searchTerms = normalizeSearchValue(searchQuery).split(/\s+/).filter(Boolean);
+	const searchTerms = normalizeSearchText(searchQuery).split(/\s+/).filter(Boolean);
 
 	return searchTerms.length > 0 && searchTerms.every((term) => keywords.includes(term));
 };
@@ -61,7 +68,11 @@ export const getLocalPartnerStatus = (
 ): FilterStatus =>
 	statsByPortalSlug[getLocalPartnerPortalSlug(localPartner.content)]?.isConcluded ? 'concluded' : 'active';
 
-export const getCountryFilterOptions = (localPartners: LocalPartnerStory[]): FilterOption[] => {
+export const getCountryFilterOptions = (
+	localPartners: LocalPartnerStory[],
+	tCountries: CountryTranslator,
+	lang: WebsiteLanguage,
+): FilterOption[] => {
 	const optionsByCountryIsoCode = new Map<string, FilterOption>();
 
 	localPartners.forEach((localPartner) => {
@@ -70,10 +81,10 @@ export const getCountryFilterOptions = (localPartners: LocalPartnerStory[]): Fil
 		if (countryIsoCode) {
 			optionsByCountryIsoCode.set(countryIsoCode, {
 				value: countryIsoCode,
-				label: getCountryNameFromIsoCode(countryIsoCode),
+				label: translateCountryName(tCountries, countryIsoCode),
 			});
 		}
 	});
 
-	return [...optionsByCountryIsoCode.values()].sort((optionA, optionB) => optionA.label.localeCompare(optionB.label));
+	return [...optionsByCountryIsoCode.values()].sort((optionA, optionB) => optionA.label.localeCompare(optionB.label, lang));
 };

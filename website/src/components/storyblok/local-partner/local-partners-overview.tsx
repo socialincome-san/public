@@ -28,8 +28,9 @@ type Props = {
 
 export const LocalPartnersOverview = async ({ localPartners, lang, currency, searchParams, showFilters }: Props) => {
 	const portalSlugs = localPartners.map((localPartner) => getLocalPartnerPortalSlug(localPartner.content)).filter(Boolean);
-	const [t, resolvedSearchParams, statsResult] = await Promise.all([
+	const [t, tCountries, resolvedSearchParams, statsResult] = await Promise.all([
 		getTranslations('website-common'),
+		getTranslations('countries'),
 		searchParams,
 		getLocalPartnerOverviewStatsAction(portalSlugs),
 	]);
@@ -39,7 +40,7 @@ export const LocalPartnersOverview = async ({ localPartners, lang, currency, sea
 	const selectedStatus = statusQuery && statuses.includes(statusQuery) ? statusQuery : undefined;
 	const searchQuery = getSearchQuery(resolvedSearchParams);
 	const countryQuery = getCountryQuery(resolvedSearchParams);
-	const countryOptions = getCountryFilterOptions(localPartners);
+	const countryOptions = getCountryFilterOptions(localPartners, tCountries, lang);
 	const selectedCountryIsoCode = countryOptions.some((option) => option.value === countryQuery) ? countryQuery : undefined;
 	const hasActiveFilters = Boolean(searchQuery) || Boolean(selectedCountryIsoCode) || Boolean(selectedStatus);
 	const countryFilteredLocalPartners = localPartners.filter(
@@ -48,7 +49,9 @@ export const LocalPartnersOverview = async ({ localPartners, lang, currency, sea
 			(!selectedStatus || getLocalPartnerStatus(localPartner, statsByPortalSlug) === selectedStatus),
 	);
 	const filteredLocalPartners = searchQuery
-		? countryFilteredLocalPartners.filter((localPartner) => localPartnerMatchesSearchQuery(localPartner, searchQuery))
+		? countryFilteredLocalPartners.filter((localPartner) =>
+				localPartnerMatchesSearchQuery(localPartner, searchQuery, tCountries),
+			)
 		: countryFilteredLocalPartners;
 
 	return (

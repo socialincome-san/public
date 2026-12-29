@@ -1,7 +1,6 @@
 import { formatWalletAmount } from '@/components/wallet/wallet-format';
 import { createWalletImageFromStoryblokAsset } from '@/components/wallet/wallet-image-utils';
 import { getWebsiteBasePath, type WebsiteCurrency, type WebsiteLanguage } from '@/lib/i18n/utils';
-import { getCountryNameByCode } from '@/lib/types/country';
 import type { DisplayAmount } from '@/modules/currency-display/currency-display.types';
 import type { PublicProgramStats } from '@/modules/programs/program.types';
 import { Badge } from '@socialincome/design-system/data-display/badge/badge';
@@ -19,7 +18,7 @@ type Props = {
 };
 
 export const ProgramWallet = async ({ program, stats, walletDisplay, lang, currency }: Props) => {
-	const t = await getTranslations('website-common');
+	const [t, tCountries] = await Promise.all([getTranslations('website-common'), getTranslations('countries')]);
 	const programTitle = getProgramTitle(program.content);
 	const storyblokSlug = getProgramStoryblokSlug(program);
 	const primaryImage = createWalletImageFromStoryblokAsset(program.content.primaryImage, programTitle);
@@ -41,7 +40,7 @@ export const ProgramWallet = async ({ program, stats, walletDisplay, lang, curre
 		<Wallet
 			href={`${getWebsiteBasePath(lang, currency)}/programs/${storyblokSlug}`}
 			title={programTitle}
-			subtitle={stats ? getCountryNameByCode(stats.countryIsoCode) : undefined}
+			subtitle={stats ? tCountries(stats.countryIsoCode) : undefined}
 			badge={stats?.isConcluded ? <Badge variant="frosted">{t('wallet.concluded')}</Badge> : undefined}
 			footerLeft={
 				stats && walletDisplay

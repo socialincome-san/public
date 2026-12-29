@@ -32,9 +32,10 @@ type Props = {
 
 export const FocusesOverview = async ({ focuses, lang, currency, searchParams, showFilters }: Props) => {
 	const focusSlugs = focuses.map((focus) => getFocusSlug(focus));
-	const [t, tSdg, statsResult, resolvedSearchParams] = await Promise.all([
+	const [t, tSdg, tCountries, statsResult, resolvedSearchParams] = await Promise.all([
 		getTranslations('website-common'),
 		getTranslations('website-sdg'),
+		getTranslations('countries'),
 		getPublicFocusStatsBySlugsAction(focusSlugs),
 		searchParams,
 	]);
@@ -43,7 +44,7 @@ export const FocusesOverview = async ({ focuses, lang, currency, searchParams, s
 	const searchQuery = getSearchQuery(resolvedSearchParams);
 	const countryQuery = getCountryQuery(resolvedSearchParams);
 	const sdgQuery = getSdgQuery(resolvedSearchParams);
-	const countryOptions = getCountryFilterOptions(focuses, statsBySlug);
+	const countryOptions = getCountryFilterOptions(focuses, statsBySlug, tCountries, lang);
 	const sdgOptions = getSdgFilterOptions(focuses, {
 		getLabel: (goal) => tSdg('label', { goal, title: tSdg(`goals.${goal}.title`) }),
 		getShortLabel: (goal) => tSdg('short', { goal }),

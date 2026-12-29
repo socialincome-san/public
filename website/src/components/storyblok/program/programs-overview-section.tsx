@@ -58,12 +58,13 @@ export const ProgramsOverviewSection = async ({ lang, currency, searchParams, fi
 	const focusScopedFilterData = getFilterDataForPrograms(focusScopedPrograms, filterDataByPortalSlug);
 	const statsFilterData = hasFixedFocus ? focusScopedFilterData : filterDataByPortalSlug;
 	const statsPortalSlugs = Object.keys(statsFilterData);
-	const [statsResult, t] = await Promise.all([
+	const [statsResult, t, tCountries] = await Promise.all([
 		getPublicProgramStatsByPortalSlugsAction(statsPortalSlugs),
 		getTranslations('website-common'),
+		getTranslations('countries'),
 	]);
 	const statsByPortalSlug = statsResult.success ? statsResult.data : {};
-	const countryOptions = getCountryFilterOptions(focusScopedFilterData);
+	const countryOptions = getCountryFilterOptions(focusScopedFilterData, tCountries, lang);
 	const focusTitleBySlug = getFocusTitleBySlug(storyblokFocuses);
 	const focusFilterOptions = hasFixedFocus ? [] : getFocusFilterOptions(filterDataByPortalSlug, focusTitleBySlug);
 	const resolvedSearchParams = await searchParams;

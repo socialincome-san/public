@@ -2,11 +2,12 @@ import { CountryFlag } from '@/components/country-flag';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import { getWebsiteBasePath } from '@/lib/i18n/utils';
 import { formatStoryblokUrl } from '@/lib/storyblok/storyblok-utils';
-import { getCountryNameByCode, isValidCountryCode } from '@/lib/types/country';
+import { isValidCountryCode } from '@/lib/types/country';
 import { Badge } from '@socialincome/design-system/data-display/badge/badge';
 import { StatusCard } from '@socialincome/design-system/data-display/status-card/status-card';
 import { type CardAlertFooterVariant } from '@socialincome/design-system/feedback/card-alert-footer/card-alert-footer';
 import { type useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import NextImage from 'next/image';
 import type { LocalPartnerStory } from './local-partner.types';
 import {
@@ -46,7 +47,7 @@ type Props = {
 	alertVariant: CardAlertFooterVariant;
 };
 
-export const LocalPartnerTeaserCard = ({
+export const LocalPartnerTeaserCard = async ({
 	localPartner,
 	lang,
 	currency,
@@ -55,6 +56,7 @@ export const LocalPartnerTeaserCard = ({
 	candidatesLabel,
 	alertVariant,
 }: Props) => {
+	const tCountries = await getTranslations('countries');
 	const title = getLocalPartnerTitle(localPartner.content);
 	const description = getLocalPartnerDescription(localPartner.content);
 	const slug = getLocalPartnerSlug(localPartner);
@@ -86,7 +88,7 @@ export const LocalPartnerTeaserCard = ({
 					{countryCode ? (
 						<Badge variant="country">
 							<CountryFlag country={countryCode} size="sm" />
-							<span>{getCountryNameByCode(countryCode)}</span>
+							<span>{tCountries(countryCode)}</span>
 						</Badge>
 					) : null}
 					<Badge variant="country">
