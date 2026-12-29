@@ -184,7 +184,7 @@ describe('buildProgramAboutContent', () => {
 			{ text: 'Jamil Foundation', href: '/en/chf/local-partners/jamil-nyanga-jaward-foundation' },
 			{ text: 'Reachout Salone' },
 		];
-		const localPartnerLabel = 'Local Program Partner';
+		const localPartnerLabel = 'Local Program Partners';
 
 		expect(content.cardRows.find((row) => row.label === localPartnerLabel)?.values).toEqual(expectedValues);
 		expect(content.overlaySections[1]?.rows.find((row) => row.label === localPartnerLabel)?.values).toEqual(expectedValues);
