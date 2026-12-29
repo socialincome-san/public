@@ -1,14 +1,13 @@
 'use client';
 
-import { LottieBlock } from '@/components/content-blocks/lottie';
+import type { ServerBloks } from '@/components/storyblok/rich-text/rich-text.types';
+import { renderSharedBlok } from '@/components/storyblok/rich-text/shared-bloks';
 import {
 	createSubheadingResolver,
-	isRichTextBlok,
 	renderRichText,
 	storyblokRichTextMarkResolvers,
 	storyblokRichTextNodeResolvers,
 } from '@/components/storyblok/rich-text/shared-resolvers';
-import type { Lottie } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { StoryblokRichtext } from '@/generated/storyblok/types/storyblok';
 import { NODE_HEADING } from 'storyblok-rich-text-react-renderer';
 
@@ -16,9 +15,16 @@ type RichTextRendererProps = {
 	richTextDocument: StoryblokRichtext;
 	// 'subheadings' for a text right below a page title
 	headings?: 'sections' | 'subheadings';
+	serverBloks?: ServerBloks;
+	onDarkSurface?: boolean;
 };
 
-export const RichTextRenderer = ({ richTextDocument, headings = 'sections' }: RichTextRendererProps) =>
+export const RichTextRenderer = ({
+	richTextDocument,
+	headings = 'sections',
+	serverBloks = {},
+	onDarkSurface = false,
+}: RichTextRendererProps) =>
 	renderRichText(richTextDocument, {
 		markResolvers: storyblokRichTextMarkResolvers,
 		nodeResolvers:
@@ -26,8 +32,15 @@ export const RichTextRenderer = ({ richTextDocument, headings = 'sections' }: Ri
 				? { ...storyblokRichTextNodeResolvers, [NODE_HEADING]: createSubheadingResolver(richTextDocument) }
 				: storyblokRichTextNodeResolvers,
 		defaultBlokResolver: (component, props) => {
-			const blok = { ...props, component };
+			// The wide layout is made for the text column of an article. The dark text of a table needs a light background.
+			const sharedBlok = renderSharedBlok(
+				{ ...props, component },
+				{ layout: '', ...(onDarkSurface && { background: 'white' }) },
+			);
+			if (sharedBlok !== undefined) {
+				return sharedBlok;
+			}
 
-			return isRichTextBlok<Lottie>(blok, 'lottie') ? <LottieBlock blok={blok} /> : null;
+			return typeof props._uid === 'string' ? (serverBloks[props._uid] ?? null) : null;
 		},
 	});

@@ -3,6 +3,7 @@
 import type {
 	Campaign,
 	Country,
+	Document,
 	Focus,
 	Gallery,
 	LocalPartner,
@@ -23,6 +24,7 @@ import {
 	getCircleLabels,
 	getCountries,
 	getCountryByIsoCode,
+	getDocumentsByUuids,
 	getFocusBySlug,
 	getFocuses,
 	getGalleriesByUuids,
@@ -164,6 +166,14 @@ export const getGalleriesByUuidsAction = async (input: unknown): Promise<Result<
 	return parsed.success
 		? getGalleriesByUuids(parsed.data.language, parsed.data.values)
 		: resultFail('Invalid Storyblok galleries request');
+};
+
+export const getDocumentsByUuidsAction = async (input: unknown): Promise<Result<ISbStoryData<Document>[]>> => {
+	const parsed = storyblokUuidListInputSchema.safeParse(input);
+
+	return parsed.success
+		? getDocumentsByUuids(parsed.data.language, parsed.data.values)
+		: resultFail('Invalid Storyblok documents request');
 };
 
 export const getPersonsByCountryOfficeAction = async (input: unknown): Promise<Result<ISbStoryData<Person>[]>> => {

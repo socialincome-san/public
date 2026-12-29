@@ -1,4 +1,5 @@
 import type { HeadingSize } from '@socialincome/design-system/layout/section-heading/heading-styles';
+import type { ReactElement } from 'react';
 
 export type RichTextLinkProps = {
 	href?: string;
@@ -25,3 +26,6 @@ export type RichTextTableCellProps = {
 	colwidth?: number[];
 	backgroundColor?: string;
 };
+
+// Blocks that load data on the server come in already rendered, by the `_uid` of their block
+export type ServerBloks = Partial<Record<string, ReactElement>>;
