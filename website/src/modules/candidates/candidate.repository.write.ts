@@ -42,19 +42,26 @@ export const updateCandidate = async <Snapshot extends Prisma.InputJsonObject>(
 		return candidate;
 	});
 
+/** Returns null if the candidate's program is no longer `expectedProgramId`, e.g. after an assignment meanwhile. */
 export const deleteCandidate = async <Snapshot extends Prisma.InputJsonObject>(
 	recipientEntity: RecipientEntity<Snapshot>,
 	audit: AuditContext,
 	candidateId: string,
+	expectedProgramId: string | null,
 ) =>
 	auditedWrite({ entity: recipientEntity, context: audit, action: 'delete', entityId: candidateId }, async (transaction) => {
 		const relations = await findRelationIds(transaction, candidateId);
-		await transaction.recipient.delete({ where: { id: candidateId } });
+		const { count } = await transaction.recipient.deleteMany({ where: { id: candidateId, programId: expectedProgramId } });
+		if (count === 0) {
+			return null;
+		}
 		if (relations.paymentInformationId) {
 			await transaction.paymentInformation.delete({ where: { id: relations.paymentInformationId } });
 		}
 		await transaction.contact.delete({ where: { id: relations.contactId } });
 		await deleteOrphanedRelations(transaction, relations);
+
+		return { id: candidateId };
 	});
 
 /** Assigns `amount` random candidates of `candidateIds` that are still unassigned, or none. */

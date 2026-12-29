@@ -28,6 +28,7 @@ import { removeOutstandingSurveysForInterruptedRecipient } from '@/modules/surve
 import { differenceInCalendarDays, startOfDay, subDays } from 'date-fns';
 import {
 	canCreateRecipient,
+	canDeleteRecipient,
 	canExportRecipients,
 	canReadRecipient,
 	canRemoveRecipientFromProgram,
@@ -225,7 +226,7 @@ export const createRecipient = async (
 			return resultOk(createdRecipient);
 		}
 
-		await compensateFailedRecipientCreation(audit, createdRecipient.id);
+		await compensateFailedRecipientCreation(audit, createdRecipient.id, recipientInput.programId);
 
 		return resultFail('Could not create recipient. Please try again later.');
 	} catch (error) {
@@ -423,6 +424,10 @@ export const removeRecipientFromProgram = async (session: Session, recipientId: 
 		if (existing._count.payouts > 0) {
 			return resultFail('Recipient has payouts and cannot be removed from the program.');
 		}
+		// Reviews are only visible within a program, so nobody could resolve the flag in the pool
+		if (existing.flaggedForReview) {
+			return resultFail('Recipient is flagged for review. Unflag them before removing them from the program.');
+		}
 
 		const removal = await recipientWriteRepository.removeRecipientFromProgram(
 			getSessionAuditContext(session),
@@ -431,7 +436,7 @@ export const removeRecipientFromProgram = async (session: Session, recipientId: 
 		);
 		if (removal.count === 0) {
 			return resultFail(
-				'Either the recipient has payouts and cannot be removed from the program, or the program was changed.',
+				'The recipient has payouts or is flagged for review, or the program was changed. Please reload and try again.',
 			);
 		}
 
@@ -459,11 +464,18 @@ export const deleteRecipient = async (session: Session, recipientId: string): Pr
 		if (!accessResult.success) {
 			return resultFail(accessResult.error);
 		}
-		if (!canReadRecipient(session, existing, accessResult.data)) {
+		if (!canDeleteRecipient(session, existing, accessResult.data)) {
 			return resultFail('Permission denied');
 		}
 
-		await recipientWriteRepository.deleteRecipient(getSessionAuditContext(session), existing.id);
+		const deleted = await recipientWriteRepository.deleteRecipient(
+			getSessionAuditContext(session),
+			existing.id,
+			existing.programId,
+		);
+		if (!deleted) {
+			return resultFail('The recipient was moved to another program in the meantime.');
+		}
 
 		const paymentPhone = existing.paymentInformation?.phone?.number;
 		if (paymentPhone) {
@@ -1328,12 +1340,20 @@ const compensateFirebaseChange = async (compensation: FirebaseCompensation): Pro
 	}
 };
 
-const compensateFailedRecipientCreation = async (audit: AuditContext, recipientId: string): Promise<void> => {
+const compensateFailedRecipientCreation = async (
+	audit: AuditContext,
+	recipientId: string,
+	programId: string,
+): Promise<void> => {
 	try {
-		await recipientWriteRepository.deleteRecipient(
+		const deleted = await recipientWriteRepository.deleteRecipient(
 			{ ...audit, metadata: { ...audit.metadata, reason: 'authentication-user-creation-failed' } },
 			recipientId,
+			programId,
 		);
+		if (!deleted) {
+			console.error('Recipient without a login was kept because they left the program', { recipientId, programId });
+		}
 	} catch (error) {
 		console.error('Failed to compensate recipient creation', { recipientId, error });
 	}

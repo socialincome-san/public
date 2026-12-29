@@ -5,6 +5,7 @@ import { RecordTableTab } from '@/components/data-table/clients/record-table-tab
 import { recipientPayoutsTableConfig } from '@/components/data-table/configs/payouts-table.config';
 import { recipientSurveysTableConfig } from '@/components/data-table/configs/surveys-table.config';
 import { RecipientForm } from '@/components/recipient/recipient-form';
+import { RecipientReviewTab } from '@/components/recipient/recipient-review-tab';
 import { retrieveErrorMessage } from '@/lib/utils/error-message';
 import type { Session } from '@/modules/auth/auth.types';
 import { getPayoutTableViewAction } from '@/modules/payouts/payout.actions';
@@ -21,6 +22,7 @@ type Props = {
 	sessionType: Session['type'];
 	errorMessage: string | null;
 	onError: (error: string) => void;
+	defaultTab?: 'details' | 'review';
 };
 
 export const RecipientDialog = ({
@@ -31,6 +33,7 @@ export const RecipientDialog = ({
 	sessionType,
 	errorMessage,
 	onError,
+	defaultTab,
 }: Props) => {
 	const handleError = (error: unknown) => {
 		const errorMessage = retrieveErrorMessage(error);
@@ -67,6 +70,7 @@ export const RecipientDialog = ({
 				open={open}
 				onOpenChange={onOpenChange}
 				title="Edit Recipient"
+				defaultTab={defaultTab}
 				tabs={[
 					{ value: 'details', label: 'Details', content: form },
 					{
@@ -91,6 +95,7 @@ export const RecipientDialog = ({
 							/>
 						),
 					},
+					{ value: 'review', label: 'Review', content: <RecipientReviewTab recipientId={recipientId} /> },
 					auditLogTab('recipient', recipientId),
 				]}
 			/>

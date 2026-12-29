@@ -1,6 +1,7 @@
 import { ProgramPermission } from '@/generated/prisma/enums';
 import {
 	canCreateRecipient,
+	canDeleteRecipient,
 	canReadRecipient,
 	canRemoveRecipientFromProgram,
 	canUpdateRecipient,
@@ -51,6 +52,14 @@ describe('recipient permissions', () => {
 
 		expect(canUpdateRecipient({ type: 'user', id: 'user-1' }, recipient, undefined, operatorAccess)).toBe(true);
 		expect(canUpdateRecipient({ type: 'user', id: 'user-1' }, recipient, 'program-2', operatorAccess)).toBe(false);
+	});
+
+	test('only allows users with operator access to delete a recipient', () => {
+		const recipient = { programId: 'program-1', localPartnerId: 'partner-1' };
+
+		expect(canDeleteRecipient({ type: 'user', id: 'user-1' }, recipient, operatorAccess)).toBe(true);
+		expect(canDeleteRecipient({ type: 'user', id: 'user-1' }, recipient, [])).toBe(false);
+		expect(canDeleteRecipient({ type: 'local-partner', id: 'partner-1' }, recipient, operatorAccess)).toBe(false);
 	});
 
 	test('only allows users with operator access to remove a recipient from a program', () => {

@@ -607,6 +607,7 @@ model User {
 
   organizationAccesses OrganizationAccess[]
   messagingJobs        MessagingJob[]
+  recipientReviewNotes RecipientReviewNote[]
 
   activeOrganizationId String?       @map("active_organization_id")
   activeOrganization   Organization? @relation(fields: [activeOrganizationId], references: [id])
@@ -780,14 +781,43 @@ model Recipient {
   program              Program?            @relation(fields: [programId], references: [id])
   localPartnerId       String              @map("local_partner_id")
   localPartner         LocalPartner        @relation(fields: [localPartnerId], references: [id])
+  flaggedForReview     Boolean             @default(false) @map("flagged_for_review")
 
-  payouts Payout[]
-  surveys Survey[]
+  payouts     Payout[]
+  surveys     Survey[]
+  reviewNotes RecipientReviewNote[]
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime? @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("recipient")
+}
+
+enum RecipientReviewAction {
+  flag
+  unflag
+  note
+}
+
+/// Append-only notes on why a recipient was flagged for review, taken off the list or looked at.
+model RecipientReviewNote {
+  id           String                @id @default(cuid()) @map("id")
+  recipientId  String                @map("recipient_id")
+  recipient    Recipient             @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  action       RecipientReviewAction @map("action")
+  text         String                @map("text")
+  authorUserId String?               @map("author_user_id")
+  author       User?                 @relation(fields: [authorUserId], references: [id], onDelete: SetNull)
+  /// Display name at the time of writing, kept when the user is deleted.
+  authorName   String                @map("author_name")
+  /// The flag the note belongs to: the id of the flag note, or `automatic-<ms>-<payout id>` for one the automatic check raised.
+  /// An unflag names the automatic flag if there was one, also when a flag note opened the case. Null for the flag note itself.
+  caseId       String?               @map("case_id")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([recipientId, createdAt])
+  @@map("recipient_review_note")
 }
 
 model Payout {

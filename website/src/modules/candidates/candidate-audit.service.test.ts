@@ -116,7 +116,12 @@ describe('candidate write attribution', () => {
 			{ ...input, localPartnerId: undefined },
 			expect.anything(),
 		);
-		expect(mockWriteRepository.deleteCandidate).toHaveBeenCalledWith(mockRecipientEntity, portal, 'candidate-1');
+		expect(mockWriteRepository.deleteCandidate).toHaveBeenCalledWith(mockRecipientEntity, portal, 'candidate-1', null);
+	});
+
+	test('keeps partners from deleting their candidates', async () => {
+		await expect(deleteCandidate(partner, 'candidate-1')).resolves.toEqual({ success: false, error: 'Permission denied' });
+		expect(mockWriteRepository.deleteCandidate).not.toHaveBeenCalled();
 	});
 
 	test('links CSV imported candidates with one import id', async () => {

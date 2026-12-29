@@ -2,14 +2,22 @@ import type { Prisma } from '@/generated/prisma/client';
 import type { AuditContext } from '@/lib/audit/audit-types';
 import { auditedWrite, defineAuditedEntity } from '@/lib/audit/audited-write';
 import { recipientWithPaymentInformationSelect } from './recipient.repository.read';
-import type { CreateRecipientInput, UpdateRecipientInput, UpdateRecipientSelfInput } from './recipient.schemas';
+import type {
+	CreateRecipientInput,
+	RecipientReviewNoteInput,
+	UpdateRecipientInput,
+	UpdateRecipientSelfInput,
+} from './recipient.schemas';
 
 // Every write here stores a recipient audit event in the same transaction.
 // Reads live in recipient.repository.read.ts.
 
+// Reaches the client, also in partner space, so nothing partners may not see, such as the review flag
+const recipientWriteResultSelect = { id: true, interruptedAt: true } satisfies Prisma.RecipientSelect;
+
 export const createRecipient = async (audit: AuditContext, input: CreateRecipientInput) =>
 	auditedWrite({ entity: recipientEntity, context: audit, action: 'create' }, (transaction) =>
-		transaction.recipient.create({ data: buildRecipientCreateData(input) }),
+		transaction.recipient.create({ data: buildRecipientCreateData(input), select: recipientWriteResultSelect }),
 	);
 
 export const updateRecipient = async (
@@ -30,6 +38,7 @@ export const updateRecipient = async (
 			const recipient = await transaction.recipient.update({
 				where: { id: input.id },
 				data: buildRecipientUpdateData(input, context),
+				select: recipientWriteResultSelect,
 			});
 			await deleteOrphanedRelations(transaction, relations);
 
@@ -62,6 +71,7 @@ export const removeRecipientFromProgram = async (audit: AuditContext, recipientI
 				id: recipientId,
 				programId: expectedProgramId,
 				payouts: { none: {} },
+				flaggedForReview: false,
 			},
 			data: {
 				programId: null,
@@ -78,10 +88,14 @@ export const removeRecipientsFromProgram = async (audit: AuditContext, recipient
 		}),
 	);
 
-export const deleteRecipient = async (audit: AuditContext, recipientId: string) =>
+/** Returns null if the recipient left `expectedProgramId`, the program the delete was authorized for. */
+export const deleteRecipient = async (audit: AuditContext, recipientId: string, expectedProgramId: string | null) =>
 	auditedWrite({ entity: recipientEntity, context: audit, action: 'delete', entityId: recipientId }, async (transaction) => {
 		const relations = await findRelationIds(transaction, recipientId);
-		await transaction.recipient.delete({ where: { id: recipientId } });
+		const { count } = await transaction.recipient.deleteMany({ where: { id: recipientId, programId: expectedProgramId } });
+		if (count === 0) {
+			return null;
+		}
 		if (relations.paymentInformationId) {
 			await transaction.paymentInformation.delete({ where: { id: relations.paymentInformationId } });
 		}
@@ -104,6 +118,7 @@ const recipientAuditSnapshotSelect = {
 	interruptionComment: true,
 	successorName: true,
 	termsAccepted: true,
+	flaggedForReview: true,
 	contact: {
 		select: {
 			firstName: true,
@@ -466,3 +481,55 @@ const buildRecipientSelfUpdateData = (
 				}
 			: undefined,
 });
+
+/**
+ * Flags or unflags the recipient for review with the note's action and stores the note in the same transaction.
+ * Returns null without saving if the recipient left `programId`, the program the author was authorized for, or if a
+ * flag or unflag was added to the `flagChangeCount` ones the author saw.
+ */
+export const createRecipientReviewNote = async (audit: AuditContext, input: RecipientReviewNoteCreateInput) =>
+	auditedWrite(
+		{ entity: recipientEntity, context: audit, action: 'update', entityId: input.recipientId },
+		async (transaction) => {
+			// Written first to lock the row: concurrent reviews and program changes wait, so the checks still hold when the
+			// note is stored
+			const { count } = await transaction.recipient.updateMany({
+				where: { id: input.recipientId, programId: input.programId },
+				data: { updatedAt: new Date() },
+			});
+			if (count === 0) {
+				return null;
+			}
+			const flagChangeCount = await transaction.recipientReviewNote.count({
+				where: { recipientId: input.recipientId, action: { not: 'note' } },
+			});
+			if (flagChangeCount !== input.flagChangeCount) {
+				return null;
+			}
+			if (input.action !== 'note') {
+				await transaction.recipient.update({
+					where: { id: input.recipientId },
+					data: { flaggedForReview: input.action === 'flag' },
+				});
+			}
+
+			return transaction.recipientReviewNote.create({
+				data: {
+					recipientId: input.recipientId,
+					action: input.action,
+					text: input.text,
+					authorUserId: input.authorUserId,
+					authorName: input.authorName,
+					caseId: input.caseId ?? null,
+				},
+				select: { id: true },
+			});
+		},
+	);
+
+type RecipientReviewNoteCreateInput = RecipientReviewNoteInput & {
+	programId: string | null;
+	flagChangeCount: number;
+	authorUserId: string;
+	authorName: string;
+};

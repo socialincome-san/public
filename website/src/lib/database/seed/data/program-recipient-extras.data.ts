@@ -313,6 +313,7 @@ export const extraProgramRecipientsData: Recipient[] = extraProgramRecipientDefi
 		interruptionComment: null,
 		successorName: null,
 		termsAccepted: true,
+		flaggedForReview: false,
 		paymentInformationId,
 		programId,
 		localPartnerId: meta.localPartnerId,
