@@ -660,7 +660,7 @@
 		"fact-where": "Dove",
 		"fact-entry": "Ingresso",
 		"fact-hangout": "Hangout",
-		"fact-winner": "Vincitore",
+		"fact-winner": "{count, plural, one {Vincitore} other {Vincitori}}",
 		"show-all-people": "Mostra tutte le {count} persone",
 		"show-fewer-people": "Mostra meno persone",
 		"show-all-photos": "Mostra tutte le {count} foto",

@@ -51,7 +51,7 @@ const event = (uuid: string, start: string, content: Partial<EventContent> = {})
 
 const stories = [
 	event('march', '2026-03-10 09:00', { people: ['marc-uuid'] }),
-	event('october', '2026-10-10 09:00', { winner: 'marc-uuid' }),
+	event('october', '2026-10-10 09:00', { winners: ['marc-uuid'] }),
 	event('january', '2026-01-10 09:00'),
 	event('august', '2026-08-10 09:00', { people: ['marc-uuid'] }),
 	event('may', '2026-05-10 09:00', { people: ['marc-uuid'] }),

@@ -27,7 +27,7 @@ export type EventContent = {
 	agenda?: StoryblokAsset;
 	journalArticle?: ISbStoryData<Article> | string;
 	hangout?: boolean;
-	winner?: ISbStoryData<Person> | string;
+	winners?: (ISbStoryData<Person> | string)[];
 	openToEveryone?: boolean;
 	// Number fields arrive as text; empty means no price, 0 means free
 	price?: string | number;

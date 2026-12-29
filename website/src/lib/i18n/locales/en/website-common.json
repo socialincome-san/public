@@ -660,7 +660,7 @@
 		"fact-where": "Where",
 		"fact-entry": "Entry",
 		"fact-hangout": "Hangout",
-		"fact-winner": "Winner",
+		"fact-winner": "{count, plural, one {Winner} other {Winners}}",
 		"show-all-people": "Show all {count} people",
 		"show-fewer-people": "Show fewer people",
 		"show-all-photos": "Show all {count} photos",

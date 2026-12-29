@@ -159,7 +159,7 @@ describe('toEventCardEvent', () => {
 	it('leaves out a person, a gallery and an article that are not published', () => {
 		const result = card({
 			people: ['unpublished-uuid', marc],
-			winner: 'unpublished-uuid',
+			winners: ['unpublished-uuid'],
 			gallery: 'unpublished-uuid',
 			journalArticle: 'unpublished-uuid',
 			hangout: true,
@@ -174,7 +174,7 @@ describe('toEventCardEvent', () => {
 	});
 
 	it('names the winner of a past hangout', () => {
-		const result = card({ hangout: true, winner: marc, people: [marc], city: 'Zurich', online: true });
+		const result = card({ hangout: true, winners: [marc], people: [marc], city: 'Zurich', online: true });
 
 		expect(result.note).toBe('Hangout, won by Marc Werner');
 		expect(result.summary).toBe('9 May 2026, Zurich and online');
@@ -251,6 +251,13 @@ describe('toEventCardEvent', () => {
 		expect(card(content, BEFORE).entry?.replace(/\s/g, ' ')).toBe(entry);
 	});
 
+	it('names several winners', () => {
+		const result = card({ hangout: true, winners: [marc, 'unpublished-uuid', lea] });
+
+		expect(result.note).toBe('Hangout, won by Marc Werner and Lea Strohm');
+		expect(result.facts.at(-1)).toEqual({ label: 'Winners', lines: ['Marc Werner', 'Lea Strohm'] });
+	});
+
 	it('hands the description on as formatted text, and leaves out an emptied one', () => {
 		const { description } = card({ description: richText('An evening by the lake.') });
 
@@ -302,10 +309,11 @@ describe('event texts', () => {
 });
 
 describe('isPersonAtEvent', () => {
-	it('finds a person among the people and as the winner, published or not', () => {
+	it('finds a person among the people and the winners, published or not', () => {
 		expect(isPersonAtEvent(event({ people: [marc, 'lea-uuid'] }), 'marc-uuid')).toBe(true);
 		expect(isPersonAtEvent(event({ people: [marc, 'lea-uuid'] }), 'lea-uuid')).toBe(true);
-		expect(isPersonAtEvent(event({ winner: lea }), 'lea-uuid')).toBe(true);
+		expect(isPersonAtEvent(event({ winners: [marc, lea] }), 'lea-uuid')).toBe(true);
+		expect(isPersonAtEvent(event({ winners: ['lea-uuid'] }), 'lea-uuid')).toBe(true);
 		expect(isPersonAtEvent(event({ people: [marc] }), 'lea-uuid')).toBe(false);
 		expect(isPersonAtEvent(event({}), 'lea-uuid')).toBe(false);
 	});

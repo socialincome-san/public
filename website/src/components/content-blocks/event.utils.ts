@@ -52,10 +52,10 @@ export const withEventTiming = (stories: EventStory[]): TimedEvent[] =>
 const isPerson = (person: ISbStoryData<Person> | string | undefined): person is ISbStoryData<Person> =>
 	typeof person !== 'string' && isResolvedRelation(person);
 
-/** Whether a person is listed on an event, as a participant or as its winner. */
+/** Whether a person is listed on an event, as a participant or as a winner. */
 export const isPersonAtEvent = ({ content }: EventStory, personUuid: string) =>
-	[...(content.people ?? []), content.winner].some(
-		(person) => (typeof person === 'string' ? person : person?.uuid) === personUuid,
+	[...(content.people ?? []), ...(content.winners ?? [])].some(
+		(person) => (typeof person === 'string' ? person : person.uuid) === personUuid,
 	);
 
 const nonEmpty = (text: string | null | undefined) => {
@@ -117,20 +117,22 @@ type NoteFacts = {
 	peopleCount: number;
 	photoCount: number;
 	hangout: boolean;
-	winnerName?: string;
+	winnerNames: string[];
 	inPersonAndOnline: boolean;
 };
 
 // One short line next to the faces: what makes this event worth a click
 const getNote = (
-	{ upcoming, peopleCount, photoCount, hangout, winnerName, inPersonAndOnline }: NoteFacts,
-	t: CommonTranslator,
+	{ upcoming, peopleCount, photoCount, hangout, winnerNames, inPersonAndOnline }: NoteFacts,
+	{ t, lang }: Options,
 ) => {
 	if (upcoming && peopleCount > 0) {
 		return t('events.planning-count', { count: peopleCount });
 	}
 	if (hangout) {
-		return winnerName && !upcoming ? t('events.hangout-won-by', { name: winnerName }) : t('events.hangout');
+		return winnerNames.length > 0 && !upcoming
+			? t('events.hangout-won-by', { name: new Intl.ListFormat(lang, { type: 'conjunction' }).format(winnerNames) })
+			: t('events.hangout');
 	}
 	const people = peopleCount > 0 && !upcoming ? t('events.people-count', { count: peopleCount }) : undefined;
 	const photos = photoCount > 0 ? t('events.photos-count', { count: photoCount }) : undefined;
@@ -179,7 +181,7 @@ export const toEventCardEvent = ({ story, timing }: TimedEvent, options: Options
 	const place = withOnline(address);
 	const summaryPlace = withOnline(city ?? address);
 
-	const winnerName = isPerson(content.winner) ? getPersonDisplayName(content.winner) : undefined;
+	const winnerNames = (content.winners ?? []).filter(isPerson).map(getPersonDisplayName);
 	const people = [
 		...(content.people ?? []).filter(isPerson).map((person) => {
 			const { firstName, lastName, image, href } = getPersonPillProps(person, lang, currency);
@@ -198,10 +200,10 @@ export const toEventCardEvent = ({ story, timing }: TimedEvent, options: Options
 			peopleCount: people.length,
 			photoCount: photos.length,
 			hangout: Boolean(content.hangout),
-			winnerName,
+			winnerNames,
 			inPersonAndOnline: Boolean(content.online && address),
 		},
-		t,
+		options,
 	);
 	const time = upcoming ? getTime(timing, options) : undefined;
 	const entry = upcoming ? getEntry(content, options) : undefined;
@@ -241,7 +243,9 @@ export const toEventCardEvent = ({ story, timing }: TimedEvent, options: Options
 			...(place ? [{ label: t('events.fact-where'), lines: [place] }] : []),
 			...(entry ? [{ label: t('events.fact-entry'), lines: [entry] }] : []),
 			...(content.hangout ? [{ label: t('events.fact-hangout'), lines: [t('events.hangout-description')] }] : []),
-			...(winnerName && !upcoming ? [{ label: t('events.fact-winner'), lines: [winnerName] }] : []),
+			...(winnerNames.length > 0 && !upcoming
+				? [{ label: t('events.fact-winner', { count: winnerNames.length }), lines: winnerNames }]
+				: []),
 		],
 		calendarHref: upcoming ? `/api/events/${story.uuid}/calendar?lang=${lang}` : undefined,
 		agendaHref: nonEmpty(content.agenda?.filename),
