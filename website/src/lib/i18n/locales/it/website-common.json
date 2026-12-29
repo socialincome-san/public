@@ -674,6 +674,23 @@
 			"remaining": "Pagamenti rimanenti",
 			"remaining-info": "Numero totale di pagamenti ancora attesi per i beneficiari attivi e futuri fino alla conclusione."
 		},
+		"income": {
+			"title": "Finanziamento del programma",
+			"campaigns": "Dalle campagne",
+			"top-ups": "Ricariche",
+			"reserves": "Pagato dalle riserve di SI",
+			"available-credits": "Crediti disponibili",
+			"credits-low": "{count, plural, one {Crediti rimasti solo per # mese} other {Crediti rimasti solo per # mesi}}",
+			"credits-empty": "Nessun credito per il prossimo pagamento",
+			"credits-short": "I crediti non coprono il prossimo pagamento"
+		},
+		"costs": {
+			"title": "Costi del programma",
+			"paid-out": "Pagato finora",
+			"total-budget": "Budget totale",
+			"remaining": "Costi rimanenti",
+			"paid-out-year": "Pagato nel {year}"
+		},
 		"credits": {
 			"title": "Crediti disponibili",
 			"intervals-value": "{count, plural, one {{value} intervallo} other {{value} intervalli}}",

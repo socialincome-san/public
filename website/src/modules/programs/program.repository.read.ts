@@ -304,7 +304,7 @@ export const findProgramDashboardSource = async (programId: string) =>
 						select: {
 							amountChf: true,
 							contributorId: true,
-							paymentEvent: { select: { type: true } },
+							paymentEvent: { select: { type: true, metadata: true } },
 						},
 					},
 				},

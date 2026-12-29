@@ -512,7 +512,7 @@ describe('upsertFromStripeEvent checkout session id', () => {
 		mockFindPaymentEventByTransactionId.mockResolvedValue({
 			id: 'event-1',
 			metadata,
-			contribution: { id: 'contribution-1' },
+			contribution: { id: 'contribution-1', status: ContributionStatus.pending },
 		});
 
 	beforeEach(() => {
@@ -530,6 +530,24 @@ describe('upsertFromStripeEvent checkout session id', () => {
 			'contribution-1',
 			contributionData,
 			paymentEvent({ ...chargeMetadata, checkoutSessionId: 'cs_stored' }),
+			{ status: ContributionStatus.pending, metadata: { chargeId: 'ch_1', checkoutSessionId: 'cs_stored' } },
+		);
+	});
+
+	it('keeps where the checkout started when a later charge event does not say', async () => {
+		storePaymentEvent({ chargeId: 'ch_1', checkoutSessionId: 'cs_stored', source: 'portal' });
+
+		expectSuccess(await upsertFromStripeEvent(audit, contributionData, paymentEvent(chargeMetadata)));
+
+		expect(mockUpdateContributionFromStripe).toHaveBeenCalledWith(
+			audit,
+			'contribution-1',
+			contributionData,
+			paymentEvent({ ...chargeMetadata, checkoutSessionId: 'cs_stored', source: 'portal' }),
+			{
+				status: ContributionStatus.pending,
+				metadata: { chargeId: 'ch_1', checkoutSessionId: 'cs_stored', source: 'portal' },
+			},
 		);
 	});
 
@@ -539,7 +557,53 @@ describe('upsertFromStripeEvent checkout session id', () => {
 
 		expectSuccess(await upsertFromStripeEvent(audit, contributionData, withNewId));
 
-		expect(mockUpdateContributionFromStripe).toHaveBeenCalledWith(audit, 'contribution-1', contributionData, withNewId);
+		expect(mockUpdateContributionFromStripe).toHaveBeenCalledWith(audit, 'contribution-1', contributionData, withNewId, {
+			status: ContributionStatus.pending,
+			metadata: { chargeId: 'ch_1', checkoutSessionId: 'cs_stored' },
+		});
+	});
+
+	it('asks for a retry instead of writing a pending snapshot over a stored outcome', async () => {
+		mockFindPaymentEventByTransactionId.mockResolvedValue({
+			id: 'event-1',
+			metadata: { chargeId: 'ch_1' },
+			contribution: { id: 'contribution-1', status: ContributionStatus.failed },
+		});
+
+		expect(
+			await upsertFromStripeEvent(
+				audit,
+				{ ...contributionData, status: ContributionStatus.pending },
+				paymentEvent(chargeMetadata),
+			),
+		).toMatchObject({ success: false, status: 409 });
+		expect(mockUpdateContributionFromStripe).not.toHaveBeenCalled();
+	});
+
+	it('asks for a retry when a parallel webhook changed the charge meanwhile', async () => {
+		storePaymentEvent({ chargeId: 'ch_1' });
+		mockUpdateContributionFromStripe.mockResolvedValue(null);
+
+		expect(await upsertFromStripeEvent(audit, contributionData, paymentEvent(chargeMetadata))).toMatchObject({
+			success: false,
+			status: 409,
+		});
+	});
+
+	it('keeps the stored campaign when the campaign of the charge is only a guess', async () => {
+		storePaymentEvent({ chargeId: 'ch_1' });
+
+		expectSuccess(
+			await upsertFromStripeEvent(audit, contributionData, paymentEvent(chargeMetadata), { keepStoredCampaign: true }),
+		);
+
+		expect(mockUpdateContributionFromStripe).toHaveBeenCalledWith(
+			audit,
+			'contribution-1',
+			{ ...contributionData, campaignId: undefined },
+			paymentEvent(chargeMetadata),
+			{ status: ContributionStatus.pending, metadata: { chargeId: 'ch_1' } },
+		);
 	});
 
 	it('adds no id when none is stored', async () => {
@@ -552,6 +616,7 @@ describe('upsertFromStripeEvent checkout session id', () => {
 			'contribution-1',
 			contributionData,
 			paymentEvent(chargeMetadata),
+			{ status: ContributionStatus.pending, metadata: null },
 		]);
 	});
 });

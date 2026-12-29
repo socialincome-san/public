@@ -8,9 +8,14 @@ import type { RowData } from '@tanstack/react-table';
 type CurrencyCellProps<TData extends RowData, TValue> = {
 	ctx: CellContext<TData, TValue>;
 	currency?: string;
+	currencyDisplay?: 'symbol' | 'code';
 };
 
-export const CurrencyCell = <TData extends RowData, TValue>({ ctx, currency = 'CHF' }: CurrencyCellProps<TData, TValue>) => {
+export const CurrencyCell = <TData extends RowData, TValue>({
+	ctx,
+	currency = 'CHF',
+	currencyDisplay,
+}: CurrencyCellProps<TData, TValue>) => {
 	const rawValue = ctx.getValue();
 	const value = typeof rawValue === 'number' ? rawValue : null;
 
@@ -22,6 +27,7 @@ export const CurrencyCell = <TData extends RowData, TValue>({ ctx, currency = 'C
 					: formatCurrencyLocale(value, currency, 'de-CH', {
 							minimumFractionDigits: 2,
 							maximumFractionDigits: 2,
+							currencyDisplay,
 						})
 			}
 		/>

@@ -4,14 +4,14 @@ import { payoutForecastTableConfig } from '@/components/data-table/configs/payou
 import { tableQueryFromSearchParams } from '@/components/data-table/query-state';
 import { getPaginatedPayoutForecastTableView } from '@/modules/payouts/payout.service';
 import { PAYOUT_FORECAST_MONTHS_AHEAD } from '@/modules/payouts/payout.types';
-import { getProgramDashboardStats } from '@/modules/programs/program-stats.service';
+import { getProgramFinanceSummary } from '@/modules/programs/program-stats.service';
 import { requireSession } from '@/server/session';
 import { Card } from '@socialincome/design-system/data-display/card/card';
 import { AppLoadingSkeleton } from '@socialincome/design-system/feedback/app-loading-skeleton/app-loading-skeleton';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
-import { FinanceStatPanels } from '../components/finance-stat-panels';
+import { FinanceSummaryCards } from '../components/finance-summary-cards';
 import { StatsSection } from '../components/stats-section';
 
 type Props = SearchParamsPageProps & { params: Promise<{ programId: string }> };
@@ -35,7 +35,7 @@ const FinancesProgramScopedDataLoader = async ({ params, searchParams }: Props) 
 
 	const [result, statsResult] = await Promise.all([
 		getPaginatedPayoutForecastTableView(user.id, programId, PAYOUT_FORECAST_MONTHS_AHEAD, tableQuery),
-		getProgramDashboardStats(programId),
+		getProgramFinanceSummary(user.id, programId),
 	]);
 
 	const error = result.success ? null : result.error;
@@ -45,7 +45,7 @@ const FinancesProgramScopedDataLoader = async ({ params, searchParams }: Props) 
 	return (
 		<div className="space-y-6">
 			<StatsSection>
-				{statsResult.success ? <FinanceStatPanels stats={statsResult.data} /> : <p>{t('program-stats.load-error')}</p>}
+				{statsResult.success ? <FinanceSummaryCards summary={statsResult.data} /> : <p>{t('program-stats.load-error')}</p>}
 			</StatsSection>
 			<Card>
 				<ConfiguredDataTableClient

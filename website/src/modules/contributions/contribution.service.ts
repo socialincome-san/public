@@ -680,17 +680,32 @@ export const upsertFromStripeEvent = async (
 	audit: AuditContext,
 	contributionData: StripeContributionCreateData,
 	paymentEventData: PaymentEventCreateData,
+	// For a charge whose campaign could only be guessed: an existing contribution keeps the campaign it has.
+	options: { keepStoredCampaign?: boolean } = {},
 ): Promise<Result<ContributionRecord>> => {
 	try {
 		const existing = await contributionRepository.findPaymentEventByTransactionId(paymentEventData.transactionId);
+		// A charge never goes back to pending, so this snapshot was fetched before a parallel webhook stored the outcome.
+		if (
+			existing?.contribution &&
+			existing.contribution.status !== ContributionStatus.pending &&
+			contributionData.status === ContributionStatus.pending
+		) {
+			return resultFail('Stripe charge snapshot is outdated', 409);
+		}
 		const contribution = existing?.contribution
 			? await contributionWriteRepository.updateContributionFromStripe(
 					audit,
 					existing.contribution.id,
-					contributionData,
+					options.keepStoredCampaign ? { ...contributionData, campaignId: undefined } : contributionData,
 					keepStoredCheckoutSessionId(paymentEventData, existing.metadata),
+					{ status: existing.contribution.status, metadata: existing.metadata },
 				)
 			: await contributionWriteRepository.createContributionFromStripe(audit, contributionData, paymentEventData);
+		if (!contribution) {
+			// A parallel webhook changed this charge after our lookup. The caller retries, which reads it again.
+			return resultFail('Stripe payment event changed meanwhile', 409);
+		}
 
 		return resultOk(toContributionRecord(contribution));
 	} catch (error) {
@@ -754,25 +769,27 @@ export const getContributionCampaignIdByTransactionId = async (
 	}
 };
 
-// The update replaces the stored metadata, so a later charge event whose session lookup failed would erase the ID.
+// The update replaces the stored metadata, so a later charge event whose session lookup failed would erase what
+// only the checkout session tells: its ID and where the checkout started.
+const CHECKOUT_METADATA_KEYS = ['checkoutSessionId', 'source'] as const;
+
 const keepStoredCheckoutSessionId = (
 	paymentEventData: PaymentEventCreateData,
 	storedMetadata: unknown,
 ): PaymentEventCreateData => {
-	if (
-		paymentEventData.metadata?.checkoutSessionId ||
-		typeof storedMetadata !== 'object' ||
-		storedMetadata === null ||
-		!('checkoutSessionId' in storedMetadata) ||
-		typeof storedMetadata.checkoutSessionId !== 'string'
-	) {
+	if (typeof storedMetadata !== 'object' || storedMetadata === null) {
 		return paymentEventData;
 	}
+	const stored: Record<string, unknown> = { ...storedMetadata };
+	const kept = Object.fromEntries(
+		CHECKOUT_METADATA_KEYS.filter((key) => !paymentEventData.metadata?.[key] && typeof stored[key] === 'string').map(
+			(key) => [key, stored[key]],
+		),
+	);
 
-	return {
-		...paymentEventData,
-		metadata: { ...paymentEventData.metadata, checkoutSessionId: storedMetadata.checkoutSessionId },
-	};
+	return Object.keys(kept).length === 0
+		? paymentEventData
+		: { ...paymentEventData, metadata: { ...paymentEventData.metadata, ...kept } };
 };
 
 const validateCreateInput = (input: CreateContributionInput): Result<CreateContributionInput> => {

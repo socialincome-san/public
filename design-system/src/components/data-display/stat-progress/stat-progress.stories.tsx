@@ -36,3 +36,11 @@ export const Default: Story = {};
 export const Exceeded: Story = {
 	args: { percent: 132.5 },
 };
+
+export const PercentAtStart: Story = {
+	args: { percentPosition: 'start' },
+};
+
+export const WithoutPercent: Story = {
+	args: { percent: undefined, end: { label: 'Total budget', value: '–' } },
+};

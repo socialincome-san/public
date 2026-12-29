@@ -162,6 +162,25 @@ export type ProgramFinancesDisplayAmounts = {
 	availableCredits: number;
 };
 
+// The amounts of the portal's finance cards, in USD at the latest rate, or in CHF when no rate is known
+export type ProgramFinanceSummary = {
+	currency: Currency;
+	coveredByReserves: boolean;
+	viaCampaigns: number;
+	viaTopUps: number;
+	paidFromReserves: number;
+	totalFunding: number;
+	availableCredits: number;
+	// Full months the credits still cover, 0 when they do not cover the next payout; undefined when no warning is needed
+	lowCreditMonths?: number;
+	paidOutSoFar: number;
+	paidOutCurrentYear: number;
+	currentYear: number;
+	// Both undefined when the program currency has no exchange rate
+	paidOutPercent?: number;
+	totalProgramCosts?: number;
+};
+
 export type ProgramDashboardStats = {
 	contributedToProgramSoFarChf: number;
 	contributedViaStripeChf: number;
@@ -225,7 +244,7 @@ export type ProgramDashboardSource = {
 		contributions: {
 			amountChf: unknown;
 			contributorId: string;
-			paymentEvent: { type: PaymentEventType } | null;
+			paymentEvent: { type: PaymentEventType; metadata: unknown } | null;
 		}[];
 	}[];
 };

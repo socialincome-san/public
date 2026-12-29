@@ -3,3 +3,6 @@ import type { ProgramAccesses } from '@/modules/program-access/program-access.ty
 
 export const hasOperatorAccess = (accessiblePrograms: ProgramAccesses, programId: string): boolean =>
 	accessiblePrograms.some((access) => access.programId === programId && access.permission === ProgramPermission.operator);
+
+export const hasProgramAccess = (accessiblePrograms: ProgramAccesses, programId: string): boolean =>
+	accessiblePrograms.some((access) => access.programId === programId);

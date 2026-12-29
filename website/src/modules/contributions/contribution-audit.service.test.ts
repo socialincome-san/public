@@ -135,6 +135,7 @@ describe('contribution write attribution', () => {
 			'contribution-1',
 			data,
 			paymentEvent,
+			{ status: undefined, metadata: undefined },
 		);
 	});
 

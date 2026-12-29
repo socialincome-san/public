@@ -772,6 +772,9 @@ const processChargeEvent = async (charge: StripeApiCharge): Promise<Result<Strip
 
 		const { contributor, isNewContributor } = contributorResult.data;
 		let campaignId = checkoutMetadata?.campaignId;
+		// The fallback is a guess; a charge that is already stored keeps the campaign it has.
+		let keepStoredCampaign = !campaignId;
+		let source = checkoutMetadata?.source;
 		if (!campaignId) {
 			const fallbackCampaignResult = await getFallbackCampaign();
 			if (!fallbackCampaignResult.success) {
@@ -792,6 +795,9 @@ const processChargeEvent = async (charge: StripeApiCharge): Promise<Result<Strip
 			const metadataCampaignId = await resolveExistingCampaignId(stripeSubscription.metadata?.campaignId);
 			if (metadataCampaignId) {
 				campaignId = metadataCampaignId;
+				keepStoredCampaign = false;
+				// Taken only together with the campaign, so a payment is never a top-up of a program it was not made for
+				source ??= stripeSubscription.metadata?.source;
 			}
 
 			const subscriptionResult = await syncMappedStripeSubscription(stripeWebhookAudit, {
@@ -840,12 +846,14 @@ const processChargeEvent = async (charge: StripeApiCharge): Promise<Result<Strip
 			campaignId,
 			currency: chargeCurrency,
 			checkoutSessionId: checkoutSessionResult.success ? checkoutSessionResult.data : null,
+			source,
 		};
 		const writeData = toStripeChargeWriteData(fullCharge, writeContext);
 		let contributionResult = await upsertFromStripeEvent(
 			stripeWebhookAudit,
 			writeData.contributionData,
 			writeData.paymentEventData,
+			{ keepStoredCampaign },
 		);
 		if (!contributionResult.success && contributionResult.status === 409) {
 			// A parallel webhook for this charge (charge.succeeded and charge.updated arrive within seconds) stored it
@@ -859,6 +867,7 @@ const processChargeEvent = async (charge: StripeApiCharge): Promise<Result<Strip
 				stripeWebhookAudit,
 				freshWriteData.contributionData,
 				freshWriteData.paymentEventData,
+				{ keepStoredCampaign },
 			);
 		}
 		if (!contributionResult.success) {
@@ -1326,6 +1335,7 @@ const createCheckoutSession = async (input: {
 		subscriptionMetadata: input.recurring
 			? buildSubscriptionCheckoutMetadata({
 					campaignId: input.campaignId,
+					source: input.source,
 					coverTransactionCosts: input.coverTransactionCosts,
 				})
 			: undefined,
@@ -1346,11 +1356,13 @@ type StripeChargeWriteContext = {
 	campaignId: string;
 	currency: StripeContributionCreateData['currency'];
 	checkoutSessionId: string | null;
+	// Where the checkout started, e.g. 'portal'
+	source: string | undefined;
 };
 
 const toStripeChargeWriteData = (
 	charge: StripeApiCharge,
-	{ contributorId, campaignId, currency, checkoutSessionId }: StripeChargeWriteContext,
+	{ contributorId, campaignId, currency, checkoutSessionId, source }: StripeChargeWriteContext,
 ): { contributionData: StripeContributionCreateData; paymentEventData: PaymentEventCreateData } => ({
 	contributionData: {
 		contributorId,
@@ -1371,6 +1383,7 @@ const toStripeChargeWriteData = (
 			paymentIntentId: charge.payment_intent,
 			balanceTransactionId: getStripeBalanceTransaction(charge.balance_transaction)?.id,
 			...(checkoutSessionId ? { checkoutSessionId } : {}),
+			...(source ? { source } : {}),
 		},
 	},
 });
@@ -1661,11 +1674,16 @@ const buildCheckoutSessionMetadata = (input: {
 
 const buildSubscriptionCheckoutMetadata = (input: {
 	campaignId?: string;
+	source?: string;
 	coverTransactionCosts?: boolean;
 }): Record<string, string> => {
 	const metadata: Record<string, string> = {};
 	if (input.campaignId) {
 		metadata.campaignId = input.campaignId;
+	}
+	// A renewal has no checkout session of its own, so the subscription carries where it started
+	if (input.source) {
+		metadata.source = input.source;
 	}
 
 	return applyCoverTransactionCostsMetadata(metadata, input.coverTransactionCosts);
