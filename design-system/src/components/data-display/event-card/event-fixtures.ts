@@ -169,6 +169,7 @@ export const hangoutEvent: EventCardEvent = {
 		{ label: 'Winner', lines: ['Marc Werner'] },
 	],
 	people: team.slice(1, 2),
+	peopleTitle: '1 person took part',
 };
 
 // No photo, no people, no place: every optional part is missing

@@ -146,8 +146,14 @@ export const EventDetails = ({ event, labels }: Props) => {
 	const signUpHref = event.upcoming ? event.signUpHref : undefined;
 	const calendarHref = event.upcoming ? event.calendarHref : undefined;
 	const { slug } = event;
-	const hasActions = Boolean(signUpHref ?? calendarHref ?? event.agendaHref ?? event.articleHref ?? slug);
+	const hasActions = Boolean(signUpHref ?? calendarHref ?? event.agendaHref ?? event.articleHref);
 	const hasLead = Boolean(event.description) || hasActions;
+	const copyLinkButton = slug ? (
+		<Button type="button" variant="secondary" onClick={() => copy(eventAddress(slug).href)}>
+			{copied ? <Check aria-hidden /> : <LinkIcon aria-hidden />}
+			<span aria-live="polite">{copied ? labels.linkCopied : labels.copyLink}</span>
+		</Button>
+	) : null;
 	const people = event.peopleTitle ? event.people : [];
 	const visiblePeople = showsAllPeople ? people : people.slice(0, INITIAL_PEOPLE);
 	const visiblePhotos = showsAllPhotos ? event.photos : event.photos.slice(0, INITIAL_PHOTOS);
@@ -176,7 +182,7 @@ export const EventDetails = ({ event, labels }: Props) => {
 					{hasLead ? (
 						<div className="flex flex-col justify-between gap-7">
 							{event.description ? <p className="text-xl leading-normal text-pretty">{event.description}</p> : null}
-							{hasActions ? (
+							{hasActions || copyLinkButton ? (
 								<div className="flex flex-wrap gap-2">
 									{signUpHref ? (
 										<Button asChild variant="foreground">
@@ -208,12 +214,7 @@ export const EventDetails = ({ event, labels }: Props) => {
 											</NextLink>
 										</Button>
 									) : null}
-									{slug ? (
-										<Button type="button" variant="secondary" onClick={() => copy(eventAddress(slug).href)}>
-											{copied ? <Check aria-hidden /> : <LinkIcon aria-hidden />}
-											<span aria-live="polite">{copied ? labels.linkCopied : labels.copyLink}</span>
-										</Button>
-									) : null}
+									{copyLinkButton}
 								</div>
 							) : null}
 						</div>
@@ -233,6 +234,8 @@ export const EventDetails = ({ event, labels }: Props) => {
 							</div>
 						))}
 					</dl>
+					{/* Alone beside the facts the button would hold a whole column */}
+					{!hasLead && copyLinkButton ? <div>{copyLinkButton}</div> : null}
 				</div>
 				{people.length > 0 ? (
 					<section className="flex flex-col gap-4">
