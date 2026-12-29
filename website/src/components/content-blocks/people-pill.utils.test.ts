@@ -1,5 +1,7 @@
+import type { Person } from '@/generated/storyblok/types/109655/storyblok-components';
+import { assetFixture, createStoryFixture } from '@/lib/storyblok/story-fixture';
 import type { PersonCircle } from '@/lib/storyblok/storyblok-utils';
-import { pickPillCircle } from './people-pill.utils';
+import { getPersonPillProps, pickPillCircle } from './people-pill.utils';
 
 const circle = (code: string, status: PersonCircle['status'] = 'active'): PersonCircle => ({
 	code,
@@ -49,5 +51,28 @@ describe('pickPillCircle', () => {
 			label: 'Finance Circle',
 			moreCount: 0,
 		});
+	});
+});
+
+describe('getPersonPillProps', () => {
+	const person = (avatar: Person['avatar']) =>
+		createStoryFixture<Person>({
+			slug: 'marc-werner',
+			content: { firstName: 'Marc', lastName: 'Werner', fullName: 'Marc Werner', avatar, component: 'person', _uid: 'uid' },
+		});
+	const filename = 'https://a.storyblok.com/f/109655/5304x5304/a/marc.jpg';
+
+	it('asks the image service for a portrait in the size of the circle, not for the original', () => {
+		expect(getPersonPillProps(person({ ...assetFixture, filename }), 'en', 'CHF').image).toEqual({
+			src: `${filename}/m/132x132/smart`,
+			alt: '',
+		});
+		expect(getPersonPillProps(person({ ...assetFixture, filename, focus: '100x120:300x320' }), 'en', 'CHF').image?.src).toBe(
+			`${filename}/m/132x132/filters:focal(100x120:300x320)`,
+		);
+	});
+
+	it('has no image without a portrait', () => {
+		expect(getPersonPillProps(person(assetFixture), 'en', 'CHF').image).toBeNull();
 	});
 });

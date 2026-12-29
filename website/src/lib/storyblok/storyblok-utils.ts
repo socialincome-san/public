@@ -242,7 +242,8 @@ export const formatStoryblokResizeUrl = (url: string, width: number, height: num
 	return `${url}?_ratio=${ratio}`;
 };
 
-const formatStoryblokUrlDirect = (url: string, width: number, height: number, focus?: string | null) =>
+/** An address the image service answers with the resized file, for a plain `<img>` that `next/image` does not size. */
+export const formatStoryblokUrlDirect = (url: string, width: number, height: number, focus?: string | null) =>
 	`${url}/m/${width}x${height}${focus ? `/filters:focal(${normalizeStoryblokFocusForImageService(focus)})` : '/smart'}`;
 
 export const STORYBLOK_SPACE_TIMEZONE = 'Europe/Zurich';
@@ -250,7 +251,7 @@ export const STORYBLOK_SPACE_TIMEZONE = 'Europe/Zurich';
 const DATE_TIME_WITHOUT_OFFSET = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/;
 
 // Luxon's parsers read the current time, which prerendering rejects outside a cache, so parse to a timestamp first.
-const toDateObject = (date: string, language: string) => {
+export const toDateObject = (date: string, language: string) => {
 	const timestamp = Date.parse(DATE_TIME_WITHOUT_OFFSET.test(date) ? `${date.replace(' ', 'T')}Z` : date);
 
 	return Number.isNaN(timestamp)

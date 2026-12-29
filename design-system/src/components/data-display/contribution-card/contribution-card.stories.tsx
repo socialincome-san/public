@@ -38,7 +38,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'One kind of contribution of a person: a sentence that sums it up and the list behind it, with a link and badges per row. Shows six rows (two on phones) and reveals six more per click. External items open in a new tab. When the list holds only the first of all items, `totalCount` tells the counter how many there are. Several cards sit in a grid.',
+					'One kind of contribution of a person: a sentence that sums it up and the list behind it, with a link and badges per row. An item without `href` is plain text. Shows six rows (two on phones) and reveals six more per click. External items open in a new tab. When the list holds only the first of all items, `totalCount` tells the counter how many there are. Several cards sit in a grid.',
 			},
 		},
 	},
@@ -100,6 +100,21 @@ export const LongTitlesAndBadges: Story = {
 			title: `${item.title}: how unconditional cash transfers reach people living in poverty`,
 			badges: ['Product Owner', 'Content', 'Development'],
 		})),
+	},
+};
+
+export const WithoutLinks: Story = {
+	args: {
+		summary: (
+			<>
+				<ContributionCardPerson name="Aminata" fullName="Aminata Kamara" /> organized <strong>3 events or trips</strong>.
+			</>
+		),
+		items: [
+			{ id: '1', title: 'Volunteer Retreat', badges: ['5–10 Sep 2026'] },
+			{ id: '2', title: 'Spooky Quiz', badges: ['30 Oct 2026'] },
+			{ id: '3', title: 'Coding Retreat', badges: ['12 Jun 2026'] },
+		],
 	},
 };
 

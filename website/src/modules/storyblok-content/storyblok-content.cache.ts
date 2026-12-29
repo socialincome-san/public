@@ -23,6 +23,7 @@ import { cacheTag } from 'next/cache';
 import * as service from './storyblok-content.service';
 import {
 	STORYBLOK_CACHE_TAG,
+	type EventContent,
 	type ResolvedArticle,
 	type StoryblokPublishedLink,
 	type StoryTitleData,
@@ -88,6 +89,21 @@ export const getGalleriesByUuids = async (
 	'use cache';
 
 	return withStoryblokCache(service.getGalleriesByUuids(language, galleryUuids));
+};
+
+export const getEventsByUuids = async (
+	language: string,
+	eventUuids: string[],
+): Promise<Result<ISbStoryData<EventContent>[]>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getEventsByUuids(language, eventUuids));
+};
+
+export const getEvents = async (language: string): Promise<Result<ISbStoryData<EventContent>[]>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getEvents(language));
 };
 
 export const getPersonsByCountryOffice = async (

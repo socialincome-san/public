@@ -16,6 +16,7 @@ export const STANDARD_STORY_RELATIONS = [
 	'volunteerOpportunity.faq',
 ];
 export const PERSON_RELATIONS = ['person.universities'];
+export const EVENT_RELATIONS = ['event.people', 'event.winners', 'event.gallery', 'event.journalArticle'];
 export const COUNTRY_RELATIONS = ['Country.partners'];
 export const FOCUS_RELATIONS = ['Focus.studies'];
 export const LOCAL_PARTNER_RELATIONS = [

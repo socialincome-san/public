@@ -1,3 +1,4 @@
+import { cva } from 'class-variance-authority';
 import NextLink from 'next/link';
 import { cn } from '../../../cn';
 import { Avatar, AvatarFallback, AvatarImage } from '../avatar/avatar';
@@ -18,11 +19,43 @@ type PersonPillProps = {
 	sublineLabel?: string;
 	image?: PersonPillImage | null;
 	href?: string;
+	/** `muted` is the quiet pill for a white surface, e.g. a list of people in a dialog. */
+	surface?: 'card' | 'muted';
+	/** Fills its cell, e.g. in a grid of pills. */
+	fullWidth?: boolean;
 };
 
-const pillClassName = 'bg-card shadow-card inline-flex min-h-11 max-w-full items-center gap-3 rounded-full p-1.5 pr-5';
+const pillVariants = cva('group/pill min-h-11 max-w-full items-center gap-3 rounded-full p-1.5 pr-5', {
+	variants: {
+		surface: {
+			card: 'bg-card shadow-card',
+			muted: 'bg-muted',
+		},
+		fullWidth: {
+			true: 'flex w-full',
+			false: 'inline-flex',
+		},
+		linked: {
+			true: 'focus-visible:ring-ring focus-visible:ring-1 focus-visible:outline-hidden',
+		},
+	},
+	compoundVariants: [
+		{ surface: 'card', linked: true, className: 'hover:shadow-raised transition-shadow' },
+		{ surface: 'muted', linked: true, className: 'hover:bg-border transition-colors' },
+	],
+});
 
-export const PersonPill = ({ firstName, lastName, subline, sublineSuffix, sublineLabel, image, href }: PersonPillProps) => {
+export const PersonPill = ({
+	firstName,
+	lastName,
+	subline,
+	sublineSuffix,
+	sublineLabel,
+	image,
+	href,
+	surface = 'card',
+	fullWidth = false,
+}: PersonPillProps) => {
 	const initials = `${firstName.trim().charAt(0)}${lastName?.trim().charAt(0) ?? ''}`.toUpperCase();
 	const content = (
 		<>
@@ -30,11 +63,11 @@ export const PersonPill = ({ firstName, lastName, subline, sublineSuffix, sublin
 			<span aria-hidden="true">
 				<Avatar size="xl">
 					{image ? <AvatarImage src={image.src} alt="" /> : null}
-					<AvatarFallback tone="muted">{initials}</AvatarFallback>
+					<AvatarFallback tone={surface === 'muted' ? 'blue' : 'muted'}>{initials}</AvatarFallback>
 				</Avatar>
 			</span>
 			<span className="flex min-w-0 flex-col">
-				<span className="text-foreground truncate text-base leading-5.5 font-medium">
+				<span className={cn('text-foreground truncate text-base leading-5.5', surface === 'card' && 'font-medium')}>
 					{firstName}
 					{lastName ? ` ${lastName}` : null}
 				</span>
@@ -52,17 +85,11 @@ export const PersonPill = ({ firstName, lastName, subline, sublineSuffix, sublin
 	);
 
 	if (!href) {
-		return <div className={pillClassName}>{content}</div>;
+		return <div className={pillVariants({ surface, fullWidth })}>{content}</div>;
 	}
 
 	return (
-		<NextLink
-			href={href}
-			className={cn(
-				pillClassName,
-				'hover:shadow-raised focus-visible:ring-ring transition-shadow focus-visible:ring-1 focus-visible:outline-hidden',
-			)}
-		>
+		<NextLink href={href} className={pillVariants({ surface, fullWidth, linked: true })}>
 			{content}
 		</NextLink>
 	);

@@ -33,11 +33,13 @@ const AvatarImage = React.forwardRef<
 >((props, ref) => <AvatarPrimitive.Image ref={ref} className="aspect-square size-full object-cover" {...props} />);
 AvatarImage.displayName = AvatarPrimitive.Image.displayName;
 
-const avatarFallbackVariants = cva('bg-muted flex h-full w-full items-center justify-center rounded-full font-medium', {
+const avatarFallbackVariants = cva('flex h-full w-full items-center justify-center rounded-full font-medium', {
 	variants: {
 		tone: {
-			default: 'text-foreground',
-			muted: 'text-muted-foreground',
+			default: 'bg-muted text-foreground',
+			muted: 'bg-muted text-muted-foreground',
+			// Stands out on a muted surface, where the muted fill would disappear
+			blue: 'bg-banner-blue text-foreground',
 		},
 	},
 	defaultVariants: {

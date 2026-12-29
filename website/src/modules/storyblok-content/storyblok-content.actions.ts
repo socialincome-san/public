@@ -23,6 +23,8 @@ import {
 	getCircleLabels,
 	getCountries,
 	getCountryByIsoCode,
+	getEvents,
+	getEventsByUuids,
 	getFocusBySlug,
 	getFocuses,
 	getGalleriesByUuids,
@@ -50,7 +52,7 @@ import {
 	storyblokStringListInputSchema,
 	storyblokUuidListInputSchema,
 } from './storyblok-content.schemas';
-import type { StoryTitleData } from './storyblok-content.types';
+import type { EventContent, StoryTitleData } from './storyblok-content.types';
 
 export const getStoryWithFallbackAction = async <T>(input: unknown): Promise<Result<T>> => {
 	const parsed = storyblokStoryInputSchema.safeParse(input);
@@ -164,6 +166,20 @@ export const getGalleriesByUuidsAction = async (input: unknown): Promise<Result<
 	return parsed.success
 		? getGalleriesByUuids(parsed.data.language, parsed.data.values)
 		: resultFail('Invalid Storyblok galleries request');
+};
+
+export const getEventsByUuidsAction = async (input: unknown): Promise<Result<ISbStoryData<EventContent>[]>> => {
+	const parsed = storyblokUuidListInputSchema.safeParse(input);
+
+	return parsed.success
+		? getEventsByUuids(parsed.data.language, parsed.data.values)
+		: resultFail('Invalid Storyblok events request');
+};
+
+export const getEventsAction = async (input: unknown): Promise<Result<ISbStoryData<EventContent>[]>> => {
+	const parsed = storyblokLanguageSchema.safeParse(input);
+
+	return parsed.success ? getEvents(parsed.data) : resultFail('Invalid Storyblok events request');
 };
 
 export const getPersonsByCountryOfficeAction = async (input: unknown): Promise<Result<ISbStoryData<Person>[]>> => {

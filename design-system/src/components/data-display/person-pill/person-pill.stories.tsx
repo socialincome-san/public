@@ -9,7 +9,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'A compact pill with a round portrait, a name and one line of detail, e.g. to show who leads a team or wrote an article. Links to a profile when it has an `href`.',
+					'A compact pill with a round portrait, a name and one line of detail, e.g. to show who leads a team or wrote an article. Links to a profile when it has an `href`. The `muted` surface is the quiet version for lists of people on a white surface, where `fullWidth` lets each pill fill its cell.',
 			},
 		},
 	},
@@ -85,6 +85,34 @@ export const WithoutLink: Story = {
 	args: {
 		href: undefined,
 	},
+};
+
+export const MutedSurface: Story = {
+	args: {
+		subline: undefined,
+		surface: 'muted',
+	},
+};
+
+export const MutedGrid: Story = {
+	args: {
+		subline: undefined,
+		surface: 'muted',
+		fullWidth: true,
+	},
+	render: (args) => (
+		<ul className="grid max-w-xl grid-cols-2 gap-2">
+			<li>
+				<PersonPill {...args} />
+			</li>
+			<li>
+				<PersonPill {...args} firstName="Mohamed" lastName="Sesay" image={null} href={undefined} />
+			</li>
+			<li>
+				<PersonPill {...args} firstName="Lea" lastName="Strohm" />
+			</li>
+		</ul>
+	),
 };
 
 export const Row: Story = {

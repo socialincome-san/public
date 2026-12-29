@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { useState } from 'react';
+import { LayoutGrid, List } from 'lucide-react';
+import { type ComponentProps, useState } from 'react';
 
 import { SegmentedToggle } from './segmented-toggle';
 
@@ -18,10 +19,17 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-const SegmentedToggleExample = () => {
-	const [value, setValue] = useState('monthly');
+const viewOptions = [
+	{ value: 'cards', label: 'Cards', icon: <LayoutGrid /> },
+	{ value: 'list', label: 'List', icon: <List /> },
+];
 
-	return <SegmentedToggle options={options} value={value} onValueChange={setValue} />;
+type ExampleProps = Pick<ComponentProps<typeof SegmentedToggle>, 'options' | 'size' | 'aria-label'>;
+
+const SegmentedToggleExample = (props: ExampleProps) => {
+	const [value, setValue] = useState(props.options[0].value);
+
+	return <SegmentedToggle {...props} value={value} onValueChange={setValue} />;
 };
 
 export const Default: Story = {
@@ -30,5 +38,14 @@ export const Default: Story = {
 		value: 'monthly',
 		onValueChange: () => undefined,
 	},
-	render: () => <SegmentedToggleExample />,
+	render: () => <SegmentedToggleExample options={options} />,
+};
+
+export const LargeWithIcons: Story = {
+	args: {
+		options: viewOptions,
+		value: 'cards',
+		onValueChange: () => undefined,
+	},
+	render: () => <SegmentedToggleExample options={viewOptions} size="lg" aria-label="Show events as" />,
 };

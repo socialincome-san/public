@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { Crown } from 'lucide-react';
 import { AvatarStack } from './avatar-stack';
 
 const portrait = '/assets/storybook/placeholder-portrait.svg';
@@ -19,7 +20,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Overlapping faces for a group of people. Decorative by default: name the people in text next to it. Where no names stand next to it, `interactive` makes it a list of named faces whose links take keyboard focus. People without a photo show their initials.',
+					'Overlapping faces for a group of people. Decorative by default: name the people in text next to it. Where no names stand next to it, `interactive` makes it a list of named faces whose links take keyboard focus. People without a photo show their initials. `moreCount` adds a last circle for the people not shown, e.g. "+8". With `showNamesOnHover` a face lifts under the pointer and shows the name, after the person\'s `nameIcon` if there is one.',
 			},
 		},
 	},
@@ -39,8 +40,23 @@ export const ExtraLarge: Story = {
 	args: { size: 'xl' },
 };
 
+export const WithMore: Story = {
+	args: { moreCount: 8, moreLabel: 'Show all 12 people' },
+};
+
+export const WithoutRing: Story = {
+	args: { ring: 'none' },
+};
+
 export const NamesOnHover: Story = {
-	args: { showNamesOnHover: true },
+	args: {
+		showNamesOnHover: true,
+		people: [
+			{ name: 'Aminata Kamara', imageSrc: portrait, nameIcon: <Crown aria-hidden /> },
+			{ name: 'Lukas Meier' },
+			{ name: 'Sara Rossi', imageSrc: portrait },
+		],
+	},
 };
 
 export const Interactive: Story = {

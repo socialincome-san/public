@@ -16,6 +16,11 @@ import {
 	ContributionCard,
 	ContributionCardPerson,
 } from '@socialincome/design-system/data-display/contribution-card/contribution-card';
+import {
+	EventCard,
+	type EventCardEvent,
+	type EventCardLabels,
+} from '@socialincome/design-system/data-display/event-card/event-card';
 import { Separator } from '@socialincome/design-system/data-display/separator/separator';
 import { SectionHeading } from '@socialincome/design-system/layout/section-heading/section-heading';
 import type { ISbStoryData } from '@storyblok/js';
@@ -46,6 +51,10 @@ type Props = Pick<
 	lang: string;
 	currency: WebsiteCurrency;
 	todayMs: number;
+	// The past events the person is listed on or organized
+	pastEvents?: { events: EventCardEvent[]; labels: EventCardLabels };
+	// The past events the person organized. The link opens the details of the event's card among `pastEvents`.
+	organizedEvents?: { id: string; title: string; date: string; href?: string }[];
 };
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -77,6 +86,8 @@ export const PersonProfile = ({
 	workStyleLabels,
 	universityVolunteerCounts,
 	todayMs,
+	pastEvents,
+	organizedEvents = [],
 }: Props) => {
 	const t = useTranslations('website-journal');
 	const shortName = getPersonFirstName(person);
@@ -97,7 +108,11 @@ export const PersonProfile = ({
 		counterLabel: t('person.contributions-counter', { shown: '{shown}', total: '{total}' }),
 	};
 	const hasContributions =
-		contributions.length > 0 || assessments.length > 0 || documents.length > 0 || codeContributions.items.length > 0;
+		contributions.length > 0 ||
+		assessments.length > 0 ||
+		documents.length > 0 ||
+		codeContributions.items.length > 0 ||
+		organizedEvents.length > 0;
 	const hasArticles = articles.length > 0;
 
 	return (
@@ -193,6 +208,17 @@ export const PersonProfile = ({
 										{...contributionCardLabels}
 									/>
 								)}
+								{organizedEvents.length > 0 && (
+									<ContributionCard
+										summary={t.rich('person.contributions-events', {
+											count: organizedEvents.length,
+											person: contributionPerson,
+											b: bold,
+										})}
+										items={organizedEvents.map(({ date, ...event }) => ({ ...event, badges: [date] }))}
+										{...contributionCardLabels}
+									/>
+								)}
 							</div>
 						</Section>
 					</>
@@ -223,9 +249,24 @@ export const PersonProfile = ({
 					</>
 				)}
 
-				{otherPersons.length > 0 && (
+				{pastEvents && (
 					<>
 						{(hasIntro || hasContributions || hasArticles) && <Separator />}
+						<Section title={t('person.events', { name: shortName })}>
+							<ul className="flex max-w-2xl flex-col gap-4">
+								{pastEvents.events.map((event) => (
+									<li key={event.id}>
+										<EventCard event={event} format="small" labels={pastEvents.labels} />
+									</li>
+								))}
+							</ul>
+						</Section>
+					</>
+				)}
+
+				{otherPersons.length > 0 && (
+					<>
+						{(hasIntro || hasContributions || hasArticles || pastEvents) && <Separator />}
 						<Section title={t('person.more-people')}>
 							<PersonCarousel persons={otherPersons} personLink={{ lang, currency }} size="small" roleLabels={roleLabels} />
 						</Section>
