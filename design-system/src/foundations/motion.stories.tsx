@@ -74,6 +74,17 @@ const MotionOverview = () => (
 						810 million
 					</div>
 				</AnimationRow>
+				<AnimationRow name="animate-grow-y" duration="900ms">
+					<div className="flex h-12 items-end gap-1">
+						{[40, 70, 55, 100, 85].map((height, index) => (
+							<div
+								key={height}
+								className="bg-primary animate-grow-y w-2 origin-bottom rounded-full motion-reduce:animate-none"
+								style={{ height: `${height}%`, animationDelay: `${index * 60}ms` }}
+							/>
+						))}
+					</div>
+				</AnimationRow>
 				<AnimationRow name="animate-outline-spin" duration="10s">
 					<div className="bg-primary/20 animate-outline-spin flex size-12 justify-center rounded-full motion-reduce:animate-none">
 						<div className="bg-primary size-2 rounded-full" />

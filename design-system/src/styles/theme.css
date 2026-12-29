@@ -199,6 +199,13 @@
 			translate: 0 0;
 		}
 	}
+	/* Bars that grow from their baseline; set transform-origin and stagger with animation-delay where it is used */
+	--animate-grow-y: growY 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+	@keyframes growY {
+		from {
+			scale: 1 0;
+		}
+	}
 	--animate-globe-badge: globeBadge 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 	@keyframes globeBadge {
 		from {

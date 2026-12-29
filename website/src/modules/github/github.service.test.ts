@@ -1,4 +1,191 @@
-import { getOpenSourceContributors, getOpenSourceIssues, getPullRequestContributions } from './github.service';
+import {
+	getOpenSourceContributors,
+	getOpenSourceIssues,
+	getOpenSourceStats,
+	getPullRequestContributions,
+} from './github.service';
+
+describe('getOpenSourceStats', () => {
+	const NOW = '2026-06-15T12:00:00.000Z';
+	const daysAgo = (days: number) => new Date(Date.parse(NOW) - days * 24 * 60 * 60 * 1000).toISOString();
+	const commit = (days: number, sha = `${days}`) => ({ sha, commit: { committer: { date: daysAgo(days) } } });
+	const fixedTime = process.env.NEXT_PUBLIC_FIXED_TIME;
+
+	let requested: string[] = [];
+
+	beforeEach(() => {
+		process.env.NEXT_PUBLIC_FIXED_TIME = NOW;
+		requested = [];
+	});
+
+	afterEach(() => {
+		if (fixedTime === undefined) {
+			delete process.env.NEXT_PUBLIC_FIXED_TIME;
+		} else {
+			process.env.NEXT_PUBLIC_FIXED_TIME = fixedTime;
+		}
+		jest.restoreAllMocks();
+	});
+
+	const mockGithub = (answer: (path: string) => { data: unknown; link?: string } | undefined) =>
+		jest.spyOn(global, 'fetch').mockImplementation((input, init) => {
+			const path =
+				typeof input === 'string' ? input.replace('https://api.github.com/repos/socialincome-san/public', '') : '';
+			requested.push(path);
+			const response = answer(path);
+			if (!response) {
+				return Promise.resolve(new Response('Server error', { status: 500 }));
+			}
+			// Like GitHub: without the star media type the stargazers come without the time they starred
+			if (
+				path.startsWith('/stargazers') &&
+				new Headers(init?.headers).get('accept') !== 'application/vnd.github.star+json'
+			) {
+				return Promise.resolve(new Response(JSON.stringify([{ login: 'ada' }]), { status: 200 }));
+			}
+
+			return Promise.resolve(
+				new Response(JSON.stringify(response.data), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json', ...(response.link ? { link: response.link } : {}) },
+				}),
+			);
+		});
+
+	const answers = (path: string) => {
+		if (path === '') {
+			return { data: { stargazers_count: 150, forks_count: 71 } };
+		}
+		if (path === '/commits?per_page=1') {
+			return {
+				data: [commit(0)],
+				link: '<https://api.github.com/repositories/1/commits?per_page=1&page=2>; rel="next", <https://api.github.com/repositories/1/commits?per_page=1&page=2719>; rel="last"',
+			};
+		}
+		if (path.startsWith('/commits?since=')) {
+			return {
+				data: path.endsWith('&page=1')
+					? Array.from({ length: 100 }, (_, index) => commit(1, `page-1-${index}`))
+					: // The first one repeats page 1, the last one is from the first requested day, but from before the period
+						[commit(1, 'page-1-99'), commit(10), commit(363), commit(364.4)],
+			};
+		}
+		if (path.startsWith('/stargazers')) {
+			return {
+				data: path.endsWith('&page=2')
+					? [{ starred_at: daysAgo(200) }, { starred_at: daysAgo(5) }]
+					: [{ starred_at: daysAgo(900) }, { starred_at: daysAgo(300) }],
+				link: path.endsWith('&page=1')
+					? '<https://api.github.com/repositories/1/stargazers?per_page=100&page=2>; rel="next", <https://api.github.com/repositories/1/stargazers?per_page=100&page=2>; rel="last"'
+					: undefined,
+			};
+		}
+		if (path.startsWith('/forks')) {
+			return {
+				data: [
+					{ created_at: daysAgo(-3) },
+					{ created_at: daysAgo(2) },
+					{ created_at: daysAgo(40) },
+					{ created_at: daysAgo(400) },
+				],
+			};
+		}
+
+		return undefined;
+	};
+
+	it('returns the totals and what the last 52 weeks added', async () => {
+		mockGithub(answers);
+
+		const result = await getOpenSourceStats();
+
+		const weeklyCommits = Array.from({ length: 52 }, () => 0);
+		weeklyCommits[0] = 1;
+		weeklyCommits[50] = 1;
+		weeklyCommits[51] = 100;
+		expect(result).toEqual({
+			success: true,
+			status: undefined,
+			data: {
+				totalCommits: 2719,
+				totalStars: 150,
+				totalForks: 71,
+				recent: {
+					since: daysAgo(364),
+					until: NOW,
+					weeklyCommits,
+					// Not the star from before the period, and not the fork from after a pinned clock
+					stars: 3,
+					forks: 2,
+				},
+			},
+		});
+
+		// All pages of the period, not only the first 30 commits, and in whole days, so the requests repeat all day
+		expect(requested.filter((path) => path.startsWith('/commits?since='))).toEqual([
+			'/commits?since=2025-06-16T00:00:00.000Z&until=2026-06-16T00:00:00.000Z&per_page=100&page=1',
+			'/commits?since=2025-06-16T00:00:00.000Z&until=2026-06-16T00:00:00.000Z&per_page=100&page=2',
+		]);
+		// The first page names the last one, and is not requested again when the count gets back to it
+		expect(requested.filter((path) => path.startsWith('/stargazers'))).toEqual([
+			'/stargazers?per_page=100&page=1',
+			'/stargazers?per_page=100&page=2',
+		]);
+	});
+
+	it('counts new stars on a page the total of the repository does not know yet', async () => {
+		mockGithub((path) => (path === '' ? { data: { stargazers_count: 100, forks_count: 71 } } : answers(path)));
+
+		expect(await getOpenSourceStats()).toMatchObject({ success: true, data: { recent: { stars: 3 } } });
+	});
+
+	it('counts a repository whose commits fit on one page', async () => {
+		mockGithub((path) => (path === '/commits?per_page=1' ? { data: [commit(0)] } : answers(path)));
+
+		expect(await getOpenSourceStats()).toMatchObject({ success: true, data: { totalCommits: 1 } });
+	});
+
+	it('leaves the new stars out when GitHub does not list the stargazers', async () => {
+		jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		mockGithub((path) => (path.startsWith('/stargazers') ? undefined : answers(path)));
+
+		expect(await getOpenSourceStats()).toMatchObject({
+			success: true,
+			data: { totalStars: 150, recent: { stars: null, forks: 2 } },
+		});
+	});
+
+	it('leaves the new stars out when GitHub does not answer in time', async () => {
+		jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		jest.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
+			const controller = new AbortController();
+			setTimeout(() => controller.abort(), 10);
+
+			return controller.signal;
+		});
+		const fetchSpy = mockGithub(answers);
+		const answerInTime = fetchSpy.getMockImplementation();
+		fetchSpy.mockImplementation((input, init) =>
+			answerInTime && !(typeof input === 'string' && input.includes('/stargazers'))
+				? answerInTime(input, init)
+				: new Promise((_, reject) => {
+						init?.signal?.addEventListener('abort', () => reject(new Error('Timed out')));
+					}),
+		);
+
+		expect(await getOpenSourceStats()).toMatchObject({
+			success: true,
+			data: { totalStars: 150, recent: { stars: null, forks: 2 } },
+		});
+	});
+
+	it('fails when one of the numbers is missing', async () => {
+		jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		mockGithub((path) => (path.startsWith('/forks') ? undefined : answers(path)));
+
+		expect(await getOpenSourceStats()).toEqual({ success: false, error: 'GitHub API request failed', status: undefined });
+	});
+});
 
 describe('getOpenSourceContributors', () => {
 	afterEach(() => {
