@@ -1,6 +1,7 @@
 import type { CountryCode } from '@/generated/prisma/enums';
 import { getSessionAuditContext } from '@/lib/audit/audit-context';
 import { resultFail, resultOk, type Result } from '@/lib/result';
+import { toSortKey } from '@/lib/utils/to-sort-key';
 import {
 	countCandidatesForLocalPartners,
 	countRecipientsForProgramsAndLocalPartners,
@@ -15,10 +16,12 @@ import type {
 	FocusPaginatedTableView,
 	FocusPayload,
 	FocusTableQuery,
+	FocusTableViewRow,
 	PublicFocusStatsBySlugMap,
 } from './focus.types';
 
 type FocusStatsSource = Awaited<ReturnType<typeof focusRepository.findFocusStatsBySlugs>>[number];
+type FocusTableSource = Awaited<ReturnType<typeof focusRepository.findFocusTableSource>>['focuses'];
 type PublicFocusStats = PublicFocusStatsBySlugMap[string];
 
 export const getFocus = async (userId: string, focusId: string): Promise<Result<FocusPayload>> => {
@@ -48,10 +51,25 @@ export const getPaginatedFocusTableView = async (
 			return resultFail(isAdminResult.error);
 		}
 
-		const { focuses, totalCount } = await focusRepository.findPaginatedFocuses(query);
+		const countSortKey = toSortKey(query.sortBy, [
+			'programsCount',
+			'localPartnersCount',
+			'recipientsCount',
+			'candidatesCount',
+		] as const);
+		const { focuses, totalCount } = await focusRepository.findFocusTableSource(query, !countSortKey);
+		const tableRows = await buildFocusTableRows(focuses);
+		if (!countSortKey) {
+			return resultOk({ tableRows, totalCount });
+		}
+
+		const direction = query.sortDirection === 'asc' ? 1 : -1;
+		const start = (query.page - 1) * query.pageSize;
 
 		return resultOk({
-			tableRows: focuses,
+			tableRows: tableRows
+				.sort((left, right) => (left[countSortKey] - right[countSortKey]) * direction || left.name.localeCompare(right.name))
+				.slice(start, start + query.pageSize),
 			totalCount,
 		});
 	} catch (error) {
@@ -179,6 +197,44 @@ export const deleteFocus = async (session: UserSession, focusId: string): Promis
 
 		return resultFail('Could not delete focus');
 	}
+};
+
+// Counts people as the public focus pages do (see buildPublicFocusStats)
+const buildFocusTableRows = async (focuses: FocusTableSource): Promise<FocusTableViewRow[]> => {
+	const allLocalPartnerIds = [
+		...new Set(focuses.flatMap(({ localPartners }) => localPartners.map(({ localPartnerId }) => localPartnerId))),
+	];
+	const recipientGroups =
+		allLocalPartnerIds.length > 0
+			? await focusRepository.groupRecipientCountsByLocalPartnerAndProgram(allLocalPartnerIds)
+			: [];
+
+	return focuses.map((focus) => {
+		const programIds = new Set(focus.programs.map(({ programId }) => programId));
+		const localPartnerIds = new Set(focus.localPartners.map(({ localPartnerId }) => localPartnerId));
+		let recipientsCount = 0;
+		let candidatesCount = 0;
+		for (const { localPartnerId, programId, _count } of recipientGroups) {
+			if (!localPartnerIds.has(localPartnerId)) {
+				continue;
+			}
+			if (programId === null) {
+				candidatesCount += _count._all;
+			} else if (programIds.has(programId)) {
+				recipientsCount += _count._all;
+			}
+		}
+
+		return {
+			id: focus.id,
+			name: focus.name,
+			programsCount: programIds.size,
+			localPartnersCount: localPartnerIds.size,
+			recipientsCount,
+			candidatesCount,
+			createdAt: focus.createdAt,
+		};
+	});
 };
 
 const buildPublicFocusStats = async (focus: FocusStatsSource): Promise<Result<PublicFocusStats>> => {
