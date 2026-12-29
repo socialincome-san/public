@@ -9,9 +9,14 @@ export type DataTableCell = {
 	content: ReactNode;
 };
 
+export type DataTableHeaderCell = DataTableCell & {
+	/** Set on the column the table is sorted by, so screen readers announce it */
+	sortDirection?: 'asc' | 'desc';
+};
+
 export type DataTableHeaderRow = {
 	id: string;
-	cells: DataTableCell[];
+	cells: DataTableHeaderCell[];
 };
 
 export type DataTableRow = {
@@ -30,6 +35,8 @@ type DataTableProps = {
 	pagination?: ReactNode;
 };
 
+const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const;
+
 export const DataTable = ({
 	headerRows,
 	rows,
@@ -45,7 +52,9 @@ export const DataTable = ({
 					{headerRows.map((headerRow) => (
 						<TableRow key={headerRow.id}>
 							{headerRow.cells.map((cell) => (
-								<TableHead key={cell.id}>{cell.content}</TableHead>
+								<TableHead key={cell.id} aria-sort={cell.sortDirection && ARIA_SORT[cell.sortDirection]}>
+									{cell.content}
+								</TableHead>
 							))}
 						</TableRow>
 					))}

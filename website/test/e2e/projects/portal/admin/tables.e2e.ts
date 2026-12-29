@@ -51,7 +51,15 @@ for (const { path, search, sort } of TABLES) {
 	if (sort) {
 		test(`admin tables: ${path} sorts by ${sort.by} from the URL`, async ({ page }) => {
 			const ascending = await columnValues(page, path, `sortBy=${sort.by}&sortDirection=asc`, sort.column);
+			await expect(page.getByRole('columnheader', { name: sort.column, exact: true })).toHaveAttribute(
+				'aria-sort',
+				'ascending',
+			);
 			const descending = await columnValues(page, path, `sortBy=${sort.by}&sortDirection=desc`, sort.column);
+			await expect(page.getByRole('columnheader', { name: sort.column, exact: true })).toHaveAttribute(
+				'aria-sort',
+				'descending',
+			);
 
 			expect(ascending.length).toBeGreaterThan(1);
 			expect(ascending).toEqual(ascending.toSorted((a, b) => collator.compare(sortKey(a), sortKey(b))));

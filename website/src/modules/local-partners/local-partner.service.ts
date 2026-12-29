@@ -1,5 +1,6 @@
 import { getSessionAuditContext } from '@/lib/audit/audit-context';
 import { resultFail, resultOk, type Result } from '@/lib/result';
+import { toSortKey } from '@/lib/utils/to-sort-key';
 import {
 	createFirebaseUserByEmail,
 	deleteFirebaseUserByUidIfExists,
@@ -206,29 +207,50 @@ export const getPaginatedLocalPartnerTableView = async (
 			return resultFail(adminResult.error);
 		}
 
-		const { partners, totalCount, assignedRecipientGroups } = await localPartnerRepository.findPaginatedLocalPartners(query);
+		// These columns are built from relations, so the database cannot sort by them
+		const computedSortKey = toSortKey(query.sortBy, ['focuses', 'recipientsCount', 'candidatesCount'] as const);
+		const { partners, totalCount, assignedRecipientGroups } = await localPartnerRepository.findLocalPartnerTableSource(
+			query,
+			!computedSortKey,
+		);
 		const assignedCounts = new Map(
 			assignedRecipientGroups.map(({ localPartnerId, _count }) => [localPartnerId, _count._all]),
 		);
+		const tableRows = partners.map((partner) => {
+			const recipientsCount = assignedCounts.get(partner.id) ?? 0;
+
+			return {
+				id: partner.id,
+				name: partner.name,
+				contactPerson: `${partner.contact?.firstName ?? ''} ${partner.contact?.lastName ?? ''}`.trim(),
+				email: partner.contact?.email ?? null,
+				firebaseAuthUserId: partner.account.firebaseAuthUserId,
+				contactNumber: partner.contact?.phone?.number ?? null,
+				focuses: partner.focuses.map(({ focus }) => focus.name).join(', '),
+				recipientsCount,
+				candidatesCount: Math.max(0, partner._count.recipients - recipientsCount),
+				createdAt: partner.createdAt,
+				country: partner.contact?.address?.country ?? null,
+			};
+		});
+		if (!computedSortKey) {
+			return resultOk({ tableRows, totalCount });
+		}
+
+		const direction = query.sortDirection === 'asc' ? 1 : -1;
+		const start = (query.page - 1) * query.pageSize;
 
 		return resultOk({
-			tableRows: partners.map((partner) => {
-				const recipientsCount = assignedCounts.get(partner.id) ?? 0;
+			tableRows: tableRows
+				.sort((left, right) => {
+					const difference =
+						computedSortKey === 'focuses'
+							? left.focuses.localeCompare(right.focuses)
+							: left[computedSortKey] - right[computedSortKey];
 
-				return {
-					id: partner.id,
-					name: partner.name,
-					contactPerson: `${partner.contact?.firstName ?? ''} ${partner.contact?.lastName ?? ''}`.trim(),
-					email: partner.contact?.email ?? null,
-					firebaseAuthUserId: partner.account.firebaseAuthUserId,
-					contactNumber: partner.contact?.phone?.number ?? null,
-					focuses: partner.focuses.map(({ focus }) => focus.name).join(', '),
-					recipientsCount,
-					candidatesCount: Math.max(0, partner._count.recipients - recipientsCount),
-					createdAt: partner.createdAt,
-					country: partner.contact?.address?.country ?? null,
-				};
-			}),
+					return difference * direction || left.name.localeCompare(right.name);
+				})
+				.slice(start, start + query.pageSize),
 			totalCount,
 		});
 	} catch (error) {

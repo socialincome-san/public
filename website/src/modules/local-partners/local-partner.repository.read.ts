@@ -78,7 +78,7 @@ export const findLocalPartnerById = async (localPartnerId: string) =>
 		select: localPartnerPayloadSelect,
 	});
 
-export const findPaginatedLocalPartners = async (query: LocalPartnerTableQuery) => {
+export const findLocalPartnerTableSource = async (query: LocalPartnerTableQuery, paginate: boolean) => {
 	const search = query.search.trim();
 	const where: Prisma.LocalPartnerWhereInput = {
 		...(query.focusId ? { focuses: { some: { focusId: query.focusId } } } : {}),
@@ -115,12 +115,11 @@ export const findPaginatedLocalPartners = async (query: LocalPartnerTableQuery) 
 					},
 				},
 				account: { select: { firebaseAuthUserId: true } },
-				focuses: { select: { focus: { select: { name: true } } } },
+				focuses: { select: { focus: { select: { name: true } } }, orderBy: { focus: { name: 'asc' } } },
 				_count: { select: { recipients: true } },
 			},
 			orderBy: buildLocalPartnerOrderBy(query),
-			skip: (query.page - 1) * query.pageSize,
-			take: query.pageSize,
+			...(paginate ? { skip: (query.page - 1) * query.pageSize, take: query.pageSize } : {}),
 		}),
 		prisma.localPartner.count({ where }),
 	]);

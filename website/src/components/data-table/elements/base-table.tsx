@@ -129,6 +129,7 @@ export const BaseTable = <TData extends RowData>({
 				cells: headerGroup.headers.map((header) => ({
 					id: header.id,
 					content: header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext()),
+					sortDirection: header.column.getIsSorted() || undefined,
 				})),
 			}))}
 			rows={table.getRowModel().rows.map((row) => ({

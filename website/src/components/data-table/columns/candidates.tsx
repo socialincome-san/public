@@ -2,6 +2,7 @@
 
 import { AgeCell } from '@/components/data-table/elements/age-cell';
 import { CountryFlagCell } from '@/components/data-table/elements/country-flag-cell';
+import { DaysSinceCell } from '@/components/data-table/elements/days-since-cell';
 import { GenderCell } from '@/components/data-table/elements/gender-cell';
 import { IdCell } from '@/components/data-table/elements/id-cell';
 import { SortableHeader } from '@/components/data-table/elements/sortable-header';
@@ -27,29 +28,49 @@ export const makeCandidateColumns = (
 		},
 		{
 			id: 'country',
-			header: (ctx) => <SortableHeader ctx={ctx}>Country</SortableHeader>,
+			header: (ctx) => (
+				<SortableHeader ctx={ctx} sortable>
+					Country
+				</SortableHeader>
+			),
 			accessorFn: (row) => row.country ?? '',
-			cell: ({ row }) => <CountryFlagCell country={row.original.country} />,
+			cell: ({ row }) => <CountryFlagCell country={row.original.country} size="md" />,
 		},
 		{
 			id: 'candidate',
 			accessorFn: (row) => `${row.firstName} ${row.lastName}`.trim(),
-			header: (ctx) => <SortableHeader ctx={ctx}>Candidate</SortableHeader>,
+			header: (ctx) => (
+				<SortableHeader ctx={ctx} sortable>
+					Candidate
+				</SortableHeader>
+			),
 			cell: (ctx) => <TextCell ctx={ctx} />,
 		},
 		{
 			accessorKey: 'gender',
-			header: (ctx) => <SortableHeader ctx={ctx}>Gender</SortableHeader>,
+			header: (ctx) => (
+				<SortableHeader ctx={ctx} sortable>
+					Gender
+				</SortableHeader>
+			),
 			cell: (ctx) => <GenderCell ctx={ctx} />,
 		},
 		{
 			accessorKey: 'dateOfBirth',
-			header: (ctx) => <SortableHeader ctx={ctx}>Age</SortableHeader>,
+			header: (ctx) => (
+				<SortableHeader ctx={ctx} sortable>
+					Age
+				</SortableHeader>
+			),
 			cell: (ctx) => <AgeCell ctx={ctx} />,
 		},
 		{
 			accessorKey: 'contactNumber',
-			header: (ctx) => <SortableHeader ctx={ctx}>Contact number</SortableHeader>,
+			header: (ctx) => (
+				<SortableHeader ctx={ctx} sortable>
+					Contact number
+				</SortableHeader>
+			),
 			cell: (ctx) => <TextCell ctx={ctx} />,
 		},
 	];
@@ -57,10 +78,25 @@ export const makeCandidateColumns = (
 	if (!hideLocalPartner) {
 		columns.push({
 			accessorKey: 'localPartnerName',
-			header: (ctx) => <SortableHeader ctx={ctx}>Local Partner</SortableHeader>,
+			header: (ctx) => (
+				<SortableHeader ctx={ctx} sortable>
+					Local Partner
+				</SortableHeader>
+			),
 			cell: (ctx) => <TextCell ctx={ctx} />,
 		});
 	}
+
+	columns.push({
+		id: 'onListSince',
+		accessorFn: (row) => row.createdAt,
+		header: (ctx) => (
+			<SortableHeader ctx={ctx} sortable>
+				On list since
+			</SortableHeader>
+		),
+		cell: ({ row }) => <DaysSinceCell date={row.original.createdAt} />,
+	});
 
 	if (!readOnly) {
 		columns.push({
