@@ -22,4 +22,15 @@ describe('storyblokImageLoader', () => {
 
 		expect(result).toBe('https://a.storyblok.com/f/123456/1200x800/program.jpg/m/760x400/smart/filters:format(webp)');
 	});
+
+	it('crops to a fixed region and keeps its aspect ratio', () => {
+		const result = storyblokImageLoader({
+			src: `${imageUrl}?_region=15x477%3A1185x800`,
+			width: 640,
+		});
+
+		expect(result).toBe(
+			'https://a.storyblok.com/f/123456/1200x800/program.jpg/m/15x477:1185x800/640x0/filters:format(webp)',
+		);
+	});
 });

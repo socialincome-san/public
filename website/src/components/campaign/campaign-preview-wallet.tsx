@@ -1,5 +1,10 @@
 import { getSafeNumberFormatLocale, getWebsiteBasePath, type WebsiteCurrency, type WebsiteLanguage } from '@/lib/i18n/utils';
-import { formatStoryblokUrl } from '@/lib/storyblok/storyblok-utils';
+import { getStoryblokFocusRegion } from '@/lib/storyblok/storyblok-image-focus';
+import {
+	formatStoryblokRegionUrl,
+	formatStoryblokUrl,
+	getDimensionsFromStoryblokImageUrl,
+} from '@/lib/storyblok/storyblok-utils';
 import { formatNumberLocale } from '@/lib/utils/string-utils';
 import type { PublicCampaignCard, PublicCampaignStats } from '@/modules/campaigns/campaign.types';
 import { cn } from '@socialincome/design-system/cn';
@@ -8,10 +13,46 @@ import { Progress } from '@socialincome/design-system/feedback/progress/progress
 import { getTranslations } from 'next-intl/server';
 import NextImage from 'next/image';
 import Link from 'next/link';
+import type { CSSProperties } from 'react';
 
-// The card is taller than wide. A wide crop would be cut again from its centre, which loses the focus point.
+// Without a focus point the image fills the card. The card is taller than wide, so the smart crop is too.
 const CARD_IMAGE_WIDTH = 4;
 const CARD_IMAGE_HEIGHT = 5;
+// The gradient is clear over the top 30% of the card and solid from 58% down. An image with a focus point only fills
+// the part above the solid colour, with the focus point in the middle of the clear part.
+const FOCUS_IMAGE_BOX_CLASS = 'h-[58%]';
+const FOCUS_ANCHOR = { x: 0.5, y: 0.4 };
+
+type CardImage = {
+	src: string;
+	alt: string;
+	boxClassName: string;
+	style?: CSSProperties & Record<`--${string}`, string>;
+};
+
+const getCardImage = (primaryImage: PublicCampaignCard['primaryImage'], fallbackAlt: string): CardImage | null => {
+	if (!primaryImage?.filename) {
+		return null;
+	}
+	const alt = primaryImage.alt ?? fallbackAlt;
+	const { width, height } = getDimensionsFromStoryblokImageUrl(primaryImage.filename);
+	const region = getStoryblokFocusRegion(primaryImage.focus, width ?? 0, height ?? 0, FOCUS_ANCHOR);
+	if (region) {
+		return {
+			src: formatStoryblokRegionUrl(primaryImage.filename, region),
+			alt,
+			boxClassName: FOCUS_IMAGE_BOX_CLASS,
+			style: { '--card-image-object-position': region.objectPosition },
+		};
+	}
+
+	return {
+		src: formatStoryblokUrl(primaryImage.filename, CARD_IMAGE_WIDTH, CARD_IMAGE_HEIGHT, primaryImage.focus),
+		alt,
+		boxClassName: 'h-full',
+		style: undefined,
+	};
+};
 
 type Props = {
 	campaign: PublicCampaignCard;
@@ -28,13 +69,7 @@ export const CampaignPreviewWallet = async ({ campaign, stats, lang, currency }:
 	const contributionLabel =
 		stats?.contributionsCount === 1 ? t('campaigns-page.contribution-singular') : t('campaigns-page.contribution-plural');
 	const daysLabel = stats?.daysLeft === 1 ? t('campaigns-page.day-left-singular') : t('campaigns-page.day-left-plural');
-	const primaryImage = campaign.primaryImage;
-	const image = primaryImage?.filename
-		? {
-				src: formatStoryblokUrl(primaryImage.filename, CARD_IMAGE_WIDTH, CARD_IMAGE_HEIGHT, primaryImage.focus),
-				alt: primaryImage.alt ?? campaign.title,
-			}
-		: null;
+	const image = getCardImage(campaign.primaryImage, campaign.title);
 
 	const content = (
 		<article
@@ -45,7 +80,15 @@ export const CampaignPreviewWallet = async ({ campaign, stats, lang, currency }:
 			data-testid="campaign-preview-wallet"
 		>
 			{image ? (
-				<NextImage src={image.src} alt={image.alt} fill sizes={WALLET_IMAGE_SIZES} className="object-cover" />
+				<div className={cn('absolute inset-x-0 top-0', image.boxClassName)} style={image.style}>
+					<NextImage
+						src={image.src}
+						alt={image.alt}
+						fill
+						sizes={WALLET_IMAGE_SIZES}
+						className="object-cover [object-position:var(--card-image-object-position,center)]"
+					/>
+				</div>
 			) : (
 				<div className="bg-primary/20 absolute inset-0" aria-hidden />
 			)}
