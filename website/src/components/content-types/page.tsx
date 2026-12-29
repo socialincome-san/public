@@ -37,6 +37,7 @@ import { OutflowsBlock } from '@/components/content-blocks/outflows-block';
 import { PageIntroBlock } from '@/components/content-blocks/page-intro';
 import { PartnershipsCardBlock } from '@/components/content-blocks/partnerships-card';
 import { PartnershipsCarouselBlock } from '@/components/content-blocks/partnerships-carousel';
+import { PaybackLinkBlock, type PaybackLinkBlok } from '@/components/content-blocks/payback-link';
 import { PeoplePillBlock } from '@/components/content-blocks/people-pill';
 import { PersonGridBlock } from '@/components/content-blocks/person-grid';
 import { ProgramGridBlock } from '@/components/content-blocks/program-grid';
@@ -76,7 +77,8 @@ export type PageBlock =
 	| CountryEligibilityBlok
 	| CountryReadinessBlok
 	| JournalArticleListBlok
-	| JournalArticleTypeFilterBlok;
+	| JournalArticleTypeFilterBlok
+	| PaybackLinkBlok;
 type NestedPageBlock = TwoColumn['leftColumn'][number];
 
 type PageContentTypeProps = {
@@ -178,6 +180,8 @@ const renderPageBlock = (
 			return <PartnershipsCarouselBlock blok={block} />;
 		case 'partnershipsCard':
 			return <PartnershipsCardBlock blok={block} />;
+		case 'paybackLink':
+			return <PaybackLinkBlock blok={block} lang={lang} currency={currency} />;
 		case 'peoplePill':
 			return <PeoplePillBlock blok={block} lang={lang} currency={currency} circleSlug={circleSlug} />;
 		case 'personGrid':

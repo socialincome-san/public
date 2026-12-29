@@ -203,6 +203,59 @@ describe('donationWizardMachine payback link', () => {
 		expect(actor.getSnapshot().matches('stepPlanOneTime')).toBe(true);
 	});
 
+	it('keeps the amount of the link when the donor changes the currency', () => {
+		const actor = openForPayback();
+		actor.send({ type: 'SET_CURRENCY', value: 'EUR' });
+
+		expect(actor.getSnapshot().context).toMatchObject({
+			currency: 'EUR',
+			customAmount: 50,
+			payback: { amount: 50, name: 'Mike' },
+		});
+	});
+
+	it('ignores a late QR bill in the currency chosen before', () => {
+		const actor = openForPayback();
+		const submitQrContact = (requestId: string) => {
+			actor.send({ type: 'START_QR_FLOW' });
+			actor.send({
+				type: 'QR_CONTACT_SUBMIT',
+				requestId,
+				donor: { firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.com' },
+				language: 'en',
+			});
+		};
+		const sendBill = (requestId: string, currency: 'CHF' | 'EUR') =>
+			actor.send({
+				type: 'QR_BILL_READY',
+				requestId,
+				contributorReferenceId: requestId,
+				contributionReferenceId: requestId,
+				display: {
+					qrBillSvg: '',
+					amount: 50,
+					currency,
+					creditor: { account: '', address: '', buildingNumber: 1, zip: 8000, city: '', country: 'CH', name: '' },
+					reference: requestId,
+				},
+			});
+
+		actor.send({ type: 'PROCEED_TO_PAYMENT' });
+		submitQrContact('first');
+		actor.send({ type: 'BACK' });
+		actor.send({ type: 'SET_CURRENCY', value: 'EUR' });
+		submitQrContact('second');
+		sendBill('first', 'CHF');
+		actor.send({ type: 'QR_BILL_ERROR', requestId: 'first', error: 'failed' });
+
+		expect(actor.getSnapshot().matches('stepQrContact')).toBe(true);
+		expect(actor.getSnapshot().context.qrBillStatus).toBe('loading');
+
+		sendBill('second', 'EUR');
+		expect(actor.getSnapshot().matches('stepQrBill')).toBe(true);
+		expect(actor.getSnapshot().context).toMatchObject({ currency: 'EUR', qrBillDisplay: { currency: 'EUR' } });
+	});
+
 	it('forgets the payback link once closed', () => {
 		const actor = openForPayback();
 		actor.send({ type: 'CLOSE' });
