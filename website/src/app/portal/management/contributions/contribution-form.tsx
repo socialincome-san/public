@@ -16,7 +16,7 @@ import {
 	getContributionsOptionsAction,
 	updateContributionAction,
 } from '@/modules/contributions/contribution.actions';
-import { type ContributionPayload } from '@/modules/contributions/contribution.types';
+import { CONTRIBUTION_SOURCE_TYPE_LABELS, type ContributionPayload } from '@/modules/contributions/contribution.types';
 import { type ContributorOption } from '@/modules/contributors/contributor.types';
 import { buildCreateContributionInput, buildUpdateContributionInput } from './contribution-form-helpers';
 
@@ -80,11 +80,7 @@ const initialFormSchema: ContributionFormSchema = {
 			label: 'Funding Source',
 			zodSchema: z.nativeEnum(ContributionSourceType),
 			value: ContributionSourceType.individual,
-			options: [
-				{ id: ContributionSourceType.individual, label: 'Individual' },
-				{ id: ContributionSourceType.foundation_grant, label: 'Foundation / Grant' },
-				{ id: ContributionSourceType.corporate_partner, label: 'Corporate Partner' },
-			],
+			options: Object.entries(CONTRIBUTION_SOURCE_TYPE_LABELS).map(([id, label]) => ({ id, label })),
 		},
 		campaign: {
 			placeholder: 'Select Campaign',

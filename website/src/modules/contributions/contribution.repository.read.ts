@@ -1,5 +1,5 @@
 import type { Prisma } from '@/generated/prisma/client';
-import { ContributionStatus, Currency, PaymentEventType } from '@/generated/prisma/enums';
+import { ContributionSourceType, ContributionStatus, Currency, PaymentEventType } from '@/generated/prisma/enums';
 import { prisma } from '@/lib/database/prisma';
 import { toSortKey } from '@/lib/utils/to-sort-key';
 import type { ContributionDateRange, ContributionTableQuery, YourContributionsTableQuery } from './contribution.types';
@@ -108,6 +108,7 @@ export const findContributionTableSource = async ({
 	campaignIds,
 	contributorId,
 	paymentEventType,
+	sourceType,
 	search,
 	campaignIdsMatchingTitle,
 	query,
@@ -116,6 +117,7 @@ export const findContributionTableSource = async ({
 	campaignIds: string[];
 	contributorId: string | undefined;
 	paymentEventType: PaymentEventType | undefined;
+	sourceType: ContributionSourceType | undefined;
 	search: string;
 	campaignIdsMatchingTitle: string[];
 	query: ContributionTableQuery;
@@ -125,6 +127,7 @@ export const findContributionTableSource = async ({
 		campaignIds,
 		contributorId,
 		paymentEventType,
+		sourceType,
 		search,
 		campaignIdsMatchingTitle,
 	});
@@ -295,12 +298,14 @@ const buildContributionTableWhere = ({
 	campaignIds,
 	contributorId,
 	paymentEventType,
+	sourceType,
 	search,
 	campaignIdsMatchingTitle,
 }: {
 	campaignIds: string[];
 	contributorId: string | undefined;
 	paymentEventType: PaymentEventType | undefined;
+	sourceType: ContributionSourceType | undefined;
 	search: string;
 	campaignIdsMatchingTitle: string[];
 }): Prisma.ContributionWhereInput => ({
@@ -313,6 +318,7 @@ const buildContributionTableWhere = ({
 				},
 			}
 		: {}),
+	...(sourceType ? { sourceType } : {}),
 	...(search
 		? {
 				OR: [

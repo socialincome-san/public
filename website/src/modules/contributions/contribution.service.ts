@@ -240,6 +240,7 @@ export const getPaginatedTableView = async (
 		const selectedProgramId = emptyToUndefined(query.programId);
 		const selectedCampaignId = emptyToUndefined(query.campaignId);
 		const selectedPaymentEventType = parsePaymentEventType(emptyToUndefined(query.paymentEventType));
+		const selectedSourceType = parseSourceType(emptyToUndefined(query.sourceType));
 		const requestedContributorId = emptyToUndefined(query.contributorId);
 		// Unknown or inaccessible contributors are ignored, so the filter never hides rows behind an invisible value
 		const [campaignStories, campaigns, contributorOptionResult] = await Promise.all([
@@ -294,6 +295,7 @@ export const getPaginatedTableView = async (
 			campaignIds: filteredCampaignIds,
 			contributorId: contributorOption?.id,
 			paymentEventType: selectedPaymentEventType,
+			sourceType: selectedSourceType,
 			search,
 			campaignIdsMatchingTitle,
 			query,
@@ -877,6 +879,9 @@ const toContributionRecord = (contribution: {
 
 const parsePaymentEventType = (value: string | undefined): PaymentEventType | undefined =>
 	PAYMENT_EVENT_TYPES.find((type) => type === value);
+
+const parseSourceType = (value: string | undefined): ContributionSourceType | undefined =>
+	Object.values(ContributionSourceType).find((type) => type === value);
 
 const parseCurrency = (value: string): Currency | undefined =>
 	Object.values(Currency).find((currency) => currency.toLowerCase() === value.toLowerCase());

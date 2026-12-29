@@ -92,6 +92,28 @@ test('management contributions: editing a contribution saves it', async ({ page,
 	}).toEqual({ amount: 123.45, amountChf: 111.11, feesChf: 2.22, status: 'pending' });
 });
 
+test('management contributions: the funding source filter narrows the list', async ({ page }) => {
+	const id = 'contribution-mixed-owner-2';
+	const { email } = await searchContributionsOf(page, id);
+	const rows = page.getByRole('row').filter({ hasText: email });
+	await expect(rows.first()).toBeVisible();
+
+	const { contributorId } = await prisma.contribution.findUniqueOrThrow({ where: { id }, select: { contributorId: true } });
+	await prisma.contribution.updateMany({ where: { contributorId }, data: { sourceType: 'individual' } });
+	await prisma.contribution.update({ where: { id }, data: { sourceType: 'foundation_grant' } });
+
+	await page.getByTestId('data-table-filters-button').click();
+	await page.getByTestId('data-table-filter-sourceType-trigger').click();
+	await expect(page.getByRole('option')).toHaveText(['Individual', 'Foundation / Grant', 'Corporate Partner']);
+	await page.getByRole('option', { name: 'Foundation / Grant' }).click();
+	await expect(page).toHaveURL(/sourceType=foundation_grant/);
+	await expect(rows).toHaveCount(1);
+
+	await page.getByTestId('data-table-filter-sourceType-trigger').click();
+	await page.getByRole('option', { name: 'Corporate Partner' }).click();
+	await expect(page.getByText('No contributions found')).toBeVisible();
+});
+
 test('management contributions: owner-only contributions are hidden', async ({ page }) => {
 	const { campaignTitle } = await searchContributionsOf(page, 'contribution-lr-high-1');
 
