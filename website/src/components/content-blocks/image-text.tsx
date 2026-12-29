@@ -1,22 +1,13 @@
 import { blockMargins } from '@/components/content-blocks/block-margins';
+import { ContentImage } from '@/components/content-blocks/content-image';
 import { RichTextRenderer } from '@/components/storyblok/rich-text-renderer';
 import { ImageText } from '@/generated/storyblok/types/109655/storyblok-components';
-import { getScaledDimensions } from '@/lib/storyblok/storyblok-utils';
 import { cn } from '@socialincome/design-system/cn';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
 import { storyblokEditable } from '@storyblok/react';
-import NextImage from 'next/image';
 
 type Props = {
 	blok: ImageText;
-};
-
-const IMAGE_MAX_WIDTH = 600;
-
-const isSvgAsset = (filename: string, contentType?: string) => {
-	const pathWithoutQuery = filename.split('?')[0] ?? '';
-
-	return contentType === 'image/svg+xml' || pathWithoutQuery.toLowerCase().endsWith('.svg');
 };
 
 export const ImageTextBlock = ({ blok }: Props) => {
@@ -26,15 +17,6 @@ export const ImageTextBlock = ({ blok }: Props) => {
 		return null;
 	}
 
-	const imageFilename = image.filename;
-	const isSvg = imageFilename ? isSvgAsset(imageFilename, image.content_type) : false;
-	const dimensions =
-		imageFilename && !isSvg
-			? (getScaledDimensions(imageFilename, IMAGE_MAX_WIDTH) ?? {
-					width: image.width ?? IMAGE_MAX_WIDTH,
-					height: image.height ?? IMAGE_MAX_WIDTH,
-				})
-			: null;
 	const widthClassesByRatio = {
 		'': { image: 'md:w-1/2', text: 'md:w-1/2' },
 		'1/3': { image: 'md:w-1/3', text: 'md:w-2/3' },
@@ -54,28 +36,9 @@ export const ImageTextBlock = ({ blok }: Props) => {
 					layout === 'imageRight' && 'md:flex-row-reverse',
 				)}
 			>
-				{imageFilename && (
+				{image.filename && (
 					<div className={cn('order-2 md:order-none', widthClasses.image)}>
-						{isSvg ? (
-							// SVGs bypass the Storyblok raster loader to stay vector
-							<img
-								src={imageFilename}
-								alt={image.alt ?? ''}
-								width={image.width ?? undefined}
-								height={image.height ?? undefined}
-								className="h-auto w-full rounded-2xl"
-							/>
-						) : (
-							dimensions && (
-								<NextImage
-									src={imageFilename}
-									alt={image.alt ?? ''}
-									width={dimensions.width}
-									height={dimensions.height}
-									className="h-auto w-full rounded-2xl"
-								/>
-							)
-						)}
+						<ContentImage image={image} />
 					</div>
 				)}
 				<div className={cn('order-1 flex-1 md:order-none', widthClasses.text)}>
