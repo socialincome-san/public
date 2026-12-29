@@ -79,6 +79,13 @@ describe('getEventTiming', () => {
 		expect(isEventPast(timing, ms('2026-12-06T01:00:00Z'))).toBe(true);
 	});
 
+	it('draws the line at 6 am on the clock when the clocks change that night', () => {
+		// 30 October 2027, 18:00 to 05:30 in Zurich: the clocks go back at 3 am
+		expect(timingOf('2027-10-30 16:00', '2027-10-31 04:30').lastDay.toISODate()).toBe('2027-10-30');
+		// 27 March 2027, 18:00 to 06:30 in Zurich: the clocks go forward at 2 am
+		expect(timingOf('2027-03-27 17:00', '2027-03-28 04:30').lastDay.toISODate()).toBe('2027-03-28');
+	});
+
 	it('shows two days when the event runs into the next morning or lasts a day', () => {
 		expect(timingOf('2026-12-05 17:00', '2026-12-06 08:00').lastDay.toISODate()).toBe('2026-12-06');
 		// 03:00 to 04:00 the next day

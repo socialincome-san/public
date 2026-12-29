@@ -95,7 +95,8 @@ export const pastEvent: EventCardEvent = {
 	slug: 'writathon',
 	title: 'Writathon',
 	upcoming: false,
-	image: { src: '/assets/storybook/market-sierra-leone.jpg', alt: 'Market stalls in Sierra Leone' },
+	// The cover is the first of the photos, which the strip of the wide card then shows once
+	image: { src: '/assets/storybook/market-sierra-leone.jpg', alt: 'Market stalls in Sierra Leone', photoId: '0' },
 	day: '9–10',
 	month: 'May 2026',
 	monthLong: 'May 2026',

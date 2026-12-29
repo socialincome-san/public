@@ -51,8 +51,9 @@ export const getEventTiming = ({ start: startField, end: endField, allDay }: Eve
 	if (!end) {
 		return { start, lastDay: firstDay, isTimed: true, pastFromMs: firstDay.plus({ days: 1 }).toMillis() };
 	}
-	// A night that runs into the small hours belongs to the day it started on
-	if (end <= firstDay.plus({ days: 1, hours: 6 }) && end < start.plus({ days: 1 })) {
+	// A night that runs into the small hours belongs to the day it started on. 6 am on the clock: added as hours it
+	// would be 5 or 7 am on the days the clocks change
+	if (end <= firstDay.plus({ days: 1 }).set({ hour: 6 }) && end < start.plus({ days: 1 })) {
 		return { start, lastDay: firstDay, end, isTimed: true, pastFromMs: end.toMillis() };
 	}
 	// Days later, an end without a time names the last day, which counts in full

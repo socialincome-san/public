@@ -13,6 +13,16 @@ const INITIAL_COUNT_PHONE = 2;
 // Tailwind's `sm` breakpoint
 const WIDE_QUERY = '(min-width: 40rem)';
 
+// A link that only changes the query, e.g. to open a dialog, stays on the page. It adds its parameters to the
+// address in place: the other parameters stay (an editor's preview needs its own), nothing scrolls, and there is
+// no step to go back through
+const addToAddress = (query: string) => (navigation: { preventDefault: () => void }) => {
+	navigation.preventDefault();
+	const url = new URL(window.location.href);
+	new URLSearchParams(query).forEach((value, key) => url.searchParams.set(key, value));
+	window.history.replaceState(null, '', url);
+};
+
 type ContributionCardItem = {
 	// Identifies the item when two share a title and link
 	id?: string;
@@ -131,9 +141,7 @@ export const ContributionCard = ({
 								<NextLink
 									ref={index === focusIndex ? focusWhenAttached : undefined}
 									href={item.href}
-									// A link that only changes the query, e.g. to open a dialog, stays on the page: it neither scrolls nor
-									// adds a step to go back through
-									{...(item.href.startsWith('?') ? { scroll: false, replace: true } : {})}
+									{...(item.href.startsWith('?') ? { onNavigate: addToAddress(item.href) } : {})}
 									{...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
 									className={cn('group hover:underline', titleClassName)}
 								>
