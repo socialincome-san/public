@@ -37,6 +37,8 @@ export const Navbar = ({ sessions }: NavbarProps) => {
 						active: isProgramsActive,
 						programs: user.programs.map(({ id, name }) => ({ href: `/portal/programs/${id}/overview`, label: name })),
 						emptyLabel: 'No programs',
+						allProgramsHref: '/portal',
+						allProgramsLabel: 'Show all programs',
 						createProgramLabel: 'Create new program',
 						onCreateProgram: open,
 					}}

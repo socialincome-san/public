@@ -4,6 +4,7 @@ import { requireSession } from '@/server/session';
 import { Card } from '@socialincome/design-system/data-display/card/card';
 import { BlockWrapper } from '@socialincome/design-system/layout/block-wrapper/block-wrapper';
 
+import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { ReactNode } from 'react';
 
@@ -17,9 +18,10 @@ export default async function ManagementLayout({ children }: ManagementLayoutPro
 		redirect('/portal/programs');
 	}
 
+	const t = await getTranslations('website-common');
+
 	const breadcrumbLinks = [
-		{ href: '/', label: 'Website' },
-		{ href: '/portal', label: 'Portal' },
+		{ href: '/portal', label: t('breadcrumb.home') },
 		{ href: '/portal/management', label: 'Management' },
 	];
 

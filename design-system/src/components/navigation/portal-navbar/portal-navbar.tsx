@@ -23,7 +23,7 @@ export type PortalNavbarProps = {
 	// Names the icon-only button that opens the menu on small screens
 	menuLabel: string;
 	links: PortalNavbarLink[];
-	programMenu: Omit<PortalProgramMenuProps, 'variant'>;
+	programMenu: Omit<PortalProgramMenuProps, 'variant' | 'onNavigate'>;
 	userMenu: Omit<PortalUserMenuProps, 'variant' | 'align' | 'onNavigate'>;
 };
 
@@ -94,7 +94,7 @@ const PortalNavbarMobile = ({ menuLabel, links, programMenu, userMenu }: PortalN
 				<div className="border-border border-b">
 					<div className="flex flex-col">
 						<div className="grow space-y-1 overflow-y-auto p-2">
-							<PortalProgramMenu {...programMenu} variant="menu" />
+							<PortalProgramMenu {...programMenu} variant="menu" onNavigate={closeMenu} />
 							{links.map(({ href, label, active }) => (
 								<Link
 									key={href}
