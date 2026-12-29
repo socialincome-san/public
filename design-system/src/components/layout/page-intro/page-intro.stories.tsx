@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { Button } from '../../actions/button/button';
+import { TextLink } from '../../actions/text-link/text-link';
 import { PageIntro } from './page-intro';
 
 const meta = {
@@ -52,6 +53,36 @@ export const ActionsBeside: Story = {
 	args: {
 		actions: <Button>Start a program</Button>,
 		actionsPosition: 'beside',
+	},
+};
+
+export const FormattedDescription: Story = {
+	args: {
+		description: (
+			<>
+				<p className="my-4">
+					Each program pays an unconditional basic income to people living in poverty. See{' '}
+					<TextLink href="/programs" variant="strong">
+						where we work
+					</TextLink>
+					.
+				</p>
+				<p className="my-4">Local partners select the recipients.</p>
+			</>
+		),
+	},
+};
+
+export const TwoActions: Story = {
+	args: {
+		actions: (
+			<>
+				<Button>Start a program</Button>
+				<Button variant="link" size="inline">
+					How it works
+				</Button>
+			</>
+		),
 	},
 };
 

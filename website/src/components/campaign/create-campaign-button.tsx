@@ -11,15 +11,15 @@ type Props = {
 	labels: SubmissionLabels;
 	lang: WebsiteLanguage;
 	currency: WebsiteCurrency;
-} & Pick<ComponentProps<typeof Button>, 'variant' | 'fullWidth'>;
+} & Pick<ComponentProps<typeof Button>, 'variant' | 'size' | 'fullWidth'>;
 
-export const CreateCampaignButton = ({ label, labels, lang, currency, variant, fullWidth }: Props) => (
+export const CreateCampaignButton = ({ label, labels, lang, currency, variant, size, fullWidth }: Props) => (
 	<CreateCampaignDialog
 		labels={labels}
 		lang={lang}
 		currency={currency}
 		trigger={({ openDialog }) => (
-			<Button type="button" variant={variant} fullWidth={fullWidth} onClick={openDialog}>
+			<Button type="button" variant={variant} size={size} fullWidth={fullWidth} onClick={openDialog}>
 				{label}
 			</Button>
 		)}

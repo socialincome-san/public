@@ -51,6 +51,14 @@ describe('PageIntro', () => {
 		}
 	});
 
+	it('renders a formatted description without nesting its paragraphs in another one', () => {
+		const container = document.createElement('div');
+		container.innerHTML = renderToStaticMarkup(<PageIntro title="Our programs" description={<p>Our work</p>} />);
+
+		expect(container.querySelectorAll('p')).toHaveLength(1);
+		expect(container.querySelector('p')?.parentElement?.tagName).toBe('DIV');
+	});
+
 	it('renders nothing without content', () => {
 		expect(renderToStaticMarkup(<PageIntro title=" " description=" " eyebrow=" " />)).toBe('');
 	});
