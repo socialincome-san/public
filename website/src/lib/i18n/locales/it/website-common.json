@@ -128,15 +128,11 @@
 		"sort-volunteers": "Più volontari"
 	},
 	"downloads": {
+		"load-error": "Impossibile caricare i documenti.",
+		"card-header": "Download",
 		"all-years": "Tutti gli anni ({count})",
 		"all-documents": "Tutti i documenti ({count})",
 		"document-count": "{count, plural, one {# documento} other {# documenti}}",
-		"categories": {
-			"annual-report": "Rapporto annuale",
-			"financial-statement": "Conto annuale",
-			"audit-report": "Rapporto di revisione",
-			"certification": "Certificazione"
-		},
 		"search-label": "Cerca documenti",
 		"search-placeholder": "Cerca",
 		"search-placeholder-count": "Cerca tra {count, plural, one {# documento} other {# documenti}}",

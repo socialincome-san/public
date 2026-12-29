@@ -91,6 +91,7 @@ const STORIES_PATH_PARAMS = {
 const PRIMARY_ROLES_DATASOURCE = 'primaryroles';
 const CIRCLES_DATASOURCE = 'circles';
 const PROJECTS_DATASOURCE = 'projects';
+const DOCUMENT_CATEGORIES_DATASOURCE = 'document-categories';
 const WORK_STYLES_DATASOURCE = 'work-style';
 const CONTRIBUTION_AREAS_DATASOURCE = 'contribution-areas';
 const ROUTABLE_FOLDERS = [STORYBLOK_PAGES_FOLDER, STORYBLOK_VOLUNTEER_OPPORTUNITIES_FOLDER];
@@ -240,7 +241,13 @@ const getDatasourceEntries = async (
 	}
 
 	return resultOk(
-		Object.fromEntries(result.data.map((entry) => [entry.value, entry.dimension_value ?? getDefaultLabel(entry)])),
+		Object.fromEntries(
+			result.data.map((entry) => [
+				entry.value,
+				// An entry without a translation can arrive as ""
+				entry.dimension_value?.length ? entry.dimension_value : getDefaultLabel(entry),
+			]),
+		),
 	);
 };
 
@@ -256,6 +263,9 @@ export const getCircleLabels = async (language: string): Promise<Result<Record<s
 
 export const getProjectLabels = async (language: string): Promise<Result<Record<string, string>>> =>
 	getDatasourceEntries(PROJECTS_DATASOURCE, language);
+
+export const getDocumentCategoryLabels = async (language: string): Promise<Result<Record<string, string>>> =>
+	getDatasourceEntries(DOCUMENT_CATEGORIES_DATASOURCE, language);
 
 export const getWorkStyleLabels = async (language: string): Promise<Result<Record<string, string>>> =>
 	getDatasourceEntries(WORK_STYLES_DATASOURCE, language, getEntryValue);

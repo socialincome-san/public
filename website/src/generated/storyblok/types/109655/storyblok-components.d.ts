@@ -306,7 +306,7 @@ export interface CtaBanner {
 
 export interface Document {
   title?: string;
-  category: "annual-report" | "financial-statement" | "audit-report" | "certification";
+  category: number | string;
   year?: string;
   publishedAt?: string;
   note?: string;
@@ -363,12 +363,14 @@ export interface DonationsTotal {
 }
 
 export interface Downloads {
-  tableHeaderLabelFilename: string;
-  tableHeaderLabelInfo: string;
-  tableHeaderLabelLink: string;
-  documents: (ISbStoryData<Document> | string)[];
+  documents?: (ISbStoryData<Document> | string)[];
+  categories?: (number | string)[];
+  excludedDocuments?: (ISbStoryData<Document> | string)[];
   year?: string;
   showFilters?: boolean;
+  singleCard?: boolean;
+  cardHeader?: "" | "year" | "download" | "none";
+  hideFooter?: boolean;
   boardLink?: Exclude<StoryblokMultilink, {linktype?: "email"} | {linktype?: "asset"}>;
   component: "downloads";
   _uid: string;
