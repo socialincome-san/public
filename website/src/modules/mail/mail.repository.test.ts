@@ -19,6 +19,7 @@ jest.mock('@/lib/database/prisma', () => ({
 	},
 }));
 
+import { subDays } from 'date-fns';
 import {
 	createScheduledSentEmails,
 	findContactIdByEmail,
@@ -310,7 +311,7 @@ describe('mail repository', () => {
 		});
 
 		expect(mockFindMany).toHaveBeenCalledWith({
-			where: undefined,
+			where: {},
 			select: {
 				id: true,
 				sentAt: true,
@@ -334,7 +335,55 @@ describe('mail repository', () => {
 			skip: 100,
 			take: 50,
 		});
-		expect(mockCount).toHaveBeenCalledWith({ where: undefined });
+		expect(mockCount).toHaveBeenCalledWith({ where: {} });
+	});
+
+	test('combines the filters and leaves emails that never went out out of the date range', async () => {
+		await findPaginatedSentEmails({
+			page: 1,
+			pageSize: 10,
+			search: '',
+			sentEmailType: 'donor-welcome-1',
+			sentEmailStatus: 'bounced',
+			sentEmailLanguage: 'de',
+			sentWithinDays: '7',
+		});
+
+		expect(mockCount).toHaveBeenCalledWith({
+			where: {
+				type: 'donor-welcome-1',
+				status: 'bounced',
+				language: 'de',
+				sentAt: { gte: subDays(now, 7), lte: now },
+				NOT: { status: { in: ['scheduled', 'skipped'] } },
+			},
+		});
+	});
+
+	test.each([
+		['with', { errorMessage: { not: '' } }],
+		['without', { OR: [{ errorMessage: null }, { errorMessage: '' }] }],
+	])('filters emails %s an error', async (sentEmailError, errorFilter) => {
+		await findPaginatedSentEmails({ page: 1, pageSize: 10, search: '', sentEmailError });
+
+		expect(mockCount).toHaveBeenCalledWith({ where: { AND: errorFilter } });
+	});
+
+	test('ignores unknown filter values and keeps the type of the page', async () => {
+		await findPaginatedSentEmails(
+			{
+				page: 1,
+				pageSize: 10,
+				search: '',
+				sentEmailType: 'donor-welcome-1',
+				sentEmailStatus: 'unknown',
+				sentEmailError: 'unknown',
+				sentWithinDays: 'abc',
+			},
+			'monthly-summary',
+		);
+
+		expect(mockCount).toHaveBeenCalledWith({ where: { type: 'monthly-summary' } });
 	});
 
 	test('searches all displayed content and applies the selected sort', async () => {
@@ -354,6 +403,7 @@ describe('mail repository', () => {
 				{ type: { contains: 'Ada', mode: 'insensitive' } },
 				{ subject: { contains: 'Ada', mode: 'insensitive' } },
 				{ body: { contains: 'Ada', mode: 'insensitive' } },
+				{ errorMessage: { contains: 'Ada', mode: 'insensitive' } },
 				{ contact: { firstName: { contains: 'Ada', mode: 'insensitive' } } },
 				{ contact: { lastName: { contains: 'Ada', mode: 'insensitive' } } },
 				{ contact: { email: { contains: 'Ada', mode: 'insensitive' } } },

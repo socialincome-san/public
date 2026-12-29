@@ -506,7 +506,19 @@ export type SentEmailTableQuery = {
 	search: string;
 	sortBy?: string;
 	sortDirection?: 'asc' | 'desc';
+	sentEmailType?: string;
+	sentEmailStatus?: string;
+	sentEmailLanguage?: string;
+	sentEmailError?: string;
+	sentWithinDays?: string;
 };
+
+export const sentWithinDaysOptions = [
+	{ value: '1', label: 'Last 24 hours' },
+	{ value: '7', label: 'Last 7 days' },
+	{ value: '30', label: 'Last 30 days' },
+	{ value: '90', label: 'Last 90 days' },
+] as const;
 
 export type SentEmailPaginatedTableView = {
 	tableRows: SentEmailTableViewRow[];
