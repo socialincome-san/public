@@ -11,6 +11,7 @@ import "package:app/view/widgets/income/income.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:mocktail/mocktail.dart";
 
+import "../helpers/device.dart";
 import "../helpers/golden_test_device_scenario.dart";
 import "../helpers/pump_app.dart";
 
@@ -393,5 +394,62 @@ void main() {
         builder: () => const BalanceCardContainer(),
       ),
     );
+
+    const programs = [
+      (name: "14_monthly", device: Device.iphone11, paidCount: 5, totalCount: 14),
+      (name: "60_monthly", device: Device.iphone11, paidCount: 22, totalCount: 60),
+      (name: "60_monthly_small_phone", device: Device.smallPhone, paidCount: 22, totalCount: 60),
+      (name: "8_quarterly", device: Device.iphone11, paidCount: 3, totalCount: 8),
+      (name: "2_yearly", device: Device.iphone11, paidCount: 1, totalCount: 2),
+    ];
+
+    for (final program in programs) {
+      goldenTest(
+        "renders ${program.name} payouts",
+        fileName: "balance_card_${program.name}",
+        pumpWidget: (tester, widget) {
+          when(() => mockPayoutsCubit.state).thenReturn(
+            PayoutsState(
+              payoutsUiState: _confirmedPayoutsUiState(
+                paidCount: program.paidCount,
+                totalCount: program.totalCount,
+              ),
+            ),
+          );
+
+          return tester.pumpApp(widget, paymentsCubit: mockPayoutsCubit);
+        },
+        builder: () => GoldenTestDeviceScenario(
+          name: program.name,
+          device: program.device,
+          builder: () => const BalanceCardContainer(),
+        ),
+      );
+    }
   });
+}
+
+PayoutsUiState _confirmedPayoutsUiState({required int paidCount, required int totalCount}) {
+  return PayoutsUiState(
+    status: BalanceCardStatus.allConfirmed,
+    nextPayout: const NextPayoutData(amount: 100, currency: "SLE", daysToPayout: 10),
+    confirmedPayoutsCount: paidCount,
+    unconfirmedPayoutsCount: 0,
+    programTotalCountOfPayments: totalCount,
+    payouts: List.generate(
+      paidCount,
+      (index) => MappedPayout(
+        payout: Payout(
+          id: "$index",
+          paymentAt: DateTime(2023, index + 1),
+          amount: 100,
+          currency: "SLE",
+          status: PayoutStatus.confirmed,
+          recipientId: "1",
+          createdAt: DateTime(2023, index + 1),
+        ),
+        uiStatus: PayoutUiStatus.confirmed,
+      ),
+    ),
+  );
 }
