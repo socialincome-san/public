@@ -90,16 +90,23 @@ export const expectNoA11yViolations = async (page: Page, { exclude }: { exclude?
 	// An open Radix overlay hides the rest of the page (`data-aria-hidden`) and keeps focus inside, out of reach.
 	// An overlay fades in as it opens or moves (CSS animations ignore reduced motion); halfway, its text fails contrast.
 	// Infinite ones (spinners) and long demos (Foundations/Motion) do not hold the test up.
-	await page.evaluate(() =>
-		Promise.race([
-			Promise.all(
-				document
-					.getAnimations()
-					.filter((animation) => animation.playState === 'running')
-					.map((animation) => animation.finished.catch(() => undefined)),
-			),
-			new Promise((resolve) => setTimeout(resolve, 1000)),
-		]),
+	// One look is not enough: a Radix Select closes when the window is resized, and its fade-out starts a frame or two later.
+	await page.evaluate(
+		() =>
+			new Promise<void>((resolve) => {
+				const deadline = performance.now() + 1000;
+				let stillFrames = 0;
+				const check = () => {
+					const moving = document.getAnimations().some((animation) => animation.playState === 'running');
+					stillFrames = moving ? 0 : stillFrames + 1;
+					if (stillFrames >= 5 || performance.now() >= deadline) {
+						resolve();
+					} else {
+						requestAnimationFrame(check);
+					}
+				};
+				requestAnimationFrame(check);
+			}),
 	);
 	const builder = new AxeBuilder({ page })
 		.withTags(['wcag2a', 'wcag2aa'])
