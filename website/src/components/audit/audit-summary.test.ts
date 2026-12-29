@@ -29,6 +29,12 @@ describe('getAuditActorName', () => {
 });
 
 describe('getAuditChangeItems', () => {
+	const labels = {
+		interruptedAt: 'Localized date label',
+		interruptionComment: 'Localized comment label',
+		accountMappings: 'Localized linked accounts label',
+	};
+
 	test('uses translated labels for interruption fields', () => {
 		const items = getAuditChangeItems(
 			{
@@ -39,9 +45,23 @@ describe('getAuditChangeItems', () => {
 					{ path: 'interruptionComment', old: null, new: 'Moved away' },
 				],
 			},
-			{ interruptedAt: 'Localized date label', interruptionComment: 'Localized comment label' },
+			labels,
 		);
 
 		expect(items.map(({ label }) => label)).toEqual(['Localized date label', 'Localized comment label']);
+	});
+
+	test('uses translated label for local partner accountMappings', () => {
+		const items = getAuditChangeItems(
+			{
+				...row,
+				entityType: 'local-partner',
+				action: 'update',
+				changes: [{ path: 'accountMappings', old: [], new: [{ accountId: 'acc-1' }] }],
+			},
+			labels,
+		);
+
+		expect(items.map(({ label }) => label)).toEqual(['Localized linked accounts label']);
 	});
 });
