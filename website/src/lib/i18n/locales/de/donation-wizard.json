@@ -21,6 +21,7 @@
 		"switch-to-one-time-with-amount": "{amount} einmalig spenden",
 		"switch-to-monthly": "Monatlich spenden",
 		"switch-to-monthly-with-amount": "{amount} monatlich spenden",
+		"wallet-monthly-caption": "{amount} jeden Monat",
 		"custom-amount-placeholder": "Betrag",
 		"custom-amount-label": "Eigener Betrag",
 		"whole-amount-only": "Nur ganze Beträge",

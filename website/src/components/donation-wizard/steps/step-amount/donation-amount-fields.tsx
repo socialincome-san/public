@@ -8,7 +8,7 @@ import { AmountField } from '@socialincome/design-system/forms/amount-field/amou
 import { Input } from '@socialincome/design-system/forms/input/input';
 import { useTranslations } from 'next-intl';
 import NextImage from 'next/image';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useAmountInput } from '../../hooks/use-amount-input';
 import {
 	CUSTOM_AMOUNT_QUICK_PICKS,
@@ -66,6 +66,8 @@ type Props = {
 	showTitle?: boolean;
 	// Off where a cadence toggle sits elsewhere, e.g. in the dialog toolbar
 	showCadenceLink?: boolean;
+	// Another way to pay, below the submit button
+	walletSlot?: ReactNode;
 };
 
 export const DonationAmountFields = ({
@@ -76,6 +78,7 @@ export const DonationAmountFields = ({
 	currency,
 	showTitle = true,
 	showCadenceLink = true,
+	walletSlot,
 }: Props) => {
 	const t = useTranslations('donation-wizard');
 	const isSwissVisitor = useIsSwissVisitor();
@@ -237,6 +240,7 @@ export const DonationAmountFields = ({
 					{amount === null ? t('stepAmount.donate-now') : t(submitLabelKeys[values.cadence], { amount })}
 				</Button>
 			</div>
+			{walletSlot}
 			{showCadenceLink ? (
 				<button
 					type="button"

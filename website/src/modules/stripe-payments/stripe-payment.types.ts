@@ -13,6 +13,8 @@ export type StripeEmbeddedCheckoutSessionInput = {
 	stripeCustomerId: string | null;
 	// The donation bar pays with Stripe's Express Checkout Element instead of the embedded form
 	uiMode?: 'embedded_page' | 'elements';
+	// Set by the wallet button of the donation form, so its donations can be told apart from the donation bar's
+	source?: 'donation-form-wallet';
 };
 
 export type DonationWizardAmountContext = {

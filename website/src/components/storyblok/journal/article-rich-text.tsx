@@ -110,7 +110,8 @@ export const ArticleRichText = ({ document, lang, donationForm, serverBloks = {}
 				case 'newsletterSignup':
 					return <NewsletterSignup lang={lang} />;
 				case 'campaignDonate':
-					return <div className="my-10">{donationForm}</div>;
+					// `not-prose` keeps the article's heading, link and text styles off the form
+					return <div className="not-prose my-10">{donationForm}</div>;
 				case 'africaMap':
 				case 'countryReadiness':
 				case 'galleryBlock':

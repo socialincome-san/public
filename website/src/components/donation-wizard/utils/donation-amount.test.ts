@@ -3,6 +3,7 @@ import {
 	getBeneficiaryImpact,
 	getDonationBaseAmount,
 	getDonationDisplayAmount,
+	getFormWalletDonation,
 	getInitialDonationContext,
 	getMonthlyPlanBaseAmount,
 	getMonthlyUpsellAmount,
@@ -34,6 +35,31 @@ describe('donation-amount', () => {
 
 		test('keeps the existing default when no country income exists', () => {
 			expect(getInitialDonationContext('CHF', null).monthlyIncome).toBe(5000);
+		});
+	});
+
+	describe('getFormWalletDonation', () => {
+		test('charges the amount of the form monthly, online and without transaction costs', () => {
+			const donation = getFormWalletDonation(
+				'EUR',
+				{ monthlyIncome: 7500, selectedAmount: null, customAmount: null },
+				'campaign_1',
+			);
+
+			expect(donation).toMatchObject({
+				currency: 'EUR',
+				cadence: 'monthly',
+				paymentMethod: 'online',
+				coverTransactionCosts: false,
+				campaignId: 'campaign_1',
+			});
+			expect(getDonationDisplayAmount(donation)).toBe(75);
+		});
+
+		test('charges a custom amount as entered', () => {
+			const donation = getFormWalletDonation('CHF', { monthlyIncome: 5000, selectedAmount: 'other', customAmount: 40 });
+
+			expect(getDonationDisplayAmount(donation)).toBe(40);
 		});
 	});
 

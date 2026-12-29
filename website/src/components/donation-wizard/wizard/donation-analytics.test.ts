@@ -1,5 +1,10 @@
 import type { PaidCheckoutDonation } from '@/modules/stripe-payments/stripe-payment.types';
-import { getDonationCompletedEvent, getDonationFunnelEvent } from './donation-analytics';
+import {
+	getDonationBarEventProperties,
+	getDonationCompletedEvent,
+	getDonationFunnelEvent,
+	getWalletPaymentMethod,
+} from './donation-analytics';
 import { type DonationWizardContext, getInitialWizardContext } from './donation-wizard-context';
 
 const context = (overrides: Partial<DonationWizardContext>): DonationWizardContext => ({
@@ -98,5 +103,36 @@ describe('getDonationCompletedEvent', () => {
 		const event = getDonationCompletedEvent(donation, expressPaymentType);
 
 		expect(event.properties.payment_method).toBe(expected);
+	});
+});
+
+describe('getWalletPaymentMethod', () => {
+	it.each([
+		[{ applePay: true, googlePay: false }, 'apple_pay'],
+		[{ applePay: false, googlePay: true }, 'google_pay'],
+		// The button shows Apple Pay first
+		[{ applePay: true, googlePay: true }, 'apple_pay'],
+		[{ applePay: false, googlePay: false }, null],
+		[undefined, null],
+	])('names the wallet of %j as %s', (wallets, expected) => {
+		expect(getWalletPaymentMethod(wallets)).toBe(expected);
+	});
+});
+
+describe('getDonationBarEventProperties', () => {
+	it('shapes the donation form wallet events like the funnel events', () => {
+		expect(getDonationBarEventProperties(50, 'CHF', 'monthly', 'apple_pay')).toEqual({
+			value: 50,
+			currency: 'CHF',
+			donation_type: 'recurring',
+			payment_method: 'apple_pay',
+		});
+	});
+
+	it('keeps the payment method key for clicks on the form buttons, where none is chosen yet', () => {
+		const properties = getDonationBarEventProperties(120, 'EUR', 'one-time');
+
+		expect(properties).toEqual({ value: 120, currency: 'EUR', donation_type: 'one_time', payment_method: undefined });
+		expect(properties).toHaveProperty('payment_method');
 	});
 });
