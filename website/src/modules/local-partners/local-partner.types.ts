@@ -92,7 +92,7 @@ export type PublicLocalPartnerStatsMap = Record<string, PublicLocalPartnerStats>
 type PublicLocalPartnerOverviewStats = {
 	recipientsCount: number;
 	candidatesCount: number;
-	/** Had recipients in programs, and all of those programs are concluded */
+	/** Has assigned recipients, none of whom are active or future */
 	isConcluded: boolean;
 };
 
