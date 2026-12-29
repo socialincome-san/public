@@ -26,6 +26,8 @@ const STATIC_PATH_TAILS = new Set([
 	'login',
 	'programs',
 ]);
+// The newsletter archive, its newsletters and the HTML each one shows in a frame
+const NEWSLETTER_ARCHIVE_PATH_REGEX = /^newsletter\/archive(\/[^/]+(\/content)?)?$/;
 const PAYBACK_PATH_SEGMENT = 'payback';
 const STATIC_FIRST_SEGMENTS = new Set(['auth', 'dashboard', PAYBACK_PATH_SEGMENT, SDG_PATH_SEGMENT, 'survey']);
 
@@ -42,6 +44,7 @@ export const isStoryblokPagePath = (pathTail: string) => {
 		// Previews render drafts, which the published links do not list
 		segments.at(-1) !== PREVIEW_SEGMENT &&
 		!STATIC_PATH_TAILS.has(pathTail) &&
+		!NEWSLETTER_ARCHIVE_PATH_REGEX.test(pathTail) &&
 		!STATIC_FIRST_SEGMENTS.has(segments[0] ?? '')
 	);
 };
