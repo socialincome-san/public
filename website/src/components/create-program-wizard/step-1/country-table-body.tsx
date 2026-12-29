@@ -1,6 +1,5 @@
 'use client';
 
-import { getCountryNameByCode } from '@/lib/types/country';
 import type { CountryEligibilityRow } from '@/modules/countries/country.types';
 import { Button } from '@socialincome/design-system/actions/button/button';
 import { cn } from '@socialincome/design-system/cn';
@@ -33,6 +32,7 @@ type Props = {
 
 export const CountryTableBody = ({ rows, selectable, value, openIds, onToggleRow, countryPageHrefs }: Props) => {
 	const t = useTranslations('create-program-wizard');
+	const tCountries = useTranslations('countries');
 
 	return (
 		// The container, not the viewport, decides: the wizard dialog is narrower than the page
@@ -77,7 +77,7 @@ export const CountryTableBody = ({ rows, selectable, value, openIds, onToggleRow
 										<TableRow onClick={() => onToggleRow(row.id)} data-state={rowState}>
 											{selectable && (
 												<TableCell onClick={(e) => e.stopPropagation()}>
-													<RadioGroupItem value={row.id} aria-label={getCountryNameByCode(row.country.isoCode)} />
+													<RadioGroupItem value={row.id} aria-label={tCountries(row.country.isoCode)} />
 												</TableCell>
 											)}
 

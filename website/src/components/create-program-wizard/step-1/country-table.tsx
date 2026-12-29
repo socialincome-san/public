@@ -1,25 +1,24 @@
 'use client';
 
+import type { CountryCode } from '@/generated/prisma/enums';
 import { getCountryNameByCode } from '@/lib/types/country';
+import { normalizeSearchText } from '@/lib/utils/string-utils';
 import type { CountryEligibilityRow } from '@/modules/countries/country.types';
 import { Button } from '@socialincome/design-system/actions/button/button';
 import { RadioGroup } from '@socialincome/design-system/forms/radio-group/radio-group';
 import { ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { meetsAllConditions } from './country-conditions';
 import { CountryTableBody } from './country-table-body';
 import { CountryTableHeader } from './country-table-header';
 
-const matchesSearch = (row: CountryEligibilityRow, search: string) => {
-	if (!search.trim()) {
-		return true;
-	}
+const matchesSearch = (isoCode: CountryCode, translatedName: string, search: string) => {
+	const query = normalizeSearchText(search.trim());
 
-	const q = search.toLowerCase();
-	const countryName = getCountryNameByCode(row.country.isoCode)?.toLowerCase() ?? '';
-
-	return row.country.isoCode.toLowerCase().includes(q) || countryName.includes(q);
+	return [isoCode, translatedName, getCountryNameByCode(isoCode)].some((value) =>
+		normalizeSearchText(value).includes(query),
+	);
 };
 
 type Props = {
@@ -48,6 +47,8 @@ export const CountryTable = ({
 	countryPageHrefs,
 }: Props) => {
 	const t = useTranslations('create-program-wizard');
+	const tCountries = useTranslations('countries');
+	const locale = useLocale();
 	const [search, setSearch] = useState('');
 	const [onlyAllMet, setOnlyAllMet] = useState(false);
 	const [onlyActive, setOnlyActive] = useState(false);
@@ -56,7 +57,9 @@ export const CountryTable = ({
 		return null;
 	}
 
-	let filtered = rows.filter((r) => matchesSearch(r, search));
+	let filtered = rows
+		.filter(({ country }) => matchesSearch(country.isoCode, tCountries(country.isoCode), search))
+		.sort((a, b) => tCountries(a.country.isoCode).localeCompare(tCountries(b.country.isoCode), locale));
 
 	if (onlyAllMet) {
 		filtered = filtered.filter(meetsAllConditions);
