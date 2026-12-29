@@ -22,6 +22,7 @@ import {
 	getLatestArticlesByArticleType,
 	getLatestArticlesByAuthor,
 	getLatestArticlesByTag,
+	getLatestJournalArticles,
 	getPagelessFolderName,
 	getPublishedPageLinks,
 	getStoryWithFallback,
@@ -94,13 +95,24 @@ describe('latest articles by tag, article type or author', () => {
 		);
 	});
 
-	test('skips unresolved articles and keeps the newest three and a spare one', async () => {
-		const stories = [unresolvedArticle, ...['a', 'b', 'c', 'd', 'e'].map(createArticle)];
+	test('skips unresolved articles and keeps the newest five and a spare one', async () => {
+		const stories = [unresolvedArticle, ...['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(createArticle)];
 		mockFetchStoryblokStoriesPage.mockResolvedValue({ success: true, data: { stories, total: stories.length } });
 
 		const result = await getLatestArticlesByTag('tag-1', 'en');
 
-		expect(result.success && result.data.map((article) => article.uuid)).toEqual(['a', 'b', 'c', 'd']);
+		expect(result.success && result.data.map((article) => article.uuid)).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
+	});
+
+	test('skips unresolved articles among the latest ones too', async () => {
+		const stories = [unresolvedArticle, ...['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(createArticle)];
+		mockFetchStoryblokStoriesPage.mockImplementation(({ per_page }: { per_page: number }) =>
+			Promise.resolve({ success: true, data: { stories: stories.slice(0, per_page), total: stories.length } }),
+		);
+
+		const result = await getLatestJournalArticles('en');
+
+		expect(result.success && result.data.map((article) => article.uuid)).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
 	});
 
 	test('passes Storyblok failures on', async () => {
