@@ -28,6 +28,7 @@ const lea = person('lea-uuid', 'Lea', 'Strohm');
 const event = (content: Partial<EventContent>, uuid = 'event-uuid') =>
 	createStoryFixture<EventContent>({
 		uuid,
+		slug: 'writathon',
 		name: 'Story name',
 		content: { title: 'Writathon', start: '2026-05-08 22:00', component: 'event', _uid: 'uid', ...content },
 	});
@@ -50,6 +51,7 @@ describe('toEventCardEvent', () => {
 	it('shows a bare event with its date only', () => {
 		expect(card({})).toMatchObject({
 			id: 'event-uuid',
+			slug: 'writathon',
 			title: 'Writathon',
 			upcoming: false,
 			image: undefined,
@@ -154,7 +156,7 @@ describe('toEventCardEvent', () => {
 		});
 
 		expect(result.people).toHaveLength(1);
-		expect(result.peopleTitle).toBeUndefined();
+		expect(result.peopleTitle).toBe('1 person took part');
 		expect(result.photos).toEqual([]);
 		expect(result.articleHref).toBeUndefined();
 		expect(result.note).toBe('Hangout');

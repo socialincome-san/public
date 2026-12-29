@@ -6,6 +6,8 @@ export const eventLabels: EventCardLabels = {
 	addToCalendar: 'Add to calendar',
 	agenda: 'Agenda (PDF)',
 	journalArticle: 'Journal article',
+	copyLink: 'Copy link',
+	linkCopied: 'Link copied',
 	andYou: 'And you?',
 	close: 'Close',
 	previousPhoto: 'Previous photo',
@@ -59,6 +61,7 @@ const noLists = {
 export const upcomingEvent: EventCardEvent = {
 	...noLists,
 	id: 'lake-night',
+	slug: 'lake-night',
 	title: 'Social Income Lake Night',
 	upcoming: true,
 	image: { src: '/assets/storybook/market-sierra-leone.jpg', alt: 'Market stalls in Sierra Leone' },
@@ -88,6 +91,7 @@ export const upcomingEvent: EventCardEvent = {
 
 export const pastEvent: EventCardEvent = {
 	id: 'writathon',
+	slug: 'writathon',
 	title: 'Writathon',
 	upcoming: false,
 	image: { src: '/assets/storybook/timeline-donor.webp', alt: 'A donor at her desk' },
@@ -120,6 +124,7 @@ export const pastEvent: EventCardEvent = {
 export const manyPhotosEvent: EventCardEvent = {
 	...noLists,
 	id: 'volunteer-retreat',
+	slug: 'volunteer-retreat',
 	title: 'Volunteer Retreat',
 	upcoming: false,
 	image: { src: '/assets/storybook/timeline-recipient.webp', alt: 'A recipient in front of her shop' },
@@ -145,6 +150,7 @@ export const manyPhotosEvent: EventCardEvent = {
 export const hangoutEvent: EventCardEvent = {
 	...noLists,
 	id: 'spooky-quiz',
+	slug: 'spooky-quiz',
 	title: 'Spooky Quiz',
 	upcoming: false,
 	image: { src: '/assets/storybook/timeline-decide.webp', alt: 'A recipient counting her income' },

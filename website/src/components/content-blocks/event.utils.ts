@@ -133,6 +133,8 @@ export const getEventCardLabels = (t: CommonTranslator): EventCardLabels => ({
 	addToCalendar: t('events.add-to-calendar'),
 	agenda: t('events.agenda'),
 	journalArticle: t('events.journal-article'),
+	copyLink: t('events.copy-link'),
+	linkCopied: t('events.link-copied'),
 	andYou: t('events.and-you'),
 	close: t('photo-gallery.close'),
 	previousPhoto: t('photo-gallery.previous'),
@@ -195,6 +197,7 @@ export const toEventCardEvent = ({ story, timing }: TimedEvent, options: Options
 
 	return {
 		id: story.uuid,
+		slug: story.slug,
 		title,
 		upcoming,
 		image: imageFile
@@ -232,9 +235,8 @@ export const toEventCardEvent = ({ story, timing }: TimedEvent, options: Options
 			? createWebsiteJournalArticleLink(content.journalArticle.slug, lang, currency)
 			: undefined,
 		people,
-		// One person is no list; the faces on the card already show them
 		peopleTitle:
-			people.length > 1
+			people.length > 0
 				? upcoming
 					? t('events.planning-title')
 					: t('events.took-part', { count: people.length })

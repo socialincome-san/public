@@ -3,13 +3,20 @@
 import { ArrowUpRight, Calendar } from 'lucide-react';
 import Image from 'next/image';
 import NextLink from 'next/link';
-import { type RefObject, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { cn } from '../../../cn';
 import { Button } from '../../actions/button/button';
 import { Dialog, DialogContent } from '../../overlays/dialog/dialog';
 import { AvatarStack } from '../avatar-stack/avatar-stack';
 import { Badge } from '../badge/badge';
-import { type EventCardEvent, type EventCardLabels, EventDetails, eventFallbackClassName } from './event-details';
+import {
+	type EventCardEvent,
+	type EventCardLabels,
+	eventAddress,
+	EventDetails,
+	eventFallbackClassName,
+	isEventInAddress,
+} from './event-details';
 
 export type { EventCardEvent, EventCardLabels };
 
@@ -85,7 +92,7 @@ const WideCard = ({ event, labels, onOpen, triggerRef }: FormatProps) => {
 									<NextLink href={event.signUpHref}>{labels.signUp}</NextLink>
 								</Button>
 							) : null}
-							<Button ref={triggerRef} type="button" variant="outline-inverse" onClick={onOpen}>
+							<Button ref={triggerRef} type="button" variant="outline-inverse" data-event={event.slug} onClick={onOpen}>
 								{labels.details}
 							</Button>
 						</div>
@@ -117,6 +124,7 @@ const cardButtonProps = ({ event, onOpen, triggerRef }: Pick<FormatProps, 'event
 	ref: triggerRef,
 	type: 'button' as const,
 	'aria-label': event.openLabel,
+	'data-event': event.slug,
 	onClick: onOpen,
 });
 
@@ -279,11 +287,31 @@ export const EventCard = ({ event, format = 'small', labels, defaultOpen = false
 	const [open, setOpen] = useState(defaultOpen);
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const Format = formats[format];
+	const { slug } = event;
+
+	// A page is cached without its query, so only the browser knows that a shared link names this event
+	useEffect(() => {
+		// A page can show an event twice; only its first card opens
+		if (
+			slug &&
+			isEventInAddress(slug) &&
+			document.querySelector(`[data-event="${CSS.escape(slug)}"]`) === triggerRef.current
+		) {
+			setOpen(true);
+		}
+	}, [slug]);
+
+	const changeOpen = (next: boolean) => {
+		setOpen(next);
+		if (slug) {
+			window.history.replaceState(null, '', eventAddress(next ? slug : undefined));
+		}
+	};
 
 	return (
 		<>
-			<Format event={event} labels={labels} onOpen={() => setOpen(true)} triggerRef={triggerRef} />
-			<Dialog open={open} onOpenChange={setOpen}>
+			<Format event={event} labels={labels} onOpen={() => changeOpen(true)} triggerRef={triggerRef} />
+			<Dialog open={open} onOpenChange={changeOpen}>
 				<DialogContent
 					size="lg"
 					padding="none"

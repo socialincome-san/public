@@ -1,11 +1,12 @@
 'use client';
 
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { Calendar, Download, FileText, Plus } from 'lucide-react';
+import { Calendar, Check, Download, FileText, Link as LinkIcon, Plus } from 'lucide-react';
 import Image from 'next/image';
 import NextLink from 'next/link';
 import { useRef, useState } from 'react';
 import { cn } from '../../../cn';
+import { useCopyToClipboard } from '../../../use-copy-to-clipboard';
 import { Button } from '../../actions/button/button';
 import { PersonPill } from '../person-pill/person-pill';
 import { type GalleryPhoto, PhotoGalleryDetail } from '../photo-gallery/photo-gallery-detail';
@@ -26,6 +27,11 @@ export type EventFact = {
 
 export type EventCardEvent = {
 	id: string;
+	/**
+	 * Names the event in the address of the page: `?event=writathon` opens its details, and the details offer that
+	 * address to copy. Without it the details have no address of their own.
+	 */
+	slug?: string;
 	title: string;
 	/** Upcoming events offer the sign-up and the calendar file; past ones show who was there. */
 	upcoming: boolean;
@@ -79,12 +85,30 @@ export type EventCardLabels = {
 	addToCalendar: string;
 	agenda: string;
 	journalArticle: string;
+	copyLink: string;
+	linkCopied: string;
 	/** The dashed pill after the people planning to come, linked to the sign-up. */
 	andYou: string;
 	close: string;
 	previousPhoto: string;
 	nextPhoto: string;
 };
+
+const EVENT_PARAM = 'event';
+
+/** The address of the current page, with or without the event whose details it opens. */
+export const eventAddress = (slug?: string) => {
+	const url = new URL(window.location.href);
+	if (slug) {
+		url.searchParams.set(EVENT_PARAM, slug);
+	} else {
+		url.searchParams.delete(EVENT_PARAM);
+	}
+
+	return url;
+};
+
+export const isEventInAddress = (slug: string) => new URLSearchParams(window.location.search).get(EVENT_PARAM) === slug;
 
 const INITIAL_PEOPLE = 9;
 const INITIAL_PHOTOS = 10;
@@ -117,10 +141,12 @@ export const EventDetails = ({ event, labels }: Props) => {
 	// Kept after closing, so the viewer leaves the way it came
 	const [viewer, setViewer] = useState({ open: false, index: 0, sheet: false });
 	const photoButtonsRef = useRef<(HTMLButtonElement | null)[]>([]);
+	const { copied, copy } = useCopyToClipboard(2000);
 
 	const signUpHref = event.upcoming ? event.signUpHref : undefined;
 	const calendarHref = event.upcoming ? event.calendarHref : undefined;
-	const hasActions = Boolean(signUpHref ?? calendarHref ?? event.agendaHref ?? event.articleHref);
+	const { slug } = event;
+	const hasActions = Boolean(signUpHref ?? calendarHref ?? event.agendaHref ?? event.articleHref ?? slug);
 	const hasLead = Boolean(event.description) || hasActions;
 	const people = event.peopleTitle ? event.people : [];
 	const visiblePeople = showsAllPeople ? people : people.slice(0, INITIAL_PEOPLE);
@@ -180,6 +206,12 @@ export const EventDetails = ({ event, labels }: Props) => {
 												<FileText aria-hidden />
 												{labels.journalArticle}
 											</NextLink>
+										</Button>
+									) : null}
+									{slug ? (
+										<Button type="button" variant="secondary" onClick={() => copy(eventAddress(slug).href)}>
+											{copied ? <Check aria-hidden /> : <LinkIcon aria-hidden />}
+											<span aria-live="polite">{copied ? labels.linkCopied : labels.copyLink}</span>
 										</Button>
 									) : null}
 								</div>

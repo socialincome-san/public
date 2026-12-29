@@ -50,6 +50,30 @@ test.describe('Data Display/EventCard', () => {
 		await expect(photo).toBeFocused();
 	});
 
+	test('puts the open event in the address, and that address opens its details', async ({ page }) => {
+		await openStory(page, 'data-display-eventcard--small');
+		const dialog = page.getByRole('dialog', { name: 'Writathon' });
+		await page.getByRole('button', { name: /Writathon/ }).click();
+		await expect(dialog).toBeVisible();
+		expect(new URL(page.url()).searchParams.get('event')).toBe('writathon');
+
+		await page.reload();
+		await expect(dialog).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(dialog).toBeHidden();
+		expect(new URL(page.url()).searchParams.has('event')).toBe(false);
+	});
+
+	test('copies the address of the event', async ({ page, context }) => {
+		await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+		await openStory(page, 'data-display-eventcard--details-past');
+		const dialog = page.getByRole('dialog', { name: 'Writathon' });
+		await dialog.getByRole('button', { name: 'Copy link' }).click();
+		await expect(dialog.getByRole('button', { name: 'Link copied' })).toBeVisible();
+		const copied = await page.evaluate(() => navigator.clipboard.readText());
+		expect(new URL(copied).searchParams.get('event')).toBe('writathon');
+	});
+
 	test('sign-up and calendar file show for upcoming events only', async ({ page }) => {
 		await openStory(page, 'data-display-eventcard--details-upcoming');
 		const dialog = page.getByRole('dialog', { name: 'Social Income Lake Night' });
