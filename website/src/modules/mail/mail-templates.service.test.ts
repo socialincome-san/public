@@ -4,7 +4,7 @@ import fr from '@/lib/i18n/locales/fr/emails.json';
 import it from '@/lib/i18n/locales/it/emails.json';
 import type { MonthlySummary } from '@/modules/monthly-summaries/monthly-summary.types';
 import { renderNotification } from './mail-templates.service';
-import { emailLanguages } from './mail.types';
+import { emailLanguages, type NotificationContent } from './mail.types';
 
 const campaign = { id: 'campaign-1', slug: 'my-campaign', title: 'My Campaign', storyId: 42 };
 
@@ -182,6 +182,24 @@ describe('renderNotification', () => {
 		const html = result.success ? result.data.html : null;
 		expect(html).toContain('<div style="background-color:#fdf6e8"><div style="background-image:radial-gradient(');
 		expect(html).toContain('class="letter-logo-plate"');
+	});
+
+	test('sets the round dots of the brand font on every letter', async () => {
+		const roundDots = 'font-feature-settings:&#x27;ss04&#x27; on';
+		const contents: NotificationContent[] = [
+			{ type: 'monthly-summary', data: summary },
+			{ type: 'newsletter-welcome-1', data: { firstName: 'Ada' } },
+			{ type: 'donor-welcome-1', data: { firstName: 'Ada' } },
+			{
+				type: 'campaign-edited',
+				data: { ...campaign, editorName: 'Ada', changedFields: ['title'], hadUnpublishedChanges: false },
+			},
+		];
+
+		for (const content of contents) {
+			const result = await renderNotification(content, 'en', 'send');
+			expect(result.success && result.data.html).toContain(roundDots);
+		}
 	});
 
 	test('fills the screen in iOS Mail instead of framing the letter', async () => {
