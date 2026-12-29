@@ -594,6 +594,24 @@
 		"label": "Map of Africa",
 		"recipients": "{count, plural, one {# recipient} other {# recipients}}"
 	},
+	"world-map": {
+		"label-universities": "World map of partner universities",
+		"label-volunteers": "World map of our volunteers",
+		"label-both": "World map of our community",
+		"group-universities": "{count, plural, one {# university} other {# universities}}",
+		"group-people": "{count, plural, one {# person} other {# people}}",
+		"group-entries": "{count, plural, one {# entry} other {# entries}}",
+		"zoom-in": "Zoom in",
+		"zoom-out": "Zoom out",
+		"zoom-reset": "Reset view",
+		"filter-all": "All",
+		"filter-universities": "Universities",
+		"filter-volunteers": "Volunteers",
+		"stat-universities": "Universities",
+		"stat-volunteers": "Volunteers",
+		"stat-countries": "Countries",
+		"load-error": "The map could not be loaded."
+	},
 	"people-pill": {
 		"volunteer-since": "Volunteer since {date}",
 		"circle-more": "{circle} and {count, plural, one {# more circle} other {# more circles}}",

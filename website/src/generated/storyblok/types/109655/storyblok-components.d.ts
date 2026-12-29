@@ -888,6 +888,7 @@ export interface Page {
     | LinkCards
     | TabNavigation
     | AfricaMap
+    | WorldMap
     | LocalPartnerGrid
     | PeoplePill
     | SelectionFunnel
@@ -1611,6 +1612,37 @@ export interface VolunteerOpportunityGrid {
   marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
   marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
   component: "volunteerOpportunityGrid";
+  _uid: string;
+  _editable?: string | undefined;
+  [k: string]: unknown;
+}
+
+export interface WorldMap {
+  heading?: string;
+  description?: string;
+  dataset?: "" | "both" | "universities" | "volunteers";
+  focus?: "" | "world" | "africa" | "europe" | "northAmerica" | "southAmerica" | "asia" | "oceania";
+  showStats?: boolean;
+  selection?: "" | "all" | "selected";
+  selectedUniversities?: (ISbStoryData<University> | string)[];
+  selectedVolunteers?: (ISbStoryData<Person> | string)[];
+  filterCountries?: (number | string)[];
+  display?: "" | "auto" | "pills" | "markers";
+  pillContent?: "" | "imageName" | "image" | "name";
+  mapColor?: "" | "light" | "satellite";
+  clouds?: boolean;
+  countryHighlighting?: "" | "entries" | "none" | "selected";
+  highlightCountries?: (number | string)[];
+  initialView?: "" | "region" | "content";
+  size?: "" | "compact" | "standard" | "large" | "xl";
+  static?: boolean;
+  noAnimation?: boolean;
+  navigation?: boolean;
+  countryPopups?: boolean;
+  visitorFilter?: boolean;
+  marginTop?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  marginBottom?: "" | "none" | "sm" | "md" | "lg" | "xl";
+  component: "worldMap";
   _uid: string;
   _editable?: string | undefined;
   [k: string]: unknown;

@@ -594,6 +594,24 @@
 		"label": "Karte von Afrika",
 		"recipients": "{count, plural, one {# Empfänger:in} other {# Empfänger:\u200binnen}}"
 	},
+	"world-map": {
+		"label-universities": "Weltkarte der Partneruniversitäten",
+		"label-volunteers": "Weltkarte unserer Freiwilligen",
+		"label-both": "Weltkarte unserer Community",
+		"group-universities": "{count, plural, one {# Universität} other {# Universitäten}}",
+		"group-people": "{count, plural, one {# Person} other {# Personen}}",
+		"group-entries": "{count, plural, one {# Eintrag} other {# Einträge}}",
+		"zoom-in": "Vergrössern",
+		"zoom-out": "Verkleinern",
+		"zoom-reset": "Ansicht zurücksetzen",
+		"filter-all": "Alle",
+		"filter-universities": "Universitäten",
+		"filter-volunteers": "Freiwillige",
+		"stat-universities": "Universitäten",
+		"stat-volunteers": "Freiwillige",
+		"stat-countries": "Länder",
+		"load-error": "Die Karte konnte nicht geladen werden."
+	},
 	"people-pill": {
 		"volunteer-since": "Freiwillig seit {date}",
 		"circle-more": "{circle} und {count, plural, one {# weiterer Kreis} other {# weitere Kreise}}",
