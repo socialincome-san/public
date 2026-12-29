@@ -10,8 +10,10 @@ export const organizationMembersTableConfig: DataTableConfig<OrganizationMemberT
 	sortOptions: [
 		{ id: 'member', label: 'Member' },
 		{ id: 'email', label: 'Email' },
+		{ id: 'country', label: 'Country' },
+		{ id: 'role', label: 'Role' },
 	],
-	makeColumns: makeOrganizationMemberColumns,
+	makeColumns: () => makeOrganizationMemberColumns(),
 	showColumnVisibilitySelector: true,
 };
 

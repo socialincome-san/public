@@ -155,7 +155,12 @@ describe('organization service', () => {
 					user: {
 						id: 'user-1',
 						role: UserRole.user,
-						contact: { firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.org' },
+						contact: {
+							firstName: 'Ada',
+							lastName: 'Lovelace',
+							email: 'ada@example.org',
+							address: { country: CountryCode.CH },
+						},
 					},
 				},
 			],
@@ -179,6 +184,7 @@ describe('organization service', () => {
 			firstName: 'Ada',
 			lastName: 'Lovelace',
 			email: 'ada@example.org',
+			country: CountryCode.CH,
 			role: UserRole.user,
 		});
 	});

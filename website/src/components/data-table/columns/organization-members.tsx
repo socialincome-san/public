@@ -1,5 +1,7 @@
 'use client';
 
+import { UserRoleBadge } from '@/components/badges/user-role-badge';
+import { CountryFlagCell } from '@/components/data-table/elements/country-flag-cell';
 import { SortableHeader } from '@/components/data-table/elements/sortable-header';
 import { TextCell } from '@/components/data-table/elements/text-cell';
 import type { ColumnDef } from '@/components/data-table/tanstack-table';
@@ -18,6 +20,16 @@ export const makeOrganizationMemberColumns = (showActions = false): ColumnDef<Or
 			accessorKey: 'email',
 			header: (ctx) => <SortableHeader ctx={ctx}>Email</SortableHeader>,
 			cell: (ctx) => <TextCell ctx={ctx} />,
+		},
+		{
+			accessorKey: 'country',
+			header: (ctx) => <SortableHeader ctx={ctx}>Country</SortableHeader>,
+			cell: ({ row }) => <CountryFlagCell country={row.original.country} />,
+		},
+		{
+			accessorKey: 'role',
+			header: (ctx) => <SortableHeader ctx={ctx}>Role</SortableHeader>,
+			cell: ({ row }) => <UserRoleBadge role={row.original.role} />,
 		},
 	];
 

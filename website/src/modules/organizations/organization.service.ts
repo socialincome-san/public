@@ -33,7 +33,8 @@ const toOrganizationMemberTableRows = (
 		firstName: member.user.contact?.firstName ?? '',
 		lastName: member.user.contact?.lastName ?? '',
 		email: member.user.contact?.email ?? '',
-		role: member.user.role ?? null,
+		country: member.user.contact?.address?.country ?? null,
+		role: member.user.role,
 	}));
 
 export const getActiveOrganizationSummary = async (userId: string): Promise<Result<ActiveOrganizationSummary>> => {
