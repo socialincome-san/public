@@ -1,6 +1,7 @@
 {
 	"label": "SDG {goal}: {title}",
 	"short": "SDG {goal}",
+	"badges-hint": "È su questi obiettivi che i trasferimenti di denaro tendono ad avere l’effetto maggiore. Li abbiamo scelti in base alle aree di intervento e alla missione dei nostri partner locali. Quali obiettivi un reddito fa davvero progredire dipende da come ogni beneficiario sceglie di spenderlo.",
 	"opens-in-new-tab": "(si apre in una nuova scheda)",
 	"nav": {
 		"label": "Obiettivi di sviluppo sostenibile",

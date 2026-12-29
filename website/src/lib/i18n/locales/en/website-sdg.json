@@ -1,6 +1,7 @@
 {
 	"label": "SDG {goal}: {title}",
 	"short": "SDG {goal}",
+	"badges-hint": "Cash transfers tend to have the greatest effect on these goals. We selected them based on the focus areas and the mission of our local partners. Which goals an income advances in the end depends on how each recipient chooses to spend it.",
 	"opens-in-new-tab": "(opens in a new tab)",
 	"nav": {
 		"label": "Sustainable Development Goals",

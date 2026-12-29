@@ -182,7 +182,13 @@ export const CampaignProgramTeaser = async ({ programId, lang, currency }: Props
 							) : null}
 							{hasSdgs ? (
 								<div className={hasFocuses || hasLocalPartners ? 'border-border border-t' : undefined}>
-									<FocusSdgs values={sdgValues} label={tCommon('focuses-page.sdgs')} layout="row" />
+									<FocusSdgs
+										values={sdgValues}
+										label={tCommon('focuses-page.sdgs')}
+										layout="row"
+										lang={lang}
+										currency={currency}
+									/>
 								</div>
 							) : null}
 						</div>
