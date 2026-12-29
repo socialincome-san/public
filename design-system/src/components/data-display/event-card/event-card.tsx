@@ -106,7 +106,8 @@ const midWidth = {
 	photo: '@xl:@max-3xl:col-span-2 @xl:@max-3xl:row-start-1',
 };
 
-const photoStepClassName = `bg-card/80 text-foreground absolute top-1/2 grid size-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full backdrop-blur-sm disabled:invisible [&_svg]:size-4.5 ${focusRingClassName}`;
+// At an end of the strip the button only fades out: disabled or hidden it would drop the focus of the keyboard
+const photoStepClassName = `bg-card/80 text-foreground absolute top-1/2 grid size-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full backdrop-blur-sm aria-disabled:pointer-events-none aria-disabled:opacity-0 aria-disabled:focus-visible:opacity-60 [&_svg]:size-4.5 ${focusRingClassName}`;
 
 /** The photo of the wide card. With photos of the event it is a strip to swipe through, the cover first. */
 const WidePhotos = ({ event, labels, onOpenPhotos }: Pick<FormatProps, 'event' | 'labels' | 'onOpenPhotos'>) => {
@@ -182,7 +183,7 @@ const WidePhotos = ({ event, labels, onOpenPhotos }: Pick<FormatProps, 'event' |
 			<button
 				type="button"
 				aria-label={labels.previousPhoto}
-				disabled={index === 0}
+				aria-disabled={index === 0}
 				onClick={() => step(-1)}
 				className={cn(photoStepClassName, 'left-3')}
 			>
@@ -191,7 +192,7 @@ const WidePhotos = ({ event, labels, onOpenPhotos }: Pick<FormatProps, 'event' |
 			<button
 				type="button"
 				aria-label={labels.nextPhoto}
-				disabled={index === slides.length - 1}
+				aria-disabled={index === slides.length - 1}
 				onClick={() => step(1)}
 				className={cn(photoStepClassName, 'right-3')}
 			>
@@ -266,6 +267,9 @@ const WideCard = ({ event, labels, onOpen, onOpenPhotos, triggerRef }: FormatPro
 						'relative order-first h-60 overflow-hidden rounded-2xl @3xl:order-none @3xl:h-auto @3xl:min-h-90',
 						midWidth.photo,
 						!event.image && eventFallbackClassName,
+						// As dark as the card, an empty photo would only be a gap above the date. In three columns it stays
+						// and keeps the height of the card
+						!event.image && event.photos.length === 0 && 'hidden @3xl:block',
 					)}
 				>
 					<WidePhotos event={event} labels={labels} onOpenPhotos={onOpenPhotos} />
@@ -314,7 +318,7 @@ const PosterCard = ({ event, onOpen, triggerRef }: FormatProps) => {
 			) : null}
 			<span className="bg-card text-foreground shadow-photo-badge absolute top-4.5 left-4.5 flex h-17 min-w-19 flex-col items-center justify-center rounded-2xl px-3">
 				<span className="text-2xl leading-none font-medium whitespace-nowrap">{event.day}</span>
-				<span className="mt-1.5 text-xs leading-none whitespace-nowrap">{event.month}</span>
+				<span className="mt-1.5 text-xs leading-none font-medium whitespace-nowrap">{event.month}</span>
 			</span>
 			{event.photosTitle ? (
 				<span className="absolute top-4.5 right-4.5 flex">
@@ -450,6 +454,8 @@ export const EventCard = ({ event, format = 'small', labels, defaultOpen = false
 	const [atPhotos, setAtPhotos] = useState(false);
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const inAddressRef = useRef(false);
+	// What had the focus when a link opened the details, e.g. that link
+	const openerRef = useRef<HTMLElement | null>(null);
 	const Format = formats[format];
 	const { slug } = event;
 
@@ -468,6 +474,10 @@ export const EventCard = ({ event, format = 'small', labels, defaultOpen = false
 
 			return;
 		}
+		// A click on this card put the event into the address
+		if (open) {
+			return;
+		}
 		// A page can show an event twice: only its first card opens, and not when a click on the other one already did
 		const escapedSlug = CSS.escape(slug);
 		if (
@@ -475,6 +485,8 @@ export const EventCard = ({ event, format = 'small', labels, defaultOpen = false
 			// Closed details stay in the page while they fade out
 			!document.querySelector(`[data-event-details="${escapedSlug}"][data-state="open"]`)
 		) {
+			const { activeElement } = document;
+			openerRef.current = activeElement instanceof HTMLElement && activeElement !== document.body ? activeElement : null;
 			setOpen(true);
 		}
 	};
@@ -482,6 +494,9 @@ export const EventCard = ({ event, format = 'small', labels, defaultOpen = false
 	const changeOpen = (next: boolean, photos = false) => {
 		setOpen(next);
 		setAtPhotos(photos);
+		if (next) {
+			openerRef.current = null;
+		}
 		if (slug) {
 			window.history.replaceState(null, '', eventAddress(next ? slug : undefined));
 		}
@@ -515,9 +530,10 @@ export const EventCard = ({ event, format = 'small', labels, defaultOpen = false
 						}
 					}}
 					onCloseAutoFocus={(closeEvent) => {
-						// Safari does not focus a button on click, so there is nothing for the dialog to return to
+						// Without a trigger of its own the dialog has nothing to return the focus to, and Safari does not focus
+						// a button on click: back to the link that opened the details, else to the card
 						closeEvent.preventDefault();
-						triggerRef.current?.focus();
+						(openerRef.current?.isConnected ? openerRef.current : triggerRef.current)?.focus();
 					}}
 				>
 					<EventDetails event={event} labels={labels} startAtPhotos={atPhotos} />

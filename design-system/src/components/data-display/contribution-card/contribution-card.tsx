@@ -131,8 +131,9 @@ export const ContributionCard = ({
 								<NextLink
 									ref={index === focusIndex ? focusWhenAttached : undefined}
 									href={item.href}
-									// A link that only changes the query, e.g. to open a dialog, leaves the page where it is
-									{...(item.href.startsWith('?') ? { scroll: false } : {})}
+									// A link that only changes the query, e.g. to open a dialog, stays on the page: it neither scrolls nor
+									// adds a step to go back through
+									{...(item.href.startsWith('?') ? { scroll: false, replace: true } : {})}
 									{...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
 									className={cn('group hover:underline', titleClassName)}
 								>
