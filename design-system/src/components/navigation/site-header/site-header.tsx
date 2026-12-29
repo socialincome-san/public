@@ -140,7 +140,7 @@ export const SiteHeader = ({
 				)}
 			>
 				<NextLink href={homeHref} className="text-accent-foreground lg:ml-4" aria-label={homeLinkLabel}>
-					<SocialIncomeLogo decorative />
+					<SocialIncomeLogo decorative animated />
 				</NextLink>
 
 				{/* The full menu needs the room of a laptop screen; below that the mobile menu takes over */}

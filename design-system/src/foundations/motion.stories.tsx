@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useState, type ReactNode } from 'react';
 import { Button } from '../components/actions/button/button';
+import { SocialIncomeLogo } from '../components/brand/logo/logo';
 import { Code, FoundationPage, FoundationSection, TokenTable } from './foundation-layout';
 
 const meta = {
@@ -100,6 +101,9 @@ const MotionOverview = () => (
 					<div className="animate-orbit relative size-12 motion-reduce:animate-none">
 						<div className="bg-banner-blue absolute top-0 left-1/2 size-4 -translate-x-1/2 rounded-full" />
 					</div>
+				</AnimationRow>
+				<AnimationRow name="animate-logo-*" duration="2.1s">
+					<SocialIncomeLogo animated />
 				</AnimationRow>
 				<AnimationRow name="animate-gauge-arc-draw" duration="900ms">
 					<svg viewBox="0 0 100 50" className="text-primary h-12 w-24" aria-hidden>
