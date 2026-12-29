@@ -36,6 +36,7 @@ import {
 	getProgramBySlug,
 	getPrograms,
 	getProjectLabels,
+	getSeriesArticles,
 	getStoryTitle,
 	getStoryWithFallback,
 	getUniversities,
@@ -50,7 +51,7 @@ import {
 	storyblokStringListInputSchema,
 	storyblokUuidListInputSchema,
 } from './storyblok-content.schemas';
-import type { StoryTitleData } from './storyblok-content.types';
+import type { SeriesArticle, StoryTitleData } from './storyblok-content.types';
 
 export const getStoryWithFallbackAction = async <T>(input: unknown): Promise<Result<T>> => {
 	const parsed = storyblokStoryInputSchema.safeParse(input);
@@ -164,6 +165,14 @@ export const getGalleriesByUuidsAction = async (input: unknown): Promise<Result<
 	return parsed.success
 		? getGalleriesByUuids(parsed.data.language, parsed.data.values)
 		: resultFail('Invalid Storyblok galleries request');
+};
+
+export const getSeriesArticlesAction = async (input: unknown): Promise<Result<SeriesArticle[]>> => {
+	const parsed = storyblokUuidListInputSchema.safeParse(input);
+
+	return parsed.success
+		? getSeriesArticles(parsed.data.language, parsed.data.values)
+		: resultFail('Invalid Storyblok series request');
 };
 
 export const getPersonsByCountryOfficeAction = async (input: unknown): Promise<Result<ISbStoryData<Person>[]>> => {

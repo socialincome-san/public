@@ -24,6 +24,7 @@ import * as service from './storyblok-content.service';
 import {
 	STORYBLOK_CACHE_TAG,
 	type ResolvedArticle,
+	type SeriesArticle,
 	type StoryblokPublishedLink,
 	type StoryTitleData,
 } from './storyblok-content.types';
@@ -376,6 +377,12 @@ export const getArticlesByUuids = async (
 	'use cache';
 
 	return withStoryblokCache(service.getArticlesByUuids(language, articleUuids));
+};
+
+export const getSeriesArticles = async (language: string, articleUuids: string[]): Promise<Result<SeriesArticle[]>> => {
+	'use cache';
+
+	return withStoryblokCache(service.getSeriesArticles(language, articleUuids));
 };
 
 export const getArticle = async (language: string, slug: string): Promise<Result<ISbStoryData<ResolvedArticle>>> => {

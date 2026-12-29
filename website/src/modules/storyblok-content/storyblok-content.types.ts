@@ -1,4 +1,11 @@
-export type { ResolvedArticle } from '@/lib/storyblok/storyblok-article';
+import type { ResolvedArticle } from '@/lib/storyblok/storyblok-article';
+import type { ISbStoryData } from '@storyblok/js';
+
+export type { ResolvedArticle };
+
+// Of an unpublished article only the title may become public
+export type SeriesArticle =
+	{ status: 'published'; article: ISbStoryData<ResolvedArticle> } | { status: 'upcoming'; uuid: string; title: string };
 
 export type StoryTitleData = {
 	name?: string;
