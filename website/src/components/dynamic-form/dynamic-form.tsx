@@ -5,6 +5,7 @@ import {
 	AccordionItem,
 	AccordionTrigger,
 } from '@socialincome/design-system/data-display/accordion/accordion';
+import { LoadingOverlay } from '@socialincome/design-system/feedback/loading-overlay/loading-overlay';
 import { Combobox } from '@socialincome/design-system/forms/combo-box/combo-box';
 import { DatePicker } from '@socialincome/design-system/forms/date-picker/date-picker';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@socialincome/design-system/forms/form/form';
@@ -19,7 +20,6 @@ import {
 	SelectValue,
 } from '@socialincome/design-system/forms/select/select';
 import { Switch } from '@socialincome/design-system/forms/switch/switch';
-import { Loader2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useForm, UseFormReturn } from 'react-hook-form';
 import z, { type ZodObject } from 'zod';
@@ -268,63 +268,63 @@ const DynamicForm = <TSchema extends FormSchema>({
 
 	return (
 		<Form {...form}>
-			<form data-testid="dynamic-form" onSubmit={form.handleSubmit(beforeSubmit, onValidationErrors)} className="space-y-8">
-				{getOptions().map((option) => {
-					return getType(option, zodSchema) === 'ZodObject' ? (
-						<Accordion
-							key={option}
-							type="multiple"
-							value={openAccordions.includes(`accordion-${option}`) ? [`accordion-${option}`] : []}
-							onValueChange={(value: string[]) =>
-								setOpenAccordions((prev) =>
-									value.includes(`accordion-${option}`)
-										? Array.from(new Set([...prev, `accordion-${option}`]))
-										: prev.filter((item) => item !== `accordion-${option}`),
-								)
-							}
-						>
-							<AccordionItem value={`accordion-${option}`} variant="boxed">
-								<AccordionTrigger data-testid={`form-accordion-trigger-${option}`}>
-									{formSchema.fields[option].label}
-								</AccordionTrigger>
-								<AccordionContent forceMount>
-									<div className="flex flex-col gap-6 px-5 pt-5 pb-1">
-										{getOptions(option).map((nestedOption) => (
-											<GenericFormField
-												option={nestedOption}
-												zodSchema={zodSchema}
-												form={form}
-												formSchema={formSchema}
-												isLoading={isLoading}
-												parentOption={option}
-												readOnly={mode === 'readonly'}
-												key={nestedOption}
-											/>
-										))}
-									</div>
-								</AccordionContent>
-							</AccordionItem>
-						</Accordion>
-					) : (
-						<GenericFormField
-							option={option}
-							zodSchema={zodSchema}
-							form={form}
-							formSchema={formSchema}
-							isLoading={isLoading}
-							readOnly={mode === 'readonly'}
-							key={option}
-						/>
-					);
-				})}
-				<FormActions mode={mode} isLoading={isLoading} onCancel={onCancel} onDelete={onDelete} extraAction={extraAction} />
-			</form>
-			{/* TODO: add proper loading state */}
-			{isLoading && (
-				<div className="bg-card absolute top-0 right-0 flex h-full w-full items-center justify-center opacity-80">
-					<Loader2 className="h-6 w-6 animate-spin" aria-label="Loading" />
-				</div>
-			)}
+			<LoadingOverlay isLoading={isLoading} label="Loading">
+				<form
+					data-testid="dynamic-form"
+					onSubmit={form.handleSubmit(beforeSubmit, onValidationErrors)}
+					className="space-y-8"
+				>
+					{getOptions().map((option) => {
+						return getType(option, zodSchema) === 'ZodObject' ? (
+							<Accordion
+								key={option}
+								type="multiple"
+								value={openAccordions.includes(`accordion-${option}`) ? [`accordion-${option}`] : []}
+								onValueChange={(value: string[]) =>
+									setOpenAccordions((prev) =>
+										value.includes(`accordion-${option}`)
+											? Array.from(new Set([...prev, `accordion-${option}`]))
+											: prev.filter((item) => item !== `accordion-${option}`),
+									)
+								}
+							>
+								<AccordionItem value={`accordion-${option}`} variant="boxed">
+									<AccordionTrigger data-testid={`form-accordion-trigger-${option}`}>
+										{formSchema.fields[option].label}
+									</AccordionTrigger>
+									<AccordionContent forceMount>
+										<div className="flex flex-col gap-6 px-5 pt-5 pb-1">
+											{getOptions(option).map((nestedOption) => (
+												<GenericFormField
+													option={nestedOption}
+													zodSchema={zodSchema}
+													form={form}
+													formSchema={formSchema}
+													isLoading={isLoading}
+													parentOption={option}
+													readOnly={mode === 'readonly'}
+													key={nestedOption}
+												/>
+											))}
+										</div>
+									</AccordionContent>
+								</AccordionItem>
+							</Accordion>
+						) : (
+							<GenericFormField
+								option={option}
+								zodSchema={zodSchema}
+								form={form}
+								formSchema={formSchema}
+								isLoading={isLoading}
+								readOnly={mode === 'readonly'}
+								key={option}
+							/>
+						);
+					})}
+					<FormActions mode={mode} isLoading={isLoading} onCancel={onCancel} onDelete={onDelete} extraAction={extraAction} />
+				</form>
+			</LoadingOverlay>
 		</Form>
 	);
 };

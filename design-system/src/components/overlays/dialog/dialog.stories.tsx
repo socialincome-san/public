@@ -100,6 +100,35 @@ export const ScrollingBody: Story = {
 	render: () => <ScrollingDialogExample />,
 };
 
+const BodyWithoutFooterExample = () => {
+	const [open, setOpen] = useState(false);
+
+	return (
+		<>
+			<Button onClick={() => setOpen(true)}>Open dialog without footer</Button>
+			<Dialog open={open} onOpenChange={setOpen}>
+				<DialogContent size="md">
+					<DialogHeader>
+						<DialogTitle size="lg">About the program</DialogTitle>
+					</DialogHeader>
+					<DialogBody>
+						{Array.from({ length: 30 }, (_, index) => (
+							<p key={index} className="py-2 text-sm">
+								Paragraph {index + 1}
+							</p>
+						))}
+					</DialogBody>
+				</DialogContent>
+			</Dialog>
+		</>
+	);
+};
+
+// Without a footer the body scrolls down to the bottom edge of the dialog
+export const BodyWithoutFooter: Story = {
+	render: () => <BodyWithoutFooterExample />,
+};
+
 const WorkspaceExample = () => {
 	const [open, setOpen] = useState(false);
 
