@@ -22,7 +22,8 @@ const widthClassesByColumnRatio = {
 	twoThirdsOneThird: { left: 'sm:w-2/3', right: 'sm:w-1/3' },
 };
 
-const nestedBlockResetClass = '[&>*]:m-0 [&>*]:w-full [&>*]:max-w-none [&>*]:px-0';
+// A container, so a block that is as wide as the window on a page (`100cqi`) stays inside its column here
+const nestedBlockResetClass = '@container [&>*]:m-0 [&>*]:w-full [&>*]:max-w-none [&>*]:px-0';
 
 export const TwoColumnLayout = ({ leftColumn, rightColumn, columnRatio, content = 'text' }: Props) => {
 	if (!leftColumn && !rightColumn) {

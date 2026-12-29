@@ -3,7 +3,16 @@ import { useState, type ComponentProps } from 'react';
 
 import { Button } from '../../actions/button/button';
 import { SegmentedToggle } from '../../actions/segmented-toggle/segmented-toggle';
-import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './dialog';
+import {
+	Dialog,
+	DialogBody,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogScrollFade,
+	DialogTitle,
+} from './dialog';
 
 const meta = {
 	title: 'Overlays/Dialog',
@@ -13,7 +22,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'A centered dialog on desktop and a bottom drawer on mobile (below the `sm` breakpoint) that closes with a swipe down. `size` only sets the desktop width: `sm` for confirmations and short messages, `md` for forms and content, `lg` for editors, wizards and media, `xl` for workspaces such as image editors (with `height="full"`). Turn `dismissible` off while work is in flight, so nothing closes it halfway. Turn `drawerOnMobile` off when the content has its own drag gestures. Dialogs with steps pass `onBack` and, for a control such as a segmented toggle, `toolbar`: both turn on a toolbar with back and close buttons above the content.',
+					'A centered dialog on desktop and a bottom drawer on mobile (below the `sm` breakpoint) that closes with a swipe down. `size` only sets the desktop width: `sm` for confirmations and short messages, `md` for forms and content, `lg` for editors, wizards and media, `xl` for workspaces such as image editors (with `height="full"`). Turn `dismissible` off while work is in flight, so nothing closes it halfway. Turn `drawerOnMobile` off when the content has its own drag gestures. Dialogs with steps pass `onBack` and, for a control such as a segmented toggle, `toolbar`: both turn on a toolbar with back and close buttons above the content. A long body without a footer can end with a `DialogScrollFade`, which fades the content out at the lower edge to show that there is more.',
 			},
 		},
 	},
@@ -94,6 +103,36 @@ const ScrollingDialogExample = () => {
 			</Dialog>
 		</>
 	);
+};
+
+const ScrollFadeDialogExample = () => {
+	const [open, setOpen] = useState(false);
+
+	return (
+		<>
+			<Button onClick={() => setOpen(true)}>Open dialog with a fading end</Button>
+			<Dialog open={open} onOpenChange={setOpen}>
+				<DialogContent size="md" height="fixed">
+					<DialogHeader>
+						<DialogTitle size="lg">Contributors</DialogTitle>
+						<DialogDescription>The list fades out at the lower edge until its end is reached.</DialogDescription>
+					</DialogHeader>
+					<DialogBody>
+						{Array.from({ length: 30 }, (_, index) => (
+							<p key={index} className="py-2 text-sm">
+								Person {index + 1}
+							</p>
+						))}
+						<DialogScrollFade />
+					</DialogBody>
+				</DialogContent>
+			</Dialog>
+		</>
+	);
+};
+
+export const ScrollFade: Story = {
+	render: () => <ScrollFadeDialogExample />,
 };
 
 export const ScrollingBody: Story = {

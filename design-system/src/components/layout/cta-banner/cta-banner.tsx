@@ -10,15 +10,23 @@ type CtaBannerProps = {
 	imageSrc?: string;
 	// Where the image is anchored when it is cropped, e.g. "60% 78%"; without it the right side stays in view
 	imagePosition?: string;
+	// Compact for a narrow place such as the end of a list in a dialog
+	size?: 'default' | 'compact';
 };
 
 type ImageStyle = CSSProperties & Record<`--${string}`, string>;
 
-export const CtaBanner = ({ title, description, action, imageSrc, imagePosition }: CtaBannerProps) => {
+export const CtaBanner = ({ title, description, action, imageSrc, imagePosition, size = 'default' }: CtaBannerProps) => {
+	const isCompact = size === 'compact';
 	const imageStyle: ImageStyle | undefined = imagePosition ? { '--cta-banner-object-position': imagePosition } : undefined;
 
 	return (
-		<section className="bg-accent-foreground relative overflow-hidden rounded-3xl px-6 py-12 scheme-dark md:px-10 md:pt-16 md:pb-14">
+		<section
+			className={cn(
+				'bg-accent-foreground relative overflow-hidden rounded-3xl px-6 scheme-dark',
+				isCompact ? 'py-8' : 'py-12 md:px-10 md:pt-16 md:pb-14',
+			)}
+		>
 			{imageSrc ? (
 				<div aria-hidden className="pointer-events-none absolute inset-0" style={imageStyle}>
 					<NextImage
@@ -38,7 +46,14 @@ export const CtaBanner = ({ title, description, action, imageSrc, imagePosition 
 				</div>
 			) : null}
 			<div className="relative z-10 flex flex-col gap-5">
-				<h2 className="text-4xl leading-none font-medium text-pretty text-white">{title}</h2>
+				<h2
+					className={cn(
+						'font-medium text-pretty text-white',
+						isCompact ? 'text-2xl leading-tight' : 'text-4xl leading-none',
+					)}
+				>
+					{title}
+				</h2>
 				{description ? <p className="max-w-[488px] text-base leading-6 text-white">{description}</p> : null}
 				<div>{action}</div>
 			</div>

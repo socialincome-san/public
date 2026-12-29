@@ -10,7 +10,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'A dark, rounded banner that invites the reader to one action, such as starting a fundraiser. An optional background image fades into the dark fill behind the text.',
+					'A dark, rounded banner that invites the reader to one action, such as starting a fundraiser. An optional background image fades into the dark fill behind the text. `size="compact"` fits a narrow place such as the end of a list in a dialog.',
 			},
 		},
 	},
@@ -44,4 +44,20 @@ export const TitleOnly: Story = {
 	args: {
 		description: undefined,
 	},
+};
+
+export const Compact: Story = {
+	args: {
+		size: 'compact',
+		title: 'Everyone started with their first commit.',
+		description: undefined,
+		action: <Button variant="secondary">Start now</Button>,
+	},
+	decorators: [
+		(Story) => (
+			<div className="max-w-md">
+				<Story />
+			</div>
+		),
+	],
 };

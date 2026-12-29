@@ -9,7 +9,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'A compact pill with a round portrait, a name and one line of detail, e.g. to show who leads a team or wrote an article. Links to a profile when it has an `href`.',
+					'A compact pill with a round portrait, a name and one line of detail, e.g. to show who leads a team or wrote an article. Links to a profile when it has an `href`; with an `onClick` instead it is a button that opens a dialog.',
 			},
 		},
 	},
@@ -84,6 +84,13 @@ export const WithoutSubline: Story = {
 export const WithoutLink: Story = {
 	args: {
 		href: undefined,
+	},
+};
+
+export const AsButton: Story = {
+	args: {
+		href: undefined,
+		onClick: () => undefined,
 	},
 };
 

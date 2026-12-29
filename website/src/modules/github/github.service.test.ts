@@ -22,6 +22,12 @@ describe('getOpenSourceContributors', () => {
 						contributions: 42,
 					},
 					{
+						id: 35_613_825,
+						login: 'vercel[bot]',
+						avatar_url: 'https://avatars.githubusercontent.com/in/8329',
+						contributions: 3,
+					},
+					{
 						id: 198_982_749,
 						login: 'Copilot',
 						avatar_url: 'https://avatars.githubusercontent.com/u/198982749',

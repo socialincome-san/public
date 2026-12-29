@@ -78,7 +78,7 @@ const overlayVariants = cva('fixed inset-0 z-[110]', {
 });
 
 const dialogFrameVariants = cva(
-	'text-primary data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-[110] flex max-h-[90dvh] w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col overflow-y-auto overscroll-contain rounded-3xl duration-200',
+	'text-primary data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-[110] flex max-h-[90dvh] w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col overflow-y-auto overscroll-contain rounded-3xl duration-200 focus:outline-none',
 	{
 		variants: {
 			size: {
@@ -336,6 +336,16 @@ const DialogBody = (props: WithoutClassName<React.HTMLAttributes<HTMLDivElement>
 );
 DialogBody.displayName = 'DialogBody';
 
+// The last child of a `DialogBody` on the default surface: content fades out at the lower edge, which shows that
+// there is more to scroll to. Sticky, so at the end of the content it stands below it and covers nothing
+const DialogScrollFade = () => (
+	<div
+		aria-hidden="true"
+		className="from-background pointer-events-none sticky bottom-0 z-10 -mx-6 h-10 shrink-0 bg-linear-to-t to-transparent"
+	/>
+);
+DialogScrollFade.displayName = 'DialogScrollFade';
+
 const DialogFooter = ({ divided = true, ...props }: DialogSectionProps) => (
 	<div
 		className={cn(
@@ -384,4 +394,4 @@ const DialogDescription = React.forwardRef<
 ));
 DialogDescription.displayName = DialogPrimitive.Description.displayName;
 
-export { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle };
+export { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogScrollFade, DialogTitle };
