@@ -35,7 +35,7 @@ import type {
 	TwoColumnText,
 } from '@/generated/storyblok/types/109655/storyblok-components';
 import type { StoryblokRichTextDoc } from '@/generated/storyblok/types/storyblok';
-import type { WebsiteLanguage } from '@/lib/i18n/utils';
+import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import { ReactElement, ReactNode } from 'react';
 
 type StoryblokBlockProps = Record<string, unknown>;
@@ -43,13 +43,21 @@ type StoryblokBlockProps = Record<string, unknown>;
 type Props = {
 	document: StoryblokRichTextDoc;
 	lang: WebsiteLanguage;
+	currency: WebsiteCurrency;
 	donationForm: ReactNode;
 	// Blocks that load data on the server come in already rendered, by the `_uid` of their block
 	serverBloks?: Partial<Record<string, ReactElement>>;
 	variant?: 'article' | 'footnotes';
 };
 
-export const ArticleRichText = ({ document, lang, donationForm, serverBloks = {}, variant = 'article' }: Props) => {
+export const ArticleRichText = ({
+	document,
+	lang,
+	currency,
+	donationForm,
+	serverBloks = {},
+	variant = 'article',
+}: Props) => {
 	const isFootnotes = variant === 'footnotes';
 	const serverBlok = ({ _uid }: StoryblokBlockProps) => (typeof _uid === 'string' ? (serverBloks[_uid] ?? null) : null);
 
@@ -71,7 +79,7 @@ export const ArticleRichText = ({ document, lang, donationForm, serverBloks = {}
 				return <EmbeddedVideoPlayer {...blok} />;
 			}
 			if (isRichTextBlok<ReferencesGroup>(blok, 'referencesGroup')) {
-				return <ReferencesGroupBlock {...blok} lang={lang} />;
+				return <ReferencesGroupBlock {...blok} lang={lang} currency={currency} />;
 			}
 			if (isRichTextBlok<ActionButton>(blok, 'actionButton')) {
 				return <ActionButtonBlock {...blok} />;

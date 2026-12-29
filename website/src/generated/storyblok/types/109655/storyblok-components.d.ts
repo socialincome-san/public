@@ -1161,7 +1161,8 @@ export interface QuotedText {
 
 export interface ReferenceArticle {
   title: string;
-  url: string;
+  link?: Exclude<StoryblokMultilink, {linktype?: "email"} | {linktype?: "asset"}>;
+  url?: string;
   author?: string;
   publicationDate?: string;
   mediaOutlet?: string;
