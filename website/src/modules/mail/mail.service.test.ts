@@ -5,6 +5,7 @@ const mockFindContactIdByEmail = jest.fn();
 const mockFindContactEmailAndLanguage = jest.fn();
 const mockFindPaginatedSentEmails = jest.fn();
 const mockFindSentEmailByIdempotencyKey = jest.fn();
+const mockCountSentEmailsSince = jest.fn();
 const mockCreateSentEmail = jest.fn();
 const mockUpdateSentEmailIfRetryable = jest.fn();
 const mockUpdateSentEmail = jest.fn();
@@ -44,6 +45,7 @@ jest.mock('./mail.repository', () => ({
 	findContactEmailAndLanguage: mockFindContactEmailAndLanguage,
 	findPaginatedSentEmails: mockFindPaginatedSentEmails,
 	findSentEmailByIdempotencyKey: mockFindSentEmailByIdempotencyKey,
+	countSentEmailsSince: mockCountSentEmailsSince,
 	createSentEmail: mockCreateSentEmail,
 	updateSentEmailIfRetryable: mockUpdateSentEmailIfRetryable,
 	updateSentEmail: mockUpdateSentEmail,
@@ -53,6 +55,7 @@ jest.mock('./mail.repository', () => ({
 }));
 
 import {
+	countRecentNotifications,
 	getPaginatedSentEmailTableView,
 	handleSendgridEvents,
 	sendNotification,
@@ -413,6 +416,80 @@ describe('mail service', () => {
 				expect(mockCreateSentEmail).toHaveBeenCalledWith(
 					expect.objectContaining({ toEmail: 'new@example.com', contactId: 'contact-2', language: 'it' }),
 				);
+			});
+		});
+
+		describe('login link', () => {
+			const loginUrl = 'https://auth.example.org/action?mode=signIn&oobCode=one-time-code';
+			const redactedUrl = 'https://login-link.invalid/redacted';
+			const loginLink: SendNotificationInput = {
+				type: 'magic-login-link',
+				data: { loginUrl },
+				to: { email: 'ada@example.com', language: 'de' },
+			};
+
+			beforeEach(() => {
+				mockRenderNotification.mockResolvedValue({
+					success: true,
+					data: {
+						subject: 'Dein Anmeldelink',
+						text: `Anmelden ${loginUrl}`,
+						html: `<a href="${loginUrl}">Anmelden</a>`,
+						logged: { text: `Anmelden ${redactedUrl}`, html: `<a href="${redactedUrl}">Anmelden</a>` },
+					},
+				});
+			});
+
+			test('sends the link but logs the copy without it', async () => {
+				await expect(sendNotification(loginLink)).resolves.toEqual({ success: true, data: { sent: 1, skipped: 0 } });
+
+				expect(mockSendSendgridEmail).toHaveBeenCalledWith(
+					expect.objectContaining({ text: `Anmelden ${loginUrl}`, html: `<a href="${loginUrl}">Anmelden</a>` }),
+				);
+				expect(mockCreateSentEmail).toHaveBeenCalledWith(
+					expect.objectContaining({
+						type: 'magic-login-link',
+						body: `Anmelden ${redactedUrl}`,
+						bodyHtml: `<a href="${redactedUrl}">Anmelden</a>`,
+					}),
+				);
+				expect(JSON.stringify(mockCreateSentEmail.mock.calls)).not.toContain('one-time-code');
+			});
+
+			test('sends without click tracking, which would hand the link to SendGrid', async () => {
+				await sendNotification(loginLink);
+
+				expect(mockSendSendgridEmail).toHaveBeenCalledWith(
+					expect.objectContaining({ clickTracking: false, categories: ['auth', 'magic-login-link'] }),
+				);
+			});
+		});
+
+		test('keeps click tracking for emails without a one-time link', async () => {
+			await sendNotification(input);
+
+			expect(mockSendSendgridEmail).toHaveBeenCalledWith(expect.not.objectContaining({ clickTracking: false }));
+		});
+	});
+
+	describe('countRecentNotifications', () => {
+		test('counts the emails of a type to one address since the given time', async () => {
+			mockCountSentEmailsSince.mockResolvedValue(2);
+			const since = new Date('2026-12-18T10:00:00.000Z');
+
+			await expect(countRecentNotifications('magic-login-link', 'ada@example.com', since)).resolves.toEqual({
+				success: true,
+				data: 2,
+			});
+			expect(mockCountSentEmailsSince).toHaveBeenCalledWith('magic-login-link', 'ada@example.com', since);
+		});
+
+		test('returns a stable error when the count fails', async () => {
+			mockCountSentEmailsSince.mockRejectedValue(new Error('Database unavailable'));
+
+			await expect(countRecentNotifications('magic-login-link', 'ada@example.com', new Date())).resolves.toEqual({
+				success: false,
+				error: 'Could not count sent emails',
 			});
 		});
 	});

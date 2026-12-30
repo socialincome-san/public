@@ -3,7 +3,6 @@
 import { useContributorSession } from '@/components/contributor/use-contributor-session';
 import { sendMagicLoginLink } from '@/components/login/send-magic-login-link';
 import { campaignSubmissionConfig } from '@/lib/campaign-submission';
-import { useAuth } from '@/lib/firebase/hooks/use-auth';
 import type { WebsiteCurrency, WebsiteLanguage } from '@/lib/i18n/utils';
 import { useWebsiteBasePath } from '@/lib/i18n/website-currency';
 import { getWebsitePublicPath } from '@/lib/storyblok/storyblok-paths';
@@ -90,7 +89,6 @@ const isFormFieldName = (path: string): path is keyof CampaignSubmissionFormValu
 	Object.hasOwn(defaultFormValues(), path);
 
 export const CampaignSubmissionForm = ({ labels, lang, currency, onSuccess }: Props) => {
-	const { auth } = useAuth();
 	const websiteBasePath = useWebsiteBasePath();
 	const { contributorSession, loading: contributorSessionLoading } = useContributorSession();
 	const isLoggedInContributor = contributorSession?.type === 'contributor';
@@ -671,7 +669,6 @@ export const CampaignSubmissionForm = ({ labels, lang, currency, onSuccess }: Pr
 			if (!isLoggedInContributor && guestEmail) {
 				try {
 					await sendMagicLoginLink({
-						auth,
 						email: guestEmail,
 						websiteBasePath,
 						claimId: claimId || undefined,
@@ -710,7 +707,6 @@ export const CampaignSubmissionForm = ({ labels, lang, currency, onSuccess }: Pr
 		setIsRetryingMagicLink(true);
 		try {
 			await sendMagicLoginLink({
-				auth,
 				email: successGuestEmail,
 				websiteBasePath,
 				claimId: successClaimId || undefined,

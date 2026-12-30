@@ -11,6 +11,8 @@ export type SendgridMailInput = {
 	categories: string[];
 	customArgs: Record<string, string>;
 	unsubscribeGroupId?: number;
+	// With click tracking SendGrid rewrites every link and keeps the original, which a one-time link must not allow.
+	clickTracking?: false;
 };
 
 export const sendSendgridEmail = async (input: SendgridMailInput): Promise<Result<{ messageId: string | null }>> => {
@@ -26,6 +28,9 @@ export const sendSendgridEmail = async (input: SendgridMailInput): Promise<Resul
 			categories: input.categories,
 			customArgs: input.customArgs,
 			...(input.unsubscribeGroupId ? { asm: { groupId: input.unsubscribeGroupId } } : {}),
+			...(input.clickTracking === false
+				? { trackingSettings: { clickTracking: { enable: false, enableText: false } } }
+				: {}),
 		};
 		const [response] = await sgMail.send({
 			to: input.to,

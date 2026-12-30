@@ -2,6 +2,7 @@ const mockGetUserByEmail = jest.fn();
 const mockUpdateUser = jest.fn();
 const mockCreateUser = jest.fn();
 const mockDeleteUser = jest.fn();
+const mockGenerateSignInWithEmailLink = jest.fn();
 
 jest.mock('./firebase-admin.integration', () => ({
 	getFirebaseAdminAuth: () => ({
@@ -9,11 +10,12 @@ jest.mock('./firebase-admin.integration', () => ({
 		updateUser: mockUpdateUser,
 		createUser: mockCreateUser,
 		deleteUser: mockDeleteUser,
+		generateSignInWithEmailLink: mockGenerateSignInWithEmailLink,
 	}),
 	getFirebaseAdminAppCheck: jest.fn(),
 }));
 
-import { synchronizeFirebaseSurveyUser } from './firebase-auth.integration';
+import { generateFirebaseSignInLink, synchronizeFirebaseSurveyUser } from './firebase-auth.integration';
 
 const userNotFoundError = (): Error & { code: string } =>
 	Object.assign(new Error('not found'), { code: 'auth/user-not-found' });
@@ -108,5 +110,37 @@ describe('synchronizeFirebaseSurveyUser', () => {
 			emailVerified: true,
 		});
 		expect(mockDeleteUser).toHaveBeenCalledWith('survey-uid');
+	});
+});
+
+describe('generateFirebaseSignInLink', () => {
+	const continueUrl = 'https://socialincome.org/de/chf/auth/confirm-login?email=ada%40example.com';
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+	});
+
+	test('creates a link that the website finishes itself', async () => {
+		mockGenerateSignInWithEmailLink.mockResolvedValue('https://auth.example.org/action?oobCode=one-time-code');
+
+		await expect(generateFirebaseSignInLink('ada@example.com', continueUrl)).resolves.toEqual({
+			success: true,
+			data: 'https://auth.example.org/action?oobCode=one-time-code',
+		});
+		expect(mockGenerateSignInWithEmailLink).toHaveBeenCalledWith('ada@example.com', {
+			url: continueUrl,
+			handleCodeInApp: true,
+		});
+	});
+
+	test('returns a stable error when Firebase rejects the request', async () => {
+		const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		mockGenerateSignInWithEmailLink.mockRejectedValue(new Error('auth/unauthorized-continue-uri'));
+
+		await expect(generateFirebaseSignInLink('ada@example.com', continueUrl)).resolves.toEqual({
+			success: false,
+			error: 'Could not generate sign-in link',
+		});
+		consoleError.mockRestore();
 	});
 });

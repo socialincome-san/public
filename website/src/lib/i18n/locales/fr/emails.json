@@ -12,6 +12,14 @@
 		"step": "{step} sur 4",
 		"series-note": "Voici le premier de quatre emails présentant notre travail et notre impact. <link>Tu peux te désabonner à tout moment.</link>"
 	},
+	"login-link": {
+		"subject": "Ton lien de connexion à Social Income",
+		"preview": "Connecte-toi à Social Income en un clic.",
+		"title": "Ton <highlight>lien de connexion</highlight>",
+		"intro": "Clique sur le bouton pour te connecter à Social Income.",
+		"button": "Se connecter",
+		"note": "Le lien fonctionne une seule fois. Si tu ne l’as pas demandé, tu peux ignorer cet e-mail."
+	},
 	"newsletter-welcome-1": {
 		"subject": "Bienvenue {name} | Social Income",
 		"subject-without-name": "Bienvenue chez Social Income",

@@ -157,6 +157,42 @@ describe('renderNotification', () => {
 		expect(email?.html).toContain('/stories/0/0/42');
 	});
 
+	describe('login link', () => {
+		const loginUrl =
+			'https://auth.example.org/__/auth/action?mode=signIn&oobCode=one-time-code&continueUrl=https%3A%2F%2Fsocialincome.org%2Fde%2Fchf%2Fauth%2Fconfirm-login%3Femail%3Dada%2540example.com';
+		const hrefOf = (url: string) => `href="${url.replaceAll('&', '&amp;')}"`;
+
+		test.each(emailLanguages)('renders the login link email in %s', async (language) => {
+			const result = await renderNotification({ type: 'magic-login-link', data: { loginUrl } }, language, 'send');
+
+			const email = result.success ? result.data : null;
+			const texts = emailMessages[language]['login-link'];
+			expect(email?.subject).toBe(texts.subject);
+			expect(email?.html).toContain('class="letter-title"');
+			expect(email?.html).toContain(hrefOf(loginUrl));
+			expect(email?.html).toContain(texts.button);
+			expect(email?.html).toContain(emailMessages[language].layout.address);
+			expect(email?.html).not.toMatch(/unsubscribe|asm_/i);
+			expect(email?.text).toContain(loginUrl);
+			expect(email?.text).toContain(texts.note);
+		});
+
+		test('gives the log a copy that differs from the sent email only in the link', async () => {
+			const result = await renderNotification({ type: 'magic-login-link', data: { loginUrl } }, 'en', 'send');
+
+			const email = result.success ? result.data : null;
+			const redactedUrl = 'https://login-link.invalid/redacted';
+			expect(email?.logged?.html).toBe(email?.html?.replaceAll(hrefOf(loginUrl), hrefOf(redactedUrl)));
+			expect(email?.logged?.text).toBe(email?.text.replaceAll(loginUrl, redactedUrl));
+			for (const content of [email?.logged?.html, email?.logged?.text]) {
+				expect(content).toContain(redactedUrl);
+				expect(content).not.toContain('one-time-code');
+				expect(content).not.toContain('auth.example.org');
+				expect(content).not.toContain('ada%2540example.com');
+			}
+		});
+	});
+
 	test.each(emailLanguages)('previews the first newsletter welcome email in %s', async (language) => {
 		const messages = emailMessages[language]['newsletter-welcome-1'];
 

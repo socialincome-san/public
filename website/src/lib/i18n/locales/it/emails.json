@@ -12,6 +12,14 @@
 		"step": "{step} di 4",
 		"series-note": "<b>Benvenuto!</b> Questa è la prima di quattro email che spiegano il nostro lavoro e il nostro impatto. <link>Puoi annullare l'iscrizione in qualsiasi momento.</link>"
 	},
+	"login-link": {
+		"subject": "Il tuo link di accesso a Social Income",
+		"preview": "Accedi a Social Income con un clic.",
+		"title": "Il tuo <highlight>link di accesso</highlight>",
+		"intro": "Clicca il pulsante per accedere a Social Income.",
+		"button": "Accedi",
+		"note": "Il link funziona una sola volta. Se non l’hai richiesto, puoi ignorare questa email."
+	},
 	"newsletter-welcome-1": {
 		"subject": "Benvenuto {name} | Social Income",
 		"subject-without-name": "Benvenuto in Social Income",

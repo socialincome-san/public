@@ -1,55 +1,63 @@
 const mockReadPendingClaimIds = jest.fn(() => [] as string[]);
+const mockSendLoginLinkAction = jest.fn();
 
 jest.mock('@/components/campaign/campaign-submission/pending-claim-ids', () => ({
 	readPendingClaimIds: () => mockReadPendingClaimIds(),
 }));
 
-import { buildMagicLoginContinueUrl } from './send-magic-login-link';
+jest.mock('@/modules/auth/auth.actions', () => ({
+	sendLoginLinkAction: (...args: unknown[]): unknown => mockSendLoginLinkAction(...args),
+}));
 
-describe('buildMagicLoginContinueUrl', () => {
+import { sendMagicLoginLink } from './send-magic-login-link';
+
+describe('sendMagicLoginLink', () => {
 	beforeEach(() => {
+		jest.clearAllMocks();
 		mockReadPendingClaimIds.mockReturnValue([]);
+		mockSendLoginLinkAction.mockResolvedValue({ success: true, data: undefined });
 	});
 
-	test('includes email without campaigns when there are no pending claim ids', () => {
-		const url = buildMagicLoginContinueUrl('https://socialincome.org', '/de/chf', 'ada@example.com');
+	test('asks the server for a link to the page it was requested on', async () => {
+		await sendMagicLoginLink({ email: 'ada@example.com', websiteBasePath: '/de/chf', returnTo: '/de/chf/donate' });
 
-		expect(url).toBe('https://socialincome.org/de/chf/auth/confirm-login?email=ada%40example.com');
+		expect(mockSendLoginLinkAction).toHaveBeenCalledWith({
+			email: 'ada@example.com',
+			websiteBasePath: '/de/chf',
+			claimIds: [],
+			returnTo: '/de/chf/donate',
+		});
 	});
 
-	test('appends pending claim ids as a comma-separated campaigns param', () => {
+	test('passes the pending claim ids from localStorage on', async () => {
 		mockReadPendingClaimIds.mockReturnValue(['Ab12Cd34', 'Xy98Zk76']);
 
-		const url = buildMagicLoginContinueUrl('https://socialincome.org', '/de/chf', 'ada@example.com');
+		await sendMagicLoginLink({ email: 'ada@example.com', websiteBasePath: '/de/chf' });
 
-		expect(url).toBe(
-			'https://socialincome.org/de/chf/auth/confirm-login?email=ada%40example.com&campaigns=Ab12Cd34%2CXy98Zk76',
-		);
+		expect(mockSendLoginLinkAction).toHaveBeenCalledWith(expect.objectContaining({ claimIds: ['Ab12Cd34', 'Xy98Zk76'] }));
 	});
 
-	test('appends an explicit claim id when localStorage has none', () => {
-		const url = buildMagicLoginContinueUrl('https://socialincome.org', '/de/chf', 'ada@example.com', 'Fb11Ac00');
-
-		expect(url).toBe('https://socialincome.org/de/chf/auth/confirm-login?email=ada%40example.com&campaigns=Fb11Ac00');
-	});
-
-	test('does not duplicate an explicit claim id already present in localStorage', () => {
-		mockReadPendingClaimIds.mockReturnValue(['Ab12Cd34', 'Xy98Zk76']);
-
-		const url = buildMagicLoginContinueUrl('https://socialincome.org', '/de/chf', 'ada@example.com', 'Ab12Cd34');
-
-		expect(url).toBe(
-			'https://socialincome.org/de/chf/auth/confirm-login?email=ada%40example.com&campaigns=Ab12Cd34%2CXy98Zk76',
-		);
-	});
-
-	test('appends an explicit claim id that is missing from localStorage', () => {
+	test('adds an explicit claim id that is missing from localStorage', async () => {
 		mockReadPendingClaimIds.mockReturnValue(['Ab12Cd34']);
 
-		const url = buildMagicLoginContinueUrl('https://socialincome.org', '/de/chf', 'ada@example.com', 'Xy98Zk76');
+		await sendMagicLoginLink({ email: 'ada@example.com', websiteBasePath: '/de/chf', claimId: ' Xy98Zk76 ' });
 
-		expect(url).toBe(
-			'https://socialincome.org/de/chf/auth/confirm-login?email=ada%40example.com&campaigns=Ab12Cd34%2CXy98Zk76',
+		expect(mockSendLoginLinkAction).toHaveBeenCalledWith(expect.objectContaining({ claimIds: ['Ab12Cd34', 'Xy98Zk76'] }));
+	});
+
+	test('does not duplicate an explicit claim id already present in localStorage', async () => {
+		mockReadPendingClaimIds.mockReturnValue(['Ab12Cd34', 'Xy98Zk76']);
+
+		await sendMagicLoginLink({ email: 'ada@example.com', websiteBasePath: '/de/chf', claimId: 'Ab12Cd34' });
+
+		expect(mockSendLoginLinkAction).toHaveBeenCalledWith(expect.objectContaining({ claimIds: ['Ab12Cd34', 'Xy98Zk76'] }));
+	});
+
+	test('throws when the server could not send the link', async () => {
+		mockSendLoginLinkAction.mockResolvedValue({ success: false, error: 'Could not send login link' });
+
+		await expect(sendMagicLoginLink({ email: 'ada@example.com', websiteBasePath: '/de/chf' })).rejects.toThrow(
+			'Could not send login link',
 		);
 	});
 });

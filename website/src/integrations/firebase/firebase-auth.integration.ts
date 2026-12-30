@@ -253,6 +253,22 @@ export const decodeFirebaseTokenFromRequest = async (request: Request): Promise<
 	}
 };
 
+// The link signs its receiver in once, so it must not end up in a log or an error.
+export const generateFirebaseSignInLink = async (email: string, continueUrl: string): Promise<Result<string>> => {
+	try {
+		return resultOk(
+			await getFirebaseAdminAuth().generateSignInWithEmailLink(email, { url: continueUrl, handleCodeInApp: true }),
+		);
+	} catch (error) {
+		console.error('Could not generate Firebase sign-in link', { error });
+
+		return resultFail('Could not generate sign-in link');
+	}
+};
+
+// The emulator's links only work on the machine it runs on.
+export const isFirebaseAuthEmulated = (): boolean => Boolean(process.env.FIREBASE_AUTH_EMULATOR_HOST);
+
 export const createFirebaseSessionCookie = async (idToken: string, expiresIn: number): Promise<Result<string>> => {
 	try {
 		return resultOk(await getFirebaseAdminAuth().createSessionCookie(idToken, { expiresIn }));
