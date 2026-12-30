@@ -16,8 +16,8 @@
 	"title-kerrin": "Responsabile Finanze",
 	"text-1": "Confermiamo alle autorita fiscali che Social Income ha ricevuto le seguenti donazioni da {firstname} {lastname} nell'anno {year}:",
 	"text-2": "Sono state considerate tutte le donazioni ricevute tra il {start, date} e il {end, date}.",
-	"text-3": "Per un'eventuale deduzione fiscale, consulta la normativa fiscale locale.",
-	"text-4": "Grazie per il tuo sostegno.",
+	"text-3": "Per un'eventuale deduzione fiscale, consulti la normativa fiscale locale.",
+	"text-4": "Grazie per il Suo sostegno.",
 	"text-5": "Un caro saluto,",
 	"title": "Ricevuta di donazione {year}"
 }
