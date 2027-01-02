@@ -21,7 +21,7 @@ runs:
         gpg --keyserver keyserver.ubuntu.com --recv-keys 5BE8A3F6C8A5C01D106C0AD820B1A390B168D356
 
     - name: Setup Node.js
-      uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5
+      uses: jdx/mise-action@bc30249b41c81d3b2b854c6d75811b645312ae9f # v5
       env:
         MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}/website
       with:
